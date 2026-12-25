@@ -1,0 +1,6 @@
+{
+  "name": "NanoRig 3D — Студия скелетных моделей",
+  "description": "Интерактивная 3D-студия на Three.js с реалистичными скелетными моделями человека, кошки, собаки и дракона, процедурной анимацией и настройкой внешнего вида.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
