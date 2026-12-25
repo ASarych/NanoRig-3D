@@ -28,6 +28,8 @@ import {
   SpeciesId,
   createSpeciesRig,
 } from './creatures';
+import { loadHumanAnatomy } from './anatomy/assets';
+import { createAnatomyStudioRig } from './anatomy/studio';
 import { FaceMorphs } from './sculpt';
 import {
   FaceMarking,
@@ -363,6 +365,7 @@ export default function App() {
     scene.add(shadowPlane);
 
     let currentRig: RigInstance | null = null;
+    let anatomy: Awaited<ReturnType<typeof loadHumanAnatomy>> | null = null;
     let simTime = 0;
 
     const rebuildSpecies = (sp: SpeciesId, cfg: AppearanceConfig) => {
@@ -371,7 +374,7 @@ export default function App() {
         scene.remove(currentRig.skeletonHelper);
         currentRig.dispose();
       }
-      currentRig = createSpeciesRig(sp, cfg, maxAniso);
+      currentRig = sp === 'human' && anatomy ? createAnatomyStudioRig(anatomy, cfg) : createSpeciesRig(sp, cfg, maxAniso);
       currentRig.skeletonHelper.visible = stateRef.current.showSkeleton;
       currentRig.setWireframe(stateRef.current.wireframe);
       scene.add(currentRig.group);
@@ -460,6 +463,13 @@ export default function App() {
     let frameId = 0;
     let disposed = false;
     let lastNow = performance.now();
+    loadHumanAnatomy().then(loaded => {
+      if (disposed) return;
+      anatomy = loaded;
+      if (stateRef.current.species === 'human') rebuildSpecies('human', stateRef.current.config);
+    }).catch(error => {
+      if (!disposed) setWebglError('Анатомическая модель не загружена: ' + String(error));
+    });
 
     function afterDraw(cb: () => void) {
       const gl = renderer.getContext() as WebGL2RenderingContext;
