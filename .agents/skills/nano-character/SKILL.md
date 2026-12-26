@@ -23,11 +23,21 @@ Adapted for procedural people from nano-scene and nano-code2video (Copyright (c)
 7. window.nanoRig.read() returns the portable fit and controls. Apply it on the same base preset. Set portrait to null to remove fitting. Use the existing Save control for the whole local look. Keep only the recipe when sharing is authorized.
 8. When changing code, hoist invariants, reuse buffers and cache textures by input. Run the portrait test, check head and attachments in motion and report source byte delta excluding dependencies, tests and skills. Keep visible detail. Do not sacrifice accuracy for line count.
 
-## Static TRELLIS.2 meshes
+## TRELLIS.2 meshes
 
 For prepared 03_clean characters, skip portrait fitting. Use Node 24 directly.
 Inspect once with `node tools/edit-mesh.mjs input.glb`. Quality is [unique exact XYZ, components, boundary edges, edges shared by >2 triangles] after joining coincident positions for analysis only. Flag damaged topology before rigging. Duplicated shading vertices do not buy extra facial detail.
 
-Create a variation with `node tools/edit-mesh.mjs input.glb new.glb shoulders=.4 waist=-.2 head=.12` or pass @edit.json. Never edit the source. Browser equivalent after opening the GLB in Surface: `nanoRig.mesh.patch({shoulders:.4,waist:-.2,head:.12})`. Use read().edit for the compact recipe, apply({}) to reset, exportGLB() for bytes, close() to resume the procedural character. No need to send buffers or vertex lists to the agent.
+Create a variation with `node tools/edit-mesh.mjs input.glb new.glb shoulders=.4 waist=-.2 head=.12` or pass @edit.json. Never edit the source. Browser equivalent after opening the GLB in Surface: `nanoRig.mesh.patch({shoulders:.4,waist:-.2,head:.12})`. Use nanoRig.mesh.read() for the compact recipe, apply({}) to reset, exportGLB() for bytes, close() to resume the procedural character. No need to send buffers or vertex lists to the agent.
 
-Controls [-1,1]: height, width, depth, head, shoulders, chest, waist, hips, legs. Torso bands assume an upright full body, Y up. For props or corrections use moves, up to 32 [x,y,z,rx,ry,rz,dx,dy,dz] rows. Origin is the bottom center of the dominant component bounds (at least 90% of unique points), otherwise total bounds. Unit = original height. Radii > .001, displacement per axis up to .25. Example: {"moves":[[0,.9,.04,.08,.1,.1,0,0,.01]]}. Inspect for folds. Edits are recomputed from the original each time. Static, single untransformed indexed triangle GLB with float positions/normals, normalized uint16 RGBA shade and uint16 indices only. No skinning, topology repair, new details or rebaking.
+Controls [-1,1]: height, width, depth, head, shoulders, chest, waist, hips, legs. Torso bands assume an upright full body, Y up. For props or corrections use moves, up to 32 [x,y,z,rx,ry,rz,dx,dy,dz] rows. Origin is the bottom center of the dominant component bounds (at least 90% of unique points), otherwise total bounds. Unit = original height. Radii > .001, displacement per axis up to .25. Example: {"moves":[[0,.9,.04,.08,.1,.1,0,0,.01]]}. Inspect for folds. Edits are recomputed from the original each time. Static, single untransformed indexed triangle GLB with float positions/normals, normalized uint16 RGBA shade and uint16 indices only. No topology repair or rebaking. Always start from the original static GLB.
+
+### Humanoid rig and in-place walk
+
+For a normalized Y-up, +Z-facing A-pose with distinct boots and arms, use one command:
+`node tools/edit-mesh.mjs input.glb new.glb --walk stride=.5 seconds=1.12 shoulders=.38 legs=.38`.
+Use --rig for bind pose only or omit both flags for static geometry. Save a small JSON preset with edit, mode, stride and seconds and use @preset.json instead of repeating flags. Output must be a new path.
+
+Browser: load via Surface or nanoRig.mesh.load(arrayBuffer), then nanoRig.mesh.patch({legs:.38}) and nanoRig.mesh.motion('walk',{stride:.5,seconds:1.12}). Modes static, rig and walk select the preview and GLB export. The second argument is optional. Use .exportGLB() to obtain the selected bytes. A stride spans two steps, scaled by leg length (.2–.8). Cycle duration .6–2 seconds. To advance the character in +Z use animations[0].extras.stride per cycle in model units. No translation along the path is baked. Preview speed and pause do not change the exported clip.
+
+Inspect the knees and elbows in profile and watch for fused cloth. The automatic 19-bone template is approximate. No fingers, cloth simulation or quadruped rigs. Rigged exports are for a GLTF viewer or game engine. Reload the static source plus preset for further editing.

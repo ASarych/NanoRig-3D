@@ -1,3 +1,4 @@
+import {bindBody,walkClip,rigGLB} from './rig.mjs';
 import {cleanMesh} from './mesh';
 import {MeshPanel,type MeshAPI,type MeshState} from './MeshPanel';
 import React, { useEffect, useRef, useState } from 'react';
@@ -500,8 +501,74 @@ export default function App() {
     let source:ReturnType<typeof cleanMesh>|undefined;
     let model:THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>|undefined;
     let record:MeshState|null=null;
+    let fitBody:ReturnType<typeof bindBody>|undefined;
+    let fitted:ReturnType<ReturnType<typeof bindBody>>|undefined;
+    let cycle:ReturnType<typeof walkClip>|undefined;
+    let helper:THREE.SkeletonHelper|undefined;
+    let clock=0;
+    function removeBones(){
+      if(helper){scene.remove(helper);helper.dispose();helper=undefined}
+      if(model instanceof THREE.SkinnedMesh){
+        model.skeleton.dispose();
+        model.clear();
+      }
+      fitted=undefined;cycle=undefined;
+    }
+    function poseMesh(){
+      if(!cycle||!(model instanceof THREE.SkinnedMesh))return;
+      const f=clock%cycle.period/cycle.period*(cycle.times.length-1);
+      const n=Math.floor(f);
+      for(const {id,data,width} of cycle.channels){
+        const bone=model.skeleton.bones[id],i=n*width;
+        if(width===3)bone.position.set(
+          THREE.MathUtils.lerp(data[i],data[i+3],f-n),
+          THREE.MathUtils.lerp(data[i+1],data[i+4],f-n),
+          THREE.MathUtils.lerp(data[i+2],data[i+5],f-n));
+        else {
+          THREE.Quaternion.slerpFlat(blendQ,0,data,i,data,i+4,f-n);
+          bone.quaternion.fromArray(blendQ);
+        }
+      }
+    }
+    const blendQ=new Float32Array(4);
+    function preview(next:MeshState){
+      if(!model||!source)throw Error('Load a mesh first');
+      const active=next.mode!=='static';
+      if(active&&!fitBody)fitBody=bindBody(source);
+      const rig=active?fitBody!():undefined;
+      const walk=rig&&next.mode==='walk'?walkClip(rig,next):undefined;
+      const geometry=model.geometry;
+      if(!rig&&!fitted)return;
+      if(!rig||!fitted){
+        removeBones();
+        const obj=rig?new THREE.SkinnedMesh(geometry,model.material):new THREE.Mesh(geometry,model.material);
+        obj.position.copy(model.position);obj.scale.copy(model.scale);
+        obj.castShadow=obj.receiveShadow=true;
+        scene.remove(model);scene.add(obj);model=obj;
+        if(!rig){geometry.deleteAttribute('skinIndex');geometry.deleteAttribute('skinWeight');return}
+        geometry.setAttribute('skinIndex',new THREE.BufferAttribute(rig.ji,4));
+        geometry.setAttribute('skinWeight',new THREE.BufferAttribute(rig.ws,4));
+        const bones:THREE.Bone[]=rig.names.map((name:string)=>{const b=new THREE.Bone();b.name=name;return b});
+        bones.forEach((b,i)=>(i?bones[rig.parents[i]]:obj).add(b));
+        const skin=obj as THREE.SkinnedMesh;
+        skin.bind(new THREE.Skeleton(bones),new THREE.Matrix4());
+        skin.frustumCulled=false;
+        helper=new THREE.SkeletonHelper(obj);
+        helper.visible=stateRef.current.showSkeleton;
+        scene.add(helper);
+      }
+      if(!rig)return;
+      const skeleton=(model as THREE.SkinnedMesh).skeleton;
+      skeleton.bones.forEach((b,i)=>{
+        b.position.fromArray(rig.local[i]);b.quaternion.identity();
+        const p=rig.points[i];
+        skeleton.boneInverses[i].makeTranslation(-p[0],-p[1],-p[2]);
+      });
+      fitted=rig;cycle=walk;poseMesh();
+    }
     function clearMesh() {
       if(!model) return;
+      removeBones();fitBody=undefined;clock=0;
       scene.remove(model);
       model.geometry.dispose();
       model.material.dispose();
@@ -536,7 +603,7 @@ export default function App() {
         const q=next.info.quality;
         const warning=q.open||q.nonManifold||q.parts>1?
           `Частей: ${q.parts} · открытых рёбер: ${q.open} · рёбер с >2 гранями: ${q.nonManifold}`:'';
-        record={name,vertices,triangles,edit:{},warning};
+        record={name,vertices,triangles,edit:{},warning,mode:'static',stride:.5,seconds:1.12};
         setMeshState(record);setDockOpen(true);setDockTab('surface');
         const distance=1.24/(Math.tan(camera.fov*Math.PI/360)*Math.min(1,camera.aspect));
         camGoalTarget.set(0, .96, 0);camGoalPos.set(0, 1.05, distance);
@@ -549,12 +616,23 @@ export default function App() {
         const g=model.geometry;
         g.attributes.position.needsUpdate=g.attributes.normal.needsUpdate=true;
         g.computeBoundingSphere();
+        preview(record);
         record={...record,edit:source.read()};
         setMeshState(record);
         return structuredClone(record);
       },
       patch(delta){return meshAPI.apply({...record?.edit,...delta})},
-      exportGLB(){if(!source) throw Error('Load a mesh first');return source.exportGLB()}
+      motion(mode,settings={}){
+        if(!record||!['static','rig','walk'].includes(mode))throw Error('Load a mesh and select static, rig or walk');
+        const {stride=record.stride,seconds=record.seconds}=settings;
+        if(!Number.isFinite(stride)||stride<.2||stride>.8||!Number.isFinite(seconds)||seconds<.6||seconds>2)
+          throw Error('stride 0.2–0.8, seconds 0.6–2');
+        const next={...record,mode,stride,seconds};
+        if(record.mode!==mode){clock=0;if(mode==='walk')setPlaying(true)}
+        preview(next);record=next;setMeshState(next);
+        return structuredClone(next);
+      },
+      exportGLB(){if(!source) throw Error('Load a mesh first');return fitted?rigGLB(source,fitted,cycle):source.exportGLB()}
     };
 
     const rebuildSpecies = (sp: SpeciesId, cfg: AppearanceConfig) => {
@@ -627,6 +705,7 @@ export default function App() {
       updateLighting,
       glideCamera,
       setSkeletonVisible: (v) => {
+        if(helper) helper.visible=v;
         if (currentRig) currentRig.skeletonHelper.visible = !model && v;
       },
       setWireframe: (v) => {
@@ -748,6 +827,7 @@ export default function App() {
 
       const st = stateRef.current;
       if (st.playing) simTime += rawDt * st.speed;
+      if(cycle&&st.playing){clock+=rawDt*st.speed;poseMesh()}
 
       if (currentRig && !model) {
         currentRig.update(simTime, st.playing ? rawDt * st.speed : 0, st.animId, st.config);
@@ -1230,7 +1310,7 @@ export default function App() {
 
                   {/* Quick Animation Strip */}
                   <div className="flex flex-wrap items-center gap-1">
-                    {meta.animations.slice(0, 4).map((a) => (
+                    {!meshState && meta.animations.slice(0, 4).map((a) => (
                       <button
                         key={a.id}
                         type="button"
@@ -1461,7 +1541,7 @@ export default function App() {
               <div className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    {meta.animations.map((a) => (
+                    {!meshState && meta.animations.map((a) => (
                       <button
                         key={a.id}
                         type="button"

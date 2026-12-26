@@ -146,5 +146,5 @@ export function cleanMesh(input:ArrayBuffer) {
     new Float32Array(out.buffer,normal.at+bytes-n,normal.length).set(directions);
     return out.buffer;
   }
-  return {info,positions,directions,colors,index,apply,read:()=>structuredClone(recipe),exportGLB};
+  return {info,neutral:original,positions,directions,colors,index,apply,read:()=>structuredClone(recipe),exportGLB};
 }
