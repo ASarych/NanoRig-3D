@@ -71,10 +71,10 @@ export function reconstructSurface(mesh: SurfaceMesh, resolution = 64): SurfaceM
     cells[i]=vertices.length/3;
     vertices.push(origin[0]+h*(x+sx/count),origin[1]+h*(y+sy/count),origin[2]+h*(z+sz/count));
   }
-  for(let z=1;z<n-1;z++) for(let y=1;y<n-1;y++) for(let x=1;x<n-1;x++){
+  for(let z=0;z<n-1;z++) for(let y=0;y<n-1;y++) for(let x=0;x<n-1;x++){
     const i=id(x,y,z);
-    for(const [d,u,v] of [[1,n,nn],[n,nn,1],[nn,1,n]]){
-      if(inside[i]===inside[i+d]) continue;
+    for(const [d,u,v,ok] of [[1,n,nn,y>0&&z>0],[n,nn,1,x>0&&z>0],[nn,1,n,x>0&&y>0]] as const){
+      if(!ok || inside[i]===inside[i+d]) continue;
       const a=cells[i], b=cells[i-u], c=cells[i-u-v], e=cells[i-v];
       if(Math.min(a,b,c,e)<0) throw new Error("Missing dual cell");
       if(inside[i]) faces.push(a,b,c,a,c,e);
