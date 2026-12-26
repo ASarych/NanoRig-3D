@@ -3,22 +3,36 @@ import type { FaceMorphs } from './sculpt';
 type Point = [number, number, number?];
 const marks = {
   eyeL: [-.34, .12], eyeR: [.34, .12], nose: [0, -.14], mouthL: [-.205, -.415], mouthR: [.205, -.415],
-  chin: [0, -.96], cheekL: [-1, 0], cheekR: [1, 0], jawL: [-.835, -.55], jawR: [.835, -.55],
+  chin: [0, -.995], cheekL: [-1, 0], cheekR: [1, 0], jawL: [-.835, -.55], jawR: [.835, -.55],
   browL: [-.34, .29], browR: [.34, .29], bridge: [0, .1], wingL: [-.12, -.18], wingR: [.12, -.18],
   lipTop: [0, -.36], lipBottom: [0, -.48], mouth: [0, -.415],
   outerL: [-.48, .12], innerL: [-.20, .12], innerR: [.20, .12], outerR: [.48, .12],
+  cheekboneL: [-.58,-.08], cheekboneR: [.58,-.08], philtrum: [0,-.28], noseBase: [0,-.218],
+  jawCornerL: [-.59,-.79], jawCornerR: [.59,-.79], chinL: [-.26,-.91], chinR: [.26,-.91],
   templeL: [-.94, .34], templeR: [.94, .34], chinTip: [0, -.78],
 };
-type Key = keyof typeof marks;
+type Key = keyof typeof marks | `@${number},${number}`;
 export type Portrait = Partial<Record<Key, Point>>;
-export const order = Object.keys(marks) as Key[];
+export const order = Object.keys(marks) as (keyof typeof marks)[];
+
+// Extra samples use thousandths of the front unit disk, e.g. @-480,25.
+function anchor(key: Key) {
+  if (Object.hasOwn(marks,key)) return marks[key as keyof typeof marks];
+  if (!/^@-?\d{1,3},-?\d{1,3}$/.test(key)) throw Error('Unknown point '+key);
+  const [x,y] = key.slice(1).split(',').map(Number);
+  if (x*x+y*y>=1000000) throw Error('Outside face '+key);
+  return [x/1000,y/1000];
+}
 
 // Pixels from the top left. Remove camera roll and map pupil separation to 63 mm.
 export function targets(points: Portrait) {
   if (!points || typeof points !== 'object') throw Error('Expected portrait points');
-  for (const k of Object.keys(points)) {
+  const keys = Object.keys(points) as Key[];
+  if (keys.length>64) throw Error('At most 64 portrait points');
+  for (const k of keys) {
+    anchor(k);
     const p = points[k as Key];
-    if (!Object.hasOwn(marks, k) || !Array.isArray(p) || ![2, 3].includes(p.length) ||
+    if (!Array.isArray(p) || ![2, 3].includes(p.length) ||
         !Array.from(p).every(v => Number.isFinite(v) && Math.abs(v!) <= 1e6) || Math.abs(p[2] ?? 0) > 15)
       throw Error('Invalid point ' + k);
   }
@@ -29,7 +43,8 @@ export function targets(points: Portrait) {
   if (dx <= 0 || Math.abs(dy) > dx || points.mouthL![0] >= points.mouthR![0]) throw Error('Check photo L/R');
   const scale = 63 / (dx * dx + dy * dy);
   if (!Number.isFinite(scale)) throw Error('Invalid eye spacing');
-  const result = order.filter(k => points[k]).map(k => {
+  const sorted: Key[] = [...order.filter(k => points[k]), ...keys.filter(k => k.startsWith('@')).sort()];
+  const result = sorted.map(k => {
     const [u, v, depth = 0] = points[k]!;
     const tx = ((u-x)*dx + (v-y)*dy)*scale - 31.5;
     const ty = 14.7 + ((u-x)*dy - (v-y)*dx)*scale;
@@ -40,28 +55,36 @@ export function targets(points: Portrait) {
   return result;
 }
 
+// Sample the same surface for fitting, eyelids and landmarks. Unit coordinates follow the face UV map.
+export function surface(pos: Float32Array, cols: number, rows: number, u: number, v: number) {
+  const col = cols * (.5 + Math.asin(Math.max(-1, Math.min(1, u / Math.sqrt(1-v*v)))) / (2*Math.PI));
+  const row = rows * Math.acos(v) / Math.PI;
+  const i = 3 * (Math.floor(row)*(cols+1) + Math.floor(col));
+  const a = col % 1;
+  const b = row % 1;
+  const sample = (j: number) => pos[j]*(1-a) + pos[j+3]*a;
+  const axis = (j: number) => sample(i+j)*(1-b) + sample(i+j+3*(cols+1))*b;
+  return [axis(0), axis(1), axis(2)];
+}
+
 // Sample the generated UV surface, including the current morphs. All fitting math uses mm.
 export function fit(points: Portrait, m: FaceMorphs, pos: Float32Array, cols: number, rows: number) {
   const pins = targets(points).map(({ k, tx, ty, depth }) => {
-    let [u, v] = marks[k];
+    let [u, v] = anchor(k);
     if (k.startsWith('mouth')) u *= 1 + m.lipWidth * .34;
     if (k.startsWith('wing')) u *= 1 + m.noseWidth * .44;
     if (k === 'nose' || k.startsWith('wing')) v -= .018 * m.noseSize;
     if (k === 'lipTop' || k === 'lipBottom') v += (v + .415) * m.lipFullness * .56;
-    const col = cols * (.5 + Math.asin(Math.max(-1, Math.min(1, u / Math.sqrt(1-v*v)))) / (2*Math.PI));
-    const row = rows * Math.acos(v) / Math.PI;
-    const i = 3 * (Math.floor(row)*(cols+1) + Math.floor(col));
-    const a = col % 1;
-    const b = row % 1;
-    const sample = (j: number) => pos[j]*(1-a) + pos[j+3]*a;
-    const axis = (j: number) => 1000*(sample(i+j)*(1-b) + sample(i+j+3*(cols+1))*b);
-    const x = axis(0);
-    const y = axis(1);
+    if (k.startsWith('inner')) u = Math.sign(u)*(.176-.031*m.eyeWidth);
+    if (k.startsWith('outer')) u = Math.sign(u)*(.504+.031*m.eyeWidth);
+    if (k.startsWith('brow')) v += .061*m.browHeight;
+    const [px,py] = surface(pos,cols,rows,u,v);
+    const x = 1000*px, y = 1000*py;
     return { k, x, y, delta: [tx-x, ty-y, depth], weight: [0, 0, 0] };
   });
 
   // Regularized Gaussian interpolation. Nearby, inconsistent observations share the error.
-  const kernel = (x: number, y: number) => Math.exp(-(x*x+y*y) / (2*20*20));
+  const kernel = (x: number, y: number) => Math.exp(-(x*x+y*y) / (2*23*23));
   const matrix = pins.map(p => pins.map(q => kernel(p.x-q.x, p.y-q.y)));
   for (let pass = 0; pass < 32; pass++) {
     for (const [i, p] of pins.entries()) {

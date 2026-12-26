@@ -1,3 +1,4 @@
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Portrait } from './portrait';
 import * as THREE from 'three';
 import {
@@ -47,6 +48,8 @@ export type MaterialFinish = 'matte' | 'satin' | 'metallic';
 
 export interface AppearanceConfig {
   portrait?: Portrait;
+  glasses: number;
+  spots: [number, number, number][];
   primaryColor: string;
   secondaryColor: string;
   accentColor: string;
@@ -113,6 +116,8 @@ function makePreset(
   return {
     eyeColorR: partial.eyeColorR ?? partial.eyeColor,
     heterochromia: false,
+    glasses: 0,
+    spots: [],
     glowColor: '#ff7a18',
     glowIntensity: 0.65,
     pattern: 'solid',
@@ -148,12 +153,31 @@ export const SPECIES_META: Record<SpeciesId, SpeciesMeta> = {
     glowLabel: 'Руны / Акцент',
     featureLabel: 'Длина ног',
     variantLabel: 'Причёска',
-    variants: ['Андеркат', 'Длинные пряди', 'Высокий хвост', 'Короткая классика', 'Афро / Кудри', 'Дреды / Косы', 'Викинг'],
+    variants: ['Андеркат', 'Длинные пряди', 'Высокий хвост', 'Короткая классика', 'Афро / Кудри', 'Дреды / Косы', 'Викинг', 'Боковой пробор'],
     secondaryVariantLabel: 'Борода',
-    secondaryVariants: ['Без бороды', 'Короткая борода', 'Полная борода', 'Эспаньолка'],
+    secondaryVariants: ['Без бороды', 'Короткая борода', 'Полная борода', 'Эспаньолка', 'Контурная', 'Короткая густая'],
     gearLabel: 'Стиль одежды',
-    gears: ['Современный', 'Следопыт', 'Рыцарские латы', 'Боевой маг'],
+    gears: ['Современный', 'Следопыт', 'Рыцарские латы', 'Боевой маг', 'Рубашка бордо', 'Рубашка песочная'],
     morphLabels: [
+      { key: 'eyeSpacing', label: 'Расстояние между глазами' },
+      { key: 'eyeWidth', label: 'Ширина глаз' },
+      { key: 'eyeDepth', label: 'Глубина глазниц' },
+      { key: 'lidFold', label: 'Складка века' },
+      { key: 'browHeight', label: 'Высота бровей' },
+      { key: 'faceLength', label: 'Высота лица' },
+      { key: 'templeWidth', label: 'Ширина висков' },
+      { key: 'jawAngle', label: 'Угол челюсти' },
+      { key: 'chinWidth', label: 'Ширина подбородка' },
+      { key: 'chinDepth', label: 'Выступ подбородка' },
+      { key: 'cheekVolume', label: 'Объём щёк' },
+      { key: 'noseTip', label: 'Выступ кончика носа' },
+      { key: 'noseCurve', label: 'Профиль спинки носа' },
+      { key: 'mouthHeight', label: 'Высота рта' },
+      { key: 'lipDepth', label: 'Выступ губ' },
+      { key: 'earSize', label: 'Размер ушей' },
+      { key: 'earAngle', label: 'Оттопыренность ушей' },
+      { key: 'gazeX', label: 'Взгляд по горизонтали' },
+      { key: 'gazeY', label: 'Взгляд по вертикали' },
       { key: 'faceWidth', label: 'Ширина лица' },
       { key: 'jawWidth', label: 'Ширина челюсти' },
       { key: 'chinLength', label: 'Подбородок' },
@@ -845,7 +869,7 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
     { name: 'spine2', parent: 'spine1', pos: [0, 0.16, 0] },
     { name: 'chest', parent: 'spine2', pos: [0, 0.16, 0] },
     { name: 'neck', parent: 'chest', pos: [0, 0.14, 0.008] },
-    { name: 'head', parent: 'neck', pos: [0, 0.125, 0.01] },
+    { name: 'head', parent: 'neck', pos: [0, 0.053, 0.01] },
     // Arms
     { name: 'shoulderL', parent: 'chest', pos: [0.162, 0.085, 0] },
     { name: 'upperArmL', parent: 'shoulderL', pos: [0.062, -0.025, 0] },
@@ -878,9 +902,9 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
     color: '#ffffff',
     roughness: 1.0, // Driven by 1024px roughnessMap (glossy lips & T-zone, soft matte cheeks!)
     metalness: 0.0,
-    sheen: 0.25,
+    sheen: 0.05,
     sheenColor: new THREE.Color('#ffcab0'),
-    normalScale: new THREE.Vector2(0.55, 0.55),
+    normalScale: new THREE.Vector2(0.21, 0.21),
   });
   applySkinSSS(faceSkinMat, '#e84422', 0.30);
 
@@ -888,7 +912,7 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
     color: initial.primaryColor,
     roughness: 0.58,
     metalness: 0.0,
-    sheen: 0.24,
+    sheen: 0.05,
     sheenColor: new THREE.Color('#ffcab0'),
   });
   applySkinSSS(bodySkinMat, '#e84422', 0.28);
@@ -927,8 +951,8 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
     alphaTest: 0.24,
     roughness: 0.48,
     metalness: 0.06,
-    sheen: 0.72,
-    sheenColor: new THREE.Color('#ffffff'),
+    sheen: 0.03,
+    sheenColor: new THREE.Color('#3b3125'),
     normalScale: new THREE.Vector2(0.9, 0.9),
     side: THREE.DoubleSide,
   });
@@ -941,14 +965,14 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
 
   const eyeMatL = new THREE.MeshPhysicalMaterial({
     color: '#ffffff',
-    roughness: 0.04,
-    clearcoat: 1.0,
+    roughness: .32,
+    clearcoat: .12,
     clearcoatRoughness: 0.02,
   });
   const eyeMatR = new THREE.MeshPhysicalMaterial({
     color: '#ffffff',
-    roughness: 0.04,
-    clearcoat: 1.0,
+    roughness: .32,
+    clearcoat: .12,
     clearcoatRoughness: 0.02,
   });
   const glowTrimMat = new THREE.MeshStandardMaterial({
@@ -977,8 +1001,8 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
         { p: [0, 1.08, 0.006], rx: 0.144, ry: 0.098, w: [[idx.root, 0.25], [idx.spine1, 0.75]], profile: 'humanTorso' },
         { p: [0, 1.20, 0.012], rx: 0.168, ry: 0.114, w: [[idx.spine1, 0.35], [idx.spine2, 0.65]], profile: 'humanTorso', pecDepth: 0.3 },
         { p: [0, 1.33, 0.016], rx: 0.205, ry: 0.130, w: [[idx.spine2, 0.25], [idx.chest, 0.75]], profile: 'humanTorso', pecDepth: 0.65 },
-        { p: [0, 1.44, 0.008], rx: 0.214, ry: 0.118, w: [[idx.chest, 0.92], [idx.neck, 0.08]], profile: 'humanTorso', pecDepth: 0.35 },
-        { p: [0, 1.505, 0.004], rx: 0.128, ry: 0.082, w: [[idx.chest, 0.55], [idx.neck, 0.45]], profile: 'humanTorso' },
+        { p: [0, 1.49, 0.008], rx: 0.217, ry: 0.118, w: [[idx.chest, 0.92], [idx.neck, 0.08]], profile: 'humanTorso', pecDepth: 0.35 },
+        { p: [0, 1.535, 0.004], rx: 0.088, ry: 0.082, w: [[idx.chest, 0.55], [idx.neck, 0.45]], profile: 'humanTorso' },
       ],
       32,
       [1, 0, 0]
@@ -988,11 +1012,11 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
 
   // Subtle Sculpted Shirt / Jacket Collar Framing the Neck
   const shirtCollar = new THREE.Mesh(
-    new THREE.TorusGeometry(0.072, 0.014, 10, 26),
+    new THREE.TorusGeometry(0.069, 0.01, 10, 26),
     clothingMat
   );
   shirtCollar.rotation.x = Math.PI / 2 + 0.16;
-  shirtCollar.position.set(0, 0.128, 0.008);
+  shirtCollar.position.set(0, 0.112, 0.008);
   b.chest.add(shirtCollar);
 
   // Sculpted Anatomical Neck (clean bodySkinMat with SSS — seamless into jaw & trapezius!)
@@ -1001,7 +1025,7 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
       [
         { p: [0, 1.47, 0.006], rx: 0.068, ry: 0.066, w: [[idx.chest, 0.45], [idx.neck, 0.55]], profile: 'limbMuscle' },
         { p: [0, 1.555, 0.01], rx: 0.052, ry: 0.055, w: [[idx.neck, 0.8], [idx.head, 0.2]], profile: 'limbMuscle' },
-        { p: [0, 1.63, 0.012], rx: 0.050, ry: 0.053, w: [[idx.neck, 0.25], [idx.head, 0.75]], profile: 'limbMuscle' },
+        { p: [0, 1.635, 0.012], rx: 0.044, ry: 0.046, w: [[idx.neck, 0.25], [idx.head, 0.75]], profile: 'limbMuscle' },
       ],
       22,
       [1, 0, 0]
@@ -1096,16 +1120,26 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
   // Zero floating eyebrow tubes, zero floating torus eyelids!
   // =========================================================================
   const headBone = b.head;
-  const { mesh: faceMesh, applyMorphs: applyHumanFace, getSocketAnchors } = createSculptedHumanHead(faceSkinMat);
+  const { mesh: faceMesh, applyMorphs: applyHumanFace, placeEye } = createSculptedHumanHead(faceSkinMat);
   faceMesh.position.set(0, 0.06, 0.008);
   headBone.add(faceMesh);
 
-  // Glossy Recessed Eyeballs & Sculpted Ears tracked dynamically by faceWidth & eye depth
+  // Cornea, lid and lash strips share the same surface samples.
+  const lidMat = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.81});
   const eyeMeshes: { side: number; mesh: THREE.Mesh }[] = [];
   const earMeshes: { side: number; mesh: THREE.Mesh }[] = [];
   for (const side of [-1, 1]) {
-    const eye = makeEyeMesh(0.0132, side > 0 ? eyeMatL : eyeMatR);
-    eye.position.set(side * 0.0303, 0.0747, 0.0882);
+    const lens = new THREE.PlaneGeometry(1,1,40,14);
+    lens.setAttribute('color',new THREE.BufferAttribute(new Float32Array(lens.attributes.uv.count*3),3));
+    eyeMatL.vertexColors = eyeMatR.vertexColors = true;
+    lens.clearGroups();
+    lens.addGroup(0,240,1);
+    lens.addGroup(240,240,2);
+    lens.addGroup(480,2400,0);
+    lens.addGroup(2880,480,1);
+    const lash = new THREE.MeshStandardMaterial({ color: 0x674037, roughness: .9 });
+    const eye = new THREE.Mesh(lens,[side>0 ? eyeMatL : eyeMatR,lidMat,lash]);
+    eye.position.copy(faceMesh.position);
     headBone.add(eye);
     eyeMeshes.push({ side, mesh: eye });
 
@@ -1118,17 +1152,150 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
     earMeshes.push({ side, mesh: ear });
   }
 
-  // Subtle close-fitting scalp base cap (so no bald gaps peek through wispy alpha hair cards)
-  const hairBaseCap = new THREE.Mesh(
-    new THREE.SphereGeometry(0.091, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.56),
-    hairScalpMat
-  );
-  hairBaseCap.scale.set(1.0, 1.25, 1.14);
-  hairBaseCap.position.set(0, 0.068, -0.002);
-  hairBaseCap.rotation.x = -0.24;
+  // Short side part. Merge the tapered locks so individual strands cost one draw call.
+  const swept = new THREE.Group();
+  const crown = new THREE.PlaneGeometry(1, 1, 192, 52);
+  const v = crown.attributes.position;
+  for (let i = 0; i < v.count; i++) {
+    const a = (v.getX(i) + .5) * Math.PI * 2;
+    const t = v.getY(i) + .5;
+    const edge = .89 + .65 * THREE.MathUtils.smoothstep(1 - Math.cos(a), .04, .8)
+      + .42 * Math.max(0, -Math.cos(a)) + .016*Math.cos(7*a) + .008*Math.sin(41*a) + .088*Math.sin(2*a);
+    const phi = t * edge;
+    const r = Math.sin(phi);
+    const strand = a + .3 * Math.sin(a) * (1 - t);
+    const ridge = .00065 * Math.sin(strand*45) + .0004 * Math.sin(strand*88);
+    v.setXYZ(i, (.09 + ridge) * r * Math.sin(a), .06 + (.131 + ridge) * Math.cos(phi),
+      (.119 + ridge)*r*Math.cos(a) + .003);
+  }
+  crown.computeVertexNormals();
+  const hair = new THREE.MeshStandardMaterial({color:initial.accentColor,roughness:.81,side:THREE.DoubleSide});
+  const hairBaseCap = new THREE.Mesh(crown, hair);
   headBone.add(hairBaseCap);
+  const frame = new THREE.MeshStandardMaterial({color:0x111015,roughness:.51});
+  const chrome = new THREE.MeshStandardMaterial({color:0xe4e5da,metalness:.48,roughness:.27});
+  const pipe = (p:number[][],r:number,mat:THREE.Material,group:THREE.Group,loop=false) => {
+    const curve = new THREE.CatmullRomCurve3(p.map(([x,y,z])=>new THREE.Vector3(x,y,z).multiplyScalar(.001)),loop);
+    group.add(new THREE.Mesh(new THREE.TubeGeometry(curve,loop?64:20,r*.001,6,loop),mat));
+  };
+  const glasses = new THREE.Group();
+  headBone.add(glasses);
+  const lens = new THREE.ShaderMaterial({
+    side:THREE.DoubleSide,
+    vertexShader:`varying vec2 p;
+      void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 p;
+    float rnd(vec2 a){return fract(sin(dot(a,vec2(17.21,41.37)))*5356.3);}
+    void main(){
+      vec2 q=p/vec2(28.,20.);
+      float x=q.x+.14*q.y*q.y+sign(p.x)*.3;
+      float y=q.y+.16*q.x*q.x+.05*sin(x*7.);
+      vec3 c=mix(vec3(.055,.10,.19),vec3(.14,.55,.42),smoothstep(-.93,.08,y));
+      c=mix(c,vec3(.12,.74,.94),smoothstep(.05,1.,y));
+      for(int i=0;i<8;i++){
+        float a=float(i);
+        float u=fract((x+y*(rnd(vec2(a,1.))-.5)*.55)*.77+a*.313);
+        if(y>.1+.4*rnd(vec2(a,4.)) && u<.086)c*=.51;
+      }
+      if(y>.12 && abs(fract(x*1.7+.23*y)-.55)<.048+.07*y)c=mix(c,vec3(.84,1.,1.),.84);
+      if(abs(y)<.24+.11*sin(x*5.)) c*=.4+.6*rnd(floor(vec2(x,y)*36.));
+      if(y<-.12)c*=.55+.45*rnd(floor(vec2(x*16.,y*27.)));
+      c*=1.-.3*dot(q,q);
+      gl_FragColor=vec4(c,1.);
+    }`});
+  for(const s of [-1,1]){
+    const ring:number[][]=[];
+    const verts=[0,0,1.8], index:number[]=[];
+    for(let i=0;i<64;i++){
+      const a=i*Math.PI/32;
+      const pow=(x:number)=>Math.sign(x)*Math.abs(x)**.58;
+      const y=pow(Math.sin(a));
+      const x=pow(Math.cos(a))*(29.4+2.4*y);
+      ring.push([x,y*20,0]);
+      verts.push(x,20*y,0);
+      index.push(0,i+1,1+(i+1)%64);
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+    geo.setIndex(index);
+    const rim = new THREE.Group();
+    const glass = new THREE.Mesh(geo,lens);
+    glass.scale.setScalar(.001);
+    rim.add(glass);
+    pipe(ring,2.55,frame,rim,true);
+    rim.position.set(s*.039,.075,.128);
+    rim.rotation.y=s*.22;
+    glasses.add(rim);
+    pipe([[s*65,91,122],[s*73,90,117],[s*83,84,66],[s*88,74,0]],3.1,frame,glasses);
+    for (const d of [0,3]){
+      const stud = new THREE.Mesh(new THREE.SphereGeometry(.0012,8,6),chrome);
+      stud.position.set(s*.067,(92-d)*.001,.125);
+      glasses.add(stud);
+    }
+  }
+  pipe([[-10,87,134],[-6,91,135],[6,91,135],[10,87,134]],4,frame,glasses);
+  pipe([[-13,94,133],[0,94,135],[13,94,133]],2.5,frame,glasses);
+  const locks: THREE.BufferGeometry[] = [];
+  for (let i=0;i<112;i++) {
+    const f=i/111;
+    const z=83-137*f+2*Math.sin(i*3);
+    const h=6*Math.sin(f*3.14)+3*Math.sin(i*21);
+    for(const side of [-1,1]) {
+      const path = side>0
+        ? [[-39,139+h,z],[-18,160+h,z+12],[13,164+h,z+19],[54,152+h,z+12],
+           [79,120+h,z+8],[91,83+h,z+11],[112-23*f+Math.sin(i*3)*9,65+h+10*Math.sin(i*4),z+24]]
+        : [[-39,139+h,z],[-67,124+h,z*.89],[-80,97+h,z*.78],[-85,68+h,z*.38-12]];
+      const curve = new THREE.CatmullRomCurve3(path.map(([x,y,z])=>new THREE.Vector3(x,y,z).multiplyScalar(.001)));
+      const tube = new THREE.TubeGeometry(curve,20,.002+.0007*Math.sin(i*7),4,false);
+      const p = tube.attributes.position;
+      for (let n=0;n<=20;n++) {
+        const center = curve.getPointAt(n/20);
+        const taper = 1-.97*Math.pow(n/20,5);
+        for(let j=5*n;j<5*n+5;j++)
+          p.setXYZ(j, center.x+(p.getX(j)-center.x)*taper, center.y+(p.getY(j)-center.y)*taper,
+            center.z+(p.getZ(j)-center.z)*taper);
+      }
+      locks.push(tube);
+    }
+  }
+  swept.add(new THREE.Mesh(mergeGeometries(locks),hair));
+  headBone.add(swept);
+  const shirt = new THREE.Group();
+  b.chest.add(shirt);
+  const plaid = new THREE.ShaderMaterial({
+    side:THREE.DoubleSide,
+    uniforms:{tan:{value:0}},
+    vertexShader:`varying vec2 p;
+      void main(){p=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`uniform float tan; varying vec2 p;
+      void main(){
+        vec2 u=fract(p*vec2(2.5,3.)+vec2(p.y*.64,p.x*.38));
+        vec2 q=abs(u-.5);
+        float a=step(.24,q.x)+step(.24,q.y);
+        vec3 c=mix(vec3(.53,.097,.19),vec3(.83,.73,.6),tan);
+        c=mix(c,vec3(.058,.056,.085),min(.94,a*.50));
+        if(min(abs(q.x-.205),abs(q.y-.205))<.019)c=mix(c,vec3(.96,.88,.79),.69);
+        if(min(q.x,q.y)<.02)c*=.55;
+        gl_FragColor=vec4(c*(.74+.14*cos(25.*p.x)+.09*sin(37.*p.y)),1.);
+      }`});
+  for (const side of [-1,1]) {
+    const cloth = new THREE.PlaneGeometry(1,1,24,24);
+    const p=cloth.attributes.position;
+    for(let i=0;i<p.count;i++){
+      const u=p.getX(i)+.5,t=.5-p.getY(i);
+      p.setXYZ(i,side*(.048+.012*Math.sin(t*5)+.173*u+.018*t),
+        .14-.077*u-.218*t+.009*Math.cos(3*u),.034+.14*Math.sin(t*1.7+.48)-.082*u+.007*Math.sin(u*21));
+    }
+    shirt.add(new THREE.Mesh(cloth,plaid));
+    const lapel = new THREE.BufferGeometry();
+    lapel.setAttribute('position',new THREE.Float32BufferAttribute([
+      side*.055,.172,-.015, side*.051,.15,.109, side*.094,.095,.127,
+      side*.128,.127,.031, side*.093,.158,-.039],3));
+    lapel.setAttribute('uv',new THREE.Float32BufferAttribute([0,0, .5,0, .63,.35, .27,.62, 0,.4],2));
+    lapel.setIndex([0,1,3, 1,2,3, 0,3,4]);
+    shirt.add(new THREE.Mesh(lapel,plaid));
+  }
 
-  // 5 Game-Engine Layered Alpha-Mapped Hair Card Styles (wispy feathered strands!)
   const hairStyles: THREE.Group[] = [];
 
   // 0: Realistic Modern Swept Undercut (24 overlapping tapered wispy cards)
@@ -1280,7 +1447,7 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
   hairStyles.push(buildHairCardGroup(vikingCards, hairCardMat));
   hairStyles.forEach((hs) => headBone.add(hs));
 
-  // 4 Layered Wispy Hair-Card Beards (0: None, 1: Short Trim, 2: Full Beard, 3: Goatee)
+  // Beard styles 4 and 5 are drawn directly in skin UVs.
   const beardStyles: THREE.Group[] = [new THREE.Group()];
   // 1: Short Trimmed Beard Cards hugging jawline
   beardStyles.push(
@@ -1423,10 +1590,12 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
   const applyAppearance = (cfg: AppearanceConfig, aniso: number) => {
     const isMetalGear = cfg.pattern === 'obsidian' || cfg.gearVariant === 2;
     const changed = (...keys: (keyof AppearanceConfig)[]) => keys.some(k => last?.[k] !== cfg[k]);
-    if (!faceTex || changed('primaryColor', 'accentColor', 'faceMarking', 'glowColor', 'blush', 'freckles',
-        'stubble', 'faceMorphs')) {
+    const skinChanged = !last || (['eyeSlant','eyeSize','browRidge','browHeight','noseSize','noseWidth','cheekbones','noseBridge',
+      'lipWidth','lipFullness'] as const).some(k => cfg.faceMorphs[k] !== last!.faceMorphs[k]);
+    if (!faceTex || skinChanged || changed('primaryColor', 'accentColor', 'faceMarking', 'glowColor', 'blush', 'freckles',
+        'stubble', 'secondaryVariant', 'spots')) {
       const next = createHumanFaceTextures(cfg.primaryColor, cfg.accentColor, cfg.faceMarking, cfg.glowColor,
-        cfg.blush, cfg.freckles, cfg.stubble, cfg.faceMorphs, aniso);
+        cfg.blush, cfg.freckles, cfg.stubble, cfg.faceMorphs, aniso, cfg.secondaryVariant, cfg.spots);
       faceTex?.dispose();
       faceTex = next;
     }
@@ -1452,6 +1621,7 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
     faceSkinMat.needsUpdate = true;
 
     bodySkinMat.color.set(cfg.primaryColor);
+    lidMat.color.set(cfg.primaryColor);
 
     clothingMat.map = clothTex.map;
     clothingMat.normalMap = clothTex.normalMap;
@@ -1460,6 +1630,7 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
     clothingMat.clearcoat = isMetalGear ? 0.52 : fp.clearcoat * 0.5;
     clothingMat.needsUpdate = true;
 
+    hairCardMat.color.set(cfg.accentColor).lerp(new THREE.Color(0xffffff),.4);
     hairCardMat.map = hairTex.map;
     hairCardMat.alphaMap = hairTex.alphaMap;
     hairCardMat.normalMap = hairTex.normalMap;
@@ -1474,10 +1645,18 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
     eyeMatL.map = eyeTexL; eyeMatL.needsUpdate = true;
     eyeMatR.map = eyeTexR; eyeMatR.needsUpdate = true;
 
-    hairBaseCap.visible = cfg.styleVariant !== 6 && cfg.styleVariant !== 4;
+    swept.visible = cfg.styleVariant === 7;
+    glasses.visible = cfg.glasses === 1;
+    shirt.visible = cfg.gearVariant >= 4;
+    shirtCollar.visible = !shirt.visible;
+    plaid.uniforms.tan.value = Number(cfg.gearVariant === 5);
+    swept.scale.x = 1 + .13*cfg.faceMorphs.faceWidth;
+    glasses.scale.x = 1 + .1*cfg.faceMorphs.faceWidth;
+    hair.color.set(cfg.accentColor);
+    hairBaseCap.visible = cfg.styleVariant !== 6;
     const headWidthScale = 1 + cfg.faceMorphs.faceWidth * 0.13;
     const beardWidthScale = 1 + cfg.faceMorphs.faceWidth * 0.11 + cfg.faceMorphs.jawWidth * 0.12;
-    hairBaseCap.scale.set(headWidthScale, 1.25, 1.14);
+    hairBaseCap.scale.set(headWidthScale, 1, 1);
     hairStyles.forEach((hs, i) => {
       hs.visible = i === cfg.styleVariant;
       hs.scale.set(headWidthScale, 1, 1);
@@ -1495,7 +1674,7 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
     chestPlate.visible = cfg.gearVariant === 2;
     mageCollar.visible = cfg.gearVariant === 3;
     rangerBelt.visible = cfg.gearVariant === 1;
-    capeMesh.visible = cfg.gearVariant !== 0;
+    capeMesh.visible = cfg.gearVariant > 0 && cfg.gearVariant < 4;
 
     const reshape = changed('faceMorphs', 'portrait');
     last = cfg;
@@ -1503,21 +1682,17 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
     const field = applyHumanFace(cfg.faceMorphs, cfg.portrait);
     for (const k in fitError) delete fitError[k];
     Object.assign(fitError, field?.error);
-    const attach = (p: THREE.Vector3) => {
-      if (!field) return;
-      const [x, y, z] = field.move(p.x*1000, p.y*1000-60, p.z*1000-8);
-      p.set(p.x+x/1000, p.y+y/1000, p.z+z/1000);
-    };
-    const anchors = getSocketAnchors(cfg.faceMorphs);
-    const eyeScale = 1 + cfg.faceMorphs.eyeSize * 0.06;
-    for (const { side, mesh } of eyeMeshes) {
-      mesh.position.set(side * anchors.eyeX, anchors.eyeY, anchors.eyeZ);
-      attach(mesh.position);
-      mesh.scale.setScalar(eyeScale);
-    }
-    for (const { side, mesh } of earMeshes) {
-      mesh.position.set(side * anchors.earX, anchors.earY, -0.004);
-      attach(mesh.position);
+    const m = cfg.faceMorphs;
+    for (const {side,mesh} of eyeMeshes) placeEye(mesh,side,m);
+    for (const {side,mesh} of earMeshes) {
+      mesh.position.set(side*.077*(1+.135*m.faceWidth),.054,.006);
+      mesh.rotation.y = -side*(.53+.39*m.earAngle);
+      mesh.scale.setScalar(1+.26*m.earSize);
+      if (field) {
+        const p = mesh.position;
+        const [x,y,z] = field.move(p.x*1000,p.y*1000-60,p.z*1000-8);
+        p.set(p.x+x/1000,p.y+y/1000,p.z+z/1000);
+      }
     }
   };
 

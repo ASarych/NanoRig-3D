@@ -31,3 +31,27 @@ test('portrait fitting follows landmarks, is reversible and independent of image
   mesh.geometry.dispose();
   mesh.material.dispose();
 });
+
+test('custom front-disk pins change depth locally and reject invalid inputs', () => {
+  const photo: Portrait = {
+    eyeL: [100,100], eyeR: [200,100], nose: [150,160], mouthL: [112,205], mouthR: [188,205],
+    chin: [150,292], '@-530,31': [81,114,0],
+  };
+  const { mesh, applyMorphs } = createSculptedHumanHead(new MeshBasicMaterial());
+  const m = DEFAULT_FACE_MORPHS;
+  const p = mesh.geometry.attributes.position;
+  applyMorphs(m,photo);
+  const baseline = p.array.slice();
+  applyMorphs(m,{...photo,'@-530,31':[81,114,6]});
+  let offset = 0;
+  for(let i=0;i<p.count;i++) {
+    assert.equal(p.getX(i),baseline[i*3]);
+    assert.equal(p.getY(i),baseline[i*3+1]);
+    offset = Math.max(offset,p.getZ(i)-baseline[i*3+2]);
+  }
+  assert.ok(offset > .003 && offset < .01);
+  assert.throws(()=>targets({...photo,'@999,999':[0,1]}));
+  assert.throws(()=>targets({...photo,'@0,0':[0,1,16]}));
+  mesh.geometry.dispose();
+  mesh.material.dispose();
+});

@@ -38,13 +38,14 @@ import {
 import { order, targets, type Portrait } from './portrait';
 
 const ranges = {
-  styleVariant: [0, 6], secondaryVariant: [0, 3], gearVariant: [0, 3],
+  styleVariant: [0, 7], secondaryVariant: [0, 5], gearVariant: [0, 5], glasses: [0, 1],
   scale: [.78, 1.28], build: [.8, 1.3], shoulderWidth: [.82, 1.32], featureScale: [.7, 1.35],
   blush: [0, 1], freckles: [0, 1], stubble: [0, 1],
 };
 const colors = ['primaryColor', 'accentColor', 'eyeColor', 'secondaryColor'] as const;
 type Look = Partial<Pick<AppearanceConfig, keyof typeof ranges | typeof colors[number]>> & {
   portrait?: Portrait | null;
+  spots?: AppearanceConfig['spots'];
   faceMorphs?: Partial<FaceMorphs>;
 };
 
@@ -52,7 +53,11 @@ function humanLook(base: AppearanceConfig, input: Look) {
   const patch = structuredClone(input);
   if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw Error('Expected look object');
   for (const [key, v] of Object.entries(patch)) {
-    if (key === 'portrait') {
+    if (key === 'spots') {
+      if (!Array.isArray(v) || v.length>48 || v.some(p=>!Array.isArray(p) || p.length!==3 ||
+          !Array.from(p).every(Number.isFinite) || Math.hypot(p[0],p[1])>=1 || p[2]<=0 || p[2]>12))
+        throw Error('Invalid spots');
+    } else if (key === 'portrait') {
       if (v !== null) targets(v as Portrait);
     } else if (key === 'faceMorphs') {
       if (!v || typeof v !== 'object' || Array.isArray(v)) throw Error(key);
@@ -61,7 +66,7 @@ function humanLook(base: AppearanceConfig, input: Look) {
       }
     } else if (Object.hasOwn(ranges, key)) {
       const [lo, hi] = ranges[key as keyof typeof ranges];
-      if (typeof v !== 'number' || !(v >= lo && v <= hi) || (key.endsWith('Variant') && !Number.isInteger(v)))
+      if (typeof v !== 'number' || !(v >= lo && v <= hi) || ((key.endsWith('Variant') || key === 'glasses') && !Number.isInteger(v)))
         throw Error(key);
     } else if (!colors.some(c => c === key) || typeof v !== 'string' || !/^#[\da-f]{6}$/i.test(v)) throw Error(key);
   }
@@ -76,7 +81,7 @@ declare global {
     nanoRig?: {
       apply: (look: Look) => Record<string, number>;
       read: () => Look;
-      view: (yaw?: number) => string;
+      view: (yaw?: number, pitch?: number, roll?: number) => string;
     };
   }
 }
@@ -239,6 +244,7 @@ function loadSavedConfigs(): Record<SpeciesId, AppearanceConfig> {
     const parsed = JSON.parse(raw) as Partial<Record<SpeciesId, AppearanceConfig>>;
     (['human', 'cat', 'dog', 'dragon'] as SpeciesId[]).forEach((id) => {
       if (parsed[id]) {
+        if (id === 'human' && parsed.human?.spots) humanLook(defaults.human,{spots:parsed.human.spots});
         if (id === 'human' && parsed.human?.portrait) targets(parsed.human.portrait);
         defaults[id] = {
           ...defaults[id],
@@ -493,6 +499,8 @@ export default function App() {
         scene.remove(currentRig.skeletonHelper);
         currentRig.dispose();
       }
+      renderer.toneMappingExposure = sp === 'human' ? .84 : 1.16;
+      scene.environmentIntensity = sp === 'human' ? .27 : 1;
       currentRig = createSpeciesRig(sp, cfg, maxAniso);
       currentRig.skeletonHelper.visible = stateRef.current.showSkeleton;
       currentRig.setWireframe(stateRef.current.wireframe);
@@ -580,7 +588,7 @@ export default function App() {
         const cfg = stateRef.current.config;
         const keys = [...colors, ...Object.keys(ranges)] as (keyof AppearanceConfig)[];
         return structuredClone({ ...Object.fromEntries(keys.map(k => [k, cfg[k]])),
-          faceMorphs: cfg.faceMorphs, portrait: cfg.portrait ?? null });
+          spots: cfg.spots, faceMorphs: cfg.faceMorphs, portrait: cfg.portrait ?? null });
       },
       apply(input) {
         const rig = human();
@@ -598,7 +606,8 @@ export default function App() {
         setCameraPreset('face');
         return { ...rig.fitError };
       },
-      view(yaw = 0) {
+      view(yaw = 0, pitch = 0, roll = 0) {
+        if (![pitch,roll].every(a => Number.isFinite(a) && Math.abs(a)<=180)) throw Error("Invalid rotation");
         if (!Number.isFinite(yaw) || Math.abs(yaw) > 180) throw Error('Expected yaw in degrees');
         const rig = human();
         const cfg = stateRef.current.config;
@@ -611,6 +620,8 @@ export default function App() {
         head.getWorldQuaternion(ortho.quaternion);
         ortho.rotateY(yaw * Math.PI / 180);
         ortho.position.copy(center);
+        ortho.rotateX(pitch*Math.PI/180);
+        ortho.rotateZ(roll*Math.PI/180);
         ortho.translateZ(1);
         try {
           renderer.render(scene, ortho);
@@ -792,6 +803,8 @@ export default function App() {
     const skinTone = FITZPATRICK_TONES[Math.floor(Math.random() * FITZPATRICK_TONES.length)].hex;
     patchConfig({
       portrait: undefined,
+      glasses: 0,
+      spots: [],
       primaryColor: species === 'human' ? skinTone : randHex(),
       secondaryColor: randHex(),
       accentColor: randHex(),
@@ -814,6 +827,7 @@ export default function App() {
       freckles: Number((Math.random() * 0.45).toFixed(2)),
       stubble: Number((Math.random() * 0.65).toFixed(2)),
       faceMorphs: {
+        ...SPECIES_META.human.presets[0].config.faceMorphs,
         faceWidth: Number((rf() * 0.65).toFixed(2)),
         jawWidth: rf(),
         cheekbones: rf(),
@@ -1168,6 +1182,8 @@ export default function App() {
                 {species === 'human' && (
                   <div className="flex flex-wrap items-center gap-1.5 pb-2 border-b border-white/6">
                     <PortraitEditor />
+                    <label><input type="checkbox" checked={!!activeConfig.glasses}
+                      onChange={e => patchConfig({glasses: Number(e.target.checked)})} /> Очки</label>
                     <span className="text-xs text-slate-400 mr-1">Антропотип:</span>
                     {meta.presets.map((p) => (
                       <button
