@@ -106,50 +106,124 @@ static void save_mesh(const std::string& path, const TriMeshHost& m) {
 // Phase 1: GPU Triangle Shell Voxelization + Exterior Flood-Fill (100% hole/duplicate-proof!)
 // ---------------------------------------------------------------------------
 
-__device__ inline float dist2_point_tri(float3 p, float3 a, float3 b, float3 c) {
-    // Ericson closest point on triangle to p
+// Exact Ericson closest point on triangle (returns closest point and writes squared distance)
+__device__ inline float3 closest_point_tri(float3 p, float3 a, float3 b, float3 c, float& out_d2) {
     float3 ab = make_float3(b.x - a.x, b.y - a.y, b.z - a.z);
     float3 ac = make_float3(c.x - a.x, c.y - a.y, c.z - a.z);
     float3 ap = make_float3(p.x - a.x, p.y - a.y, p.z - a.z);
     float d1 = ab.x * ap.x + ab.y * ap.y + ab.z * ap.z;
     float d2 = ac.x * ap.x + ac.y * ap.y + ac.z * ap.z;
-    if (d1 <= 0.0f && d2 <= 0.0f) return ap.x * ap.x + ap.y * ap.y + ap.z * ap.z;
+    if (d1 <= 0.0f && d2 <= 0.0f) { out_d2 = ap.x * ap.x + ap.y * ap.y + ap.z * ap.z; return a; }
 
     float3 bp = make_float3(p.x - b.x, p.y - b.y, p.z - b.z);
     float d3 = ab.x * bp.x + ab.y * bp.y + ab.z * bp.z;
     float d4 = ac.x * bp.x + ac.y * bp.y + ac.z * bp.z;
-    if (d3 >= 0.0f && d4 <= d3) return bp.x * bp.x + bp.y * bp.y + bp.z * bp.z;
+    if (d3 >= 0.0f && d4 <= d3) { out_d2 = bp.x * bp.x + bp.y * bp.y + bp.z * bp.z; return b; }
 
     float vc = d1 * d4 - d3 * d2;
     if (vc <= 0.0f && d1 >= 0.0f && d3 <= 0.0f) {
         float v = d1 / (d1 - d3);
-        float3 q = make_float3(a.x + v * ab.x - p.x, a.y + v * ab.y - p.y, a.z + v * ab.z - p.z);
-        return q.x * q.x + q.y * q.y + q.z * q.z;
+        float3 q = make_float3(a.x + v * ab.x, a.y + v * ab.y, a.z + v * ab.z);
+        float dx = q.x - p.x, dy = q.y - p.y, dz = q.z - p.z;
+        out_d2 = dx * dx + dy * dy + dz * dz;
+        return q;
     }
 
     float3 cp = make_float3(p.x - c.x, p.y - c.y, p.z - c.z);
     float d5 = ab.x * cp.x + ab.y * cp.y + ab.z * cp.z;
     float d6 = ac.x * cp.x + ac.y * cp.y + ac.z * cp.z;
-    if (d6 >= 0.0f && d5 <= d6) return cp.x * cp.x + cp.y * cp.y + cp.z * cp.z;
+    if (d6 >= 0.0f && d5 <= d6) { out_d2 = cp.x * cp.x + cp.y * cp.y + cp.z * cp.z; return c; }
 
     float vb = d5 * d2 - d1 * d6;
     if (vb <= 0.0f && d2 >= 0.0f && d6 <= 0.0f) {
         float w = d2 / (d2 - d6);
-        float3 q = make_float3(a.x + w * ac.x - p.x, a.y + w * ac.y - p.y, a.z + w * ac.z - p.z);
-        return q.x * q.x + q.y * q.y + q.z * q.z;
+        float3 q = make_float3(a.x + w * ac.x, a.y + w * ac.y, a.z + w * ac.z);
+        float dx = q.x - p.x, dy = q.y - p.y, dz = q.z - p.z;
+        out_d2 = dx * dx + dy * dy + dz * dz;
+        return q;
     }
 
     float va = d3 * d6 - d5 * d4;
     if (va <= 0.0f && (d4 - d3) >= 0.0f && (d5 - d6) >= 0.0f) {
         float w = (d4 - d3) / ((d4 - d3) + (d5 - d6));
-        float3 q = make_float3(b.x + w * (c.x - b.x) - p.x, b.y + w * (c.y - b.y) - p.y, b.z + w * (c.z - b.z) - p.z);
-        return q.x * q.x + q.y * q.y + q.z * q.z;
+        float3 q = make_float3(b.x + w * (c.x - b.x), b.y + w * (c.y - b.y), b.z + w * (c.z - b.z));
+        float dx = q.x - p.x, dy = q.y - p.y, dz = q.z - p.z;
+        out_d2 = dx * dx + dy * dy + dz * dz;
+        return q;
     }
 
     float denom = 1.0f / (va + vb + vc);
     float v = vb * denom, w = vc * denom;
-    float3 q = make_float3(a.x + ab.x * v + ac.x * w - p.x, a.y + ab.y * v + ac.y * w - p.y, a.z + ab.z * v + ac.z * w - p.z);
-    return q.x * q.x + q.y * q.y + q.z * q.z;
+    float3 q = make_float3(a.x + ab.x * v + ac.x * w, a.y + ab.y * v + ac.y * w, a.z + ab.z * v + ac.z * w);
+    float dx = q.x - p.x, dy = q.y - p.y, dz = q.z - p.z;
+    out_d2 = dx * dx + dy * dy + dz * dz;
+    return q;
+}
+
+__device__ inline float dist2_point_tri(float3 p, float3 a, float3 b, float3 c) {
+    float d2;
+    closest_point_tri(p, a, b, c, d2);
+    return d2;
+}
+
+// GPU spatial hash of raw input triangles for sub-mm closest-point surface projection (recovers eyelids, lips, rivets!)
+__global__ void insert_raw_tris_hash(
+    const float* __restrict__ pos, const uint32_t* __restrict__ idx, uint32_t nf,
+    float3 orig, float inv_cell_h, int G, int32_t* __restrict__ head, int32_t* __restrict__ next_tri) {
+    uint32_t t = blockIdx.x * blockDim.x + threadIdx.x;
+    if (t >= nf) return;
+    uint32_t i0 = idx[t * 3], i1 = idx[t * 3 + 1], i2 = idx[t * 3 + 2];
+    float cx = (pos[i0 * 3] + pos[i1 * 3] + pos[i2 * 3]) * (1.0f / 3.0f);
+    float cy = (pos[i0 * 3 + 1] + pos[i1 * 3 + 1] + pos[i2 * 3 + 1]) * (1.0f / 3.0f);
+    float cz = (pos[i0 * 3 + 2] + pos[i1 * 3 + 2] + pos[i2 * 3 + 2]) * (1.0f / 3.0f);
+    int gx = max(0, min(G - 1, (int)floorf((cx - orig.x) * inv_cell_h)));
+    int gy = max(0, min(G - 1, (int)floorf((cy - orig.y) * inv_cell_h)));
+    int gz = max(0, min(G - 1, (int)floorf((cz - orig.z) * inv_cell_h)));
+    uint32_t cid = (uint32_t)gx + (uint32_t)G * ((uint32_t)gy + (uint32_t)G * (uint32_t)gz);
+    next_tri[t] = atomicExch(&head[cid], (int32_t)t);
+}
+
+__global__ void project_verts_to_raw(
+    float* __restrict__ vpos, uint32_t nv_out,
+    const float* __restrict__ rpos, const uint32_t* __restrict__ ridx,
+    const int32_t* __restrict__ head, const int32_t* __restrict__ next_tri,
+    float3 orig, float inv_cell_h, int G, float max_d2, float alpha) {
+    uint32_t i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= nv_out) return;
+    float3 p = make_float3(vpos[i * 3], vpos[i * 3 + 1], vpos[i * 3 + 2]);
+    int gx0 = max(0, min(G - 1, (int)floorf((p.x - orig.x) * inv_cell_h)));
+    int gy0 = max(0, min(G - 1, (int)floorf((p.y - orig.y) * inv_cell_h)));
+    int gz0 = max(0, min(G - 1, (int)floorf((p.z - orig.z) * inv_cell_h)));
+    float best_d2 = max_d2;
+    float3 best_q = p;
+    bool found = false;
+    for (int dz = -1; dz <= 1; dz++) {
+        int gz = gz0 + dz; if (gz < 0 || gz >= G) continue;
+        for (int dy = -1; dy <= 1; dy++) {
+            int gy = gy0 + dy; if (gy < 0 || gy >= G) continue;
+            for (int dx = -1; dx <= 1; dx++) {
+                int gx = gx0 + dx; if (gx < 0 || gx >= G) continue;
+                int32_t t = head[(uint32_t)gx + (uint32_t)G * ((uint32_t)gy + (uint32_t)G * (uint32_t)gz)];
+                int steps = 0;
+                while (t >= 0 && steps < 512) {
+                    uint32_t i0 = ridx[t * 3], i1 = ridx[t * 3 + 1], i2 = ridx[t * 3 + 2];
+                    float3 a = make_float3(rpos[i0 * 3], rpos[i0 * 3 + 1], rpos[i0 * 3 + 2]);
+                    float3 b = make_float3(rpos[i1 * 3], rpos[i1 * 3 + 1], rpos[i1 * 3 + 2]);
+                    float3 c = make_float3(rpos[i2 * 3], rpos[i2 * 3 + 1], rpos[i2 * 3 + 2]);
+                    float d2;
+                    float3 q = closest_point_tri(p, a, b, c, d2);
+                    if (d2 < best_d2) { best_d2 = d2; best_q = q; found = true; }
+                    t = next_tri[t];
+                    steps++;
+                }
+            }
+        }
+    }
+    if (found) {
+        vpos[i * 3]     = p.x + alpha * (best_q.x - p.x);
+        vpos[i * 3 + 1] = p.y + alpha * (best_q.y - p.y);
+        vpos[i * 3 + 2] = p.z + alpha * (best_q.z - p.z);
+    }
 }
 
 __global__ void voxelize_shell(
@@ -162,7 +236,7 @@ __global__ void voxelize_shell(
     float3 b = make_float3(pos[i1 * 3], pos[i1 * 3 + 1], pos[i1 * 3 + 2]);
     float3 c = make_float3(pos[i2 * 3], pos[i2 * 3 + 1], pos[i2 * 3 + 2]);
     float inv_h = 1.0f / h;
-    float r = 0.72f * h;
+    float r = 0.65f * h;
     float r2 = r * r;
 
     int x0 = max(1, (int)floorf((fminf(a.x, fminf(b.x, c.x)) - orig.x - r) * inv_h));
@@ -663,10 +737,50 @@ struct AdaptiveDC {
     }
 };
 
-// Volume-preserving Taubin smoothing (removes voxel staircasing without shrinking)
-static void taubin_smooth(std::vector<float>& pos, const std::vector<uint32_t>& idx, int iters, float lam = 0.45f, float mu = -0.47f) {
+// Feature-preserving Taubin smoothing: removes voxel micro-stepping on smooth surfaces
+// while locking sharp creases (armor bevels, eyelids, nose ridges, fingers) via dihedral sharpness.
+static void taubin_smooth(std::vector<float>& pos, const std::vector<uint32_t>& idx, int iters, float lam = 0.35f, float mu = -0.36f) {
     size_t nv = pos.size() / 3, nf = idx.size() / 3;
     if (!nv || !nf || iters <= 0) return;
+
+    // Precompute per-vertex sharpness in [0, 1] from normal variation of incident faces
+    std::vector<float> fnorm(nf * 3, 0.0f);
+    std::vector<float> vnorm(nv * 3, 0.0f);
+    for (size_t f = 0; f < nf; f++) {
+        uint32_t a = idx[f * 3], b = idx[f * 3 + 1], c = idx[f * 3 + 2];
+        float e1x = pos[b * 3] - pos[a * 3], e1y = pos[b * 3 + 1] - pos[a * 3 + 1], e1z = pos[b * 3 + 2] - pos[a * 3 + 2];
+        float e2x = pos[c * 3] - pos[a * 3], e2y = pos[c * 3 + 1] - pos[a * 3 + 1], e2z = pos[c * 3 + 2] - pos[a * 3 + 2];
+        float nx = e1y * e2z - e1z * e2y, ny = e1z * e2x - e1x * e2z, nz = e1x * e2y - e1y * e2x;
+        float nl = sqrtf(nx * nx + ny * ny + nz * nz);
+        if (nl > 1e-12f) {
+            float inv = 1.0f / nl;
+            fnorm[f * 3] = nx * inv; fnorm[f * 3 + 1] = ny * inv; fnorm[f * 3 + 2] = nz * inv;
+            for (uint32_t vi : {a, b, c}) {
+                vnorm[vi * 3] += nx * inv; vnorm[vi * 3 + 1] += ny * inv; vnorm[vi * 3 + 2] += nz * inv;
+            }
+        }
+    }
+    for (size_t i = 0; i < nv; i++) {
+        float nx = vnorm[i * 3], ny = vnorm[i * 3 + 1], nz = vnorm[i * 3 + 2];
+        float nl = sqrtf(nx * nx + ny * ny + nz * nz);
+        if (nl > 1e-12f) { vnorm[i * 3] = nx / nl; vnorm[i * 3 + 1] = ny / nl; vnorm[i * 3 + 2] = nz / nl; }
+    }
+    std::vector<float> min_dot(nv, 1.0f);
+    for (size_t f = 0; f < nf; f++) {
+        float fnx = fnorm[f * 3], fny = fnorm[f * 3 + 1], fnz = fnorm[f * 3 + 2];
+        for (int k = 0; k < 3; k++) {
+            uint32_t vi = idx[f * 3 + k];
+            float d = fnx * vnorm[vi * 3] + fny * vnorm[vi * 3 + 1] + fnz * vnorm[vi * 3 + 2];
+            if (d < min_dot[vi]) min_dot[vi] = d;
+        }
+    }
+    std::vector<float> lock_w(nv);
+    for (size_t i = 0; i < nv; i++) {
+        float sharp = fmaxf(0.0f, 1.0f - min_dot[i]);
+        // Flat areas (sharp ~ 0) smooth at 1.0; creases (>35 deg, sharp > 0.18) damp strongly!
+        lock_w[i] = expf(-8.0f * sharp);
+    }
+
     std::vector<float> acc(nv * 3);
     std::vector<uint32_t> deg(nv);
     auto step = [&](float factor) {
@@ -686,9 +800,10 @@ static void taubin_smooth(std::vector<float>& pos, const std::vector<uint32_t>& 
         for (size_t i = 0; i < nv; i++) {
             if (!deg[i]) continue;
             float inv = 1.0f / (float)deg[i];
+            float f_eff = factor * lock_w[i];
             for (int c = 0; c < 3; c++) {
                 float avg = acc[i * 3 + c] * inv;
-                pos[i * 3 + c] += factor * (avg - pos[i * 3 + c]);
+                pos[i * 3 + c] += f_eff * (avg - pos[i * 3 + c]);
             }
         }
     };
@@ -908,13 +1023,21 @@ static void extract_manifold_leaf_dc(
     }
 }
 
-// Manifold-preserving Garland-Heckbert QEM decimation reusing SurfaceQef from surface_qef.cuh
-static void qem_decimate(std::vector<float>& pos, std::vector<uint32_t>& idx, uint32_t target_tris) {
+// Manifold-preserving Garland-Heckbert QEM decimation with geometric feature & humanoid face/hand priority
+static void qem_decimate(std::vector<float>& pos, std::vector<uint32_t>& idx, uint32_t target_tris, bool humanoid_focus = false) {
     uint32_t nv = (uint32_t)(pos.size() / 3), nf = (uint32_t)(idx.size() / 3);
     if (target_tris == 0 || nf <= target_tris) return;
 
     std::vector<double3> V(nv);
-    for (uint32_t i = 0; i < nv; i++) V[i] = make_double3(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
+    double bmin[3] = { 1e30, 1e30, 1e30 }, bmax[3] = { -1e30, -1e30, -1e30 };
+    for (uint32_t i = 0; i < nv; i++) {
+        V[i] = make_double3(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
+        bmin[0] = fmin(bmin[0], V[i].x); bmax[0] = fmax(bmax[0], V[i].x);
+        bmin[1] = fmin(bmin[1], V[i].y); bmax[1] = fmax(bmax[1], V[i].y);
+        bmin[2] = fmin(bmin[2], V[i].z); bmax[2] = fmax(bmax[2], V[i].z);
+    }
+    double sx = fmax(bmax[0] - bmin[0], 1e-6), sy = fmax(bmax[1] - bmin[1], 1e-6), sz = fmax(bmax[2] - bmin[2], 1e-6);
+    double mx = 0.5 * (bmin[0] + bmax[0]), mz = 0.5 * (bmin[2] + bmax[2]);
 
     struct Tri { uint32_t v[3]; bool dead; };
     std::vector<Tri> T(nf);
@@ -922,6 +1045,9 @@ static void qem_decimate(std::vector<float>& pos, std::vector<uint32_t>& idx, ui
     std::vector<SurfaceQef> Q(nv);
     std::memset(Q.data(), 0, nv * sizeof(SurfaceQef));
 
+    // Per-vertex normal & sharpness accumulation (pure geometric unit-weighted QEF avoids starving small faces/fingers!)
+    std::vector<double3> fnorm(nf);
+    std::vector<double3> vnorm(nv, make_double3(0, 0, 0));
     for (uint32_t f = 0; f < nf; f++) {
         uint32_t a = idx[f * 3], b = idx[f * 3 + 1], c = idx[f * 3 + 2];
         T[f] = { {a, b, c}, false };
@@ -932,10 +1058,44 @@ static void qem_decimate(std::vector<float>& pos, std::vector<uint32_t>& idx, ui
         double len = sqrt(cr.x * cr.x + cr.y * cr.y + cr.z * cr.z);
         if (len > 1e-14) {
             double3 n = make_double3(cr.x / len, cr.y / len, cr.z / len);
-            double w = 0.5 * len;
+            fnorm[f] = n;
+            for (uint32_t vi : {a, b, c}) {
+                vnorm[vi].x += n.x; vnorm[vi].y += n.y; vnorm[vi].z += n.z;
+            }
+            // Unit-weighted quadric (w=1.0) scores geometric deviation equally on nose/fingers/rivets & flat cape!
             double3 ctr = make_double3((V[a].x + V[b].x + V[c].x) / 3.0, (V[a].y + V[b].y + V[c].y) / 3.0, (V[a].z + V[b].z + V[c].z) / 3.0);
-            Q[a].add(ctr, n, w); Q[b].add(ctr, n, w); Q[c].add(ctr, n, w);
+            Q[a].add(ctr, n, 1.0); Q[b].add(ctr, n, 1.0); Q[c].add(ctr, n, 1.0);
+        } else {
+            fnorm[f] = make_double3(0, 0, 1);
         }
+    }
+
+    std::vector<double> v_imp(nv, 1.0);
+    for (uint32_t i = 0; i < nv; i++) {
+        double nl = sqrt(vnorm[i].x * vnorm[i].x + vnorm[i].y * vnorm[i].y + vnorm[i].z * vnorm[i].z);
+        double3 vn = (nl > 1e-12) ? make_double3(vnorm[i].x / nl, vnorm[i].y / nl, vnorm[i].z / nl) : make_double3(0, 0, 1);
+        double md = 1.0;
+        for (uint32_t fi : vtris[i]) {
+            double d = vn.x * fnorm[fi].x + vn.y * fnorm[fi].y + vn.z * fnorm[fi].z;
+            if (d < md) md = d;
+        }
+        // Crease & curvature boost protects armor bevels, eyelids, nose bridges, claws, horns
+        double sharp = fmax(0.0, 1.0 - md);
+        double imp = 1.0 + 3.0 * sharp;
+        if (humanoid_focus) {
+            double yn = (V[i].y - bmin[1]) / sy;
+            double xn_abs = fabs(V[i].x - mx) / sx;
+            // Face front box gets near-lossless protection (~1.5-2k tris) so eyes, nostrils, lips stay 100% crisp!
+            if (yn >= 0.80) {
+                bool in_face = (yn <= 0.97 && xn_abs <= 0.18 && V[i].z >= mz - 0.04 * sz);
+                imp *= in_face ? 120.0 : 3.0;
+            }
+            // Hands & fingers priority (outer arms in A-pose / T-pose)
+            if (yn >= 0.34 && yn <= 0.72 && xn_abs >= 0.28) {
+                imp *= 18.0;
+            }
+        }
+        v_imp[i] = imp;
     }
 
     std::vector<uint32_t> ver(nv, 0);
@@ -968,10 +1128,10 @@ static void qem_decimate(std::vector<float>& pos, std::vector<uint32_t>& idx, ui
             double ec = q.error(cand);
             if (ec < e) { e = ec; p = cand; }
         }
-        // Small edge-length regularizer avoids needle triangles and balances budget across body & face!
+        double imp = fmax(v_imp[u], v_imp[v]);
         double dx = V[u].x - V[v].x, dy = V[u].y - V[v].y, dz = V[u].z - V[v].z;
         double e_len2 = dx * dx + dy * dy + dz * dz;
-        double cost = e + 1e-7 * e_len2 * e_len2;
+        double cost = imp * (e + 1e-9 * e_len2 * e_len2);
         pq.push({ cost, u, v, ver[u], ver[v], p });
     };
 
@@ -1043,6 +1203,7 @@ static void qem_decimate(std::vector<float>& pos, std::vector<uint32_t>& idx, ui
         // Collapse v -> u
         V[c.u] = c.p;
         Q[c.u].merge(Q[c.v]);
+        v_imp[c.u] = fmax(v_imp[c.u], v_imp[c.v]);
         dead_v[c.v] = 1;
         ver[c.u]++;
 
@@ -1099,14 +1260,16 @@ int main(int argc, char** argv) {
         return 1;
     }
     std::string in_path = argv[1], out_path = argv[2];
-    int res = 256;
-    int target_tris = 7500;
+    int res = 384;
+    int target_tris = 20000;
     double fixed_tol = -1.0;
-    double reg_rel = 0.015;
-    int smooth_iters = 2;
+    double reg_rel = 0.002;
+    int smooth_iters = 1;
     int max_collapse_size = 4;
-    int close_iters = 2;
+    int close_iters = 0;
     int vis_thresh = 4;
+    bool humanoid_focus = false;
+    bool project_raw = true;
 
     for (int i = 3; i < argc; i++) {
         std::string a = argv[i];
@@ -1118,9 +1281,11 @@ int main(int argc, char** argv) {
         else if (a == "--max-cell" && i + 1 < argc) max_collapse_size = std::atoi(argv[++i]);
         else if (a == "--close-iters" && i + 1 < argc) close_iters = std::atoi(argv[++i]);
         else if (a == "--vis-thresh" && i + 1 < argc) vis_thresh = std::atoi(argv[++i]);
+        else if (a == "--humanoid-focus") humanoid_focus = true;
+        else if (a == "--no-project") project_raw = false;
     }
-    if ((res & (res - 1)) != 0 || res < 8 || res > 512) {
-        fprintf(stderr, "Error: --res must be a power of two in [8, 512]\n");
+    if (res < 16 || res > 512 || (fixed_tol >= 0.0 && (res & (res - 1)) != 0)) {
+        fprintf(stderr, "Error: --res must be in [16, 512] (and power of two when --tol >= 0)\n");
         return 1;
     }
 
@@ -1250,7 +1415,7 @@ int main(int argc, char** argv) {
         CUDA_CHECK(cudaMemcpy(h_cell_map.data(), d_cell_map, r3 * sizeof(int32_t), cudaMemcpyDeviceToHost));
     }
 
-    CUDA_CHECK(cudaFree(d_pos)); CUDA_CHECK(cudaFree(d_idx)); CUDA_CHECK(cudaFree(d_inside));
+    CUDA_CHECK(cudaFree(d_inside));
     CUDA_CHECK(cudaFree(d_cell_map)); CUDA_CHECK(cudaFree(d_active_coords));
     CUDA_CHECK(cudaFree(d_active_masks)); CUDA_CHECK(cudaFree(d_active_count)); CUDA_CHECK(cudaFree(d_qefs));
 
@@ -1281,9 +1446,35 @@ int main(int argc, char** argv) {
 
         extract_manifold_leaf_dc(h_inside, h_cell_map, h_coords, h_masks, h_res, orig, h, res, out_pos, out_idx);
         filter_small_components(out_pos, out_idx, 0.01);
-        if (smooth_iters > 0) taubin_smooth(out_pos, out_idx, smooth_iters);
-        if (target_tris > 0) qem_decimate(out_pos, out_idx, (uint32_t)target_tris);
+
+        // GPU closest-point projection back to raw high-poly triangles: removes shell-offset waxiness
+        // and recovers sub-mm eyelids, lips, nostrils, armor rivets, and finger separation!
+        if (project_raw && nf >= 10000 && !out_pos.empty()) {
+            int G = 128;
+            uint32_t g3_sz = (uint32_t)G * G * G;
+            float cell_h = (res * h) / (float)G;
+            float inv_cell_h = 1.0f / cell_h;
+            int32_t *d_head = nullptr, *d_next = nullptr;
+            float* d_out_pos = nullptr;
+            uint32_t nv_out = (uint32_t)(out_pos.size() / 3);
+            CUDA_CHECK(cudaMalloc(&d_head, (size_t)g3_sz * sizeof(int32_t)));
+            CUDA_CHECK(cudaMemset(d_head, 0xFF, (size_t)g3_sz * sizeof(int32_t)));
+            CUDA_CHECK(cudaMalloc(&d_next, (size_t)nf * sizeof(int32_t)));
+            CUDA_CHECK(cudaMalloc(&d_out_pos, out_pos.size() * sizeof(float)));
+            CUDA_CHECK(cudaMemcpy(d_out_pos, out_pos.data(), out_pos.size() * sizeof(float), cudaMemcpyHostToDevice));
+
+            insert_raw_tris_hash<<<(nf + 255) / 256, 256>>>(d_pos, d_idx, nf, orig, inv_cell_h, G, d_head, d_next);
+            float max_d2 = (2.2f * h) * (2.2f * h);
+            project_verts_to_raw<<<(nv_out + 255) / 256, 256>>>(d_out_pos, nv_out, d_pos, d_idx, d_head, d_next, orig, inv_cell_h, G, max_d2, 0.92f);
+            CUDA_CHECK(cudaMemcpy(out_pos.data(), d_out_pos, out_pos.size() * sizeof(float), cudaMemcpyDeviceToHost));
+            CUDA_CHECK(cudaFree(d_head)); CUDA_CHECK(cudaFree(d_next)); CUDA_CHECK(cudaFree(d_out_pos));
+        }
+        CUDA_CHECK(cudaFree(d_pos)); CUDA_CHECK(cudaFree(d_idx));
+
+        if (smooth_iters > 0) taubin_smooth(out_pos, out_idx, smooth_iters, 0.16f, -0.17f);
+        if (target_tris > 0) qem_decimate(out_pos, out_idx, (uint32_t)target_tris, humanoid_focus);
     } else {
+        CUDA_CHECK(cudaFree(d_pos)); CUDA_CHECK(cudaFree(d_idx));
         // Explicit adaptive octree mode (--tol >= 0)
         AdaptiveDC dc{ {}, h_inside, n, res, {}, {} };
         dc.nodes.reserve((size_t)num_active * 3 / 2);
