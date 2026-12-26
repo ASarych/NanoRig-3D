@@ -1,3 +1,5 @@
+import {cleanMesh} from './mesh';
+import {MeshPanel,type MeshAPI,type MeshState} from './MeshPanel';
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -79,6 +81,7 @@ function humanLook(base: AppearanceConfig, input: Look) {
 declare global {
   interface Window {
     nanoRig?: {
+      mesh: MeshAPI;
       apply: (look: Look) => Record<string, number>;
       read: () => Look;
       view: (yaw?: number, pitch?: number, roll?: number) => string;
@@ -286,6 +289,7 @@ function getCameraCoords(species: SpeciesId, preset: CameraPreset): { pos: [numb
 }
 
 export default function App() {
+  const [meshState,setMeshState]=useState<MeshState|null>(null);
   const mountRef = useRef<HTMLDivElement | null>(null);
 
   const [species, setSpecies] = useState<SpeciesId>('human');
@@ -493,7 +497,68 @@ export default function App() {
     let currentRig: RigInstance | null = null;
     let simTime = 0;
 
+    let source:ReturnType<typeof cleanMesh>|undefined;
+    let model:THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>|undefined;
+    let record:MeshState|null=null;
+    function clearMesh() {
+      if(!model) return;
+      scene.remove(model);
+      model.geometry.dispose();
+      model.material.dispose();
+      model=undefined;source=undefined;record=null;
+      if(currentRig){
+        currentRig.group.visible=true;
+        currentRig.skeletonHelper.visible=stateRef.current.showSkeleton;
+      }
+      setMeshState(null);
+    }
+    const meshAPI:MeshAPI={
+      read:()=>structuredClone(record),
+      close:clearMesh,
+      load(buffer,name='mesh.glb'){
+        const next=cleanMesh(buffer.slice(0));
+        const {min,max,vertices,triangles}=next.info;
+        const g=new THREE.BufferGeometry();
+        g.setAttribute('position',new THREE.BufferAttribute(next.positions,3));
+        g.setAttribute('normal',new THREE.BufferAttribute(next.directions,3));
+        g.setAttribute('color',new THREE.BufferAttribute(next.colors,4,true));
+        g.setIndex(new THREE.BufferAttribute(next.index,1));
+        const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.77,
+          side:THREE.DoubleSide,wireframe:stateRef.current.wireframe});
+        const obj=new THREE.Mesh(g,mat);
+        const factor=1.8/Math.max(...max.map((x,k)=>x-min[k]));
+        obj.scale.setScalar(factor);
+        obj.position.set(-(min[0]+max[0])/2,-min[1],-(min[2]+max[2])/2).multiplyScalar(factor);
+        obj.castShadow=obj.receiveShadow=true;
+        clearMesh();
+        source=next;model=obj;scene.add(obj);
+        if(currentRig){currentRig.group.visible=false;currentRig.skeletonHelper.visible=false}
+        const q=next.info.quality;
+        const warning=q.open||q.nonManifold||q.parts>1?
+          `Частей: ${q.parts} · открытых рёбер: ${q.open} · рёбер с >2 гранями: ${q.nonManifold}`:'';
+        record={name,vertices,triangles,edit:{},warning};
+        setMeshState(record);setDockOpen(true);setDockTab('surface');
+        const distance=1.24/(Math.tan(camera.fov*Math.PI/360)*Math.min(1,camera.aspect));
+        camGoalTarget.set(0, .96, 0);camGoalPos.set(0, 1.05, distance);
+        camGliding=true;setCameraPreset('hero');
+        return structuredClone(record);
+      },
+      apply(edit){
+        if(!record||!model||!source) throw Error('Load a mesh first');
+        source.apply(edit);
+        const g=model.geometry;
+        g.attributes.position.needsUpdate=g.attributes.normal.needsUpdate=true;
+        g.computeBoundingSphere();
+        record={...record,edit:source.read()};
+        setMeshState(record);
+        return structuredClone(record);
+      },
+      patch(delta){return meshAPI.apply({...record?.edit,...delta})},
+      exportGLB(){if(!source) throw Error('Load a mesh first');return source.exportGLB()}
+    };
+
     const rebuildSpecies = (sp: SpeciesId, cfg: AppearanceConfig) => {
+      clearMesh();
       if (currentRig) {
         scene.remove(currentRig.group);
         scene.remove(currentRig.skeletonHelper);
@@ -562,9 +627,10 @@ export default function App() {
       updateLighting,
       glideCamera,
       setSkeletonVisible: (v) => {
-        if (currentRig) currentRig.skeletonHelper.visible = v;
+        if (currentRig) currentRig.skeletonHelper.visible = !model && v;
       },
       setWireframe: (v) => {
+        if(model) model.material.wireframe=v;
         if (currentRig) currentRig.setWireframe(v);
       },
       setAutoRotate: (v) => {
@@ -582,10 +648,12 @@ export default function App() {
     };
 
     const human = () => {
+      if(model) throw Error('Use nanoRig.mesh or close the imported mesh');
       if (!currentRig || stateRef.current.species !== 'human') throw Error('Select human first');
       return currentRig;
     };
     window.nanoRig = {
+      mesh:meshAPI,
       read() {
         human();
         const cfg = stateRef.current.config;
@@ -681,7 +749,7 @@ export default function App() {
       const st = stateRef.current;
       if (st.playing) simTime += rawDt * st.speed;
 
-      if (currentRig) {
+      if (currentRig && !model) {
         currentRig.update(simTime, st.playing ? rawDt * st.speed : 0, st.animId, st.config);
         const sSize = SPECIES_META[st.species].shadowSize * st.config.scale;
         shadowPlane.scale.set(sSize, 1, sSize);
@@ -713,6 +781,7 @@ export default function App() {
     tick();
 
     return () => {
+      clearMesh();
       delete window.nanoRig;
       disposed = true;
       cancelAnimationFrame(frameId);
@@ -1039,7 +1108,8 @@ export default function App() {
           {/* Tab Body */}
           <div className="px-4 py-3.5 max-h-[250px] overflow-y-auto">
             {/* TAB 1: SURFACE, PRESETS, COLORS, HETEROCHROMIA, GLOW */}
-            {dockTab === 'surface' && (
+            {(meshState || dockTab === 'surface') && <MeshPanel state={meshState}/>}
+            {!meshState && dockTab === 'surface' && (
               <div className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -1180,7 +1250,7 @@ export default function App() {
             )}
 
             {/* TAB 2: AAA RPG FACE & HEAD SCULPT */}
-            {dockTab === 'face' && (
+            {!meshState && dockTab === 'face' && (
               <div className="flex flex-col gap-3">
                 {species === 'human' && (
                   <div className="flex flex-wrap items-center gap-1.5 pb-2 border-b border-white/6">
@@ -1335,7 +1405,7 @@ export default function App() {
             )}
 
             {/* TAB 3: BODY PROPORTIONS & RPG EQUIPMENT */}
-            {dockTab === 'body' && (
+            {!meshState && dockTab === 'body' && (
               <div className="flex flex-col gap-3.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs text-slate-400 mr-1">{meta.gearLabel}:</span>
