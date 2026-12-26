@@ -1,3 +1,4 @@
+import { fit, type Portrait } from './portrait';
 import * as THREE from 'three';
 
 export type CrossProfile = 'ellipse' | 'humanTorso' | 'dragonArmor' | 'quadTorso' | 'limbMuscle';
@@ -519,14 +520,15 @@ export function createStaticShellFur(
 // ============================================================================
 
 export function createSculptedHumanHead(skinMat: THREE.Material) {
-  const geo = new THREE.SphereGeometry(1, 72, 56);
+  const cols = 144, rows = 100;
+  const geo = new THREE.SphereGeometry(1, cols, rows);
   geo.rotateY(-Math.PI / 2);
 
   const posAttr = geo.attributes.position;
   const baseUnit = new Float32Array(posAttr.array.length);
   baseUnit.set(posAttr.array as Float32Array);
 
-  const applyMorphs = (m: FaceMorphs) => {
+  const applyMorphs = (m: FaceMorphs, portrait?: Portrait) => {
     const arr = posAttr.array as Float32Array;
     const fWidthScale = 1 + m.faceWidth * 0.14;
     const fHeightScale = 1 - m.faceWidth * 0.04;
@@ -573,13 +575,15 @@ export function createSculptedHumanHead(skinMat: THREE.Material) {
         const chinW = 0.24 + Math.max(0, m.jawWidth) * 0.14;
         const chinMask = gauss(ux, chinW) * gauss(uy + 0.78, 0.20) * Math.max(0, uz);
         y -= (0.007 + m.chinLength * 0.017) * chinMask;
-        z += (0.014 + m.chinLength * 0.015) * chinMask;
+        z += (0.010 + m.chinLength * 0.012) * chinMask;
       }
 
-      // Under-chin submental neck transition
-      if (uy < -0.58 && uz < 0.25) {
-        y += 0.012 * THREE.MathUtils.smoothstep(-uy, 0.58, 0.96);
-      }
+      // Bring the jaw forward under the lips and lift the skull behind the mandible.
+      const lower = THREE.MathUtils.smoothstep(-uy, .23, 1);
+      const back = 1 - THREE.MathUtils.smoothstep(uz, -.68, .48);
+      z += lower * (.047 - .026 * uz);
+      y += lower * (.043 * back + .004);
+      x *= 1 - .065 * THREE.MathUtils.smoothstep(-uy, -.05, .48);
 
       // Detailed Front Facial Planes (100% synced with 1024px UV face map!)
       if (uz > 0.08) {
@@ -606,7 +610,7 @@ export function createSculptedHumanHead(skinMat: THREE.Material) {
         const browY = 0.295 - m.browRidge * 0.018;
         const brow = (gauss(ux - 0.30, 0.23) + gauss(ux + 0.30, 0.23)) * gauss(uy - browY, 0.088) * frontMask;
         const glabella = gauss(ux, 0.12) * gauss(uy - (0.24 - m.browRidge * 0.014), 0.078) * frontMask;
-        z += (0.008 + m.browRidge * 0.014) * brow + (0.004 + m.browRidge * 0.007) * glabella;
+        z += (0.005 + m.browRidge * 0.009) * brow + (0.004 + m.browRidge * 0.007) * glabella;
 
         // 3. Multi-Dimensional Anatomical Nose (Bridge Height, Aquiline Profile, Alar Width, Tip Projection)
         const nProj = 1 + m.noseSize * 0.38;
@@ -619,7 +623,7 @@ export function createSculptedHumanHead(skinMat: THREE.Material) {
         const nostrilX = 0.072 * noseWScale;
         const nostrilPits = (gauss(ux - nostrilX, 0.036 * noseWScale) + gauss(ux + nostrilX, 0.036 * noseWScale)) * gauss(uy - (noseTipY - 0.062), 0.034) * frontMask;
 
-        z += (-0.0055 * (1 - m.noseBridge * 0.7) * radixDip + bridgeAmt * noseBridge + 0.0285 * nProj * noseTip + (0.010 + Math.max(0, m.noseWidth) * 0.006) * alae - 0.0065 * nostrilPits);
+        z += (-0.0055 * (1 - m.noseBridge * 0.7) * radixDip + bridgeAmt * noseBridge + 0.0215 * nProj * noseTip + (0.010 + Math.max(0, m.noseWidth) * 0.006) * alae - 0.0065 * nostrilPits);
         x += Math.sign(ux) * Math.max(0, m.noseWidth) * 0.009 * alae;
         y -= (0.004 + m.noseSize * 0.006) * noseTip;
 
@@ -627,7 +631,7 @@ export function createSculptedHumanHead(skinMat: THREE.Material) {
         const cheeksLat = (gauss(ux - 0.54, 0.21) + gauss(ux + 0.54, 0.21)) * gauss(uy + 0.03, 0.15) * frontMask;
         const malarFront = (gauss(ux - 0.38, 0.18) + gauss(ux + 0.38, 0.18)) * gauss(uy + 0.03, 0.13) * frontMask;
         const buccal = (gauss(ux - 0.48, 0.19) + gauss(ux + 0.48, 0.19)) * gauss(uy + 0.34, 0.16) * frontMask;
-        const cAmt = 0.0075 + m.cheekbones * 0.0135;
+        const cAmt = 0.0045 + m.cheekbones * 0.009;
         x += Math.sign(ux) * cAmt * cheeksLat;
         z += cAmt * 0.72 * cheeksLat + Math.max(0, m.cheekbones) * 0.0085 * malarFront;
         // Hollow cheeks under strong cheekbones (reduced when faceWidth is fuller)
@@ -650,15 +654,18 @@ export function createSculptedHumanHead(skinMat: THREE.Material) {
 
         // Subtle realistic perioral/alveolar cushion when lips are full so they blend organically!
         const alveolar = gauss(ux, 0.25 * lipWScale) * gauss(uy + 0.415, 0.15) * frontMask * Math.max(0, m.lipFullness);
-        z += (0.011 * upperLip + 0.0125 * lowerLip) * lipProj + 0.0075 * alveolar - 0.0085 * mouthPart - 0.0062 * chinCrease - 0.003 * philtrum - 0.0045 * mouthCorners;
+        z += (0.007 * upperLip + 0.008 * lowerLip) * lipProj + 0.0075 * alveolar - 0.0045 * mouthPart - 0.0062 * chinCrease - 0.003 * philtrum - 0.0045 * mouthCorners;
       }
 
       arr[i * 3] = x;
       arr[i * 3 + 1] = y;
       arr[i * 3 + 2] = z;
     }
+    const field = portrait && fit(portrait, m, arr, cols, rows);
     posAttr.needsUpdate = true;
     geo.computeVertexNormals();
+    geo.computeBoundingSphere();
+    return field;
   };
 
   // Returns exact eyeball & ear coordinates tracking faceWidth & orbital depth so zero clipping ever occurs!

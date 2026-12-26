@@ -35,6 +35,127 @@ import {
   createStonePedestalTextures,
 } from './textures';
 
+import { order, targets, type Portrait } from './portrait';
+
+const ranges = {
+  styleVariant: [0, 6], secondaryVariant: [0, 3], gearVariant: [0, 3],
+  scale: [.78, 1.28], build: [.8, 1.3], shoulderWidth: [.82, 1.32], featureScale: [.7, 1.35],
+  blush: [0, 1], freckles: [0, 1], stubble: [0, 1],
+};
+const colors = ['primaryColor', 'accentColor', 'eyeColor', 'secondaryColor'] as const;
+type Look = Partial<Pick<AppearanceConfig, keyof typeof ranges | typeof colors[number]>> & {
+  portrait?: Portrait | null;
+  faceMorphs?: Partial<FaceMorphs>;
+};
+
+function humanLook(base: AppearanceConfig, input: Look) {
+  const patch = structuredClone(input);
+  if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw Error('Expected look object');
+  for (const [key, v] of Object.entries(patch)) {
+    if (key === 'portrait') {
+      if (v !== null) targets(v as Portrait);
+    } else if (key === 'faceMorphs') {
+      if (!v || typeof v !== 'object' || Array.isArray(v)) throw Error(key);
+      for (const [k, n] of Object.entries(v)) {
+        if (!Object.hasOwn(base.faceMorphs, k) || typeof n !== 'number' || !(Math.abs(n) <= 1)) throw Error(k);
+      }
+    } else if (Object.hasOwn(ranges, key)) {
+      const [lo, hi] = ranges[key as keyof typeof ranges];
+      if (typeof v !== 'number' || !(v >= lo && v <= hi) || (key.endsWith('Variant') && !Number.isInteger(v)))
+        throw Error(key);
+    } else if (!colors.some(c => c === key) || typeof v !== 'string' || !/^#[\da-f]{6}$/i.test(v)) throw Error(key);
+  }
+  return {
+    ...base, ...patch, portrait: patch.portrait === null ? undefined : patch.portrait ?? base.portrait,
+    faceMorphs: patch.faceMorphs ? { ...base.faceMorphs, ...patch.faceMorphs } : base.faceMorphs,
+  };
+}
+
+declare global {
+  interface Window {
+    nanoRig?: {
+      apply: (look: Look) => Record<string, number>;
+      read: () => Look;
+      view: (yaw?: number) => string;
+    };
+  }
+}
+
+function PortraitEditor() {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [file, setFile] = useState<File>();
+  const [url, setUrl] = useState('');
+  const [preview, setPreview] = useState('');
+  const [json, setJson] = useState('');
+  const [status, setStatus] = useState('');
+  const [dots, setDots] = useState<[number, number][]>([]);
+  const labels = ['левый зрачок', 'правый зрачок', 'кончик носа', 'левый угол рта', 'правый угол рта',
+    'низ подбородка', 'левая скула', 'правая скула', 'левый угол челюсти', 'правый угол челюсти',
+    'центр левой брови', 'центр правой брови'];
+  useEffect(() => {
+    if (!file) return;
+    const src = URL.createObjectURL(file);
+    setUrl(src);
+    return () => URL.revokeObjectURL(src);
+  }, [file]);
+  function update(next: typeof dots) {
+    try {
+      const look = JSON.parse(json);
+      look.portrait = next.length ? Object.fromEntries(next.map((p, i) => [order[i], p])) : null;
+      setJson(JSON.stringify(look));
+      setDots(next);
+      setStatus('');
+    } catch (e) { setStatus(String(e)); }
+  }
+  function draw(yaw: number) {
+    try {
+      const api = window.nanoRig!;
+      const errors = api.apply(JSON.parse(json));
+      setPreview(api.view(yaw));
+      setStatus(Object.keys(errors).length ? 'Отклонения в мм ' + JSON.stringify(errors) : 'Применено');
+    } catch (e) { setStatus(String(e)); }
+  }
+  return <>
+    <button className="rounded-lg bg-amber-300 px-3 py-1.5 text-sm text-black" onClick={() => {
+      setJson(JSON.stringify(window.nanoRig!.read()));
+      dialog.current?.showModal();
+    }}>Портрет по фото</button>
+    <dialog ref={dialog} className="m-auto w-[900px] rounded-xl bg-slate-900 p-5 text-sm text-white backdrop:bg-black/70"
+      onClose={() => { setFile(undefined); setUrl(''); setPreview(''); setDots([]); setStatus(''); }}>
+      <button className="float-right p-1" onClick={() => dialog.current?.close()}>Закрыть ×</button>
+      <h2 className="mb-2 text-lg">Портрет по фото</h2>
+      <p>Выберите анфас и отметьте 6–12 точек слева направо как на снимке. Или вставьте JSON агента.</p>
+      <input className="my-2" type="file" accept="image/png,image/jpeg,image/webp" onChange={e => {
+        const f = e.target.files?.[0];
+        if (f) { setFile(f); setDots([]); setPreview(''); setStatus(''); }
+        e.target.value = '';
+      }} />
+      {url && <div>{dots.length + ' / 12 · '}{labels[dots.length] ?? 'Готово'}
+        <button className="ml-3 underline" onClick={() => update(dots.slice(0,-1))}>Назад</button>
+      </div>}
+      <div className="my-2 flex items-center justify-center gap-2">
+        {url && <div className="relative max-w-[48%]">
+          <img src={url} alt="Анфас" draggable={false} className="block max-h-[45vh] cursor-crosshair" onClick={e => {
+            if (dots.length >= labels.length) return;
+            const r = e.currentTarget.getBoundingClientRect();
+            update([...dots, [(e.clientX-r.left)/r.width*1000, (e.clientY-r.top)/r.width*1000]]);
+          }} />
+          {dots.map(([x,y],i) => <i key={i} className="pointer-events-none absolute size-2 -translate-1/2 rounded-full bg-amber-300 ring-1 ring-black"
+            style={{left:x/10+'%',top:y/10+'%'}} />)}
+        </div>}
+        {preview && <img src={preview} alt="Модель" className="max-h-[45vh] max-w-[50%] object-contain" />}
+      </div>
+      <textarea className="h-20 w-full rounded bg-black/40 p-2 font-mono text-xs" aria-label="JSON портрета"
+        value={json} onChange={e => { setJson(e.target.value); setDots([]); }} />
+      <div className="flex flex-wrap gap-4 py-2 text-amber-300">
+        {[0,45,90].map(a => <button key={a} onClick={() => draw(a)}>Применить · {a}°</button>)}
+        <button onClick={() => { update([]); setPreview(''); }}>Очистить точки</button>
+      </div>
+      <p className="break-all text-xs" role="status">{status}</p>
+    </dialog>
+  </>;
+}
+
 type DockTab = 'face' | 'body' | 'surface' | 'studio';
 type LightingMood = 'forge' | 'studio' | 'sunset' | 'moon';
 type CameraPreset = 'hero' | 'face' | 'torso' | 'profile' | 'top';
@@ -118,6 +239,7 @@ function loadSavedConfigs(): Record<SpeciesId, AppearanceConfig> {
     const parsed = JSON.parse(raw) as Partial<Record<SpeciesId, AppearanceConfig>>;
     (['human', 'cat', 'dog', 'dragon'] as SpeciesId[]).forEach((id) => {
       if (parsed[id]) {
+        if (id === 'human' && parsed.human?.portrait) targets(parsed.human.portrait);
         defaults[id] = {
           ...defaults[id],
           ...parsed[id],
@@ -136,7 +258,7 @@ function getCameraCoords(species: SpeciesId, preset: CameraPreset): { pos: [numb
   const [hx, hy, hz] = meta.cameraPos;
   const [tx, ty, tz] = meta.cameraTarget;
   if (preset === 'face') {
-    if (species === 'human') return { pos: [0.24, 1.67, 0.56], target: [0, 1.63, 0.04] };
+    if (species === 'human') return { pos: [0, 1.63, 0.57], target: [0, 1.63, 0.04] };
     if (species === 'cat') return { pos: [0.30, 0.54, 0.80], target: [0, 0.46, 0.38] };
     if (species === 'dog') return { pos: [0.46, 0.88, 1.14], target: [0, 0.78, 0.58] };
     return { pos: [1.32, 2.24, 3.45], target: [0, 2.04, 2.18] };
@@ -403,6 +525,13 @@ export default function App() {
       const { pos, target } = getCameraCoords(sp, preset);
       camGoalPos.set(...pos);
       camGoalTarget.set(...target);
+      if (sp === 'human' && (preset === 'face' || preset === 'torso') && currentRig) {
+        const cfg = stateRef.current.config;
+        const center = currentRig.bones[preset === 'face' ? 'head' : 'chest'].getWorldPosition(new THREE.Vector3());
+        if (preset === 'face') center.y += .06 * cfg.scale;
+        camGoalPos.sub(camGoalTarget).multiplyScalar(cfg.scale).add(center);
+        camGoalTarget.copy(center);
+      }
       camGliding = true;
     };
 
@@ -438,6 +567,58 @@ export default function App() {
         link.download = `nanorig-${stateRef.current.species}-${Date.now()}.png`;
         link.href = url;
         link.click();
+      },
+    };
+
+    const human = () => {
+      if (!currentRig || stateRef.current.species !== 'human') throw Error('Select human first');
+      return currentRig;
+    };
+    window.nanoRig = {
+      read() {
+        human();
+        const cfg = stateRef.current.config;
+        const keys = [...colors, ...Object.keys(ranges)] as (keyof AppearanceConfig)[];
+        return structuredClone({ ...Object.fromEntries(keys.map(k => [k, cfg[k]])),
+          faceMorphs: cfg.faceMorphs, portrait: cfg.portrait ?? null });
+      },
+      apply(input) {
+        const rig = human();
+        const cfg = humanLook(stateRef.current.config, input);
+        engineRef.current!.updateAppearance(cfg);
+        stateRef.current.config = cfg;
+        setConfigs(prev => ({ ...prev, human: cfg }));
+        setAnimId('idle');
+        setPlaying(false);
+        setAutoRotate(false);
+        controls.autoRotate = false;
+        simTime = 0;
+        rig.update(0, 0, 'idle', cfg);
+        glideCamera('human', 'face');
+        setCameraPreset('face');
+        return { ...rig.fitError };
+      },
+      view(yaw = 0) {
+        if (!Number.isFinite(yaw) || Math.abs(yaw) > 180) throw Error('Expected yaw in degrees');
+        const rig = human();
+        const cfg = stateRef.current.config;
+        rig.update(0, 0, 'idle', cfg);
+        const head = rig.bones.head;
+        const center = head.localToWorld(new THREE.Vector3(0, .06, .008));
+        const h = .16 * cfg.scale / Math.min(1, camera.aspect);
+        const w = h * camera.aspect;
+        const ortho = new THREE.OrthographicCamera(-w, w, h, -h, .01, 5);
+        head.getWorldQuaternion(ortho.quaternion);
+        ortho.rotateY(yaw * Math.PI / 180);
+        ortho.position.copy(center);
+        ortho.translateZ(1);
+        try {
+          renderer.render(scene, ortho);
+          return renderer.domElement.toDataURL('image/png');
+        } finally {
+          rig.update(simTime, 0, stateRef.current.animId, cfg);
+          renderer.render(scene, camera);
+        }
       },
     };
 
@@ -518,6 +699,7 @@ export default function App() {
     tick();
 
     return () => {
+      delete window.nanoRig;
       disposed = true;
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
@@ -609,6 +791,7 @@ export default function App() {
     const rf = () => Number(((Math.random() - 0.5) * 1.4).toFixed(2));
     const skinTone = FITZPATRICK_TONES[Math.floor(Math.random() * FITZPATRICK_TONES.length)].hex;
     patchConfig({
+      portrait: undefined,
       primaryColor: species === 'human' ? skinTone : randHex(),
       secondaryColor: randHex(),
       accentColor: randHex(),
@@ -984,6 +1167,7 @@ export default function App() {
               <div className="flex flex-col gap-3">
                 {species === 'human' && (
                   <div className="flex flex-wrap items-center gap-1.5 pb-2 border-b border-white/6">
+                    <PortraitEditor />
                     <span className="text-xs text-slate-400 mr-1">Антропотип:</span>
                     {meta.presets.map((p) => (
                       <button

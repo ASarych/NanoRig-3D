@@ -1,3 +1,4 @@
+import type { Portrait } from './portrait';
 import * as THREE from 'three';
 import {
   CoatPattern,
@@ -45,6 +46,7 @@ export type SpeciesId = 'human' | 'cat' | 'dog' | 'dragon';
 export type MaterialFinish = 'matte' | 'satin' | 'metallic';
 
 export interface AppearanceConfig {
+  portrait?: Portrait;
   primaryColor: string;
   secondaryColor: string;
   accentColor: string;
@@ -785,6 +787,7 @@ export const SPECIES_META: Record<SpeciesId, SpeciesMeta> = {
 };
 
 export interface RigInstance {
+  fitError?: Record<string, number>;
   group: THREE.Group;
   skeleton: THREE.Skeleton;
   skeletonHelper: THREE.SkeletonHelper;
@@ -1415,29 +1418,32 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
   let eyeTexL: THREE.CanvasTexture | null = null;
   let eyeTexR: THREE.CanvasTexture | null = null;
 
+  let last: AppearanceConfig | undefined;
+  const fitError: Record<string, number> = {};
   const applyAppearance = (cfg: AppearanceConfig, aniso: number) => {
-    faceTex?.dispose();
-    clothTex?.dispose();
-    hairTex?.dispose();
-    eyeTexL?.dispose();
-    eyeTexR?.dispose();
-
-    faceTex = createHumanFaceTextures(
-      cfg.primaryColor,
-      cfg.accentColor,
-      cfg.faceMarking,
-      cfg.glowColor,
-      cfg.blush,
-      cfg.freckles,
-      cfg.stubble,
-      cfg.faceMorphs,
-      aniso
-    );
     const isMetalGear = cfg.pattern === 'obsidian' || cfg.gearVariant === 2;
-    clothTex = createArmorTextures(cfg.secondaryColor, isMetalGear, aniso);
-    hairTex = createHairCardTextures(cfg.accentColor, aniso);
-    eyeTexL = createEyeTexture(cfg.eyeColor, false, aniso);
-    eyeTexR = createEyeTexture(cfg.heterochromia ? cfg.eyeColorR : cfg.eyeColor, false, aniso);
+    const changed = (...keys: (keyof AppearanceConfig)[]) => keys.some(k => last?.[k] !== cfg[k]);
+    if (!faceTex || changed('primaryColor', 'accentColor', 'faceMarking', 'glowColor', 'blush', 'freckles',
+        'stubble', 'faceMorphs')) {
+      const next = createHumanFaceTextures(cfg.primaryColor, cfg.accentColor, cfg.faceMarking, cfg.glowColor,
+        cfg.blush, cfg.freckles, cfg.stubble, cfg.faceMorphs, aniso);
+      faceTex?.dispose();
+      faceTex = next;
+    }
+    if (!clothTex || changed('secondaryColor', 'pattern', 'gearVariant')) {
+      clothTex?.dispose();
+      clothTex = createArmorTextures(cfg.secondaryColor, isMetalGear, aniso);
+    }
+    if (!hairTex || changed('accentColor')) {
+      hairTex?.dispose();
+      hairTex = createHairCardTextures(cfg.accentColor, aniso);
+    }
+    if (!eyeTexL || !eyeTexR || changed('eyeColor', 'eyeColorR', 'heterochromia')) {
+      eyeTexL?.dispose();
+      eyeTexR?.dispose();
+      eyeTexL = createEyeTexture(cfg.eyeColor, false, aniso);
+      eyeTexR = createEyeTexture(cfg.heterochromia ? cfg.eyeColorR : cfg.eyeColor, false, aniso);
+    }
 
     const fp = finishProps(cfg.finish);
     faceSkinMat.map = faceTex.map;
@@ -1491,15 +1497,27 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
     rangerBelt.visible = cfg.gearVariant === 1;
     capeMesh.visible = cfg.gearVariant !== 0;
 
-    applyHumanFace(cfg.faceMorphs);
+    const reshape = changed('faceMorphs', 'portrait');
+    last = cfg;
+    if (!reshape) return;
+    const field = applyHumanFace(cfg.faceMorphs, cfg.portrait);
+    for (const k in fitError) delete fitError[k];
+    Object.assign(fitError, field?.error);
+    const attach = (p: THREE.Vector3) => {
+      if (!field) return;
+      const [x, y, z] = field.move(p.x*1000, p.y*1000-60, p.z*1000-8);
+      p.set(p.x+x/1000, p.y+y/1000, p.z+z/1000);
+    };
     const anchors = getSocketAnchors(cfg.faceMorphs);
     const eyeScale = 1 + cfg.faceMorphs.eyeSize * 0.06;
     for (const { side, mesh } of eyeMeshes) {
       mesh.position.set(side * anchors.eyeX, anchors.eyeY, anchors.eyeZ);
+      attach(mesh.position);
       mesh.scale.setScalar(eyeScale);
     }
     for (const { side, mesh } of earMeshes) {
       mesh.position.set(side * anchors.earX, anchors.earY, -0.004);
+      attach(mesh.position);
     }
   };
 
@@ -1620,10 +1638,15 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
       b.thighL.rotation.z = 0.06;
       b.thighR.rotation.z = -0.06;
     }
+    const legs = cfg.featureScale;
+    b.thighL.scale.y = b.thighR.scale.y = legs;
+    b.footL.scale.y = b.footR.scale.y = 1 / legs;
+    b.root.position.y += .85 * (legs - 1);
   };
 
   const cleanupMeshes = collectDisposables(group);
   return {
+    fitError,
     group,
     skeleton,
     skeletonHelper,
