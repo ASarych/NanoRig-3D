@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MeshBasicMaterial } from 'three';
 import { createSculptedHumanHead, DEFAULT_FACE_MORPHS } from '../src/sculpt';
-import { targets, type Portrait } from '../src/portrait';
+import { lipProfile, targets, type Portrait } from '../src/portrait';
 
 test('portrait fitting follows landmarks, is reversible and independent of image roll and scale', () => {
   const photo: Portrait = {
@@ -54,4 +54,18 @@ test('custom front-disk pins change depth locally and reject invalid inputs', ()
   assert.throws(()=>targets({...photo,'@0,0':[0,1,16]}));
   mesh.geometry.dispose();
   mesh.material.dispose();
+});
+
+test('lip edges taper to a shared corner at either expression extreme', () => {
+  const m = DEFAULT_FACE_MORPHS;
+  const edge = .205*(1+.34*m.lipWidth);
+  const mid = lipProfile(0,m,[]);
+  assert.ok(mid[1]>0 && mid[2]>0);
+  for (const x of [-edge,edge]) {
+    const raised = lipProfile(x,{...m,mouthCurve:1},[]);
+    const lowered = lipProfile(x,{...m,mouthCurve:-1},[]);
+    assert.deepEqual(raised.slice(1),[0,0]);
+    assert.deepEqual(lowered.slice(1),[0,0]);
+    assert.ok(raised[0]>lowered[0]);
+  }
 });

@@ -1,3 +1,4 @@
+import { lipProfile } from './portrait';
 import * as THREE from 'three';
 
 export type CoatPattern =
@@ -257,8 +258,8 @@ export function createHumanFaceTextures(
   const browDrop = -morphs.browRidge * 0.018;
   const noseWScale = 1 + morphs.noseWidth * 0.44;
   const noseTipY = -0.195 - morphs.noseSize * 0.022;
-  const lipWScale = 1 + morphs.lipWidth * 0.32;
-  const lipThickScale = 1 + morphs.lipFullness * 0.52;
+  const lipWScale = 1 + morphs.lipWidth * 0.34;
+  const lipThickScale = 1 + morphs.lipFullness * 0.56;
 
   // Dynamic Eye Sockets, Epicanthic / Double Eyelid Crease, Crisp Eyelash Line, Brows & Nostrils
   for (const s of [-1, 1]) {
@@ -296,7 +297,7 @@ export function createHumanFaceTextures(
     // Fine Individual Painted Eyebrow Hairs adapting to browRidge & eyeSlant
     ctx.strokeStyle = hairHex;
     ctx.lineCap = 'round';
-    const browDensity = Math.round(83 + Math.max(0, morphs.browRidge) * 18);
+    const browDensity = Math.round(63 + Math.max(0, morphs.browRidge) * 18);
     for (let k = 0; k < browDensity; k++) {
       const t = k / (browDensity - 1);
       const bux = s * (0.135 + t * 0.39);
@@ -345,87 +346,39 @@ export function createHumanFaceTextures(
   ctx.globalAlpha = 1;
 
   // Photorealistic Dynamic Vermilion Lips (Tracks lipWidth & lipFullness + Melanin Two-Tone Pigmentation!)
-  const upperLipCol = shiftHex(baseHex,-.19,-.05,-.042);
-  const lowerLipCol = shiftHex(baseHex,-.11,.01,-.053);
-  const lipDark = shiftHex(upperLipCol, -.11, .05);
-
-  const cornerUx = 0.205 * lipWScale;
-  const mouthY = -0.415;
-  const upPeakY = mouthY + 0.056 * lipThickScale;
-  const upDipY = mouthY + 0.041 * lipThickScale;
-  const loBotY = mouthY - 0.072 * lipThickScale;
-
-  const [mLx, mLy] = facePt(-cornerUx, mouthY);
-  const [mRx, mRy] = facePt(cornerUx, mouthY);
-  const [mCx, mCy] = facePt(0, mouthY + 0.003);
-  const [uLx, uLy] = facePt(-0.072 * lipWScale, upPeakY);
-  const [uRx, uRy] = facePt(0.072 * lipWScale, upPeakY);
-  const [uDipX, uDipY] = facePt(0, upDipY);
-  const [loCx, loCy] = facePt(0, loBotY);
-
+  const cornerUx = .205*lipWScale;
+  const upPeakY = -.415+.078*lipThickScale, loBotY = -.415-.077*lipThickScale;
+  const lip = [0,0,0];
+  const shadeLip = shiftHex(baseHex,-.183,-.01,-.039);
+  const tintLip = shiftHex(baseHex,-.135,.004,-.047);
+  // Translucent contours feather the vermilion into the surrounding skin.
   ctx.save();
-  // Upper Lip Fill
-  ctx.fillStyle = upperLipCol;
-  ctx.globalAlpha = isDeepSkin ? 0.90 : 0.85;
-  ctx.beginPath();
-  ctx.moveTo(mLx, mLy);
-  ctx.quadraticCurveTo(uLx - 14 * lipWScale, uLy, uLx, uLy);
-  ctx.quadraticCurveTo(uDipX, uDipY + 2, uDipX, uDipY);
-  ctx.quadraticCurveTo(uDipX, uDipY + 2, uRx, uRy);
-  ctx.quadraticCurveTo(uRx + 14 * lipWScale, uRy, mRx, mRy);
-  ctx.quadraticCurveTo(mCx, mCy + 5, mLx, mLy);
-  ctx.closePath();
-  ctx.fill();
-
-  // Lower Lip Fill (warmer inner tone on deeper skin!)
-  ctx.fillStyle = lowerLipCol;
-  ctx.globalAlpha = isDeepSkin ? 0.88 : 0.84;
-  ctx.beginPath();
-  ctx.moveTo(mLx, mLy);
-  ctx.quadraticCurveTo(mCx, mCy + 5, mRx, mRy);
-  ctx.quadraticCurveTo(loCx + 32 * lipWScale, loCy, loCx, loCy);
-  ctx.quadraticCurveTo(loCx - 32 * lipWScale, loCy, mLx, mLy);
-  ctx.closePath();
-  ctx.fill();
-
-  // Glossy lip roughness mask (half-res rctx)
-  const [rmLx, rmLy] = facePt(-cornerUx, mouthY, 0.5);
-  const [rmRx, rmRy] = facePt(cornerUx, mouthY, 0.5);
-  const [ruLx, ruLy] = facePt(-0.072 * lipWScale, upPeakY, 0.5);
-  const [ruRx, ruRy] = facePt(0.072 * lipWScale, upPeakY, 0.5);
-  const [ruDipX, ruDipY] = facePt(0, upDipY, 0.5);
-  const [rloCx, rloCy] = facePt(0, loBotY, 0.5);
-  rctx.fillStyle = '#818181';
-  rctx.beginPath();
-  rctx.moveTo(rmLx, rmLy);
-  rctx.quadraticCurveTo(ruLx, ruLy, ruDipX, ruDipY);
-  rctx.quadraticCurveTo(ruRx, ruRy, rmRx, rmRy);
-  rctx.quadraticCurveTo(rloCx, rloCy, rmLx, rmLy);
-  rctx.closePath();
-  rctx.fill();
-
-  // Mouth parting shadow line & natural vertical lip micro-creases
-  ctx.strokeStyle = lipDark;
-  ctx.globalAlpha = .69;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(mLx, mLy);
-  ctx.quadraticCurveTo(mCx, mCy + 5, mRx, mRy);
-  ctx.stroke();
-
-  ctx.strokeStyle = lipDark;
-  ctx.globalAlpha = 0.1;
-  ctx.lineWidth = 1.1;
-  const creaseCount = Math.round(9 * lipWScale);
-  for (let i = -creaseCount; i <= creaseCount; i++) {
-    const x = mCx + i * 7.2;
-    ctx.beginPath();
-    ctx.moveTo(x, uDipY + 5);
-    ctx.lineTo(x + (rng() - 0.5) * 3, loCy - 4);
-    ctx.stroke();
+  ctx.lineJoin = 'round';
+  for (const side of [1,-1,0]) {
+    const contour = (k:number, t:number) => {
+      const x = cornerUx*(k/48-1);
+      const [y,a,b] = lipProfile(x,morphs,lip);
+      return facePt(x,y+side*t*(side>0?a:b));
+    };
+    for (const t of (side ? [1.2,1,.78,.55] : [0])) {
+      ctx.beginPath();
+      ctx.moveTo(...contour(0,t));
+      for (let k=1;k<=96;k++) ctx.lineTo(...contour(k,t));
+      if (side) {
+        for (let k=96;k>=0;k--) ctx.lineTo(...contour(k,0));
+        ctx.fillStyle = side>0 ? shadeLip : tintLip;
+        ctx.globalAlpha = t>1 ? .23 : .48;
+        ctx.fill();
+      } else {
+        ctx.strokeStyle = shiftHex(shadeLip,-.16);
+        ctx.globalAlpha = .72;
+        ctx.lineWidth = 2.3;
+        ctx.stroke();
+      }
+    }
   }
   ctx.restore();
-
+  drawZone(0,-.462,38*lipWScale,6,highlightTint,.13);
   // Under-lip labiomental chin shadow
   drawZone(0, loBotY - 0.065, 48 * lipWScale, 22, aoShadow, 0.34);
 
@@ -518,32 +471,33 @@ export function createHumanFaceTextures(
     ctx.save();
     const full = beard === 5;
     const dark = shiftHex(hairHex,-.05);
-    drawZone(0,-.85,102,90,dark,.83);
+    drawZone(0,-.85,124,99,dark,.9);
+    drawZone(0,-.59,28,29,dark,.78);
     for (const side of [-1,1]) {
-      drawZone(side*.38,-.66,47,55,dark,.65);
+      drawZone(side*.38,-.66,58,66,dark,.8);
       if (full) {
-        drawZone(side*.68,-.38,71,86,dark,.58);
-        drawZone(side*.14,-.305,38,20,dark,.58);
+        drawZone(side*.68,-.38,70,96,dark,.68);
+        drawZone(side*.14,-.305,42,22,dark,.78);
       }
     }
     const light = shiftHex(hairHex,.21);
-    for (let i=0;i<91000;i++) {
+    for (let i=0;i<98000;i++) {
       const a = (rng()-.5)*3.2;
       const b = .18 + rng()*1.38;
       const x = Math.abs(Math.sin(a)*Math.cos(b)), y = Math.sin(b);
-      const fuzz = .215*(rng()-.5);
-      const jaw = y+fuzz > (full ? .53-.33*x : .665-.24*x) &&
-        (full ? Math.abs(a)<1.48+fuzz : x<.53+fuzz);
-      const patch = y>.505 && y<.72 && x<.093+fuzz*.38;
-      const moustache = y+fuzz*.4>.246+.19*x && y<.331+.15*x && x<.31+fuzz;
-      if (!jaw && !patch && !moustache || y>.32 && y<.52 && x<.285) continue;
+      const fuzz = .26*(rng()-.5);
+      const jaw = y+fuzz > (full ? .54-.32*x : .70-.34*x) &&
+        (full ? Math.abs(a)<1.48+fuzz : x<.47+fuzz*.74);
+      const patch = y>.505 && y<.72 && x<.11+fuzz*.32;
+      const moustache = y+fuzz*.4>.246+.19*x && y<.331+.15*x && x<.33+fuzz;
+      if (!jaw && !patch && !moustache || y>.333 && y<.497 && x<.26) continue;
       const left = W*(.5+a/(2*Math.PI)), top = H*(.5+b/Math.PI);
       ctx.strokeStyle = rng()<.10 ? light : dark;
-      ctx.globalAlpha = (.28+.71*rng())*(moustache && !full ? .08 : 1);
-      ctx.lineWidth = .55+.75*rng();
+      ctx.globalAlpha = (.28+.69*rng())*(moustache && !full ? .08 : 1);
+      ctx.lineWidth = .53+.56*rng();
       ctx.beginPath();
       ctx.moveTo(left,top);
-      ctx.lineTo(left-5*Math.sin(a)+4*rng()-2,top+1.5+6*rng());
+      ctx.lineTo(left-3.6*Math.sin(a)+3*rng()-1.5,top+1.5+5*rng());
       ctx.stroke();
     }
     ctx.restore();

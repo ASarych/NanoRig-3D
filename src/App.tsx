@@ -499,8 +499,11 @@ export default function App() {
         scene.remove(currentRig.skeletonHelper);
         currentRig.dispose();
       }
-      renderer.toneMappingExposure = sp === 'human' ? .84 : 1.16;
-      scene.environmentIntensity = sp === 'human' ? .27 : 1;
+      renderer.toneMappingExposure = sp === 'human' ? .93 : 1.16;
+      scene.environmentIntensity = sp === 'human' ? .18 : 1;
+      keyLight.position.set(...(sp === 'human' ? [6,4.5,4.8] : [4.2,6.5,5.4]) as [number,number,number]);
+      if (sp === 'human') fillLight.position.set(-3,2,5);
+      else fillLight.position.set(-3.8,1.6,3.2);
       currentRig = createSpeciesRig(sp, cfg, maxAniso);
       currentRig.skeletonHelper.visible = stateRef.current.showSkeleton;
       currentRig.setWireframe(stateRef.current.wireframe);

@@ -1,4 +1,4 @@
-import { fit, surface, type Portrait } from './portrait';
+import { fit, lipProfile, surface, type Portrait } from './portrait';
 import * as THREE from 'three';
 
 export type CrossProfile = 'ellipse' | 'humanTorso' | 'dragonArmor' | 'quadTorso' | 'limbMuscle';
@@ -16,6 +16,7 @@ export interface LoftRing {
 }
 
 export interface FaceMorphs {
+  mouthCurve: number;
   eyeSpacing: number;
   eyeWidth: number;
   eyeDepth: number;
@@ -50,6 +51,7 @@ export interface FaceMorphs {
 }
 
 export const DEFAULT_FACE_MORPHS: FaceMorphs = {
+  mouthCurve: 0,
   eyeSpacing: 0,
   eyeWidth: 0,
   eyeDepth: 0,
@@ -555,8 +557,8 @@ export function createStaticShellFur(
 const skull = [
   [0,0,0], [13,16,-24], [25,33,-42], [37,50,-59], [48,65,-73],
   [58,77,-86], [66,86,-96], [72,93,-103], [75,97,-105], [76,96,-102],
-  [76,97,-91], [74,97,-79], [71,96,-61], [67,95,-40], [63,94,-19],
-  [57,93,3], [49,94,21], [38,94,39], [26,90,53], [14,83,65], [0,75,75],
+  [76,97,-91], [74,97,-79], [71,96,-61], [67,95,-40], [62,94,-19],
+  [56,94,3], [47,95,21], [37,94,39], [26,91,53], [14,83,65], [0,75,75],
 ];
 
 export function createSculptedHumanHead(skinMat: THREE.Material) {
@@ -564,6 +566,8 @@ export function createSculptedHumanHead(skinMat: THREE.Material) {
   const geo = new THREE.PlaneGeometry(1, 1, cols, rows);
   const pos = geo.attributes.position;
   const arr = pos.array as Float32Array;
+  const shade = new THREE.BufferAttribute(new Float32Array(pos.count*3),3);
+  geo.setAttribute('color',shade);
   const smooth = THREE.MathUtils.smoothstep;
   const ring = (row: number, axis: number) => {
     const r = row * (skull.length-1) / rows;
@@ -580,7 +584,7 @@ export function createSculptedHumanHead(skinMat: THREE.Material) {
     const height = 1 + .10*m.faceLength;
     const nose = 1 + .44*m.noseWidth;
     const tip = -.14 - .018*m.noseSize;
-    const lips = 1 + .56*m.lipFullness;
+    const lip = [0,0,0];
     const mouth = .205*(1+.34*m.lipWidth);
     for (let row=0; row<=rows; row++) {
       v = Math.cos(Math.PI*row/rows);
@@ -598,9 +602,11 @@ export function createSculptedHumanHead(skinMat: THREE.Material) {
         a = Math.abs(u);
         const mask = smooth(c,0,.55)*smooth(radius,0,.18);
         const lift = smooth(-v,.12,.85)*(1-chin);
-        let x = w*s*(1+.12*c*c);
-        let y = baseY + lift*(1-c)*(14-8*m.jawAngle) + 11*chin*radius*(1-c);
+        let x = w*s*(1+.09*c*c);
+        let y = baseY + lift*(1-c)*(10-6*m.jawAngle) + 8*chin*radius*(1-c);
         let z = .5*(front+rear+(front-rear)*c);
+        const index = row*(cols+1)+col;
+        let ao = 1-.34*smooth(-v,.57,.98)*(1-.65*c)-.13*smooth(v,.48,.82);
         if (mask>0) {
           const eye = a-.34;
           const orbit = g(.34,.12,.205,.126);
@@ -612,35 +618,40 @@ export function createSculptedHumanHead(skinMat: THREE.Material) {
           // Orbital rim, canthi, tarsal fold and the soft pad below the lower lid.
           const dy = v-.12-eye*m.eyeSlant*.16;
           const lid = gauss(eye,.155+.024*m.eyeWidth);
-          let relief = -(7+5*m.eyeDepth)*orbit + (5+5*m.browRidge)*g(.325,.27+.061*m.browHeight,.24,.08);
+          let relief = -(6+4*m.eyeDepth)*orbit + (5+5*m.browRidge)*g(.325,.27+.061*m.browHeight,.24,.08);
           relief += lid*(2.5*gauss(dy-.048,.038)+1.7*gauss(dy+.054,.035)
             -(1.2+m.lidFold)*gauss(dy-.09,.022));
-          relief += (5+5*m.cheekbones)*cheek + (5*m.cheekVolume-2)*hollow;
+          relief += (4+4*m.cheekbones)*cheek + (5*m.cheekVolume-2)*hollow;
           // Nasal dorsum, tip, columella, alae and nostril recesses.
           const ala = .124*nose;
           relief += (12+7*m.noseBridge)*g(0,.015,.082,.194) + 5*m.noseCurve*g(0,.005,.079,.076);
-          relief += (16+7*m.noseTip)*g(0,tip,.133,.081) + 5*g(0,tip-.066,.043,.061);
-          relief += 7*g(ala,tip-.042,.073*nose,.077) - 4*g(.077*nose,tip-.064,.035*nose,.033);
-          relief -= 2.5*g(ala+.052,tip-.055,.032,.069);
-          // Continuous muzzle, philtrum, lip seam and mental eminence.
-          const seam = v+.415-.014*(a/mouth)**2;
-          const bow = .045*lips*(1-.31*gauss(a,.052));
-          const span = 1-smooth(a/mouth,.38,1.12);
-          relief += (5+4*m.lipDepth)*g(0,-.398,.34,.188) - 1.6*g(0,-.304,.036,.068);
-          relief += span*((4+2*m.lipDepth)*gauss(seam-bow,.04*lips) +
-            (4.6+2*m.lipDepth)*gauss(seam+.052*lips,.049*lips)-2*gauss(seam,.017));
-          relief += 3*g(0,-.736,.27,.15)-2*g(0,-.59,.20,.045)-2*g(mouth,-.405,.046,.041);
-          relief -= 1.7*g(.20-.42*(v+.22),-.335,.034,.132);
+          relief += (16+7*m.noseTip)*g(0,tip,.15,.096) + 5*g(0,tip-.066,.043,.061);
+          relief += 9.6*g(ala,tip-.042,.073*nose,.068) - 4*g(.077*nose,tip-.064,.039*nose,.036);
+          relief -= 2.9*g(ala+.056,tip-.055,.042,.069);
+          // A pair of soft rolls share the skin boundary and close at the commissures.
+          lipProfile(a,m,lip);
+          const seam = v-lip[0];
+          const span = 1-smooth(a/mouth,.62,1.065);
+          const h = seam>0 ? lip[1] : lip[2];
+          relief += (4.6+3*m.lipDepth)*g(0,-.398,.35,.2)-1.4*g(0,-.31,.039,.058);
+          relief += 1.1*g(.05,-.31,.022,.06);
+          relief += span*((4.7+2*m.lipDepth)*gauss(Math.abs(seam)-.44*h,.013+.5*h)-3.3*gauss(seam,.015));
+          relief += 4.5*g(0,-.736,.32,.16)-1.8*g(0,-.55,.19,.042)-2.6*g(mouth,lip[0],.044,.046);
+          relief -= 2.6*g(.21-.53*(v+.22),-.335,.04,.143);
+          ao -= mask*(.31*orbit+.16*g(.35,.175,.19,.056)+.13*g(0,-.545,.25,.065)
+            +.28*g(0,tip-.077,.2,.041)+.10*g(ala+.062,tip-.055,.04,.083)
+            +.15*g(.21-.53*(v+.22),-.335,.052,.143)+.08*g(.7,.29,.24,.3));
           z += mask*relief;
         }
-        const i = 3*(row*(cols+1)+col);
+        shade.setXYZ(index, .23+.77*ao, ao, .04+.96*ao);
+        const i = 3*index;
         arr[i] = x*.001;
         arr[i+1] = y*.001;
         arr[i+2] = z*.001;
       }
     }
     const field = portrait && fit(portrait,m,arr,cols,rows);
-    pos.needsUpdate = true;
+    shade.needsUpdate = pos.needsUpdate = true;
     geo.computeVertexNormals();
     geo.computeBoundingSphere();
     return field;
@@ -661,9 +672,9 @@ export function createSculptedHumanHead(skinMat: THREE.Material) {
       const rim = row<2 ? 2-row : Math.min(0,12-row);
       const v = .12+(m.eyeSlant*.025+.006)*side*t + dy + rim*.014*edge;
       const [x,y,z] = surface(arr,cols,rows,u,v);
-      position.setXYZ(i,x,y,z+.00028+edge*(.0014+.0021*4*f*(1-f)-.00063*Math.abs(rim)));
+      position.setXYZ(i,x,y,z+.00028+edge*(.0014+.0021*4*f*(1-f)-.00076*Math.abs(rim)));
       uv.setXY(i,.5+t*half*3.25-.17*m.gazeX,.5+dy*4.1-.012-.1*m.gazeY);
-      const shade = rim ? .7 : (.19+.39*smooth(f,0,.62))*(.4+.6*edge);
+      const shade = rim ? .7 : (.2+.34*smooth(f,0,.62))*(.4+.6*edge);
       color.setXYZ(i,shade,shade*.91,shade*.84);
     }
     position.needsUpdate = uv.needsUpdate = color.needsUpdate = true;
@@ -679,32 +690,29 @@ export function createSculptedHumanHead(skinMat: THREE.Material) {
 
 // Sculpted Anatomical Human Outer Ear (Helix rim, concha hollow, soft earlobe)
 export function createSculptedHumanEar(side: number, skinMat: THREE.Material): THREE.Mesh {
-  const geo = new THREE.SphereGeometry(1, 48, 36);
+  const geo = new THREE.SphereGeometry(1,56,44);
   const p = geo.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const ux = p.getX(i);
-    const uy = p.getY(i);
-    const uz = p.getZ(i);
-    // Flatten into ear disc, curve top wider than earlobe
-    let x = ux * 0.0075;
-    let y = uy * 0.028;
-    let z = uz * .018 - uy * .004;
-    if (uy > 0) z *= 1.12;
-    else z *= 0.78; // smaller rounded earlobe
-    // Outer helix rim projects slightly outward, inner concha recesses
-    const r = Math.hypot(uy * 0.9, uz * 1.1);
-    if (ux * side > 0) {
-      const bowl = gauss(uy+.09,.36)*gauss(uz-.13,.42);
-      const helix = gauss(r - 0.85, 0.22);
-      x += side * (helix * .0052 - bowl * .005 + .002*gauss(r-.57,.115));
-    }
-    p.setXYZ(i, x, y, z);
+  const tone = new THREE.BufferAttribute(new Float32Array(p.count*3),3);
+  for (let i=0;i<p.count;i++) {
+    const x=p.getX(i)*side, y=p.getY(i), z=p.getZ(i);
+    const r = Math.hypot(y,z);
+    const rim = gauss(r-.868,.115);
+    const fold = gauss(z+.33-.56*y*y,.106)*gauss(y-.05,.65);
+    const fork = gauss(z-.94*y+.44,.10)*gauss(y-.38,.25);
+    const bowl = gauss(z-.01,.42)*gauss(y+.07,.36);
+    const canal = gauss(z-.23,.21)*gauss(y+.11,.19);
+    const tragus = gauss(z-.57,.18)*gauss(y+.12,.23);
+    const front = THREE.MathUtils.smoothstep(x,0,.33);
+    const outer = x*7 + front*(4.8*rim+4.6*fold+3.2*fork-2.8*bowl-2.2*canal+5.6*tragus);
+    p.setXYZ(i,side*outer*.001,.029*y,.017*z*(1+.15*y)-.005*y);
+    const shade = 1-front*(.27*bowl+.34*canal+.17*gauss(r-.67,.16));
+    tone.setXYZ(i,shade,shade*(.82+.13*rim),shade*.83);
   }
+  geo.setAttribute('color',tone);
   geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, skinMat);
-  m.castShadow = true;
-  m.receiveShadow = true;
-  return m;
+  const ear = new THREE.Mesh(geo,skinMat);
+  ear.castShadow = ear.receiveShadow = true;
+  return ear;
 }
 
 // Sculpted Anatomical Human Hand (Contoured Metacarpal Palm + 5 Naturally Tapered Curled Fingers)

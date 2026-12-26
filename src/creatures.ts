@@ -1,4 +1,3 @@
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Portrait } from './portrait';
 import * as THREE from 'three';
 import {
@@ -188,6 +187,7 @@ export const SPECIES_META: Record<SpeciesId, SpeciesMeta> = {
       { key: 'noseSize', label: 'Длина носа' },
       { key: 'noseWidth', label: 'Ширина носа' },
       { key: 'noseBridge', label: 'Переносица' },
+      { key: 'mouthCurve', label: 'Уголки рта' },
       { key: 'lipWidth', label: 'Ширина губ' },
       { key: 'lipFullness', label: 'Полнота губ' },
     ],
@@ -899,18 +899,19 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
 
   // Separate UV-mapped Face Skin Material vs Clean Body/Neck/Ear/Hand Skin Material (both with GLSL SSS!)
   const faceSkinMat = new THREE.MeshPhysicalMaterial({
+    vertexColors: true,
     color: '#ffffff',
     roughness: 1.0, // Driven by 1024px roughnessMap (glossy lips & T-zone, soft matte cheeks!)
     metalness: 0.0,
     sheen: 0.05,
     sheenColor: new THREE.Color('#ffcab0'),
-    normalScale: new THREE.Vector2(0.21, 0.21),
+    normalScale: new THREE.Vector2(.15,.15),
   });
-  applySkinSSS(faceSkinMat, '#e84422', 0.30);
+  applySkinSSS(faceSkinMat, '#ff693d', .21);
 
   const bodySkinMat = new THREE.MeshPhysicalMaterial({
     color: initial.primaryColor,
-    roughness: 0.58,
+    roughness: 0.72,
     metalness: 0.0,
     sheen: 0.05,
     sheenColor: new THREE.Color('#ffcab0'),
@@ -1019,8 +1020,11 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
   shirtCollar.position.set(0, 0.112, 0.008);
   b.chest.add(shirtCollar);
 
-  // Sculpted Anatomical Neck (clean bodySkinMat with SSS — seamless into jaw & trapezius!)
-  addSkinned(
+  // Occlusion under the chin travels with the skinned neck.
+  const neckMat = bodySkinMat.clone();
+  neckMat.vertexColors = true;
+  applySkinSSS(neckMat,'#ff693d',.19);
+  const neckMesh = addSkinned(
     buildSculptedLoft(
       [
         { p: [0, 1.47, 0.006], rx: 0.068, ry: 0.066, w: [[idx.chest, 0.45], [idx.neck, 0.55]], profile: 'limbMuscle' },
@@ -1030,8 +1034,16 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
       22,
       [1, 0, 0]
     ),
-    bodySkinMat
+    neckMat
   );
+  const neckPos = neckMesh.geometry.attributes.position;
+  const neckColor = new THREE.BufferAttribute(new Float32Array(neckPos.count*3),3);
+  for (let i=0;i<neckPos.count;i++) {
+    const k = THREE.MathUtils.smoothstep(neckPos.getY(i),1.48,1.61);
+    const shade = .86-k*(.29+.37*THREE.MathUtils.smoothstep(neckPos.getZ(i),-.03,.06));
+    neckColor.setXYZ(i,shade+.06,shade,shade*.95);
+  }
+  neckMesh.geometry.setAttribute('color',neckColor);
 
   // Sculpted Arms + Sleek Sleeves + Realistic Anatomical Sculpted Hands (ZERO BoxGeometry!)
   const bareHands: THREE.Group[] = [];
@@ -1127,6 +1139,7 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
   // Cornea, lid and lash strips share the same surface samples.
   const lidMat = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.81});
   const eyeMeshes: { side: number; mesh: THREE.Mesh }[] = [];
+  const earMat = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.76});
   const earMeshes: { side: number; mesh: THREE.Mesh }[] = [];
   for (const side of [-1, 1]) {
     const lens = new THREE.PlaneGeometry(1,1,40,14);
@@ -1144,7 +1157,7 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
     eyeMeshes.push({ side, mesh: eye });
 
     // Sculpted anatomical human outer ear (clean bodySkinMat with SSS!)
-    const ear = createSculptedHumanEar(side, bodySkinMat);
+    const ear = createSculptedHumanEar(side, earMat);
     ear.position.set(side * 0.0875, 0.056, -0.004);
     ear.rotation.y = side * 0.22;
     ear.rotation.z = -side * 0.08;
@@ -1152,7 +1165,7 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
     earMeshes.push({ side, mesh: ear });
   }
 
-  // Short side part. Merge the tapered locks so individual strands cost one draw call.
+  // Scalp and side part
   const swept = new THREE.Group();
   const crown = new THREE.PlaneGeometry(1, 1, 192, 52);
   const v = crown.attributes.position;
@@ -1235,30 +1248,73 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
   }
   pipe([[-10,87,134],[-6,91,135],[6,91,135],[10,87,134]],4,frame,glasses);
   pipe([[-13,94,133],[0,94,135],[13,94,133]],2.5,frame,glasses);
-  const locks: THREE.BufferGeometry[] = [];
-  for (let i=0;i<112;i++) {
-    const f=i/111;
-    const z=83-137*f+2*Math.sin(i*3);
-    const h=6*Math.sin(f*3.14)+3*Math.sin(i*21);
-    for(const side of [-1,1]) {
-      const path = side>0
-        ? [[-39,139+h,z],[-18,160+h,z+12],[13,164+h,z+19],[54,152+h,z+12],
-           [79,120+h,z+8],[91,83+h,z+11],[112-23*f+Math.sin(i*3)*9,65+h+10*Math.sin(i*4),z+24]]
-        : [[-39,139+h,z],[-67,124+h,z*.89],[-80,97+h,z*.78],[-85,68+h,z*.38-12]];
-      const curve = new THREE.CatmullRomCurve3(path.map(([x,y,z])=>new THREE.Vector3(x,y,z).multiplyScalar(.001)));
-      const tube = new THREE.TubeGeometry(curve,20,.002+.0007*Math.sin(i*7),4,false);
-      const p = tube.attributes.position;
-      for (let n=0;n<=20;n++) {
-        const center = curve.getPointAt(n/20);
-        const taper = 1-.97*Math.pow(n/20,5);
-        for(let j=5*n;j<5*n+5;j++)
-          p.setXYZ(j, center.x+(p.getX(j)-center.x)*taper, center.y+(p.getY(j)-center.y)*taper,
-            center.z+(p.getZ(j)-center.z)*taper);
+  // Part to temples. One indexed surface for both banks of overlapping, tapered locks.
+  const comb = new THREE.PlaneGeometry(1,1,28,799);
+  comb.setIndex(null);
+  const cpHair = comb.attributes.position;
+  const trim: number[] = [];
+  const tint = new THREE.BufferAttribute(new Float32Array(cpHair.count*3),3);
+  const wave = Math.sin;
+  function combHair(style:number) {
+    for (let lock=0; lock<400; lock++) {
+      const right = lock<200;
+      const f = (lock%200)/199, front = (1-f)**4;
+      const end = wave(lock*71)*.038 + wave(lock*15)*.034;
+      for (let j=0;j<=28;j++) {
+        const t = j/28;
+        const bend = wave(Math.PI*t);
+        const spread = (1-.82*t**8)*.009;
+        for (let k=0;k<2;k++) {
+          const l = f+(k-.5)*spread*1.55;
+          const a = -.876+2.41*l - .048*wave(t*8+f*4)+.023*wave(114*lock);
+          const lift = Math.cos(a);
+          const s = t*(1+end);
+          const twist = (right ? 1.97 : -1.08)*s - .38+.012*wave(23*l)*(1-t)**3;
+          const r = Math.sin(twist);
+          const ridge = 1.5*wave(f*51+2*t)+1.3*wave(f*22+7*t)+1.53*wave(lock*17);
+          let x = (87+ridge)*r + (right ? 19 : -4)*front*s**5;
+          let y = 60 + (126+ridge)*lift*Math.cos(twist) + bend*(right?4:3)
+            + (right ? 12-30*t*t : 2)*front*t - 34*f*s*s + 16*front*(1-t)**5 + (right?0:4)*t;
+          let z = -115*Math.sin(a)*(1-.64*s*s) - 19*s*s + front*(right ? 46 : 10)*s+front*16*bend-9*front*(1-t)**3;
+          if (style !== 7) {
+            const fade = style === 0;
+            const u = right ? l : -l;
+            const arc = (fade ? -.88 : -.94) + (fade?2.43:2.11)*s;
+            const phi = u*(fade ? .98:1.46);
+            const fall = Math.cos(phi);
+            x = (85+ridge)*Math.sin(phi)+bend*(fade?14:2);
+            y = 60 + (131+ridge)*Math.cos(arc)*fall + (fade?17:3)*bend;
+            z = -(117+ridge)*Math.sin(arc)*fall;
+          }
+          const i = (lock*2+k)*29+j;
+          cpHair.setXYZ(i,x*.001,y*.001,z*.001);
+          const light = (.66+.26*wave(85*lock)+.18*wave(13*lock+6*t))*(k ? .79:1.14);
+          tint.setXYZ(i,light,light,light);
+          if (!comb.index && !k && j) trim.push(i-1,i+28,i,i,i+28,i+29);
+        }
       }
-      locks.push(tube);
     }
+    cpHair.needsUpdate = tint.needsUpdate = true;
+    if (!comb.index) comb.setIndex(trim);
+    comb.computeVertexNormals();
+    comb.computeBoundingSphere();
   }
-  swept.add(new THREE.Mesh(mergeGeometries(locks),hair));
+  comb.setAttribute('color',tint);
+  const lockMat = hair.clone();
+  lockMat.vertexColors = true;
+  lockMat.roughness = .77;
+  lockMat.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying vec2 strand;\n'+shader.vertexShader.replace('#include <uv_vertex>',
+      '#include <uv_vertex>\nstrand=uv;');
+    shader.fragmentShader = 'varying vec2 strand;\n'+shader.fragmentShader.replace('#include <color_fragment>',
+      `#include <color_fragment>
+      float s = strand.y*3400. + 1.7*sin(8.*strand.x+strand.y*16.);
+      float fiber = fract(sin(floor(s)*413.8)*2451.);
+      diffuseColor.rgb *= .23 + fiber*1.68;
+      diffuseColor.rgb += .009*pow(fiber,5.);
+      if(strand.x > .965+.035*fiber) discard;`);
+  };
+  swept.add(new THREE.Mesh(comb,lockMat));
   headBone.add(swept);
   const shirt = new THREE.Group();
   b.chest.add(shirt);
@@ -1283,54 +1339,15 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
     const p=cloth.attributes.position;
     for(let i=0;i<p.count;i++){
       const u=p.getX(i)+.5,t=.5-p.getY(i);
-      p.setXYZ(i,side*(.048+.012*Math.sin(t*5)+.173*u+.018*t),
-        .14-.077*u-.218*t+.009*Math.cos(3*u),.034+.14*Math.sin(t*1.7+.48)-.082*u+.007*Math.sin(u*21));
+      p.setXYZ(i,side*(.046+.012*Math.sin(t*5)+.182*u+.018*t),
+        .16-.092*u-.23*t+.012*Math.cos(3*u),.026+.139*Math.sin(t*1.7+.41)-.073*u+.006*Math.sin(u*21));
     }
     shirt.add(new THREE.Mesh(cloth,plaid));
-    const lapel = new THREE.BufferGeometry();
-    lapel.setAttribute('position',new THREE.Float32BufferAttribute([
-      side*.055,.172,-.015, side*.051,.15,.109, side*.094,.095,.127,
-      side*.128,.127,.031, side*.093,.158,-.039],3));
-    lapel.setAttribute('uv',new THREE.Float32BufferAttribute([0,0, .5,0, .63,.35, .27,.62, 0,.4],2));
-    lapel.setIndex([0,1,3, 1,2,3, 0,3,4]);
-    shirt.add(new THREE.Mesh(lapel,plaid));
   }
 
   const hairStyles: THREE.Group[] = [];
 
-  // 0: Realistic Modern Swept Undercut (24 overlapping tapered wispy cards)
-  const undercutCards: HairRibbonSpec[] = [];
-  for (let layer = 0; layer < 2; layer++) {
-    const lift = layer * 0.012;
-    for (let i = 0; i < 12; i++) {
-      const s = (i - 5.5) / 5.5;
-      undercutCards.push({
-        pts: [
-          [s * 0.056, 0.155 + lift * 0.4, 0.076 - Math.abs(s) * 0.025],
-          [s * 0.074 + 0.016, 0.194 + lift - Math.abs(s) * 0.02, 0.018],
-          [s * 0.072 + 0.018, 0.168 + lift * 0.6, -0.068],
-          [s * 0.056 + 0.01, 0.095, -0.114],
-        ],
-        width: 0.044,
-        tipWidth: 0.026,
-        twist: s * 0.22,
-      });
-    }
-  }
-  // Soft temple sideburns & nape fade cards
-  for (const side of [-1, 1]) {
-    undercutCards.push({
-      pts: [
-        [side * 0.084, 0.125, 0.032],
-        [side * 0.092, 0.085, 0.015],
-        [side * 0.088, 0.042, 0.012],
-      ],
-      width: 0.032,
-      tipWidth: 0.014,
-    });
-  }
-  hairStyles.push(buildHairCardGroup(undercutCards, hairCardMat));
-
+  hairStyles.push(new THREE.Group());
   // 1: Long Flowing Natural Layered Hair (28 wispy cascading ribbon cards)
   const longCards: HairRibbonSpec[] = [];
   for (let layer = 0; layer < 2; layer++) {
@@ -1407,22 +1424,7 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
   }
   hairStyles.push(buildHairCardGroup(ponyCards, hairCardMat));
 
-  // 3: Short Textured Classic Crop
-  const shortCards: HairRibbonSpec[] = [];
-  for (let i = 0; i < 12; i++) {
-    const s = (i - 5.5) / 5.5;
-    shortCards.push({
-      pts: [
-        [s * 0.062, 0.162, 0.070 - Math.abs(s) * 0.025],
-        [s * 0.070, 0.186 - Math.abs(s) * 0.018, 0.012],
-        [s * 0.064, 0.165, -0.065],
-      ],
-      width: 0.042,
-      tipWidth: 0.024,
-    });
-  }
-  hairStyles.push(buildHairCardGroup(shortCards, hairCardMat));
-
+  hairStyles.push(new THREE.Group());
   // 4: Textured Coiled Afro Hair Crown
   hairStyles.push(buildAfroHairCrown(hairScalpMat));
 
@@ -1591,7 +1593,7 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
     const isMetalGear = cfg.pattern === 'obsidian' || cfg.gearVariant === 2;
     const changed = (...keys: (keyof AppearanceConfig)[]) => keys.some(k => last?.[k] !== cfg[k]);
     const skinChanged = !last || (['eyeSlant','eyeSize','browRidge','browHeight','noseSize','noseWidth','cheekbones','noseBridge',
-      'lipWidth','lipFullness'] as const).some(k => cfg.faceMorphs[k] !== last!.faceMorphs[k]);
+      'mouthCurve','lipWidth','lipFullness'] as const).some(k => cfg.faceMorphs[k] !== last!.faceMorphs[k]);
     if (!faceTex || skinChanged || changed('primaryColor', 'accentColor', 'faceMarking', 'glowColor', 'blush', 'freckles',
         'stubble', 'secondaryVariant', 'spots')) {
       const next = createHumanFaceTextures(cfg.primaryColor, cfg.accentColor, cfg.faceMarking, cfg.glowColor,
@@ -1622,6 +1624,8 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
 
     bodySkinMat.color.set(cfg.primaryColor);
     lidMat.color.set(cfg.primaryColor);
+    earMat.color.set(cfg.primaryColor);
+    neckMat.color.copy(bodySkinMat.color);
 
     clothingMat.map = clothTex.map;
     clothingMat.normalMap = clothTex.normalMap;
@@ -1645,7 +1649,8 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
     eyeMatL.map = eyeTexL; eyeMatL.needsUpdate = true;
     eyeMatR.map = eyeTexR; eyeMatR.needsUpdate = true;
 
-    swept.visible = cfg.styleVariant === 7;
+    swept.visible = [0,3,7].includes(cfg.styleVariant);
+    if (swept.visible && changed('styleVariant')) combHair(cfg.styleVariant);
     glasses.visible = cfg.glasses === 1;
     shirt.visible = cfg.gearVariant >= 4;
     shirtCollar.visible = !shirt.visible;
@@ -1653,10 +1658,11 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
     swept.scale.x = 1 + .13*cfg.faceMorphs.faceWidth;
     glasses.scale.x = 1 + .1*cfg.faceMorphs.faceWidth;
     hair.color.set(cfg.accentColor);
+    lockMat.color.copy(hair.color);
     hairBaseCap.visible = cfg.styleVariant !== 6;
     const headWidthScale = 1 + cfg.faceMorphs.faceWidth * 0.13;
     const beardWidthScale = 1 + cfg.faceMorphs.faceWidth * 0.11 + cfg.faceMorphs.jawWidth * 0.12;
-    hairBaseCap.scale.set(headWidthScale, 1, 1);
+    hairBaseCap.scale.set(headWidthScale, 1, swept.visible ? .985 : 1);
     hairStyles.forEach((hs, i) => {
       hs.visible = i === cfg.styleVariant;
       hs.scale.set(headWidthScale, 1, 1);
@@ -1685,8 +1691,8 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
     const m = cfg.faceMorphs;
     for (const {side,mesh} of eyeMeshes) placeEye(mesh,side,m);
     for (const {side,mesh} of earMeshes) {
-      mesh.position.set(side*.077*(1+.135*m.faceWidth),.054,.006);
-      mesh.rotation.y = -side*(.53+.39*m.earAngle);
+      mesh.position.set(side*.076*(1+.135*m.faceWidth),.054,.006);
+      mesh.rotation.y = -side*(.38+.35*m.earAngle);
       mesh.scale.setScalar(1+.26*m.earSize);
       if (field) {
         const p = mesh.position;

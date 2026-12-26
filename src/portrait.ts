@@ -1,5 +1,16 @@
 import type { FaceMorphs } from './sculpt';
 
+// Signed distance from the oral fissure and the heights of both vermilion borders in face UVs.
+export function lipProfile(x: number, m: FaceMorphs, out: number[]) {
+  const t = Math.min(1,Math.abs(x)/(.205*(1+.34*m.lipWidth)));
+  const taper = (1-t*t)**.77;
+  const h = (1+.56*m.lipFullness)*taper;
+  out[0] = -.415 + (.016+.042*m.mouthCurve)*t*t - .003*Math.cos(3*Math.PI*t)*taper;
+  out[1] = h*(.057+.011*Math.exp(-((t-.34)**2)/.031)-.009*t);
+  out[2] = h*(.075-.019*t);
+  return out;
+}
+
 type Point = [number, number, number?];
 const marks = {
   eyeL: [-.34, .12], eyeR: [.34, .12], nose: [0, -.14], mouthL: [-.205, -.415], mouthR: [.205, -.415],
