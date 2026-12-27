@@ -654,9 +654,21 @@ export function evaluateTissuesLocal(px: number, py: number, pz: number, rig: An
     // Temporalis: temporal fossa -> CORONOID process (fixing V17!)
     muscle = smin(
       muscle,
-      sdMuscleBelly(px, py, pz, l.temple, l.coronoid, 6 * cs * muscleScale, 19 * cs, 4 * cs),
+      smin(
+        sdMuscleBelly(px, py, pz, [l.temple[0], l.temple[1] + 24 * sy, l.temple[2] + 15 * sz],
+          l.coronoid, 4.5 * cs * muscleScale, 10 * cs, 3 * cs),
+        smin(
+          sdMuscleBelly(px, py, pz, l.temple, l.coronoid, 5 * cs * muscleScale, 12 * cs, 3 * cs),
+          sdMuscleBelly(px, py, pz, [l.temple[0] - sign * 5 * sx, l.temple[1] + 12 * sy, l.temple[2] - 25 * sz],
+            l.coronoid, 4 * cs * muscleScale, 10 * cs, 3 * cs),
+          2 * cs
+        ), 2 * cs
+      ),
       5 * cs
     );
+    // Zygomaticus major: lateral zygoma to modiolus.
+    muscle = smin(muscle,
+      sdMuscleBelly(px, py, pz, l.zygoma, l.mouthCorner, 3.2 * cs, 5 * cs, 2 * cs), 2 * cs);
     // Buccinator: maxillary alveolar -> mandibular body -> mouth corner
     muscle = smin(
       muscle,
