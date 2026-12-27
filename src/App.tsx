@@ -534,7 +534,7 @@ export default function App() {
     function preview(next:MeshState){
       if(!model||!source)throw Error('Load a mesh first');
       const active=next.mode!=='static';
-      if(active&&!fitBody)fitBody=bindBody(source);
+      if(active&&!fitBody)fitBody=bindBody(source,{equipment:next.equipment});
       const rig=active?fitBody!():undefined;
       const walk=rig&&motions.includes(next.mode)?motionClip(rig,next.mode,next):undefined;
       const geometry=model.geometry;
@@ -546,8 +546,7 @@ export default function App() {
         obj.castShadow=obj.receiveShadow=true;
         scene.remove(model);scene.add(obj);model=obj;
         if(!rig){geometry.deleteAttribute('skinIndex');geometry.deleteAttribute('skinWeight');return}
-        geometry.setAttribute('skinIndex',new THREE.BufferAttribute(rig.ji,4));
-        geometry.setAttribute('skinWeight',new THREE.BufferAttribute(rig.ws,4));
+
         const bones:THREE.Bone[]=rig.names.map((name:string)=>{const b=new THREE.Bone();b.name=name;return b});
         bones.forEach((b,i)=>(i?bones[rig.parents[i]]:obj).add(b));
         const skin=obj as THREE.SkinnedMesh;
@@ -558,6 +557,11 @@ export default function App() {
         scene.add(helper);
       }
       if(!rig)return;
+      if(rig.ji!==fitted?.ji){
+        geometry.setAttribute('skinIndex',new THREE.BufferAttribute(rig.ji,4));
+        geometry.setAttribute('skinWeight',new THREE.BufferAttribute(rig.ws,4));
+      }
+      next.equipmentParts=rig.equipment.parts;
       const skeleton=(model as THREE.SkinnedMesh).skeleton;
       skeleton.bones.forEach((b,i)=>{
         b.position.fromArray(rig.local[i]);b.quaternion.identity();
@@ -565,6 +569,20 @@ export default function App() {
         skeleton.boneInverses[i].makeTranslation(-p[0],-p[1],-p[2]);
       });
       fitted=rig;cycle=walk;poseMesh();
+    }
+    function paintEquipment(id:string|null,rig?:ReturnType<ReturnType<typeof bindBody>>){
+      if(!source||!model)throw Error('Load a mesh first');
+      let colors=source.colors;
+      if(id!==null){
+        const gear=rig?.equipment,part=(gear?.parts.findIndex(p=>p.id===id)??-1)+1;
+        if(!part||!gear)throw Error('Unknown equipment patch: '+id);
+        colors=colors.slice();
+        for(let i=0;i<gear.labels.length;i++)if(gear.labels[i]===part){
+          colors[4*i]=65535;colors[4*i+1]=18000;colors[4*i+2]=2000;
+        }
+      }
+      const attr=model.geometry.getAttribute('color') as THREE.BufferAttribute;
+      attr.array=colors;attr.needsUpdate=true;
     }
     function clearMesh() {
       if(!model) return;
@@ -603,7 +621,7 @@ export default function App() {
         const q=next.info.quality;
         const warning=q.open||q.nonManifold||q.parts>1?
           `Частей: ${q.parts} · открытых рёбер: ${q.open} · рёбер с >2 гранями: ${q.nonManifold}`:'';
-        record={name,vertices,triangles,edit:{},warning,mode:'static',profile:'neutral',stride:.52,seconds:1.12,hipSwing:1,bow:0};
+        record={name,vertices,triangles,edit:{},warning,equipment:true,highlighted:null,mode:'static',profile:'neutral',stride:.52,seconds:1.12,hipSwing:1,bow:0};
         setMeshState(record);setDockOpen(true);setDockTab('surface');
         const distance=1.24/(Math.tan(camera.fov*Math.PI/360)*Math.min(1,camera.aspect));
         camGoalTarget.set(0, .96, 0);camGoalPos.set(0, 1.05, distance);
@@ -636,9 +654,30 @@ export default function App() {
         record=next;setMeshState(next);
         return structuredClone(next);
       },
+      equipment(settings){
+        if(!record||!source)throw Error('Load a mesh first');
+        const equipment=settings===undefined?record.equipment:structuredClone(settings);
+        const fit=settings===undefined&&fitBody?fitBody:bindBody(source,{equipment});
+        const rig=fit(),parts=rig.equipment.parts;
+        const highlighted=parts.some(p=>p.id===record!.highlighted)?record.highlighted:null;
+        const next={...record,equipment,equipmentParts:parts,highlighted};
+        fitBody=fit;
+        preview(next);
+        if(record.highlighted!==null)paintEquipment(highlighted,rig);
+        record=next;setMeshState(next);
+        return structuredClone(next);
+      },
+      highlight(id){
+        if(!record||!source)throw Error('Load a mesh first');
+        const rig=id===null?undefined:(fitBody??=bindBody(source,{equipment:record.equipment}))();
+        paintEquipment(id,rig);
+        record={...record,highlighted:id,equipmentParts:rig?.equipment.parts??record.equipmentParts};
+        setMeshState(record);
+        return structuredClone(record);
+      },
       library(profile=record?.profile){
-        if(!source||!profile)throw Error('Load a mesh first');
-        fitBody??=bindBody(source);
+        if(!source||!profile||!record)throw Error('Load a mesh first');
+        fitBody??=bindBody(source,{equipment:record.equipment});
         const rig=fitBody();
         return rigGLB(source,rig,library(rig,profile));
       },

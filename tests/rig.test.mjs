@@ -128,3 +128,34 @@ test('a continuous tabard shares load across the legs and keeps split seams weld
   assert.equal(ws[0],1);
   assert.equal(ji[0],18);
 });
+
+// Disconnected surfaces need separate controls even when they nearly touch in x/y/z.
+test('two shoulder panels and a cloth stay distinct; stiffness is a validated per-patch control',()=>{
+  const m=dummy(),xyz=Array.from(m.neutral),panels=[];
+  for(const [cx,cy,z,w,h] of [[.14,.757,.09,.06,.045],[.14,.757,.094,.06,.045],[0,.30,.10,.08,.09],[.28,.34,.10,.04,.04]]){
+    const a=xyz.length/3;panels.push(a);
+    for(let j=0;j<=6;j++)for(let i=0;i<=6;i++){
+      const v=xyz.length/3;xyz.push(cx+w*(i/6-.5),cy+h*(j/6-.5),z);
+      if(i&&j)m.index.push(v-8,v-7,v,v-8,v,v-1);
+    }
+  }
+  const seam=xyz.length/3;xyz.push(...xyz.slice(3*panels[0],3*panels[0]+3));
+  m.neutral=Float32Array.from(xyz);m.positions=m.neutral.slice();m.info.vertices=seam+1;
+  const run=equipment=>bindBody(m,{equipment})(),r=run(true),{labels,parts}=r.equipment;
+  assert.equal(labels[panels[3]],0,'a hanging hand is not a leg panel');
+  const ids=panels.slice(0,3).map(v=>labels[v]);
+  assert.ok(ids.every(Boolean));assert.equal(new Set(ids).size,3);
+  const [p,q,cloth]=ids.map(n=>parts[n-1]);
+  assert.equal(p.kind,'shoulder-shell');assert.equal(q.kind,p.kind);
+  assert.equal(cloth.kind,'hanging-cloth');assert.ok(p.stiffness>cloth.stiffness);
+  assert.equal(p.vertices,49);assert.equal(labels[seam],labels[panels[0]]);
+  assert.deepEqual(r.ws.slice(4*seam,4*seam+4),r.ws.slice(4*panels[0],4*panels[0]+4));
+  const allZero=Object.fromEntries(parts.map(p=>[p.id,0]));
+  const base=run(false),zero=run(allZero),custom=run({...allZero,[p.id]:1});
+  assert.deepEqual(zero.ws,base.ws);assert.deepEqual(zero.ji,base.ji);
+  assert.notDeepEqual(custom.ws,zero.ws);
+  assert.deepEqual(custom.ws.slice(4*panels[1],4*(panels[1]+49)),zero.ws.slice(4*panels[1],4*(panels[1]+49)));
+  assert.deepEqual(custom.equipment.labels,labels);assert.equal(custom.equipment.parts[ids[0]-1].stiffness,1);
+  for(const o of [{bad:1},{[p.id]:1.01},{[p.id]:NaN},null,[]])assert.throws(()=>run(o),/equipment/i);
+  assert.deepEqual(run(false).equipment.parts,[]);
+});

@@ -1,4 +1,5 @@
 // Normalized Y-up humanoids in A-pose, +Z forward. Shared by Node and the viewport.
+import {equipmentPatches} from './equipment.mjs';
 const sub=(a,b)=>a.map((v,i)=>v-b[i]), dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
 export const humanoid=Object.freeze({
   id:'NanoRig.Humanoid.1',
@@ -6,7 +7,8 @@ export const humanoid=Object.freeze({
     ['Shoulder','Arm','ForeArm','Hand','UpLeg','Leg','Foot'].map(part=>side+part))]),
   parents:Object.freeze([-1,0,1,2,3, 2,5,6,7,0,9,10, 2,12,13,14,0,16,17])
 });
-export function bindBody(mesh){
+/** @param {any} mesh @param {{equipment?: boolean | Record<string, number>}} [options] */
+export function bindBody(mesh,{equipment=true}={}){
   const {index:idx,info}=mesh;
   const pos=mesh.neutral;
   const count=info.vertices;
@@ -139,26 +141,34 @@ export function bindBody(mesh){
   // Limit skin strain at bind time. Sample both swing legs and bent elbows.
   // At an edge midpoint, equal weights would give the same displacement.
   // Bound the extra displacement caused by weight gradients, in rest-edge units.
-  const probe=motionClip({names,points:joints,width:2*half,soles:[0,0]},'sprint');
-  const frames=[0,17,36,53],stride=3*frames.length;
-  const motion=new Float32Array(count*N*stride);
-  frames.forEach((frame,f)=>{
-    const q=[],world=[];
-    for(let j=0;j<N;j++){
-      const parent=parents[j],track=probe.channels.find(c=>c.id===j&&c.width===4);
-      const local=track?track.data.subarray(frame*4,frame*4+4):[0,0,0,1];
-      // Root motion is common to both endpoints and cancels out.
-      q[j]=j?mul(q[parent],local):[0,0,0,1];
-      const rotate=(v,r)=>mul(mul(r,[...v,0]),inv(r)).slice(0,3);
-      world[j]=j?rotate(sub(joints[j],joints[parent]),q[parent]).map((v,k)=>v+world[parent][k]):joints[j];
-      const axes=[[1,0,0],[0,1,0],[0,0,1]].map(v=>rotate(v,q[j]));
-      for(let i=0;i<count;i++){
-        const x=xyz[i][0]-joints[j][0],y=xyz[i][1]-joints[j][1],z=xyz[i][2]-joints[j][2];
-        const start=(i*N+j)*stride+3*f;
-        for(let k=0;k<3;k++)motion[start+k]=world[j][k]+x*axes[0][k]+y*axes[1][k]+z*axes[2][k];
+  const probeRig={names,points:joints,width:2*half,soles:[0,0]},clips=new Map();
+  function sampleMotion(frames,packed=false){
+    const refs=packed?Array.from({length:N},()=>[]):null;
+    if(refs)ji.forEach((j,k)=>refs[j].push(k));
+    const stride=3*frames.length,motion=new Float32Array(count*(packed?4:N)*stride);
+    frames.forEach(([mode,frame],f)=>{
+      if(!clips.has(mode))clips.set(mode,motionClip(probeRig,mode));
+      const probe=clips.get(mode);
+      const q=[],world=[];
+      for(let j=0;j<N;j++){
+        const parent=parents[j],track=probe.channels.find(c=>c.id===j&&c.width===4);
+        const local=track?track.data.subarray(frame*4,frame*4+4):[0,0,0,1];
+        // Root motion is common to both endpoints and cancels out.
+        q[j]=j?mul(q[parent],local):[0,0,0,1];
+        const rotate=(v,r)=>mul(mul(r,[...v,0]),inv(r)).slice(0,3);
+        world[j]=j?rotate(sub(joints[j],joints[parent]),q[parent]).map((v,k)=>v+world[parent][k]):joints[j];
+        const axes=[[1,0,0],[0,1,0],[0,0,1]].map(v=>rotate(v,q[j]));
+        for(let n=0;n<(refs?refs[j].length:count);n++){
+          const slot=refs?refs[j][n]:n*N+j,i=refs?slot>>2:n;
+          const x=xyz[i][0]-joints[j][0],y=xyz[i][1]-joints[j][1],z=xyz[i][2]-joints[j][2];
+          const start=slot*stride+3*f;
+          for(let k=0;k<3;k++)motion[start+k]=world[j][k]+x*axes[0][k]+y*axes[1][k]+z*axes[2][k];
+        }
       }
-    }
-  });
+    });
+    return motion;
+  }
+  const stride=12,motion=sampleMotion([0,17,36,53].map(f=>['sprint',f]));
   const edges=[],delta=new Float32Array(stride);
   for(let i=0;i<count;i++)for(const j of links[i])if(i<j){
     const a=weld[i],b=weld[j],d=sub(xyz[a],xyz[b]);
@@ -224,6 +234,11 @@ export function bindBody(mesh){
     ids.forEach((j,k)=>{ji[4*i+k]=j;ws[4*i+k]=w[j]/total});
   }
 
+  const gear=equipmentPatches(xyz,idx,weld,joints,heel,equipment);
+  if(gear.parts.some(p=>p.stiffness>0)){
+    const probes=[['walk',9],['walk',45],['swagger',21],['swagger',57],...[0,18,36,54].map(f=>['sprint',f])];
+    refineGear(xyz,weld,edges,gear,locked,ws,sampleMotion(probes,true),probes.length);
+  }
   // Cache surface anchors once, then update only joint offsets when sliders change.
   const anchors=joints.map(p=>xyz.map((q,i)=>{
     const d=sub(p,q);return [i,dot(d,d)];
@@ -242,9 +257,74 @@ export function bindBody(mesh){
       soles[side]=Math.min(soles[side],mesh.positions[3*i+1]);
     }
     if(!soles.every(Number.isFinite))throw Error('Need a boot on each side of the center');
-    return {names,parents,ji,ws,points,width,soles,local:points.map((p,i)=>i?sub(p,points[parents[i]]):p)};
+    return {names,parents,ji,ws,points,width,soles,equipment:gear,local:points.map((p,i)=>i?sub(p,points[parents[i]]):p)};
   }
   return fit;
+}
+
+// Correct actual posed edge lengths without adding influences or changing animation tracks.
+function refineGear(xyz,weld,edges,gear,locked,ws,bonePos,F){
+  const stride=3*F,posed=new Float32Array(xyz.length*stride);
+  for(let i=0;i<xyz.length;i++)if(weld[i]===i)for(let k=0;k<4;k++){
+    const w=ws[4*i+k],off=(4*i+k)*stride;
+    if(w)for(let t=0;t<stride;t++)posed[i*stride+t]+=w*bonePos[off+t];
+  }
+  const strength=Float32Array.from(gear.labels,k=>k?gear.parts[k-1].stiffness:0);
+  const stencil=strength.slice(),rows=[];
+  for(const [a,b] of edges){
+    stencil[a]=Math.max(stencil[a],.45*strength[b]);stencil[b]=Math.max(stencil[b],.45*strength[a]);
+  }
+  for(const [a,b] of edges)if(stencil[a]||stencil[b]){
+    const rest=Math.hypot(...sub(xyz[a],xyz[b]));if(rest<1e-6)continue;
+    const s=Math.max(strength[a],strength[b]);
+    rows.push([a,b,rest,.23-.18*s]);
+  }
+  // A few cross-panel chords resist folding a plate with locally intact edges.
+  const chords=[],extremes=gear.parts.map(()=>Array(6));
+  for(let i=0;i<weld.length;i++)if(weld[i]===i&&strength[i]){
+    const e=extremes[gear.labels[i]-1];
+    for(let k=0;k<3;k++){
+      if(e[k*2]===undefined||xyz[i][k]<xyz[e[k*2]][k])e[k*2]=i;
+      if(e[k*2+1]===undefined||xyz[i][k]>xyz[e[k*2+1]][k])e[k*2+1]=i;
+    }
+  }
+  for(const e of extremes)for(let k=0;k<6;k+=2){
+    const a=e[k],b=e[k+1];if(a===undefined||a===b)continue;
+    const L=Math.hypot(...sub(xyz[a],xyz[b]));
+    if(L>.03)chords.push([a,b,L,.21-.15*strength[a],.001]);
+  }
+  const cap=Float32Array.from(stencil,s=>.22*Math.sqrt(s));
+  const initial=ws.slice(),donor=[0,0],recv=[0,0],slope=[0,0];
+  const constraints=chords.concat(rows);
+  for(let pass=0;pass<9;pass++)for(const [a,b,L,tol,maxStep=.025] of constraints){
+    let worst=tol*L,at=0,dx,dy,dz,sign;
+    for(let t=0;t<stride;t+=3){
+      const A=a*stride+t,B=b*stride+t,x=posed[A]-posed[B],y=posed[A+1]-posed[B+1],z=posed[A+2]-posed[B+2];
+      const d=Math.sqrt(x*x+y*y+z*z),error=Math.abs(d-L);
+      if(error>worst&&d>1e-8){worst=error;at=t;sign=d>L?1:-1;dx=x/d;dy=y/d;dz=z/d}
+    }
+    if(!sign)continue;
+    for(let side=0;side<2;side++){
+      const i=side?b:a;let hi=-Infinity,lo=Infinity;
+      if(!locked[i]&&stencil[i])for(let k=4*i;k<4*i+4;k++)if(initial[k]>1e-7){
+        const h=k*stride+at;
+        const g=(bonePos[h]*dx+bonePos[h+1]*dy+bonePos[h+2]*dz)*sign*(side?-1:1);
+        if(ws[k]>Math.max(0,initial[k]-cap[i])+1e-7&&g>hi){hi=g;donor[side]=k}
+        if(ws[k]<Math.min(1,initial[k]+cap[i])-1e-7&&g<lo){lo=g;recv[side]=k}
+      }
+      slope[side]=Math.max(0,hi-lo);
+    }
+    const scale=.38*(worst-tol*L)/(slope[0]**2+slope[1]**2+1e-8);
+    for(let side=0;side<2;side++)if(slope[side]>1e-7){
+      const i=side?b:a,u=donor[side],v=recv[side];
+      const h=Math.min(scale*slope[side],maxStep,ws[u]-Math.max(0,initial[u]-cap[i]),Math.min(1,initial[v]+cap[i])-ws[v]);
+      if(h<=0)continue;
+      ws[u]-=h;ws[v]+=h;
+      const l=u*stride,r=v*stride;
+      for(let t=0;t<stride;t++)posed[i*stride+t]+=h*(bonePos[r+t]-bonePos[l+t]);
+    }
+  }
+  for(let i=0;i<xyz.length;i++)if(weld[i]!==i)ws.set(ws.subarray(4*weld[i],4*weld[i]+4),4*i);
 }
 
 export function rigGLB(mesh,rig,clip){
@@ -340,7 +420,7 @@ export function motionClip(rig,mode,{profile='neutral',stride,seconds,hipSwing=1
   const strut=mode==='swagger', sway=mode==='sway', dwarf=profile==='dwarf';
   bow??=dwarf ? .78:strut ? .32:0;
   if(!Number.isFinite(hipSwing)||hipSwing<0||hipSwing>2||!Number.isFinite(bow)||bow<0||bow>1)
-    throw Error('hipSwing 0–2, bow 0–1');
+    throw Error('hipSwing 0РІР‚вЂњ2, bow 0РІР‚вЂњ1');
   const {names,points:p}=rig, style=profiles[profile];
   const breadth=Math.max(.78,Math.min(1.48,rig.width/.12));
   const amplitude=hipSwing*(.68+.32*breadth);
