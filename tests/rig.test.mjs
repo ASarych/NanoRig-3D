@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {bindBody,walkClip,rigGLB,humanoid,motions,extraMotions,allMotions,builds,library,motionClip,bonePresets,auditRig} from '../src/rig.mjs';
 import {cleanMesh} from '../src/mesh.ts';
+import {equipmentPatches} from '../src/equipment.mjs';
 import {readFileSync} from 'node:fs';
 
 function dummy(){
@@ -240,3 +241,37 @@ test('jointOffsets, rigidAttach, extra clips, bone retargeting and auditRig work
   assert.equal(report.vertexStretch.length,glbMesh.info.vertices);
 });
 
+
+test('auditRig samples every clip inside its own frame range',()=>{
+  const m=dummy(),rig=bindBody(m)();
+  for(const mode of allMotions){
+    const r=auditRig(m,rig,{modes:[mode]});
+    for(const k of ['maxEdgeStretch','p99EdgeStretch','jointSymmetryDelta','limbTorsoCollision'])
+      assert.ok(Number.isFinite(r[k]),mode+' '+k);
+  }
+  assert.throws(()=>auditRig(m,rig,{modes:[]}),/clips/);
+});
+
+test('equipment patches do not depend on vertex numbering above 65535',()=>{
+  const m=dummy(),xyz=Array.from(m.neutral);
+  for(const [cx,cy,z,w,h] of [[.14,.757,.09,.06,.045],[.14,.757,.094,.06,.045],[0,.30,.10,.08,.09],[.28,.34,.10,.04,.04]]){
+    for(let j=0;j<=6;j++)for(let i=0;i<=6;i++){
+      const v=xyz.length/3;xyz.push(cx+w*(i/6-.5),cy+h*(j/6-.5),z);
+      if(i&&j)m.index.push(v-8,v-7,v,v-8,v,v-1);
+    }
+  }
+  const n=xyz.length/3,points=Array.from({length:n},(_,i)=>xyz.slice(3*i,3*i+3));
+  const joints=bindBody({...m,neutral:Float32Array.from(xyz),positions:Float32Array.from(xyz),
+    info:{...m.info,vertices:n}})().points;
+  // Spread the same vertices over 0..200k with a fixed stride; unused slots stay far away.
+  const slot=i=>(i*977)%200003,run=sparse=>{
+    const all=sparse?Array.from({length:200003},()=>[9,9,9]):points.slice();
+    if(sparse)points.forEach((p,i)=>{all[slot(i)]=p});
+    const idx=sparse?m.index.map(slot):m.index;
+    return equipmentPatches(all,idx,all.map((_,i)=>i),joints,.02,true);
+  };
+  const small=run(false),large=run(true);
+  assert.ok(small.parts.length>0);
+  assert.deepEqual(large.parts.map(p=>[p.kind,p.vertices,p.stiffness]),small.parts.map(p=>[p.kind,p.vertices,p.stiffness]));
+  assert.deepEqual(points.map((_,i)=>large.labels[slot(i)]),Array.from(small.labels));
+});

@@ -407,6 +407,7 @@ function refineGear(xyz,weld,edges,gear,locked,ws,bonePos,F){
  * @param {{modes?: string[], profile?: string, includeVertexStretch?: boolean}} [options]
  */
 export function auditRig(mesh,rig,{modes=['walk','swagger','sprint'],profile='neutral',includeVertexStretch=false}={}){
+  if(!Array.isArray(modes)||!modes.length)throw Error('auditRig: expected a non-empty list of clips');
   const pos=mesh.positions, idx=mesh.index, count=mesh.info.vertices;
   const {names,parents,ji,ws,points,equipment}=rig, N=names.length;
 
@@ -439,10 +440,11 @@ export function auditRig(mesh,rig,{modes=['walk','swagger','sprint'],profile='ne
     if(d>jointSymmetryDelta){jointSymmetryDelta=d;worstSymBone=names[5+k].replace('Left','');}
   }
 
-  const sampleFrames=[0,18,36,54];
   const posed=new Float32Array(count*3);
   const vertexStretch=includeVertexStretch?new Float32Array(count):null;
-  const strains=[];
+  // One slot per edge, sampled frame and clip; a typed array sorts numerically and without boxing.
+  const strains=new Float64Array(edges.length*4*modes.length);
+  let strainCount=0;
   let maxEdgeStretch=0, worstInfo={clip:'',frame:0,bone:'Hips',patch:null,at:[0,0,0],stretch:0};
   const hotspotMap=new Map();
   let minFootY=Infinity, limbTorsoHits=0, limbSamples=0;
@@ -452,6 +454,8 @@ export function auditRig(mesh,rig,{modes=['walk','swagger','sprint'],profile='ne
   const rotate=(v,r)=>mul(mul(r,[...v,0]),inv(r)).slice(0,3);
   for(const mode of modes){
     const clip=motionClip(rig,mode,{profile});
+    // Four evenly spaced phases of this clip; extra clips have 48 frames, locomotion 72.
+    const frames=clip.times.length-1, sampleFrames=[0,1,2,3].map(i=>Math.round(i*frames/4));
     const trackMap=new Map();
     for(const ch of clip.channels)trackMap.set(ch.id+':'+ch.path,ch.data);
     for(const frame of sampleFrames){
@@ -503,7 +507,7 @@ export function auditRig(mesh,rig,{modes=['walk','swagger','sprint'],profile='ne
         const [a,b,L]=edges[e];
         const d=Math.hypot(posed[3*a]-posed[3*b],posed[3*a+1]-posed[3*b+1],posed[3*a+2]-posed[3*b+2]);
         const strain=Math.abs(d-L)/L;
-        strains.push(strain);
+        strains[strainCount++]=strain;
         if(vertexStretch){
           if(strain>vertexStretch[a])vertexStretch[a]=strain;
           if(strain>vertexStretch[b])vertexStretch[b]=strain;
@@ -526,8 +530,8 @@ export function auditRig(mesh,rig,{modes=['walk','swagger','sprint'],profile='ne
     }
   }
   if(vertexStretch)for(let i=0;i<count;i++)if(weld[i]!==i)vertexStretch[i]=vertexStretch[weld[i]];
-  strains.sort((a,b)=>a-b);
-  const p99=strains.length?strains[Math.min(strains.length-1,Math.floor(strains.length*.99))]:0;
+  const sorted=strains.subarray(0,strainCount).sort();
+  const p99=strainCount?sorted[Math.min(strainCount-1,Math.floor(strainCount*.99))]:0;
   const footFloorPenetrationMm=Math.max(0,Math.round((-minFootY)*1750));
   const limbTorsoCollision=limbSamples?+(limbTorsoHits/limbSamples).toFixed(4):0;
   const hotspots=[...hotspotMap.values()].sort((a,b)=>b.stretch-a.stretch).slice(0,5);

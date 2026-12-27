@@ -5,6 +5,8 @@ import {resolve} from 'node:path';
 import {allKnobs,cleanMesh} from '../src/mesh.ts';
 import {auditRig,allMotions,bindBody,boneStandards,builds,library,motionClip,rigGLB} from '../src/rig.mjs';
 
+const PROTOCOL_VERSIONS=['2025-06-18','2025-03-26','2024-11-05'];
+
 const TOOLS=[
   {
     name:'inspect_glb',
@@ -55,7 +57,7 @@ const TOOLS=[
       type:'object',
       properties:{
         inputPath:{type:'string',description:'Path to the static input .glb file.'},
-        outputPath:{type:'string',description:'Path to write the output .glb file (must differ from inputPath).'},
+        outputPath:{type:'string',description:'Path to write the output .glb file (must differ from inputPath and must not exist yet).'},
         mode:{type:'string',enum:['static','rig','library','library-full',...allMotions],description:'Export mode (default: library).'},
         edit:{type:'object',description:'Optional body and face edits ('+allKnobs.join(', ')+', moves).'},
         profile:{type:'string',enum:builds,description:'Motion profile (default: neutral).'},
@@ -133,7 +135,8 @@ function runRigAndEdit(args){
       throw Error('Unknown mode: '+mode);
     }
   }
-  writeFileSync(outputPath,Buffer.from(bytes));
+  // Never replace an existing file, same as the CLI; agents must pick a new output path.
+  writeFileSync(outputPath,Buffer.from(bytes),{flag:'wx'});
   return {
     outputPath,
     bytes:bytes.byteLength,
@@ -142,7 +145,7 @@ function runRigAndEdit(args){
     clips,
     info:mesh.info,
     equipment:rig?rig.equipment.parts:undefined,
-    audit:audit&&rig?auditRig(mesh,rig,{profile}):undefined
+    audit:audit&&rig?auditRig(mesh,rig,{profile,...(allMotions.includes(mode)?{modes:[mode]}:{})}):undefined
   };
 }
 
@@ -215,7 +218,8 @@ function handleMessage(req){
   try{
     if(method==='initialize'){
       return reply({
-        protocolVersion:params?.protocolVersion??'2024-11-05',
+        // Answer with a version this server implements instead of echoing whatever the client asked for.
+        protocolVersion:PROTOCOL_VERSIONS.includes(params?.protocolVersion)?params.protocolVersion:PROTOCOL_VERSIONS[0],
         capabilities:{tools:{}},
         serverInfo:{name:'nanorig-3d',version:'1.0.0'}
       });

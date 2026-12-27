@@ -5,7 +5,7 @@ export function equipmentPatches(xyz,idx,weld,joints,heel,options) {
   if(options!==true && options!==false &&
     (!options||Object.getPrototypeOf(options)!==Object.prototype))
     throw Error('equipment: expected boolean or patch stiffness map');
-  const labels=new Uint16Array(xyz.length),parts=[];
+  const labels=new Uint16Array(xyz.length),parts=[],count=xyz.length;
   if(options===false)return {parts,labels};
   const find=i=>{while(faces[i].root!==i){faces[i].root=faces[faces[i].root].root;i=faces[i].root}return i};
   for(let n=0;n<idx.length;n+=3){
@@ -30,7 +30,8 @@ export function equipmentPatches(xyz,idx,weld,joints,heel,options) {
     const i=faces.length;
     faces.push({root:i,zone,v,normal:normal.map(x=>x/area),area,rim:0,border:0});
     for(let j=0;j<3;j++){
-      const a=v[j],b=v[(j+1)%3],key=Math.min(a,b)*65536+Math.max(a,b);
+      // Exact for any vertex count up to 2^26 (meshes are capped at 250k).
+      const a=v[j],b=v[(j+1)%3],key=Math.min(a,b)*count+Math.max(a,b);
       if(!edges.has(key))edges.set(key,[]);
       edges.get(key).push(i);
     }
@@ -39,7 +40,7 @@ export function equipmentPatches(xyz,idx,weld,joints,heel,options) {
     const [i,j]=ids, f=faces[i],g=faces[j];
     const smooth=ids.length===2 && f.normal.reduce((s,v,k)=>s+v*g.normal[k],0)>.57;
     if(smooth&&f.zone===g.zone){if(f.zone)faces[find(j)].root=find(i);continue}
-    const a=xyz[Math.floor(key/65536)],b=xyz[key%65536],len=Math.hypot(...a.map((v,k)=>v-b[k]));
+    const a=xyz[Math.floor(key/count)],b=xyz[key%count],len=Math.hypot(...a.map((v,k)=>v-b[k]));
     for(const id of ids){faces[id].border+=len;if(!smooth)faces[id].rim+=len}
   }
   const groups=new Map();
