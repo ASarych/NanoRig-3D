@@ -31,6 +31,9 @@ const nonLocomotion = new Set<string>([
   'turnLeft',
   'turnRight',
 ]);
+// Increments on every file pick, so only the newest read is applied.
+let loadSeq = 0;
+
 const knobLabels = ['Рост', 'Ширина', 'Глубина', 'Голова', 'Плечи', 'Грудь', 'Талия', 'Бёдра', 'Ноги'];
 
 type FaceKnob = (typeof faceKnobs)[number];
@@ -145,7 +148,11 @@ export function MeshPanel({
   const [tab, setTab] = useState<MeshTab>('body');
   const [error, setError] = useState('');
   const file = useRef<HTMLInputElement>(null);
-  const api = () => window.nanoRig!.mesh;
+  const api = () => {
+    const mesh = window.nanoRig?.mesh;
+    if (!mesh) throw Error('Вьюпорт ещё не готов');
+    return mesh;
+  };
   const run = async (fn: () => Promise<void>) => {
     try {
       setError('');
@@ -161,6 +168,8 @@ export function MeshPanel({
     link.click();
     if (!link.href.startsWith('data:')) setTimeout(() => URL.revokeObjectURL(link.href), 10000);
   }
+  // Synchronous handlers report errors in the panel instead of the console.
+  const act = (fn: () => void) => void run(async () => fn());
   const change = (mode: Mode, settings?: Partial<Gait>) =>
     void run(async () => {
       api().motion(mode, settings);
@@ -173,12 +182,12 @@ export function MeshPanel({
   const resetBody = () => {
     const next: Edit = { ...state.edit };
     for (const k of knobs) delete next[k];
-    api().apply(next);
+    act(() => api().apply(next));
   };
   const resetFace = () => {
     const next: Edit = { ...state.edit };
     for (const k of faceKnobs) delete next[k];
-    api().apply(next);
+    act(() => api().apply(next));
   };
   const activeMode = !['static', 'rig'].includes(state.mode) ? state.mode : 'walk';
 
@@ -194,9 +203,10 @@ export function MeshPanel({
           e.target.value = '';
           if (f)
             void run(async () => {
-              const a = api();
+              const a = api(), id = ++loadSeq;
               const b = await f.arrayBuffer();
-              if (window.nanoRig?.mesh === a) a.load(b, f.name);
+              // A later pick wins even if this larger file finishes reading last.
+              if (id === loadSeq && window.nanoRig?.mesh === a) a.load(b, f.name);
             });
         }}
       />
@@ -223,7 +233,7 @@ export function MeshPanel({
           </button>
           <button
             type="button"
-            onClick={() => api().close()}
+            onClick={() => act(() => api().close())}
             title="Закрыть GLB и вернуться к пресетам"
             className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/8 transition-colors cursor-pointer"
           >
@@ -293,7 +303,7 @@ export function MeshPanel({
                   max={1}
                   step={0.01}
                   defaultValue={0}
-                  onChange={(v) => api().patch({ [k]: v })}
+                  onChange={(v) => act(() => api().patch({ [k]: v }))}
                 />
               ))}
             </div>
@@ -327,7 +337,7 @@ export function MeshPanel({
                     max={1}
                     step={0.01}
                     defaultValue={0}
-                    onChange={(v) => api().patch({ [key]: v })}
+                    onChange={(v) => act(() => api().patch({ [key]: v }))}
                   />
                 ))}
               </div>
@@ -612,7 +622,7 @@ export function MeshPanel({
       <div className="px-4 py-3 border-t border-white/8 space-y-2 bg-[#0e1219]">
         <button
           type="button"
-          onClick={() => download('glb', api().exportGLB(state.bones))}
+          onClick={() => act(() => download('glb', api().exportGLB(state.bones)))}
           className="w-full flex items-center justify-center gap-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#0c0e12] font-semibold py-2 px-3 text-xs transition-colors cursor-pointer"
         >
           <Download className="w-3.5 h-3.5" />
@@ -658,9 +668,9 @@ export function MeshPanel({
                 e.target.value = '';
                 if (f)
                   void run(async () => {
-                    const a = api();
+                    const a = api(), id = ++loadSeq;
                     const x = JSON.parse(await f.text());
-                    if (window.nanoRig?.mesh !== a) return;
+                    if (id !== loadSeq || window.nanoRig?.mesh !== a) return;
                     if (x?.edit && x.mode) {
                       if (x.bones || x.jointOffsets || x.rigidAttach) {
                         a.rigConfig({ bones: x.bones, jointOffsets: x.jointOffsets, rigidAttach: x.rigidAttach });

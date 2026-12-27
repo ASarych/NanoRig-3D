@@ -97,6 +97,7 @@ function PortraitEditor() {
   const [json, setJson] = useState('');
   const [status, setStatus] = useState('');
   const [dots, setDots] = useState<[number, number][]>([]);
+  const [aspect, setAspect] = useState(1);
   const labels = ['левый зрачок', 'правый зрачок', 'кончик носа', 'левый угол рта', 'правый угол рта',
     'низ подбородка', 'левая скула', 'правая скула', 'левый угол челюсти', 'правый угол челюсти',
     'центр левой брови', 'центр правой брови'];
@@ -125,7 +126,7 @@ function PortraitEditor() {
   }
   return <>
     <button className="rounded-lg bg-amber-300 px-3 py-1.5 text-sm text-black" onClick={() => {
-      setJson(JSON.stringify(window.nanoRig!.read()));
+      try { setJson(JSON.stringify(window.nanoRig!.read())); } catch (e) { setStatus(String(e)); }
       dialog.current?.showModal();
     }}>Портрет по фото</button>
     <dialog ref={dialog} className="m-auto w-[900px] rounded-xl bg-slate-900 p-5 text-sm text-white backdrop:bg-black/70"
@@ -143,13 +144,14 @@ function PortraitEditor() {
       </div>}
       <div className="my-2 flex items-center justify-center gap-2">
         {url && <div className="relative max-w-[48%]">
-          <img src={url} alt="Анфас" draggable={false} className="block max-h-[45vh] cursor-crosshair" onClick={e => {
+          <img src={url} alt="Анфас" draggable={false} className="block max-h-[45vh] cursor-crosshair"
+            onLoad={e => setAspect(e.currentTarget.naturalWidth / Math.max(1, e.currentTarget.naturalHeight))} onClick={e => {
             if (dots.length >= labels.length) return;
             const r = e.currentTarget.getBoundingClientRect();
             update([...dots, [(e.clientX-r.left)/r.width*1000, (e.clientY-r.top)/r.width*1000]]);
           }} />
           {dots.map(([x,y],i) => <i key={i} className="pointer-events-none absolute size-2 -translate-1/2 rounded-full bg-amber-300 ring-1 ring-black"
-            style={{left:x/10+'%',top:y/10+'%'}} />)}
+            style={{left:x/10+'%',top:y/10*aspect+'%'}} />)}
         </div>}
         {preview && <img src={preview} alt="Модель" className="max-h-[45vh] max-w-[50%] object-contain" />}
       </div>
@@ -272,6 +274,28 @@ const FITZPATRICK_TONES = [
   { label: 'Глубокая тёмная', hex: '#5a3726' },
 ];
 
+// Keep only saved fields that pass the same checks as live edits; drop each bad field on its own.
+function sanitizeSaved(base: AppearanceConfig, saved: Record<string, unknown>): AppearanceConfig {
+  const out: AppearanceConfig = { ...base, faceMorphs: { ...base.faceMorphs } };
+  const target = out as unknown as Record<string, unknown>;
+  for (const [key, v] of Object.entries(saved)) {
+    if (key === 'faceMorphs') {
+      if (v && typeof v === 'object') for (const [k, n] of Object.entries(v)) {
+        if (Object.hasOwn(base.faceMorphs, k) && typeof n === 'number' && Math.abs(n) <= 1) out.faceMorphs[k as keyof FaceMorphs] = n;
+      }
+    } else if (key === 'portrait' || key === 'spots') {
+      try { target[key] = humanLook(base, { [key]: v } as Look)[key]; } catch { /* drop invalid */ }
+    } else if (Object.hasOwn(ranges, key)) {
+      try { target[key] = humanLook(base, { [key]: v } as Look)[key as keyof AppearanceConfig]; } catch { /* drop */ }
+    } else if (Object.hasOwn(base, key) && typeof v === typeof (base as unknown as Record<string, unknown>)[key]) {
+      if (typeof v === 'string' && /color$/i.test(key) && !/^#[\da-f]{6}$/i.test(v)) continue;
+      if (typeof v === 'number' && !Number.isFinite(v)) continue;
+      target[key] = v;
+    }
+  }
+  return out;
+}
+
 function loadSavedConfigs(): Record<SpeciesId, AppearanceConfig> {
   const defaults: Record<SpeciesId, AppearanceConfig> = {
     human: { ...SPECIES_META.human.presets[0].config, faceMorphs: { ...SPECIES_META.human.presets[0].config.faceMorphs } },
@@ -282,18 +306,11 @@ function loadSavedConfigs(): Record<SpeciesId, AppearanceConfig> {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaults;
-    const parsed = JSON.parse(raw) as Partial<Record<SpeciesId, AppearanceConfig>>;
-    (['human', 'cat', 'dog', 'dragon'] as SpeciesId[]).forEach((id) => {
-      if (parsed[id]) {
-        if (id === 'human' && parsed.human?.spots) humanLook(defaults.human,{spots:parsed.human.spots});
-        if (id === 'human' && parsed.human?.portrait) targets(parsed.human.portrait);
-        defaults[id] = {
-          ...defaults[id],
-          ...parsed[id],
-          faceMorphs: { ...defaults[id].faceMorphs, ...(parsed[id]?.faceMorphs ?? {}) },
-        };
-      }
-    });
+    const parsed = JSON.parse(raw) as Partial<Record<SpeciesId, Record<string, unknown>>>;
+    for (const id of ['human', 'cat', 'dog', 'dragon'] as SpeciesId[]) {
+      const saved = parsed?.[id];
+      if (saved && typeof saved === 'object' && !Array.isArray(saved)) defaults[id] = sanitizeSaved(defaults[id], saved);
+    }
   } catch {
     // Ignore storage errors
   }
@@ -344,8 +361,12 @@ export default function App() {
   const [webglError, setWebglError] = useState<string | null>(null);
   const [glbError, setGlbError] = useState<string | null>(null);
   const glbInputRef = useRef<HTMLInputElement | null>(null);
+  const glbLoadSeq = useRef(0);
 
   const activeConfig = configs[species];
+  // Latest configs, updated eagerly so two patches in one event both see each other.
+  const configsRef = useRef(configs);
+  configsRef.current = configs;
   const meta = SPECIES_META[species];
   const isHumanoid = species === 'human';
 
@@ -1302,6 +1323,7 @@ export default function App() {
       shadowGeo.dispose();
       shadowMat.dispose();
       renderer.dispose();
+      renderer.forceContextLoss();
       engineRef.current = null;
     };
   }, []);
@@ -1359,15 +1381,16 @@ export default function App() {
   };
 
   const patchConfig = (patch: Partial<AppearanceConfig>) => {
-    setConfigs((prev) => {
-      const nextCfg = { ...prev[species], ...patch };
-      engineRef.current?.updateAppearance(nextCfg);
-      return { ...prev, [species]: nextCfg };
-    });
+    // The engine call stays out of the state updater, which React may run twice.
+    const prev = configsRef.current;
+    const nextCfg = { ...prev[species], ...patch };
+    configsRef.current = { ...prev, [species]: nextCfg };
+    setConfigs(configsRef.current);
+    engineRef.current?.updateAppearance(nextCfg);
   };
 
   const patchMorph = (key: keyof FaceMorphs, value: number) => {
-    patchConfig({ faceMorphs: { ...activeConfig.faceMorphs, [key]: value } });
+    patchConfig({ faceMorphs: { ...configsRef.current[species].faceMorphs, [key]: value } });
   };
 
   const resetFaceMorphs = () => {
@@ -1474,7 +1497,9 @@ export default function App() {
           e.target.value = '';
           if (f) {
             setGlbError(null);
+            const id = ++glbLoadSeq.current;
             void f.arrayBuffer().then((buf) => {
+              if (id !== glbLoadSeq.current) return;
               try {
                 window.nanoRig?.mesh.load(buf, f.name);
               } catch (err) {
