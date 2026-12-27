@@ -1,0 +1,84 @@
+name: Compare anatomy V17 and V18
+on:
+  push:
+    branches: [audit/anatomy-v17-v18]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 17e65dae592ab09c7238de72472d7d812ee55a10
+          path: v18
+      - uses: actions/checkout@v4
+        with:
+          ref: e8d6065c8612c3f6ab57da64c88c8bb2098dc6e1
+          path: v17
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy scipy scikit-image matplotlib
+      - name: Generate original meshes
+        run: |
+          mkdir -p results
+          cat > v18/compare.mts <<'EOF'
+          import {solveAnatomyRig,sampleAnatomyVolume,extractAnatomyLayer,validateAnatomyMesh} from './src/anatomy.ts';
+          import {writeFileSync} from 'node:fs';
+          const rig=solveAnatomyRig({sexProfile:'male'});
+          const start=performance.now();
+          const vol=sampleAnatomyVolume(rig,2);
+          const mesh=extractAnatomyLayer(vol,'skin');
+          const qa=validateAnatomyMesh(mesh,rig);
+          writeFileSync('results/v18.json',JSON.stringify({positions:Array.from(mesh.positions),indices:Array.from(mesh.indices),qa,ms:performance.now()-start}));
+          EOF
+          node --max-old-space-size=6144 v18/compare.mts
+          PYTHONPATH=v17/tools/anatomy python - <<'PY'
+          import numpy as np,json,time
+          from skeletal_head_v17 import head_field
+          from skimage.measure import marching_cubes
+          start=time.perf_counter()
+          axes=[np.arange(-120,121,2.),np.arange(1490,1791,2.),np.arange(-150,151,2.)]
+          x,y,z=np.meshgrid(*axes,indexing='ij',sparse=True)
+          v,t,_,_=marching_cubes(head_field(x,y,z),0,spacing=(2.,)*3,allow_degenerate=False)
+          v+=np.array([a[0] for a in axes])
+          json.dump(dict(positions=v.ravel().tolist(),indices=t.ravel().tolist(),ms=(time.perf_counter()-start)*1000),open('results/v17.json','w'))
+          PY
+      - name: Render identical views and measure topology
+        run: |
+          python - <<'PY'
+          import json,numpy as np,matplotlib
+          matplotlib.use('Agg')
+          import matplotlib.pyplot as plt
+          from scipy.sparse import coo_matrix
+          from scipy.sparse.csgraph import connected_components
+          fig=plt.figure(figsize=(12,8))
+          report={}
+          for row,version in enumerate(['v17','v18']):
+              d=json.load(open('results/'+version+'.json'))
+              v=np.array(d['positions']).reshape(-1,3)
+              t=np.array(d['indices']).reshape(-1,3)
+              if v[:,1].mean()<500: v[:,1]+=1657
+              e,c=np.unique(np.sort(np.concatenate([t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]),axis=1),axis=0,return_counts=True)
+              n,_=connected_components(coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),shape=(len(v),len(v))),directed=False)
+              report[version]=dict(vertices=len(v),triangles=len(t),components=n,boundary=int(sum(c==1)),nonmanifold=int(sum(c>2)),bounds=[v.min(0).tolist(),v.max(0).tolist()],ms=d['ms'])
+              for col,az in enumerate([90,45,0]):
+                  ax=fig.add_subplot(2,3,row*3+col+1,projection='3d')
+                  ax.plot_trisurf(v[:,0],v[:,2],v[:,1],triangles=t,color='tan',linewidth=0,antialiased=False,shade=True)
+                  ax.view_init(elev=0,azim=az)
+                  ax.set(xlim=(-140,140),ylim=(-140,140),zlim=(1490,1790))
+                  ax.set_box_aspect((280,280,300));ax.set_axis_off();ax.set_title(version+' / '+str(az))
+          fig.savefig('results/comparison.png',dpi=160)
+          json.dump(report,open('results/report.json','w'),indent=2)
+          print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: anatomy-comparison
+          path: results/
