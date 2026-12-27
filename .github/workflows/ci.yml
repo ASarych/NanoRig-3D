@@ -17,6 +17,4 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: npm test
       - run: npm run build
-      # Type errors are reported but do not fail the job until the codebase passes `tsc --noEmit`.
       - run: npm run lint
-        continue-on-error: true
