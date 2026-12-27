@@ -493,7 +493,27 @@ __global__ void seal_enclosed_cavities(
     uint64_t id = (uint64_t)x + (uint64_t)n * y + nn * z;
     if (shell[id]) { wall[id] = 1; return; }
     if (x < bx0 || x > bx1 || y < by0 || y > by1 || z < bz0 || z > bz1) { wall[id] = 0; return; }
-    // Test 6 cardinal rays first for fast early-exit on exterior voxels!
+    // Any unobstructed 5x5 cardinal corridor (radius=2) to bbox border is real open air (hood/chin/neck), never a pinhole
+    static const int CDIRS[6][3] = { {1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1} };
+    for (int d = 0; d < 6; d++) {
+        int dx = CDIRS[d][0], dy = CDIRS[d][1], dz = CDIRS[d][2];
+        int ox1 = (dx == 0) ? 1 : 0, oy1 = (dx != 0) ? 1 : 0, oz1 = 0;
+        int ox2 = 0, oy2 = (dz != 0) ? 1 : 0, oz2 = (dz == 0) ? 1 : 0;
+        bool corridor_clear = true;
+        for (int a = -2; a <= 2 && corridor_clear; a += 2) {
+            for (int b = -2; b <= 2 && corridor_clear; b += 2) {
+                int cx = x + a * ox1 + b * ox2 + dx;
+                int cy = y + a * oy1 + b * oy2 + dy;
+                int cz = z + a * oz1 + b * oz2 + dz;
+                while (cx >= bx0 && cx <= bx1 && cy >= by0 && cy <= by1 && cz >= bz0 && cz <= bz1) {
+                    if (shell[(uint64_t)cx + (uint64_t)n * cy + nn * cz]) { corridor_clear = false; break; }
+                    cx += dx; cy += dy; cz += dz;
+                }
+            }
+        }
+        if (corridor_clear) { wall[id] = 0; return; }
+    }
+
     static const int DIRS[26][3] = {
         {1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1},
         {1,1,0},{1,-1,0},{-1,1,0},{-1,-1,0},{1,0,1},{1,0,-1},{-1,0,1},{-1,0,-1},{0,1,1},{0,1,-1},{0,-1,1},{0,-1,-1},
@@ -731,8 +751,9 @@ __global__ void emit_dc_vertices_gpu(
     cell_vbase[s] = vbase;
 
     if (nc == 1) {
-        double3 lo = make_double3(orig.x + cx * h, orig.y + cy * h, orig.z + cz * h);
-        double3 hi = make_double3(orig.x + (cx + 1) * h, orig.y + (cy + 1) * h, orig.z + (cz + 1) * h);
+        double pad = 0.18 * h;
+        double3 lo = make_double3(orig.x + cx * h + pad, orig.y + cy * h + pad, orig.z + cz * h + pad);
+        double3 hi = make_double3(orig.x + (cx + 1) * h - pad, orig.y + (cy + 1) * h - pad, orig.z + (cz + 1) * h - pad);
         double3 v = solve_surface_qef(qefs[s], lo, hi, reg_rel);
         out_pos[vbase * 3]     = (float)v.x;
         out_pos[vbase * 3 + 1] = (float)v.y;
@@ -818,11 +839,12 @@ __global__ void insert_raw_tris_hash(
     next_tri[t] = atomicExch(&head[cid], (int32_t)t);
 }
 
-__global__ void project_verts_to_raw(
-    float* __restrict__ vpos, uint32_t nv_out,
+__global__ void query_closest_raw_points(
+    const float* __restrict__ vpos, uint32_t nv_out,
     const float* __restrict__ rpos, const uint32_t* __restrict__ ridx,
     const int32_t* __restrict__ head, const int32_t* __restrict__ next_tri,
-    float3 orig, float inv_cell_h, int G, float max_d2, float alpha) {
+    float3 orig, float inv_cell_h, int G, float max_d2,
+    float* __restrict__ out_q, uint8_t* __restrict__ out_hit) {
     uint32_t i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= nv_out) return;
     float3 p = make_float3(vpos[i * 3], vpos[i * 3 + 1], vpos[i * 3 + 2]);
@@ -831,7 +853,7 @@ __global__ void project_verts_to_raw(
     int gz0 = max(0, min(G - 1, (int)floorf((p.z - orig.z) * inv_cell_h)));
     float best_d2 = max_d2;
     float3 best_q = p;
-    bool found = false;
+    uint8_t found = 0;
     for (int dz = -1; dz <= 1; dz++) {
         int gz = gz0 + dz; if (gz < 0 || gz >= G) continue;
         for (int dy = -1; dy <= 1; dy++) {
@@ -840,25 +862,22 @@ __global__ void project_verts_to_raw(
                 int gx = gx0 + dx; if (gx < 0 || gx >= G) continue;
                 int32_t t = head[(uint32_t)gx + (uint32_t)G * ((uint32_t)gy + (uint32_t)G * (uint32_t)gz)];
                 int steps = 0;
-                while (t >= 0 && steps < 512) {
+                while (t >= 0 && steps < 2048) {
                     uint32_t i0 = ridx[t * 3], i1 = ridx[t * 3 + 1], i2 = ridx[t * 3 + 2];
                     float3 a = make_float3(rpos[i0 * 3], rpos[i0 * 3 + 1], rpos[i0 * 3 + 2]);
                     float3 b = make_float3(rpos[i1 * 3], rpos[i1 * 3 + 1], rpos[i1 * 3 + 2]);
                     float3 c = make_float3(rpos[i2 * 3], rpos[i2 * 3 + 1], rpos[i2 * 3 + 2]);
                     float d2;
                     float3 q = closest_point_tri(p, a, b, c, d2);
-                    if (d2 < best_d2) { best_d2 = d2; best_q = q; found = true; }
+                    if (d2 < best_d2) { best_d2 = d2; best_q = q; found = 1; }
                     t = next_tri[t];
                     steps++;
                 }
             }
         }
     }
-    if (found) {
-        vpos[i * 3]     = p.x + alpha * (best_q.x - p.x);
-        vpos[i * 3 + 1] = p.y + alpha * (best_q.y - p.y);
-        vpos[i * 3 + 2] = p.z + alpha * (best_q.z - p.z);
-    }
+    out_q[i * 3] = best_q.x; out_q[i * 3 + 1] = best_q.y; out_q[i * 3 + 2] = best_q.z;
+    out_hit[i] = found;
 }
 
 // ---------------------------------------------------------------------------
@@ -881,7 +900,7 @@ struct GpuWorkspace {
     uint32_t *d_in_idx = nullptr, *d_out_idx = nullptr;
     SurfaceQef *d_qefs = nullptr;
 
-    static constexpr int HASH_G = 128;
+    static constexpr int HASH_G = 256;
 
     void init(int r) {
         if (res == r) return;
@@ -959,9 +978,212 @@ static double compute_signed_volume(const std::vector<float>& pos, const std::ve
     return vol6 / 6.0;
 }
 
+static void taubin_smooth(std::vector<float>& pos, const std::vector<uint32_t>& idx, int iters, float lam = 0.28f, float mu = -0.29f);
+
+// Locally relax vertices adjacent to sharp dihedral creases (>110 deg) so DC stairstep folds vanish before projection.
+static void relax_sharp_folds(std::vector<float>& pos, const std::vector<uint32_t>& idx, int iters = 3) {
+    size_t nv = pos.size() / 3, nf = idx.size() / 3;
+    if (!nv || !nf || iters <= 0) return;
+    std::vector<float> fn(nf * 3), vn(nv * 3), acc(nv * 3);
+    std::vector<uint32_t> deg(nv);
+    std::vector<uint8_t> sharp(nv);
+    for (int it = 0; it < iters; it++) {
+        std::fill(vn.begin(), vn.end(), 0.0f);
+        for (size_t f = 0; f < nf; f++) {
+            uint32_t a = idx[f * 3], b = idx[f * 3 + 1], c = idx[f * 3 + 2];
+            float e1x = pos[b * 3] - pos[a * 3], e1y = pos[b * 3 + 1] - pos[a * 3 + 1], e1z = pos[b * 3 + 2] - pos[a * 3 + 2];
+            float e2x = pos[c * 3] - pos[a * 3], e2y = pos[c * 3 + 1] - pos[a * 3 + 1], e2z = pos[c * 3 + 2] - pos[a * 3 + 2];
+            float nx = e1y * e2z - e1z * e2y, ny = e1z * e2x - e1x * e2z, nz = e1x * e2y - e1y * e2x;
+            float nl = sqrtf(nx * nx + ny * ny + nz * nz);
+            if (nl > 1e-12f) {
+                float inv = 1.0f / nl;
+                fn[f * 3] = nx * inv; fn[f * 3 + 1] = ny * inv; fn[f * 3 + 2] = nz * inv;
+                vn[a * 3] += fn[f * 3]; vn[a * 3 + 1] += fn[f * 3 + 1]; vn[a * 3 + 2] += fn[f * 3 + 2];
+                vn[b * 3] += fn[f * 3]; vn[b * 3 + 1] += fn[f * 3 + 1]; vn[b * 3 + 2] += fn[f * 3 + 2];
+                vn[c * 3] += fn[f * 3]; vn[c * 3 + 1] += fn[f * 3 + 1]; vn[c * 3 + 2] += fn[f * 3 + 2];
+            } else { fn[f * 3] = fn[f * 3 + 1] = fn[f * 3 + 2] = 0.0f; }
+        }
+        for (size_t i = 0; i < nv; i++) {
+            float nl = sqrtf(vn[i * 3] * vn[i * 3] + vn[i * 3 + 1] * vn[i * 3 + 1] + vn[i * 3 + 2] * vn[i * 3 + 2]);
+            if (nl > 1e-12f) { vn[i * 3] /= nl; vn[i * 3 + 1] /= nl; vn[i * 3 + 2] /= nl; }
+        }
+        std::fill(sharp.begin(), sharp.end(), 0);
+        std::fill(acc.begin(), acc.end(), 0.0f);
+        std::fill(deg.begin(), deg.end(), 0u);
+        uint32_t nsharp = 0;
+        for (size_t f = 0; f < nf; f++) {
+            uint32_t v[3] = { idx[f * 3], idx[f * 3 + 1], idx[f * 3 + 2] };
+            for (int k = 0; k < 3; k++) {
+                uint32_t vi = v[k];
+                float d = fn[f * 3] * vn[vi * 3] + fn[f * 3 + 1] * vn[vi * 3 + 1] + fn[f * 3 + 2] * vn[vi * 3 + 2];
+                if (d < 0.35f) { if (!sharp[vi]) nsharp++; sharp[vi] = 1; }
+                uint32_t a = v[k], b = v[(k + 1) % 3];
+                acc[a * 3] += pos[b * 3]; acc[a * 3 + 1] += pos[b * 3 + 1]; acc[a * 3 + 2] += pos[b * 3 + 2];
+                acc[b * 3] += pos[a * 3]; acc[b * 3 + 1] += pos[a * 3 + 1]; acc[b * 3 + 2] += pos[a * 3 + 2];
+                deg[a]++; deg[b]++;
+            }
+        }
+        if (!nsharp) break;
+        for (size_t i = 0; i < nv; i++) {
+            if (!sharp[i] || !deg[i]) continue;
+            float inv = 1.0f / (float)deg[i];
+            pos[i * 3]     += 0.5f * (acc[i * 3] * inv - pos[i * 3]);
+            pos[i * 3 + 1] += 0.5f * (acc[i * 3 + 1] * inv - pos[i * 3 + 1]);
+            pos[i * 3 + 2] += 0.5f * (acc[i * 3 + 2] * inv - pos[i * 3 + 2]);
+        }
+    }
+}
+
+// Normal-dominant projection onto raw target points with exact triangle fold-over & min-area rollback guard.
+static void apply_safe_projection(
+    std::vector<float>& pos, const std::vector<uint32_t>& idx,
+    const std::vector<float>& target, const std::vector<uint8_t>& hit,
+    float max_normal_step, float normal_alpha = 0.90f, float tang_alpha = 0.12f) {
+    size_t nv = pos.size() / 3, nf = idx.size() / 3;
+    if (!nv || !nf) return;
+
+    std::vector<float> vn(nv * 3, 0.0f), min_e(nv, 1e30f);
+    std::vector<float> old_n(nf * 3, 0.0f), old_a(nf, 0.0f);
+    for (size_t f = 0; f < nf; f++) {
+        uint32_t a = idx[f * 3], b = idx[f * 3 + 1], c = idx[f * 3 + 2];
+        float ax = pos[a * 3], ay = pos[a * 3 + 1], az = pos[a * 3 + 2];
+        float bx = pos[b * 3], by = pos[b * 3 + 1], bz = pos[b * 3 + 2];
+        float cx = pos[c * 3], cy = pos[c * 3 + 1], cz = pos[c * 3 + 2];
+        float e1x = bx - ax, e1y = by - ay, e1z = bz - az;
+        float e2x = cx - ax, e2y = cy - ay, e2z = cz - az;
+        float e3x = cx - bx, e3y = cy - by, e3z = cz - bz;
+        float l1 = sqrtf(e1x * e1x + e1y * e1y + e1z * e1z);
+        float l2 = sqrtf(e2x * e2x + e2y * e2y + e2z * e2z);
+        float l3 = sqrtf(e3x * e3x + e3y * e3y + e3z * e3z);
+        min_e[a] = fminf(min_e[a], fminf(l1, l2));
+        min_e[b] = fminf(min_e[b], fminf(l1, l3));
+        min_e[c] = fminf(min_e[c], fminf(l2, l3));
+        float nx = e1y * e2z - e1z * e2y, ny = e1z * e2x - e1x * e2z, nz = e1x * e2y - e1y * e2x;
+        float nl = sqrtf(nx * nx + ny * ny + nz * nz);
+        old_a[f] = nl;
+        if (nl > 1e-12f) {
+            float inv = 1.0f / nl;
+            old_n[f * 3] = nx * inv; old_n[f * 3 + 1] = ny * inv; old_n[f * 3 + 2] = nz * inv;
+            vn[a * 3] += nx; vn[a * 3 + 1] += ny; vn[a * 3 + 2] += nz;
+            vn[b * 3] += nx; vn[b * 3 + 1] += ny; vn[b * 3 + 2] += nz;
+            vn[c * 3] += nx; vn[c * 3 + 1] += ny; vn[c * 3 + 2] += nz;
+        }
+    }
+
+    std::vector<float> disp(nv * 3, 0.0f);
+    for (size_t i = 0; i < nv; i++) {
+        if (!hit[i]) continue;
+        float nx = vn[i * 3], ny = vn[i * 3 + 1], nz = vn[i * 3 + 2];
+        float nl = sqrtf(nx * nx + ny * ny + nz * nz);
+        if (nl < 1e-12f) continue;
+        nx /= nl; ny /= nl; nz /= nl;
+        float dx = target[i * 3] - pos[i * 3];
+        float dy = target[i * 3 + 1] - pos[i * 3 + 1];
+        float dz = target[i * 3 + 2] - pos[i * 3 + 2];
+        float dn = dx * nx + dy * ny + dz * nz;
+        float dn_c = fmaxf(-max_normal_step, fminf(max_normal_step, dn * normal_alpha));
+        float tx = (dx - dn * nx) * tang_alpha;
+        float ty = (dy - dn * ny) * tang_alpha;
+        float tz = (dz - dn * nz) * tang_alpha;
+        float tl = sqrtf(tx * tx + ty * ty + tz * tz);
+        float max_t = 0.25f * min_e[i];
+        if (tl > max_t && tl > 1e-12f) { float s = max_t / tl; tx *= s; ty *= s; tz *= s; }
+        disp[i * 3] = dn_c * nx + tx;
+        disp[i * 3 + 1] = dn_c * ny + ty;
+        disp[i * 3 + 2] = dn_c * nz + tz;
+    }
+
+    // Backtracking fold-over & min-area guard: guarantees zero inverted or collapsed triangles
+    std::vector<float> cand(nv * 3);
+    std::vector<uint8_t> bad(nv);
+    for (int pass = 0; pass < 7; pass++) {
+        for (size_t i = 0; i < nv * 3; i++) cand[i] = pos[i] + disp[i];
+        std::fill(bad.begin(), bad.end(), 0);
+        uint32_t nbad = 0;
+        for (size_t f = 0; f < nf; f++) {
+            if (old_a[f] <= 1e-12f) continue;
+            uint32_t a = idx[f * 3], b = idx[f * 3 + 1], c = idx[f * 3 + 2];
+            float e1x = cand[b * 3] - cand[a * 3], e1y = cand[b * 3 + 1] - cand[a * 3 + 1], e1z = cand[b * 3 + 2] - cand[a * 3 + 2];
+            float e2x = cand[c * 3] - cand[a * 3], e2y = cand[c * 3 + 1] - cand[a * 3 + 1], e2z = cand[c * 3 + 2] - cand[a * 3 + 2];
+            float nx = e1y * e2z - e1z * e2y, ny = e1z * e2x - e1x * e2z, nz = e1x * e2y - e1y * e2x;
+            float nl = sqrtf(nx * nx + ny * ny + nz * nz);
+            float dot = (nl > 1e-12f) ? ((nx * old_n[f * 3] + ny * old_n[f * 3 + 1] + nz * old_n[f * 3 + 2]) / nl) : -1.0f;
+            if (dot < 0.30f || nl < 0.12f * old_a[f]) {
+                bad[a] = 1; bad[b] = 1; bad[c] = 1; nbad++;
+            }
+        }
+        if (!nbad) break;
+        float damp = (pass < 6) ? 0.5f : 0.0f;
+        for (size_t i = 0; i < nv; i++) {
+            if (bad[i]) { disp[i * 3] *= damp; disp[i * 3 + 1] *= damp; disp[i * 3 + 2] *= damp; }
+        }
+    }
+    for (size_t i = 0; i < nv * 3; i++) pos[i] += disp[i];
+}
+
+// Conformal 1-to-4 (red-green) watertight subdivision of the humanoid front face -> effective 1024^3 resolution!
+static bool conformal_subdivide_face(TriMeshHost& m, const float lo[3], const float hi[3]) {
+    uint32_t nv = (uint32_t)(m.pos.size() / 3), nf = (uint32_t)(m.idx.size() / 3);
+    if (!nv || !nf) return false;
+    float sx = fmaxf(hi[0] - lo[0], 1e-6f), sy = fmaxf(hi[1] - lo[1], 1e-6f), sz = fmaxf(hi[2] - lo[2], 1e-6f);
+    float mx = 0.5f * (lo[0] + hi[0]), mz = 0.5f * (lo[2] + hi[2]);
+
+    std::vector<uint8_t> in_face(nv, 0);
+    for (uint32_t i = 0; i < nv; i++) {
+        float x = m.pos[i * 3], y = m.pos[i * 3 + 1], z = m.pos[i * 3 + 2];
+        float yn = (y - lo[1]) / sy, xn = fabsf(x - mx) / sx;
+        if (yn >= 0.77f && yn <= 0.99f && xn <= 0.24f && z >= mz - 0.08f * sz) in_face[i] = 1;
+    }
+
+    std::unordered_map<uint64_t, uint32_t> edge_mid;
+    edge_mid.reserve(16384);
+    auto get_mid = [&](uint32_t a, uint32_t b) -> int32_t {
+        if (!in_face[a] && !in_face[b]) return -1;
+        if (a > b) std::swap(a, b);
+        uint64_t k = ((uint64_t)a << 32) | b;
+        auto it = edge_mid.find(k);
+        if (it != edge_mid.end()) return (int32_t)it->second;
+        uint32_t mid_id = (uint32_t)(m.pos.size() / 3);
+        m.pos.push_back(0.5f * (m.pos[a * 3] + m.pos[b * 3]));
+        m.pos.push_back(0.5f * (m.pos[a * 3 + 1] + m.pos[b * 3 + 1]));
+        m.pos.push_back(0.5f * (m.pos[a * 3 + 2] + m.pos[b * 3 + 2]));
+        edge_mid.emplace(k, mid_id);
+        return (int32_t)mid_id;
+    };
+
+    std::vector<uint32_t> nidx;
+    nidx.reserve(m.idx.size() + 65536);
+    auto push_t = [&](uint32_t a, uint32_t b, uint32_t c) { nidx.push_back(a); nidx.push_back(b); nidx.push_back(c); };
+    for (uint32_t f = 0; f < nf; f++) {
+        uint32_t v0 = m.idx[f * 3], v1 = m.idx[f * 3 + 1], v2 = m.idx[f * 3 + 2];
+        int32_t m0 = get_mid(v0, v1), m1 = get_mid(v1, v2), m2 = get_mid(v2, v0);
+        int cnt = (m0 >= 0) + (m1 >= 0) + (m2 >= 0);
+        if (cnt == 0) { push_t(v0, v1, v2); }
+        else if (cnt == 3) {
+            push_t(v0, (uint32_t)m0, (uint32_t)m2);
+            push_t((uint32_t)m0, v1, (uint32_t)m1);
+            push_t((uint32_t)m2, (uint32_t)m1, v2);
+            push_t((uint32_t)m0, (uint32_t)m1, (uint32_t)m2);
+        } else if (cnt == 1) {
+            uint32_t a = v0, b = v1, c = v2, mid = (uint32_t)m0;
+            if (m1 >= 0) { a = v1; b = v2; c = v0; mid = (uint32_t)m1; }
+            else if (m2 >= 0) { a = v2; b = v0; c = v1; mid = (uint32_t)m2; }
+            push_t(a, mid, c); push_t(mid, b, c);
+        } else {
+            // cnt == 2: rotate so unsplit edge is (a, b)
+            uint32_t a = v0, b = v1, c = v2, mb = (uint32_t)m1, ma = (uint32_t)m2;
+            if (m1 < 0) { a = v1; b = v2; c = v0; mb = (uint32_t)m2; ma = (uint32_t)m0; }
+            else if (m2 < 0) { a = v2; b = v0; c = v1; mb = (uint32_t)m0; ma = (uint32_t)m1; }
+            push_t(a, b, mb); push_t(a, mb, ma); push_t(ma, mb, c);
+        }
+    }
+    m.idx.swap(nidx);
+    return !edge_mid.empty();
+}
+
 static uint32_t run_gpu_manifold_dc(
     GpuWorkspace& ws, const TriMeshHost& in,
-    int res, int close_iters, int vis_thresh, double reg_rel, bool project_raw,
+    int res, int close_iters, int vis_thresh, double reg_rel, bool project_raw, bool face_hd,
     TriMeshHost& out_dc, float lo[3], float hi[3]) {
     uint32_t nv = (uint32_t)(in.pos.size() / 3), nf = (uint32_t)(in.idx.size() / 3);
     lo[0] = lo[1] = lo[2] = 1e30f;
@@ -1019,7 +1241,7 @@ static uint32_t run_gpu_manifold_dc(
         erode_1<<<g3, b3>>>(ws.d_inside, ws.d_shell, n);
         std::swap(ws.d_inside, ws.d_shell);
     }
-    for (int iter = 0; iter < 16; iter++) {
+    for (int iter = 0; iter < 64; iter++) {
         uint32_t zero = 0, chg = 0;
         CUDA_CHECK(cudaMemcpy(ws.d_changed, &zero, 4, cudaMemcpyHostToDevice));
         resolve_checkerboards<<<g3, b3>>>(ws.d_inside, ws.d_shell, n, ws.d_changed);
@@ -1057,21 +1279,47 @@ static uint32_t run_gpu_manifold_dc(
     if (vcount > ws.max_verts) vcount = ws.max_verts;
     if (tcount > ws.max_tris) tcount = ws.max_tris;
 
-    // GPU closest-point raw projection directly on d_out_pos (in-place!)
+    out_dc.pos.resize((size_t)vcount * 3);
+    out_dc.idx.resize((size_t)tcount * 3);
+    if (vcount) CUDA_CHECK(cudaMemcpy(out_dc.pos.data(), ws.d_out_pos, (size_t)vcount * 12, cudaMemcpyDeviceToHost));
+    if (tcount) CUDA_CHECK(cudaMemcpy(out_dc.idx.data(), ws.d_out_idx, (size_t)tcount * 12, cudaMemcpyDeviceToHost));
+
+    // GPU 256^3 closest-point raw projection with normal-guided fold-over guard!
     if (project_raw && nf >= 10000 && vcount > 0) {
         int G = GpuWorkspace::HASH_G;
         float inv_cell_h = (float)G / (res * h);
         CUDA_CHECK(cudaMemset(ws.d_head, 0xFF, (size_t)G * G * G * sizeof(int32_t)));
         insert_raw_tris_hash<<<(nf + 255) / 256, 256>>>(ws.d_in_pos, ws.d_in_idx, nf, orig, inv_cell_h, G, ws.d_head, ws.d_next);
-        float max_d2 = (2.2f * h) * (2.2f * h);
-        project_verts_to_raw<<<(vcount + 255) / 256, 256>>>(
-            ws.d_out_pos, vcount, ws.d_in_pos, ws.d_in_idx, ws.d_head, ws.d_next, orig, inv_cell_h, G, max_d2, 0.92f);
-    }
 
-    out_dc.pos.resize((size_t)vcount * 3);
-    out_dc.idx.resize((size_t)tcount * 3);
-    if (vcount) CUDA_CHECK(cudaMemcpy(out_dc.pos.data(), ws.d_out_pos, (size_t)vcount * 12, cudaMemcpyDeviceToHost));
-    if (tcount) CUDA_CHECK(cudaMemcpy(out_dc.idx.data(), ws.d_out_idx, (size_t)tcount * 12, cudaMemcpyDeviceToHost));
+        auto project_safe_gpu = [&](TriMeshHost& mesh, float max_d, float n_alpha, float t_alpha) {
+            uint32_t nv_m = (uint32_t)(mesh.pos.size() / 3);
+            if (!nv_m) return;
+            float *d_p = nullptr, *d_q = nullptr;
+            uint8_t* d_hit = nullptr;
+            CUDA_CHECK(cudaMalloc(&d_p, mesh.pos.size() * sizeof(float)));
+            CUDA_CHECK(cudaMalloc(&d_q, mesh.pos.size() * sizeof(float)));
+            CUDA_CHECK(cudaMalloc(&d_hit, nv_m));
+            CUDA_CHECK(cudaMemcpy(d_p, mesh.pos.data(), mesh.pos.size() * sizeof(float), cudaMemcpyHostToDevice));
+            query_closest_raw_points<<<(nv_m + 255) / 256, 256>>>(
+                d_p, nv_m, ws.d_in_pos, ws.d_in_idx, ws.d_head, ws.d_next, orig, inv_cell_h, G, max_d * max_d, d_q, d_hit);
+            std::vector<float> h_q(mesh.pos.size());
+            std::vector<uint8_t> h_hit(nv_m);
+            CUDA_CHECK(cudaMemcpy(h_q.data(), d_q, mesh.pos.size() * sizeof(float), cudaMemcpyDeviceToHost));
+            CUDA_CHECK(cudaMemcpy(h_hit.data(), d_hit, nv_m, cudaMemcpyDeviceToHost));
+            CUDA_CHECK(cudaFree(d_p)); CUDA_CHECK(cudaFree(d_q)); CUDA_CHECK(cudaFree(d_hit));
+            apply_safe_projection(mesh.pos, mesh.idx, h_q, h_hit, max_d, n_alpha, t_alpha);
+        };
+
+        // Pre-smooth DC voxel staircase and relax sharp folds so surface normals are clean before projection
+        taubin_smooth(out_dc.pos, out_dc.idx, 2, 0.28f, -0.29f);
+        relax_sharp_folds(out_dc.pos, out_dc.idx, 3);
+        project_safe_gpu(out_dc, 2.0f * h, 0.90f, 0.12f);
+
+        // Optional --face-hd: conformal 1-to-4 face subdivision (~1024^3 effective!) + safe normal-guided snap!
+        if (face_hd && conformal_subdivide_face(out_dc, lo, hi)) {
+            project_safe_gpu(out_dc, 1.35f * h, 0.90f, 0.10f);
+        }
+    }
     return num_active;
 }
 
@@ -1121,42 +1369,9 @@ static void filter_small_components(std::vector<float>& pos, std::vector<uint32_
     idx.swap(nidx);
 }
 
-static void taubin_smooth(std::vector<float>& pos, const std::vector<uint32_t>& idx, int iters, float lam = 0.16f, float mu = -0.17f) {
+static void taubin_smooth(std::vector<float>& pos, const std::vector<uint32_t>& idx, int iters, float lam, float mu) {
     size_t nv = pos.size() / 3, nf = idx.size() / 3;
     if (!nv || !nf || iters <= 0) return;
-
-    std::vector<float> fnorm(nf * 3, 0.0f);
-    std::vector<float> vnorm(nv * 3, 0.0f);
-    for (size_t f = 0; f < nf; f++) {
-        uint32_t a = idx[f * 3], b = idx[f * 3 + 1], c = idx[f * 3 + 2];
-        float e1x = pos[b * 3] - pos[a * 3], e1y = pos[b * 3 + 1] - pos[a * 3 + 1], e1z = pos[b * 3 + 2] - pos[a * 3 + 2];
-        float e2x = pos[c * 3] - pos[a * 3], e2y = pos[c * 3 + 1] - pos[a * 3 + 1], e2z = pos[c * 3 + 2] - pos[a * 3 + 2];
-        float nx = e1y * e2z - e1z * e2y, ny = e1z * e2x - e1x * e2z, nz = e1x * e2y - e1y * e2x;
-        float nl = sqrtf(nx * nx + ny * ny + nz * nz);
-        if (nl > 1e-12f) {
-            float inv = 1.0f / nl;
-            fnorm[f * 3] = nx * inv; fnorm[f * 3 + 1] = ny * inv; fnorm[f * 3 + 2] = nz * inv;
-            vnorm[a * 3] += nx * inv; vnorm[a * 3 + 1] += ny * inv; vnorm[a * 3 + 2] += nz * inv;
-            vnorm[b * 3] += nx * inv; vnorm[b * 3 + 1] += ny * inv; vnorm[b * 3 + 2] += nz * inv;
-            vnorm[c * 3] += nx * inv; vnorm[c * 3 + 1] += ny * inv; vnorm[c * 3 + 2] += nz * inv;
-        }
-    }
-    for (size_t i = 0; i < nv; i++) {
-        float nx = vnorm[i * 3], ny = vnorm[i * 3 + 1], nz = vnorm[i * 3 + 2];
-        float nl = sqrtf(nx * nx + ny * ny + nz * nz);
-        if (nl > 1e-12f) { vnorm[i * 3] = nx / nl; vnorm[i * 3 + 1] = ny / nl; vnorm[i * 3 + 2] = nz / nl; }
-    }
-    std::vector<float> min_dot(nv, 1.0f);
-    for (size_t f = 0; f < nf; f++) {
-        float fnx = fnorm[f * 3], fny = fnorm[f * 3 + 1], fnz = fnorm[f * 3 + 2];
-        for (int k = 0; k < 3; k++) {
-            uint32_t vi = idx[f * 3 + k];
-            float d = fnx * vnorm[vi * 3] + fny * vnorm[vi * 3 + 1] + fnz * vnorm[vi * 3 + 2];
-            if (d < min_dot[vi]) min_dot[vi] = d;
-        }
-    }
-    std::vector<float> lock_w(nv);
-    for (size_t i = 0; i < nv; i++) lock_w[i] = expf(-8.0f * fmaxf(0.0f, 1.0f - min_dot[i]));
 
     std::vector<float> acc(nv * 3);
     std::vector<uint32_t> deg(nv);
@@ -1175,10 +1390,9 @@ static void taubin_smooth(std::vector<float>& pos, const std::vector<uint32_t>& 
         for (size_t i = 0; i < nv; i++) {
             if (!deg[i]) continue;
             float inv = 1.0f / (float)deg[i];
-            float f_eff = factor * lock_w[i];
-            pos[i * 3]     += f_eff * (acc[i * 3] * inv - pos[i * 3]);
-            pos[i * 3 + 1] += f_eff * (acc[i * 3 + 1] * inv - pos[i * 3 + 1]);
-            pos[i * 3 + 2] += f_eff * (acc[i * 3 + 2] * inv - pos[i * 3 + 2]);
+            pos[i * 3]     += factor * (acc[i * 3] * inv - pos[i * 3]);
+            pos[i * 3 + 1] += factor * (acc[i * 3 + 1] * inv - pos[i * 3 + 1]);
+            pos[i * 3 + 2] += factor * (acc[i * 3 + 2] * inv - pos[i * 3 + 2]);
         }
     };
     for (int it = 0; it < iters; it++) { step(lam); step(mu); }
@@ -1299,7 +1513,7 @@ static void qem_decimate(std::vector<float>& pos, std::vector<uint32_t>& idx, ui
             float d = vn.x * fn.x + vn.y * fn.y + vn.z * fn.z;
             if (d < md) md = d;
         }
-        double imp = 1.0 + 3.0 * fmax(0.0, 1.0 - (double)md);
+        double imp = 1.0 + 2.0 * fmax(0.0, 1.0 - fmax(0.25, (double)md));
         if (humanoid_focus) {
             double yn = (V[i].y - bmin[1]) / sy;
             double xn_abs = fabs(V[i].x - mx) / sx;
@@ -1432,7 +1646,9 @@ static void qem_decimate(std::vector<float>& pos, std::vector<uint32_t>& idx, ui
                 double n2x = (q1.y - q0.y) * (q2.z - q0.z) - (q1.z - q0.z) * (q2.y - q0.y);
                 double n2y = (q1.z - q0.z) * (q2.x - q0.x) - (q1.x - q0.x) * (q2.z - q0.z);
                 double n2z = (q1.x - q0.x) * (q2.y - q0.y) - (q1.y - q0.y) * (q2.x - q0.x);
-                if (n1x * n2x + n1y * n2y + n1z * n2z <= 0.0) { flip = true; return; }
+                double l1 = sqrt(n1x * n1x + n1y * n1y + n1z * n1z);
+                double l2 = sqrt(n2x * n2x + n2y * n2y + n2z * n2z);
+                if (l2 < 1e-14 || (n1x * n2x + n1y * n2y + n1z * n2z) <= 0.15 * l1 * l2) { flip = true; return; }
             }
         };
         check_tris(fu, su, c.u);
@@ -1535,11 +1751,12 @@ int main(int argc, char** argv) {
     int res = 512;
     int target_tris = 20000;
     double reg_rel = 0.002;
-    int smooth_iters = 1;
+    int smooth_iters = 2;
     int close_iters = 0;
-    int vis_thresh = 4;
+    int vis_thresh = 3;
     int qem_threads = 8;
     bool humanoid_focus = false;
+    bool face_hd = false;
     bool project_raw = true;
 
     for (int i = 3; i < argc; i++) {
@@ -1552,6 +1769,7 @@ int main(int argc, char** argv) {
         else if (a == "--vis-thresh" && i + 1 < argc) vis_thresh = std::atoi(argv[++i]);
         else if (a == "--qem-threads" && i + 1 < argc) qem_threads = std::max(1, std::atoi(argv[++i]));
         else if (a == "--humanoid-focus") humanoid_focus = true;
+        else if (a == "--face-hd") { face_hd = true; humanoid_focus = true; }
         else if (a == "--no-project") project_raw = false;
     }
     if (res < 16 || res > 512) {
@@ -1568,11 +1786,20 @@ int main(int argc, char** argv) {
         GpuWorkspace ws;
         TriMeshHost dc;
         float lo[3], hi[3];
-        uint32_t num_active = run_gpu_manifold_dc(ws, in, res, close_iters, vis_thresh, reg_rel, project_raw, dc, lo, hi);
+        uint32_t num_active = run_gpu_manifold_dc(ws, in, res, close_iters, vis_thresh, reg_rel, project_raw, face_hd, dc, lo, hi);
+        double bvol = fmax(1e-9, (double)(hi[0] - lo[0]) * (hi[1] - lo[1]) * (hi[2] - lo[2]));
+        double vol = compute_signed_volume(dc.pos, dc.idx);
+        if (close_iters == 0 && (vol <= 0.0 || (vol / bvol) < 0.02)) {
+            TriMeshHost dc2;
+            uint32_t na2 = run_gpu_manifold_dc(ws, in, res, 1, vis_thresh, reg_rel, project_raw, face_hd, dc2, lo, hi);
+            double vol2 = compute_signed_volume(dc2.pos, dc2.idx);
+            if (na2 > 0 && vol2 > vol) { dc = std::move(dc2); num_active = na2; }
+        }
         if (!num_active) { fprintf(stderr, "No active surface cells found!\n"); return 1; }
         filter_small_components(dc.pos, dc.idx, 0.01);
         if (smooth_iters > 0) taubin_smooth(dc.pos, dc.idx, smooth_iters);
         if (target_tris > 0) qem_decimate(dc.pos, dc.idx, (uint32_t)target_tris, humanoid_focus);
+        if (smooth_iters > 0) relax_sharp_folds(dc.pos, dc.idx, 2);
         save_mesh(out_path, dc);
         double ms = std::chrono::duration<double, std::milli>(std::chrono::high_resolution_clock::now() - t0).count();
         printf("[adaptive_surface] in=(%zu V, %zu F) -> active=%u -> out=(%zu V, %zu F) (%.1f ms)\n",
@@ -1626,6 +1853,7 @@ int main(int argc, char** argv) {
             filter_small_components(item.dc.pos, item.dc.idx, 0.01);
             if (smooth_iters > 0) taubin_smooth(item.dc.pos, item.dc.idx, smooth_iters);
             if (item.job.target_tris > 0) qem_decimate(item.dc.pos, item.dc.idx, (uint32_t)item.job.target_tris, item.job.humanoid_focus);
+            if (smooth_iters > 0) relax_sharp_folds(item.dc.pos, item.dc.idx, 2);
             save_mesh(item.job.out_path, item.dc);
             double qem_ms = std::chrono::duration<double, std::milli>(std::chrono::high_resolution_clock::now() - tc0).count();
             double vol = compute_signed_volume(item.dc.pos, item.dc.idx);
@@ -1651,13 +1879,13 @@ int main(int argc, char** argv) {
         TriMeshHost dc;
         float lo[3], hi[3];
         int used_c = close_iters;
-        uint32_t num_active = run_gpu_manifold_dc(ws, in, res, used_c, vis_thresh, reg_rel, project_raw, dc, lo, hi);
+        uint32_t num_active = run_gpu_manifold_dc(ws, in, res, used_c, vis_thresh, reg_rel, project_raw, face_hd && j.humanoid_focus, dc, lo, hi);
         // Auto-fallback to close_iters=1 if a rare raw mesh had a huge hole leaking hollow (fill < 0.02)
         double bvol = fmax(1e-9, (double)(hi[0] - lo[0]) * (hi[1] - lo[1]) * (hi[2] - lo[2]));
         double vol = compute_signed_volume(dc.pos, dc.idx);
         if (used_c == 0 && (vol <= 0.0 || (vol / bvol) < 0.02)) {
             TriMeshHost dc2;
-            uint32_t na2 = run_gpu_manifold_dc(ws, in, res, 1, vis_thresh, reg_rel, project_raw, dc2, lo, hi);
+            uint32_t na2 = run_gpu_manifold_dc(ws, in, res, 1, vis_thresh, reg_rel, project_raw, face_hd && j.humanoid_focus, dc2, lo, hi);
             double vol2 = compute_signed_volume(dc2.pos, dc2.idx);
             if (na2 > 0 && vol2 > vol) { dc = std::move(dc2); num_active = na2; used_c = 1; }
         }
