@@ -1,22 +1,40 @@
 // Normalized Y-up humanoids in A-pose, +Z forward. Shared by Node and the viewport.
 const sub=(a,b)=>a.map((v,i)=>v-b[i]), dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+export const humanoid=Object.freeze({
+  id:'NanoRig.Humanoid.1',
+  names:Object.freeze(['Hips','Spine','Chest','Neck','Head',...['Left','Right'].flatMap(side=>
+    ['Shoulder','Arm','ForeArm','Hand','UpLeg','Leg','Foot'].map(part=>side+part))]),
+  parents:Object.freeze([-1,0,1,2,3, 2,5,6,7,0,9,10, 2,12,13,14,0,16,17])
+});
 export function bindBody(mesh){
   const {index:idx,info}=mesh;
   const pos=mesh.neutral;
   const count=info.vertices;
   if(Math.abs(info.max[1]-1)>.04||Math.abs(info.min[1])>.04)throw Error('Need normalized Y-up mesh');
+  if(info.max[2]-info.min[2]<.05)throw Error('Body is too flat for a humanoid rig');
   const vector=i=>[pos[3*i],pos[3*i+1],pos[3*i+2]];
   const xyz=Array.from({length:count},(_,i)=>vector(i));
   const quant=(points,k,t=.5)=>points.map(a=>a[k]).sort((a,b)=>a-b)[Math.min(points.length-1,Math.floor(t*points.length))];
   const mid=(ps,def)=>ps.length>4?[0,1,2].map(k=>quant(ps,k)):def;
-  const names=[],joints=[],parents=[],segments=[];
-  function add(name,parent,p){names.push(name);parents.push(parent);return joints.push(p)-1}
-  const boots=xyz.filter(([x,y])=>Math.abs(x)>.025&&y>.025&&y<.085);
+  const {names,parents}=humanoid,joints=[],segments=[];
+  function add(name,parent,p){
+    const id=names.indexOf(name);
+    if(id<0||parents[id]!==parent)throw Error('Invalid humanoid hierarchy');
+    joints[id]=p;return id;
+  }
+  const boots=xyz.filter(([x,y])=>Math.abs(x)>.025&&y>.003&&y<.051);
   if(boots.length<8)throw Error('Expected boots on both sides');
   const heel=quant(boots,2,.035);
-  const cape=xyz.some(([x,y,d])=>y>.10&&y<.29&&Math.abs(x)>.12&&d<heel-.035);
-  const z=mid(xyz.filter(([x,y])=>Math.abs(x)<.08&&y>.88),[0,0,0])[2];
-  const root=add('Hips',-1,[0,.505,z]), spine=add('Spine',root,[0,.58,z]), chest=add('Chest',spine,[0,.705,z]);
+  const hem=xyz.reduce((v,[x,y])=>Math.abs(x)<.025?Math.min(v,y):v,.46);
+  const cape=hem<.19 && xyz.some(([x,y,d])=>y>.10&&y<.29&&d<heel-.022);
+  const headZ=mid(xyz.filter(([x,y])=>Math.abs(x)<.08&&y>.88),[0,0,0])[2];
+  const z=.35*headZ+.65*quant(boots,2,.45);
+  // Estimate half pelvic breadth below the hands. Limit the influence of skirts.
+  const band=xyz.filter(([x,y])=>y>.395&&y<.475&&Math.abs(x)<.19).map(([x])=>[Math.abs(x)]);
+  const breadth=band.length?quant(band,0,.85):.11;
+  const half=Math.max(.049,Math.min(.089,.54*breadth));
+  const h=.498-Math.max(0,half-.067)*2.3;
+  const root=add('Hips',-1,[0,h+.007,z]), spine=add('Spine',root,[0,h+.082,z]), chest=add('Chest',spine,[0,.705,z]);
   const neck=add('Neck',chest,[0,.823,z]),head=add('Head',neck,[0,.867,z]);
   segments.push([root,spine],[spine,chest],[chest,neck],[neck,head],[head,[0,.975,z]]);
   for(const side of [1,-1]){
@@ -38,8 +56,13 @@ export function bindBody(mesh){
     const footPoints=xyz.filter(([x,y,zFoot])=>side*x>.017&&y<.107&&y>.047&&zFoot>heel-.01);
     const foot=mid(footPoints,[side*.085,.08,z]);
     foot[1]=.065;
-    const hip=add(tag+'UpLeg',root,[side*.059,.498,z]);
-    const knee=add(tag+'Leg',hip,[foot[0]*.88,.276,foot[2]+.022]);
+    const sole=boots.filter(([x])=>x*side>0);
+    if(sole.length>=6){
+      foot[0]=quant(sole,0,.5);
+      foot[2]=quant(sole,2,.29);
+    }
+    const hip=add(tag+'UpLeg',root,[side*half,h,z]);
+    const knee=add(tag+'Leg',hip,[foot[0]*.88,h*.555,foot[2]+.022]);
     const ankle=add(tag+'Foot',knee,foot);
     segments.push([hip,knee],[knee,ankle],[ankle,[foot[0],.02,foot[2]+.1]]);
   }
@@ -59,20 +82,40 @@ export function bindBody(mesh){
       let dist=dot(t,t);
       const arm=/Shoulder|Arm|Hand/.test(names[id]),leg=/Leg|Foot/.test(names[id]);
       const [x,y,depth]=p;
-      if(arm && (y>.856||y<.38||Math.abs(x)<Math.min(.209,.084+(.74-y)*.44)&&y<.74||depth<z-.067&&y<.745&&Math.abs(x)<.235)) dist+=.16;
+      if(arm && (y>.856||(y<.38&&Math.abs(x)<.225)||Math.abs(x)<Math.min(.209,.084+(.74-y)*.44)&&y<.74||depth<z-.067&&y<.745&&Math.abs(x)<.148)) dist+=.16;
       if(leg && y>.57) dist+=.12;
-      if(cape && depth<heel-.035 && y<.6 && id===root)dist=0;
+      
       if(!arm && y>.44&&y<.72&&Math.abs(x)>Math.max(.18,Math.min(.209,.084+(.74-y)*.44))&&depth>z-.05)dist+=.1;
       if(dist<best){best=dist;owner=id}
     }
     w[owner]=1;
-    if(cape && p[1]<.50){
-      const f=Math.min(1,Math.max(0,(heel+.018-p[2])/.035));
+    if(p[1]<.50 && Math.abs(p[0])<.215){
+      const back=cape ? Math.min(1,Math.max(0,(heel-.007-p[2])/.035)):0;
+      const center=Math.max(0,1-Math.abs(p[0])/.074)*Math.min(1,Math.max(0,(p[1]-hem+.04)/.065));
+      const f=Math.min(1,Math.max(back,center)*Math.max(0,(p[1]-.044)/.052));
       w[owner]*=1-f;w[root]+=f;
     }
     return w;
   });
-  for(let pass=0;pass<12;pass++)weights=weights.map((w,i)=>{
+  // Blend spatially before diffusion so dense areas and split panels bend together.
+  const grid=new Map();
+  function sample([x,y,z],w,write){
+    const u=x*23,v=y*23,t=z*23;
+    const i=Math.floor(u),j=Math.floor(v),k=Math.floor(t);
+    let total=0;
+    for(let a=i;a<=i+1;a++)for(let b=j;b<=j+1;b++)for(let c=k;c<=k+1;c++){
+      const key=a*4096+b*64+c;
+      const f=(1-Math.abs(u-a))*(1-Math.abs(v-b))*(1-Math.abs(t-c));
+      if(!grid.has(key))grid.set(key,new Float32Array(N+1));
+      const row=grid.get(key);
+      if(write){for(let n=0;n<N;n++)row[n]+=w[n]*f;row[N]+=f}
+      else if(row[N]){for(let n=0;n<N;n++)w[n]+=row[n]*f/row[N];total+=f}
+    }
+    if(!write&&total)for(let n=0;n<N;n++)w[n]/=total;
+  }
+  weights.forEach((w,i)=>sample(xyz[i],w,true));
+  weights.forEach((w,i)=>{w.fill(0);sample(xyz[i],w,false)});
+  for(let pass=0;pass<7;pass++)weights=weights.map((w,i)=>{
     const r=w.slice();if(!links[i].size)return r;
     for(let j=0;j<N;j++)r[j]*=.43;
     for(const k of links[i])for(let j=0;j<N;j++)r[j]+=.57*weights[k][j]/links[i].size;
@@ -80,10 +123,16 @@ export function bindBody(mesh){
   });
   const ji=new Uint8Array(count*4),ws=new Float32Array(count*4);
   for(let i=0;i<count;i++){
-    const w=weights[seen.get(xyz[i].join(','))],ids=names.map((_,j)=>j).sort((a,b)=>w[b]-w[a]).slice(0,4);
-    // Boots are rigid. Do not let the shin pull the sole off the floor.
+    const w=weights[seen.get(xyz[i].join(','))].slice();
     const [x,y]=xyz[i];
-    if(y<.054 || (y<.09 && xyz[i][2]>heel-.007)){
+    // Keep central plates, collars and straps attached to the trunk.
+    const central=Math.max(0,Math.min(1,(.125-Math.abs(x))/.048,(y-.52)/.10,(.855-y)/.06));
+    if(central>0)for(const j of [5,6,7,8,12,13,14,15]){
+      const mass=w[j]*central;w[chest]+=mass;w[j]-=mass;
+    }
+    const ids=names.map((_,j)=>j).sort((a,b)=>w[b]-w[a]).slice(0,4);
+    // Boots are rigid. Do not let the shin pull the sole off the floor.
+    if(y<.051 || (y<.085 && (!cape||xyz[i][2]>heel-.005) && Math.abs(x)>.029)){
       ji[i*4]=names.indexOf((x>0?'Left':'Right')+'Foot');
       ws[i*4]=1;continue;
     }
@@ -101,76 +150,17 @@ export function bindBody(mesh){
       return p.map((v,k)=>v+near.reduce((s,[i,d])=>
         s+(mesh.positions[3*i+k]-xyz[i][k])/(.0002+d),0)/sum);
     });
-    return {names,parents,ji,ws,points,local:points.map((p,i)=>i?sub(p,points[parents[i]]):p)};
+    const width=(points[9][0]-points[16][0])*(1+.14*(mesh.read?.().hips??0));
+    // Generated A-poses sometimes have one floating boot. Measure each sole after edits.
+    const soles=[Infinity,Infinity];
+    for(let i=0;i<count;i++)if(pos[3*i+1]<.09){
+      const side=pos[3*i]>0?0:1;
+      soles[side]=Math.min(soles[side],mesh.positions[3*i+1]);
+    }
+    if(!soles.every(Number.isFinite))throw Error('Need a boot on each side of the center');
+    return {names,parents,ji,ws,points,width,soles,local:points.map((p,i)=>i?sub(p,points[parents[i]]):p)};
   }
   return fit;
-}
-
-// One in-place stride. Stance moves backward at constant speed. In swing,
-// a cubic return matches the velocity of the ground at both ends.
-export function walkClip(rig,{stride=.50,seconds=1.12}={}){
-    if(!Number.isFinite(stride)||stride<.2||stride>.8||!Number.isFinite(seconds)||seconds<.6||seconds>2)
-      throw Error('stride 0.2–0.8, seconds 0.6–2');
-    const {names,points:p}=rig, N=48;
-    const times=Float32Array.from({length:N+1},(_,i)=>seconds*i/N);
-    const tracks=new Map(), period=times[N];
-    const {sin,cos,atan2,PI,hypot}=Math;
-    const acos=x=>Math.acos(Math.max(-1,Math.min(1,x)));
-    const legs=['Left','Right'].map((tag,i)=>{
-      const hip=names.indexOf(tag+'UpLeg'),knee=hip+1,foot=knee+1;
-      const [,ay,az]=sub(p[knee],p[hip]),[,by,bz]=sub(p[foot],p[knee]);
-      const a=hypot(ay,az),b=hypot(by,bz);
-      return {tag,hip,knee,foot,a,b,alpha:atan2(az,-ay),beta:atan2(bz,-by),side:i?-1:1};
-    });
-    const distance=stride*Math.min(...legs.map(l=>l.a+l.b))/.445;
-    function key(name,values){
-      if(!tracks.has(name))tracks.set(name,new Float32Array(values.length*(N+1)));
-      tracks.get(name).set(values,frame*values.length);
-    }
-    // X rotation after lateral arm lowering around Z.
-    function turn(name,x=0,y=0,z=0){
-      const a=sin(x/2),b=cos(x/2),c=sin(y/2),d=cos(y/2),e=sin(z/2),f=cos(z/2);
-      key(name,[a*d*f+b*c*e,b*c*f-a*d*e,b*d*e+a*c*f,b*d*f-a*c*e]);
-    }
-    let frame=0;
-    for(;frame<N;frame++){
-      const t=frame/N, phase=t*2*PI;
-      let drop=.012+.014*cos(2*phase-.55);
-      for(const leg of legs){
-        const {hip,foot,a,b,side}=leg;
-        const u=(t+(side<0 ? .5 : 0))%1, swing=Math.max(0,(u-.56)/.44);
-        const dz=distance*(.28-u+swing*swing*(3-2*swing));
-        const lift=.063*sin(PI*swing)**2;
-        const reach=Math.sqrt(Math.max(0,(a+b-.001)**2-dz*dz));
-        drop=Math.max(drop,p[hip][1]-p[foot][1]-lift-reach);
-        leg.target=[dz,lift,swing];
-      }
-      key('Hips',[p[0][0],p[0][1]-drop,p[0][2]]);
-      turn('Spine',-.028,0,.044*sin(phase));
-      turn('Chest',0,-.105*cos(phase-.25),-.026*sin(phase));
-      turn('Head',.022,.076*cos(phase-.25));
-      for(const {hip,knee,foot,a,b,alpha,beta,tag,side,target} of legs){
-        const [dz,lift,swing]=target;
-        const down=p[hip][1]-p[foot][1]-drop-lift;
-        const len=hypot(down,dz);
-        const thigh=atan2(dz,down)+acos((a*a+len*len-b*b)/(2*a*len));
-        const bend=acos((len*len-a*a-b*b)/(2*a*b));
-        const upper=alpha-thigh,lower=beta-thigh+bend;
-        turn(names[hip],upper);
-        turn(names[knee],lower-upper);
-        turn(names[foot],-lower+.24*sin(2*PI*swing)*sin(PI*swing));
-        const arm=side*cos(phase-.2);
-        turn(tag+'Arm',.33*arm+.04,0,-side*.34);
-        turn(tag+'ForeArm',-.22+.095*arm);
-      }
-    }
-    const channels=[];
-    for(const [name,data] of tracks){
-      const width=data.length/(N+1);
-      data.set(data.subarray(0,width),N*width);
-      channels.push({id:names.indexOf(name),path:width===3?'translation':'rotation',data,width});
-    }
-    return {times,channels,period,distance};
 }
 
 export function rigGLB(mesh,rig,clip){
@@ -190,18 +180,21 @@ export function rigGLB(mesh,rig,clip){
   const inverse=new Float32Array(joints.flatMap(([x,y,z])=>[1,0,0,0,0,1,0,0,0,0,1,0,-x,-y,-z,1]));
   const nodes=joints.map((p,i)=>json.nodes.push({name:names[i],translation:parents[i]<0?p:sub(p,joints[parents[i]])})-1);
   parents.forEach((parent,i)=>{if(parent>=0)(json.nodes[nodes[parent]].children??=[]).push(nodes[i])});
-  json.skins=[{joints:nodes,skeleton:nodes[0],inverseBindMatrices:push(inverse,'MAT4',16)}];
+  json.skins=[{name:humanoid.id,joints:nodes,skeleton:nodes[0],inverseBindMatrices:push(inverse,'MAT4',16)}];
   json.nodes[0].skin=0;json.scenes[json.scene??0].nodes.push(nodes[0]);
 
   if(clip){
-    const input=push(clip.times,'SCALAR',1,5126,{min:[0],max:[clip.period]});
-    const anim={name:'Walk',samplers:[],channels:[],extras:{stride:clip.distance}};
-    for(const {id,path,data,width} of clip.channels){
+    json.animations=[];
+    for(const take of Array.isArray(clip)?clip:[clip]){
+    const input=push(take.times,'SCALAR',1,5126,{min:[0],max:[take.period]});
+    const anim={name:take.name,samplers:[],channels:[],extras:{stride:take.distance,profile:take.profile,hipSwing:take.hipSwing,bow:take.bow}};
+    for(const {id,path,data,width} of take.channels){
       const output=push(data,width===3?'VEC3':'VEC4',width);
       const sampler=anim.samplers.push({input,output,interpolation:'LINEAR'})-1;
       anim.channels.push({sampler,target:{node:nodes[id],path}});
     }
-    json.animations=[anim];
+    json.animations.push(anim);
+    }
   }
   json.buffers[0].byteLength=size;
   const body=new TextEncoder().encode(JSON.stringify(json)),len=(body.length+3)&~3;
@@ -212,4 +205,136 @@ export function rigGLB(mesh,rig,clip){
   let offset=28+len;
   for(const chunk of chunks){out.set(chunk,offset);offset+=chunk.length}
   return out.buffer;
+}
+// Time per complete stride, nominal travel, stance fraction, swing lift,
+// forward lean, arm swing, elbow bend, vertical compression. Distances scale with legs.
+const styles={
+  idle:    [3.4, 0,   1,   0,    .01, 0,   .18,0],
+  relaxed: [1.35,.43,.62,.043,.012,.19,.16,.013],
+  walk:    [1.12,.52,.57,.066,.035,.33,.24,.021],
+  march:   [ .98,.61,.54,.104,.021,.48,.29,.025],
+  sway:    [1.22,.53,.59,.066,.012,.24,.26,.015],
+  swagger: [1.27,.5,.61,.072,-.028,.38,.33,.034],
+  jog:     [ .86,.77,.405,.102,.105,.37,.88,.054],
+  run:     [ .73,.99,.36,.148,.16, .54,1.1,.083],
+  sprint:  [ .61,1.24,.29,.19,.245,.76,1.22,.106]
+};
+// Motion presets, not sex detection. All styles work on the same rig.
+const profiles={
+  dwarf:   {roll:.044,sway:.082,track:-.004,twist:.136,arm:.23},
+  neutral: {roll:.053,sway:.037,track:.014,twist:.099,arm:.36},
+  female:  {roll:.082,sway:.021,track:.028,twist:.087,arm:.39},
+  male:    {roll:.035,sway:.062,track:.005,twist:.124,arm:.32}
+};
+export const motions=Object.keys(styles);
+export const builds=Object.keys(profiles);
+export function defaults(mode){
+  if(!motions.includes(mode))throw Error('Unknown motion: '+mode);
+  const [seconds,stride]=styles[mode];
+  return {seconds,stride};
+}
+export function walkClip(rig,options={}){return motionClip(rig,'walk',options)}
+export function library(rig,profile='neutral'){
+  return motions.map(mode=>motionClip(rig,mode,{profile}));
+}
+const {sin,cos,atan2,PI,hypot}=Math;
+const acos=x=>Math.acos(Math.max(-1,Math.min(1,x)));
+const axis=(k,v)=>{const q=[0,0,0,cos(v/2)];q[k]=sin(v/2);return q};
+const inv=([x,y,z,w])=>[-x,-y,-z,w];
+const mul=([x,y,z,w],[a,b,c,d])=>[w*a+x*d+y*c-z*b,w*b+y*d+z*a-x*c,w*c+z*d+x*b-y*a,w*d-x*a-y*b-z*c];
+const rot=(x,y=0,z=0)=>mul(axis(0,x),mul(axis(1,y),axis(2,z)));
+
+export function motionClip(rig,mode,{profile='neutral',stride,seconds,hipSwing=1,bow}={}){
+  const preset=defaults(mode);
+  stride??=preset.stride;seconds??=preset.seconds;
+  const idle=mode==='idle',N=72;
+  if(!builds.includes(profile))throw Error('Unknown motion profile: '+profile);
+  const [,,contact,lift,lean,swing,bend,compress]=styles[mode], running=contact<.5;
+  if(!Number.isFinite(stride)||!Number.isFinite(seconds)|| (idle ? stride!==0||seconds<1||seconds>6 :
+    stride<.2||stride>(running?1.4:.8)||seconds<(running ? .5:.6)||seconds>2))
+    throw Error('Invalid stride or seconds for '+mode);
+  const strut=mode==='swagger', sway=mode==='sway', dwarf=profile==='dwarf';
+  bow??=dwarf ? .78:strut ? .32:0;
+  if(!Number.isFinite(hipSwing)||hipSwing<0||hipSwing>2||!Number.isFinite(bow)||bow<0||bow>1)
+    throw Error('hipSwing 0–2, bow 0–1');
+  const {names,points:p}=rig, style=profiles[profile];
+  const breadth=Math.max(.78,Math.min(1.48,rig.width/.12));
+  const amplitude=hipSwing*(.68+.32*breadth);
+  const legs=['Left','Right'].map((tag,i)=>{
+    const hip=names.indexOf(tag+'UpLeg'),knee=hip+1,foot=knee+1;
+    const [,ay,az]=sub(p[knee],p[hip]),[,by,bz]=sub(p[foot],p[knee]);
+    return {tag,hip,knee,foot,a:hypot(ay,az),b:hypot(by,bz),alpha:atan2(az,-ay),beta:atan2(bz,-by),side:i?-1:1};
+  });
+  const scale=Math.min(...legs.map(l=>l.a+l.b))/.445,distance=stride*scale;
+  const times=Float32Array.from({length:N+1},(_,i)=>seconds*i/N),tracks=new Map();
+  function key(name,values){
+    if(!tracks.has(name))tracks.set(name,new Float32Array(values.length*(N+1)));
+    tracks.get(name).set(values,frame*values.length);
+  }
+  let frame=0;
+  for(;frame<N;frame++){
+    const t=frame/N,phase=2*PI*t, shift=sin(phase+.18);
+    const yaw=idle?0:-amplitude*(sway ? .165 : running ? .112 : .071)*cos(phase-.22);
+    const roll=idle?0:amplitude*(sway ? .143 : style.roll)*shift*(running ? .65:1);
+    const pelvis=rot(0,yaw,roll);
+    const sideShift=scale*amplitude*(idle ? .004:sway ? .042:strut ? .032:running ? .008:.015)*shift;
+    const pulse=cos(2*phase-2*PI*contact);
+    let drop=scale*(idle ? .006+.002*sin(phase):running ? .032+compress*.5*pulse:.016-compress*.60*pulse);
+    drop+=scale*bow*(strut ? .044 : .025);
+    for(const leg of legs){
+      const {hip,foot,a,b,side}=leg;
+      const u=(t+(side<0 ? .5:0))%1, f=Math.max(0,(u-contact)/(idle?1:1-contact));
+      const v=sin(PI*f),liftY=scale*lift*v*v*(1+(running ? .44:.1)*sin(2*PI*f));
+      // Heel in stance moves at constant belt speed. Earlier heel recovery in flight.
+      const travel=distance*(contact/2-u+f*f*(3-2*f)-(running ? .12:0)*v*v);
+      const [hx,hy,hz]=sub(p[hip],p[0]);
+      const h=mul(mul(pelvis,[hx,hy,hz,0]),inv(pelvis));
+      const rest=Math.abs(p[foot][0]-p[0][0]);
+      const track=idle?rest:sway?Math.max(.025,.038*breadth):
+        Math.max(.036,rest-style.track*scale*(running?1.32:1)+(strut ? .024 : 0)+bow*.009);
+      const dx=side*track-h[0]-sideShift;
+      const dz=(idle?p[foot][2]-p[0][2]:travel)-h[2];
+      const lateral=p[foot][0]-p[hip][0];
+      const reach=Math.sqrt(Math.max(0,(a+b-.0006)**2+lateral*lateral-dx*dx-dz*dz));
+      const dy=p[0][1]+h[1]-p[foot][1]-liftY+rig.soles[side>0?0:1];
+      drop=Math.max(drop,dy-reach);
+      leg.target={dx,dy,dz,lateral,f,v};
+    }
+    key('Hips',[p[0][0]+sideShift,p[0][1]-drop,p[0][2]]);
+    // The root already has a translation track, so give its rotation a separate key.
+    key('Hips.rotation',pelvis);
+    const twist=idle ? .018*sin(phase):(strut ? .198:style.twist)*cos(phase-.26)*(running?1.34:1);
+    const bankTorso=(strut ? -.113 : sway ? .042 : style.sway)*sin(phase-.11)*(idle ? .24:1);
+    const chest=rot(lean,-twist,bankTorso);
+    key('Spine',mul(inv(pelvis),chest));
+    key('Chest',rot(.016*sin(phase)*(idle?1:.3),-.16*twist));
+    key('Head',rot(-lean*.8,twist*.87,-bankTorso*.7));
+    for(const {hip,knee,foot,a,b,alpha,beta,tag,side,target} of legs){
+      const {dx,dy,dz,lateral,f,v}=target;
+      const down=dy-drop, plane=Math.sqrt(Math.max(0,down*down+dx*dx-lateral*lateral));
+      const bank=atan2(dx,down)-atan2(lateral,plane),len=hypot(plane,dz);
+      const thigh=atan2(dz,plane)+acos((a*a+len*len-b*b)/(2*a*len));
+      const kneeFlex=acos((len*len-a*a-b*b)/(2*a*b));
+      const upper=alpha-thigh,lower=beta-thigh+kneeFlex;
+      // Swivel the knee around the hip-ankle line without displacing the planted foot.
+      const angle=-side*bow*(running ? .25:.54), k=sin(angle/2)/hypot(dx,down,dz);
+      const swivel=[dx*k,-down*k,dz*k,cos(angle/2)];
+      const world=mul(swivel,mul(axis(2,bank),axis(0,upper)));
+      key(names[hip],mul(inv(pelvis),world));
+      key(names[knee],axis(0,lower-upper));
+      const pitch=(running ? .48:.25)*sin(2*PI*f)*v;
+      key(names[foot],mul(inv(mul(world,axis(0,lower-upper))),rot(pitch,side*bow*.23)));
+      const arm=side*cos(phase-(strut ? .47:.20));
+      key(tag+'Arm',rot(swing*arm+(running ? .46:.048)-lean,0,-side*(style.arm+(running ? .095:strut ? -.09:0))));
+      key(tag+'ForeArm',axis(0,-bend+arm*(idle ? .02:running ? .19:.10)));
+      key(tag+'Hand',axis(0,.06*arm));
+    }
+  }
+  const channels=[];
+  for(const [name,data] of tracks){
+    const width=data.length/(N+1);
+    data.set(data.subarray(0,width),N*width);
+    channels.push({id:names.indexOf(name.split('.')[0]),path:width===3?'translation':'rotation',data,width});
+  }
+  return {hipSwing,bow,name:mode[0].toUpperCase()+mode.slice(1),profile,times,channels,period:times[N],distance};
 }

@@ -32,12 +32,18 @@ Create a variation with `node tools/edit-mesh.mjs input.glb new.glb shoulders=.4
 
 Controls [-1,1]: height, width, depth, head, shoulders, chest, waist, hips, legs. Torso bands assume an upright full body, Y up. For props or corrections use moves, up to 32 [x,y,z,rx,ry,rz,dx,dy,dz] rows. Origin is the bottom center of the dominant component bounds (at least 90% of unique points), otherwise total bounds. Unit = original height. Radii > .001, displacement per axis up to .25. Example: {"moves":[[0,.9,.04,.08,.1,.1,0,0,.01]]}. Inspect for folds. Edits are recomputed from the original each time. Static, single untransformed indexed triangle GLB with float positions/normals, normalized uint16 RGBA shade and uint16 indices only. No topology repair or rebaking. Always start from the original static GLB.
 
-### Humanoid rig and in-place walk
+### One command for a humanoid
 
-For a normalized Y-up, +Z-facing A-pose with distinct boots and arms, use one command:
-`node tools/edit-mesh.mjs input.glb new.glb --walk stride=.5 seconds=1.12 shoulders=.38 legs=.38`.
-Use --rig for bind pose only or omit both flags for static geometry. Save a small JSON preset with edit, mode, stride and seconds and use @preset.json instead of repeating flags. Output must be a new path.
+Use the original upright normalized 03_clean A-pose with separated limbs and actual 3D volume. A new destination is required. No UniRig, model weights, Blender, browser or vertex dump is needed.
 
-Browser: load via Surface or nanoRig.mesh.load(arrayBuffer), then nanoRig.mesh.patch({legs:.38}) and nanoRig.mesh.motion('walk',{stride:.5,seconds:1.12}). Modes static, rig and walk select the preview and GLB export. The second argument is optional. Use .exportGLB() to obtain the selected bytes. A stride spans two steps, scaled by leg length (.2–.8). Cycle duration .6–2 seconds. To advance the character in +Z use animations[0].extras.stride per cycle in model units. No translation along the path is baked. Preview speed and pause do not change the exported clip.
+```sh
+node tools/edit-mesh.mjs source.glb animated.glb --library profile=dwarf
+```
 
-Inspect the knees and elbows in profile and watch for fused cloth. The automatic 19-bone template is approximate. No fingers, cloth simulation or quadruped rigs. Rigged exports are for a GLTF viewer or game engine. Reload the static source plus preset for further editing.
+This fits NanoRig.Humanoid.1 once and writes a single GLB with the same 19 joint names, hierarchy and nine loops on each character. Each mesh gets its own weights and joint translations. Select neutral (default), female, male or dwarf by art direction. Never infer a person's sex from a mesh. All motion styles are available to all profiles. The profile sets defaults for pelvis, trunk, foot spacing, arm carriage and knee bend.
+
+- Idle, Relaxed, Walk, March, Sway (hip-led), Swagger (rolling shoulders and wider stance), Jog, Run, Sprint.
+- For a single clip use its lowercase flag instead of --library, for example `--swagger profile=dwarf bow=.8` or `--sway profile=female hips=.3 hipSwing=1.2`. Use --rig to export a skeleton alone. No flag means static unless @preset.json provides a mode.
+- Body edits affect all clips. For one clip, hipSwing 0–2 scales pelvic motion and bow 0–1 turns knees outward. Stride spans two steps in leg-scaled model units (.2–.8 walk, .2–1.4 run). Seconds per cycle .6–2 walk, .5–2 run, 1–6 idle. Leave timings unset for default styles.
+- Browser after nanoRig.mesh.load(arrayBuffer): nanoRig.mesh.motion('sway',{profile:'female',hipSwing:1.15}) for preview and .exportGLB() for the selection. .library('female') returns the full standard set as an ArrayBuffer. The all-clips export uses the current body plus profile defaults. Per-clip overrides apply only to single export. Save the JSON recipe for reuse with @preset.json.
+- For travel in +Z use each glTF animation's extras.stride per cycle, scaled by world size. Motion is in place. Check the shoes, elbows and skirt from the side. Joined clothing, broken topology and nonstandard poses may need corrections. No cloth or finger solver. Use the original mesh plus recipe to edit again.

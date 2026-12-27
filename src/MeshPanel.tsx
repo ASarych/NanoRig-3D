@@ -1,8 +1,9 @@
 import React, {useRef,useState} from 'react';
 import {knobs,type Edit} from './mesh';
 
-export type Mode='static'|'rig'|'walk';
-export type Gait={stride:number,seconds:number};
+const labels={static:'Меш',rig:'Авториг',idle:'Стойка',relaxed:'Прогулка',walk:'Обычный шаг',march:'Марш',sway:'От бедра',swagger:'Вразвалку',jog:'Трусца',run:'Бег',sprint:'Спринт'};
+export type Mode=keyof typeof labels;
+export type Gait={stride:number,seconds:number,profile:string,bow:number,hipSwing:number};
 export type MeshState=Gait & {mode:Mode,name:string,vertices:number,triangles:number,edit:Edit,warning:string};
 export type MeshAPI={
   load:(buffer:ArrayBuffer,name?:string)=>MeshState;
@@ -10,6 +11,7 @@ export type MeshAPI={
   patch:(delta:Edit)=>MeshState;
   apply:(edit:Edit)=>MeshState;
   motion:(mode:Mode,settings?:Partial<Gait>)=>MeshState;
+  library:(profile?:string)=>ArrayBuffer;
   exportGLB:()=>ArrayBuffer;
   close:()=>void;
 };
@@ -37,15 +39,29 @@ export function MeshPanel({state}:{state:MeshState|null}){
       <p className="my-2 break-all">{state.name} · {state.vertices} вершин · {state.triangles} трис.</p>
       {state.warning&&<p className="text-amber-300">{state.warning}</p>}
       <p className="mb-2 text-slate-400">Авториг для гуманоидов в А-позе. Ходьба на месте.</p>
-      <div className="flex gap-2 mb-2">{(['static','rig','walk'] as const).map((mode,i)=>
-        <button key={mode} aria-pressed={state.mode===mode} className={'px-3 py-2 rounded-lg '+(state.mode===mode?'bg-teal-300 text-slate-950':'bg-white/10')}
-          onClick={()=>change(mode)}>{['Меш','Авториг','Ходьба'][i]}</button>)}</div>
-      {state.mode==='walk'&&<div className="border-b border-white/10 pb-1">
-        {(['stride','seconds'] as const).map((k,i)=><label key={k} className="flex gap-2 items-center py-1">
-          <span className="w-20">{i?'Цикл, с':'Размах'}</span>
-          <input className="flex-1 min-w-0 accent-teal-400" type="range" min={i ? .6 : .2} max={i?2:.8} step=".01" value={state[k]}
-            onChange={e=>change('walk',{[k]:Number(e.target.value)})}/>
-          <span className="w-9 text-right">{state[k].toFixed(2)}</span></label>)}
+      <div className="flex flex-wrap gap-2 mb-2">
+        <select aria-label="Профиль движения" className="rounded bg-slate-800 px-2 py-1" value={state.profile}
+          onChange={e=>change(state.mode,{profile:e.target.value})}>
+          <option value="neutral">Нейтральный</option><option value="female">Женский</option>
+          <option value="male">Мужской</option><option value="dwarf">Дворф</option>
+        </select>
+        <select aria-label="Анимация" className="rounded bg-slate-800 px-2 py-1" value={state.mode}
+          onChange={e=>change(e.target.value as Mode)}>
+          {Object.entries(labels).map(([id,label])=><option key={id} value={id}>{label}</option>)}
+        </select>
+        <button className="text-teal-200" onClick={()=>void run(async()=>download('glb',api().library()))}>Все 9 клипов ↓</button>
+      </div>
+      {!['static','rig'].includes(state.mode)&&<div className="border-b border-white/10 pb-1">
+        {(['stride','seconds','hipSwing','bow'] as const).map((k,i)=>{
+          const fast=['jog','run','sprint'].includes(state.mode),idle=state.mode==='idle';
+          if(idle&&k!=='seconds')return null;
+          return <label key={k} className="flex gap-2 items-center py-1">
+            <span className="w-28">{['Размах','Цикл, с','Качание таза','Колени наружу'][i]}</span>
+            <input className="flex-1 min-w-0 accent-teal-400" type="range" min={[.2,idle?1:fast ? .5 : .6,0,0][i]}
+              max={[fast?1.4:.8,idle?6:2,2,1][i]} step=".01" value={state[k]}
+              onChange={e=>change(state.mode,{[k]:Number(e.target.value)})}/>
+            <span className="w-9 text-right">{state[k].toFixed(2)}</span></label>
+        })}
       </div>}
       {knobs.map((k,i)=><label key={k} className="flex items-center gap-2 py-1">
         <span className="w-20">{['Рост','Ширина','Глубина','Голова','Плечи','Грудь','Талия','Бёдра','Ноги'][i]}</span>
@@ -56,7 +72,7 @@ export function MeshPanel({state}:{state:MeshState|null}){
       <div className="flex flex-wrap gap-3 pt-3 text-teal-200">
         <button onClick={()=>api().apply({})}>Сброс</button>
         <button onClick={()=>download('glb',api().exportGLB())}>Скачать GLB</button>
-        <button onClick={()=>download('json',JSON.stringify({edit:state.edit,mode:state.mode,stride:state.stride,seconds:state.seconds}))}>JSON ↓</button>
+        <button onClick={()=>download('json',JSON.stringify({edit:state.edit,mode:state.mode,profile:state.profile,hipSwing:state.hipSwing,bow:state.bow,stride:state.stride,seconds:state.seconds}))}>JSON ↓</button>
         <label className="cursor-pointer">JSON ↑<input type="file" hidden accept=".json" onChange={e=>{
           const f=e.target.files?.[0];e.target.value='';
           if(f) void run(async()=>{const a=api(),x=JSON.parse(await f.text());

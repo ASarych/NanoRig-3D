@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {bindBody,walkClip,rigGLB} from '../src/rig.mjs';
+import {bindBody,walkClip,rigGLB,humanoid,motions,builds,library,motionClip} from '../src/rig.mjs';
 import {cleanMesh} from '../src/mesh.ts';
 import {readFileSync} from 'node:fs';
 
@@ -9,11 +9,11 @@ function dummy(){
   for(let y=0;y<=100;y+=2)for(const s of [-1,1]){
     const x=y<50 ? .08 : y<82 ? .27-(y-50)*.005:.04;
     const i=xyz.length/3;
-    xyz.push(s*x,y/100,0,s*x,y/100,.03,s*x+.01,y/100,0);
+    xyz.push(s*x,y/100,0,s*x,y/100,.09,s*x+.01,y/100,0);
     index.push(i,i+1,i+2);
   }
   const neutral=new Float32Array(xyz);
-  return {neutral,index,positions:neutral.slice(),info:{vertices:xyz.length/3,min:[-.3,0,0],max:[.3,1,.03]}};
+  return {neutral,index,positions:neutral.slice(),info:{vertices:xyz.length/3,min:[-.3,0,0],max:[.3,1,.09]}};
 }
 
 test('A-pose weights are normalized and joint anchors follow edits',()=>{
@@ -53,4 +53,52 @@ if(process.env.NANORIG_BODY)test('walk GLB contains skin and all channels',()=>{
   assert.equal(json.skins[0].joints.length,19);
   assert.equal(json.animations[0].channels.length,clip.channels.length);
   assert.equal(json.animations[0].extras.stride,clip.distance);
+});
+
+test('one hierarchy supports all profiles, with seamless normalized motion tracks',()=>{
+  const rig=bindBody(dummy())();
+  assert.equal(rig.names,humanoid.names);
+  assert.equal(rig.parents,humanoid.parents);
+  for(const profile of builds){
+    const clips=library(rig,profile);
+    assert.equal(clips.length,9);
+    assert.deepEqual(clips.map(c=>c.name.toLowerCase()),motions);
+    for(const clip of clips){
+      assert.equal(clip.profile,profile);
+      const keys=new Set();
+      for(const {id,data,width,path} of clip.channels){
+        assert.ok(id>=0&&id<19&&data.every(Number.isFinite));
+        assert.equal(data.length,clip.times.length*width);
+        assert.deepEqual(data.slice(0,width),data.slice(-width));
+        keys.add(id+path);
+        if(width===4)for(let i=0;i<data.length;i+=4)
+          assert.ok(Math.abs(Math.hypot(...data.slice(i,i+4))-1)<1e-5);
+      }
+      assert.equal(keys.size,clip.channels.length);
+    }
+  }
+});
+test('pelvis breadth, sway, profile and knee swivel are independently adjustable',()=>{
+  const r=bindBody(dummy())();
+  const track=(m,o={},rig=r,id=0)=>motionClip(rig,m,o).channels.find(c=>c.id===id&&c.path==='rotation').data;
+  assert.notDeepEqual(track('sway'),track('walk'));
+  assert.notDeepEqual(track('sway'),track('sway',{}, {...r,width:.18}));
+  assert.notDeepEqual(track('sway'),track('sway',{hipSwing:0}));
+  assert.notDeepEqual(track('swagger',{bow:0},r,9),track('swagger',{bow:1},r,9));
+  assert.notDeepEqual(track('run',{profile:'male'}),track('run',{profile:'female'}));
+  for(const settings of [{bow:2},{profile:'bad'},{hipSwing:NaN},{stride:3}])
+    assert.throws(()=>motionClip(r,'run',settings));
+  assert.throws(()=>motionClip(r,'bad'));
+});
+
+test('unequal boot heights and the edited pelvis are measured at refit time',()=>{
+  const mesh=dummy(),fit=bindBody(mesh),before=fit();
+  for(let i=0;i<mesh.positions.length;i+=3){
+    if(mesh.positions[i]<0)mesh.positions[i+1]+=.006;
+    mesh.positions[i]*=1.15;
+  }
+  const after=fit();
+  assert.ok(Math.abs(after.soles[1]-.006)<1e-6);
+  assert.equal(after.soles[0],0);
+  assert.ok(after.width>before.width);
 });

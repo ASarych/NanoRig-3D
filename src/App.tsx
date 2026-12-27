@@ -1,4 +1,4 @@
-import {bindBody,walkClip,rigGLB} from './rig.mjs';
+import {bindBody,motionClip,rigGLB,library,defaults,motions,builds} from './rig.mjs';
 import {cleanMesh} from './mesh';
 import {MeshPanel,type MeshAPI,type MeshState} from './MeshPanel';
 import React, { useEffect, useRef, useState } from 'react';
@@ -503,7 +503,7 @@ export default function App() {
     let record:MeshState|null=null;
     let fitBody:ReturnType<typeof bindBody>|undefined;
     let fitted:ReturnType<ReturnType<typeof bindBody>>|undefined;
-    let cycle:ReturnType<typeof walkClip>|undefined;
+    let cycle:ReturnType<typeof motionClip>|undefined;
     let helper:THREE.SkeletonHelper|undefined;
     let clock=0;
     function removeBones(){
@@ -536,7 +536,7 @@ export default function App() {
       const active=next.mode!=='static';
       if(active&&!fitBody)fitBody=bindBody(source);
       const rig=active?fitBody!():undefined;
-      const walk=rig&&next.mode==='walk'?walkClip(rig,next):undefined;
+      const walk=rig&&motions.includes(next.mode)?motionClip(rig,next.mode,next):undefined;
       const geometry=model.geometry;
       if(!rig&&!fitted)return;
       if(!rig||!fitted){
@@ -603,7 +603,7 @@ export default function App() {
         const q=next.info.quality;
         const warning=q.open||q.nonManifold||q.parts>1?
           `Частей: ${q.parts} · открытых рёбер: ${q.open} · рёбер с >2 гранями: ${q.nonManifold}`:'';
-        record={name,vertices,triangles,edit:{},warning,mode:'static',stride:.5,seconds:1.12};
+        record={name,vertices,triangles,edit:{},warning,mode:'static',profile:'neutral',stride:.52,seconds:1.12,hipSwing:1,bow:0};
         setMeshState(record);setDockOpen(true);setDockTab('surface');
         const distance=1.24/(Math.tan(camera.fov*Math.PI/360)*Math.min(1,camera.aspect));
         camGoalTarget.set(0, .96, 0);camGoalPos.set(0, 1.05, distance);
@@ -623,14 +623,24 @@ export default function App() {
       },
       patch(delta){return meshAPI.apply({...record?.edit,...delta})},
       motion(mode,settings={}){
-        if(!record||!['static','rig','walk'].includes(mode))throw Error('Load a mesh and select static, rig or walk');
-        const {stride=record.stride,seconds=record.seconds}=settings;
-        if(!Number.isFinite(stride)||stride<.2||stride>.8||!Number.isFinite(seconds)||seconds<.6||seconds>2)
-          throw Error('stride 0.2–0.8, seconds 0.6–2');
-        const next={...record,mode,stride,seconds};
-        if(record.mode!==mode){clock=0;if(mode==='walk')setPlaying(true)}
-        preview(next);record=next;setMeshState(next);
+        if(!record||!['static','rig',...motions].includes(mode))throw Error('Unknown motion or missing mesh');
+        const profile=settings.profile??record.profile;
+        if(!builds.includes(profile))throw Error('Unknown profile');
+        const reset=record.mode!==mode||profile!==record.profile;
+        const preset=reset?defaults(motions.includes(mode)?mode:'walk'):record;
+        const {stride=preset.stride,seconds=preset.seconds,hipSwing=reset?1:record.hipSwing,
+          bow=reset?(profile==='dwarf' ? .78 : mode==='swagger' ? .32 : 0):record.bow}=settings;
+        const next={...record,mode,profile,stride,seconds,hipSwing,bow};
+        preview(next);
+        if(reset){clock=0;if(cycle){poseMesh();setPlaying(true)}}
+        record=next;setMeshState(next);
         return structuredClone(next);
+      },
+      library(profile=record?.profile){
+        if(!source||!profile)throw Error('Load a mesh first');
+        fitBody??=bindBody(source);
+        const rig=fitBody();
+        return rigGLB(source,rig,library(rig,profile));
       },
       exportGLB(){if(!source) throw Error('Load a mesh first');return fitted?rigGLB(source,fitted,cycle):source.exportGLB()}
     };
