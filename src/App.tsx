@@ -1,6 +1,7 @@
 import {bindBody,motionClip,rigGLB,library,defaults,allMotions,builds,auditRig,boneStandards} from './rig.mjs';
 import {cleanMesh} from './mesh';
 import {MeshPanel,type AuditReport,type BoneStandard,type MeshAPI,type MeshState,type Mode} from './MeshPanel';
+import {StudioSlider} from './StudioSlider';
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -8,21 +9,19 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
   Bone,
   Camera,
-  ChevronDown,
-  ChevronUp,
   Download,
-  Eye,
   Grid3X3,
   Palette,
+  PanelRightClose,
+  PanelRightOpen,
   Pause,
   Play,
   RotateCcw,
+  RotateCw,
   Save,
-  Shield,
   Shuffle,
   Sliders,
-  Sparkles,
-  Sun,
+  Upload,
 } from 'lucide-react';
 import {
   AppearanceConfig,
@@ -31,7 +30,7 @@ import {
   SpeciesId,
   createSpeciesRig,
 } from './creatures';
-import { FaceMorphs } from './sculpt';
+import { DEFAULT_FACE_MORPHS, FaceMorphs } from './sculpt';
 import {
   FaceMarking,
   createContactShadowTexture,
@@ -165,9 +164,47 @@ function PortraitEditor() {
   </>;
 }
 
-type DockTab = 'face' | 'body' | 'surface' | 'studio';
+type DockTab = 'look' | 'shape' | 'scene';
 type LightingMood = 'forge' | 'studio' | 'sunset' | 'moon';
-type CameraPreset = 'hero' | 'face' | 'torso' | 'profile' | 'top';
+type CameraPreset = 'hero' | 'face' | 'torso' | 'profile';
+type MorphGroupId = 'face' | 'eyes' | 'nose' | 'mouth' | 'ears';
+
+const HUMAN_MORPH_GROUPS: { id: MorphGroupId; label: string; keys: (keyof FaceMorphs)[] }[] = [
+  {
+    id: 'face',
+    label: 'Форма',
+    keys: ['faceWidth', 'faceLength', 'templeWidth', 'cheekbones', 'cheekVolume', 'jawWidth', 'jawAngle', 'chinLength', 'chinWidth', 'chinDepth'],
+  },
+  {
+    id: 'eyes',
+    label: 'Глаза',
+    keys: ['eyeSpacing', 'eyeWidth', 'eyeSize', 'eyeDepth', 'eyeSlant', 'lidFold', 'browHeight', 'browRidge'],
+  },
+  {
+    id: 'nose',
+    label: 'Нос',
+    keys: ['noseSize', 'noseWidth', 'noseBridge', 'noseTip', 'noseCurve'],
+  },
+  {
+    id: 'mouth',
+    label: 'Губы',
+    keys: ['mouthHeight', 'lipWidth', 'lipFullness', 'lipDepth', 'mouthCurve'],
+  },
+  {
+    id: 'ears',
+    label: 'Уши',
+    keys: ['earSize', 'earAngle', 'gazeX', 'gazeY'],
+  },
+];
+
+const NON_HUMANOID_PRESETS: { id: string; label: string; species: Exclude<SpeciesId, 'human'>; presetIndex: number }[] = [
+  { id: 'winged-lava', label: 'Крылатый (лавовый)', species: 'dragon', presetIndex: 0 },
+  { id: 'winged-armor', label: 'Крылатый (броня)', species: 'dragon', presetIndex: 2 },
+  { id: 'quad-fast', label: 'Четвероногий (быстрый)', species: 'cat', presetIndex: 0 },
+  { id: 'quad-dark', label: 'Четвероногий (грациозный)', species: 'cat', presetIndex: 3 },
+  { id: 'quad-heavy', label: 'Четвероногий (массивный)', species: 'dog', presetIndex: 0 },
+  { id: 'quad-guard', label: 'Четвероногий (боевой)', species: 'dog', presetIndex: 3 },
+];
 
 const LIGHTING_MOODS: Record<
   LightingMood,
@@ -282,10 +319,6 @@ function getCameraCoords(species: SpeciesId, preset: CameraPreset): { pos: [numb
     const dist = Math.hypot(hx, hz);
     return { pos: [dist, hy * 0.92, tz], target: [tx, ty, tz] };
   }
-  if (preset === 'top') {
-    const dist = Math.hypot(hx, hz) * 1.12;
-    return { pos: [0.2, ty + dist * 1.05, dist * 0.45], target: [tx, ty, tz] };
-  }
   return { pos: [hx, hy, hz], target: [tx, ty, tz] };
 }
 
@@ -302,14 +335,19 @@ export default function App() {
   const [wireframe, setWireframe] = useState<boolean>(false);
   const [mood, setMood] = useState<LightingMood>('studio');
   const [autoRotate, setAutoRotate] = useState<boolean>(false);
-  const [dockTab, setDockTab] = useState<DockTab>('surface');
+  const [dockTab, setDockTab] = useState<DockTab>('look');
   const [dockOpen, setDockOpen] = useState<boolean>(true);
+  const [morphGroup, setMorphGroup] = useState<MorphGroupId>('face');
+  const [lastNonHumanoid, setLastNonHumanoid] = useState<Exclude<SpeciesId, 'human'>>('dragon');
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('hero');
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [webglError, setWebglError] = useState<string | null>(null);
+  const [glbError, setGlbError] = useState<string | null>(null);
+  const glbInputRef = useRef<HTMLInputElement | null>(null);
 
   const activeConfig = configs[species];
   const meta = SPECIES_META[species];
+  const isHumanoid = species === 'human';
 
   const stateRef = useRef({
     species,
@@ -740,7 +778,7 @@ export default function App() {
           mode:'static',profile:'neutral',stride:.52,seconds:1.12,hipSwing:1,bow:0,
           bones:'nanorig',hasTextures:next.info.hasTextures,audit:null,heatmap:false,
         };
-        setMeshState(record);setDockOpen(true);setDockTab('surface');
+        setMeshState(record);setDockOpen(true);setDockTab('look');
         const distance=1.24/(Math.tan(camera.fov*Math.PI/360)*Math.min(1,camera.aspect));
         camGoalTarget.set(0, .96, 0);camGoalPos.set(0, 1.05, distance);
         camGliding=true;setCameraPreset('hero');
@@ -1023,6 +1061,34 @@ export default function App() {
     };
 
     const glideCamera = (sp: SpeciesId, preset: CameraPreset) => {
+      if (model) {
+        const dist = 1.24 / (Math.tan((camera.fov * Math.PI) / 360) * Math.min(1, camera.aspect));
+        if (preset === 'face' && source) {
+          const { min, max, face } = source.info;
+          const hBase = (max[1] - min[1]) * model.scale.y;
+          const hScale = 1 + 0.24 * (record?.edit?.height ?? 0);
+          const faceY = face.noseY * hBase * hScale;
+          const faceZ = face.faceZ * hBase;
+          const headWorld = Math.max(0.16, face.headH * hBase * hScale);
+          const faceDist = Math.max(0.48, headWorld * 2.75);
+          camGoalTarget.set(0, faceY, faceZ * 0.45);
+          camGoalPos.set(0, faceY + headWorld * 0.06, faceZ + faceDist);
+        } else if (preset === 'face') {
+          camGoalTarget.set(0, 1.58, 0);
+          camGoalPos.set(0, 1.62, 0.72);
+        } else if (preset === 'torso') {
+          camGoalTarget.set(0, 1.24, 0);
+          camGoalPos.set(0.85, 1.32, 1.42);
+        } else if (preset === 'profile') {
+          camGoalTarget.set(0, 0.94, 0);
+          camGoalPos.set(dist, 1.02, 0);
+        } else {
+          camGoalTarget.set(0, 0.96, 0);
+          camGoalPos.set(0, 1.05, dist);
+        }
+        camGliding = true;
+        return;
+      }
       const { pos, target } = getCameraCoords(sp, preset);
       camGoalPos.set(...pos);
       camGoalTarget.set(...target);
@@ -1140,11 +1206,16 @@ export default function App() {
 
     const onResize = () => {
       if (!container) return;
-      camera.aspect = container.clientWidth / Math.max(1, container.clientHeight);
+      const w = container.clientWidth;
+      const h = Math.max(1, container.clientHeight);
+      if (w < 1) return;
+      camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.setSize(w, h);
     };
     window.addEventListener('resize', onResize);
+    const resizeObserver = new ResizeObserver(onResize);
+    resizeObserver.observe(container);
 
     let frameId = 0;
     let disposed = false;
@@ -1214,6 +1285,7 @@ export default function App() {
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
       window.removeEventListener('resize', onResize);
+      resizeObserver.disconnect();
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
       controls.dispose();
@@ -1247,25 +1319,40 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const handleSelectSpecies = (next: SpeciesId) => {
-    if (next === species) return;
+  const handleSelectSpecies = (next: SpeciesId, overrideCfg?: AppearanceConfig) => {
+    if (meshState) window.nanoRig?.mesh.close();
+    if (next !== 'human') setLastNonHumanoid(next);
+    const cfg = overrideCfg
+      ? { ...overrideCfg, faceMorphs: { ...overrideCfg.faceMorphs } }
+      : configs[next];
+    if (overrideCfg) {
+      setConfigs((prev) => ({ ...prev, [next]: cfg }));
+    }
+    if (next === species && !meshState) {
+      if (overrideCfg) engineRef.current?.updateAppearance(cfg);
+      return;
+    }
     setSpecies(next);
     setAnimId('idle');
     setCameraPreset('hero');
     stateRef.current.species = next;
     stateRef.current.animId = 'idle';
-    stateRef.current.config = configs[next];
-    engineRef.current?.rebuildSpecies(next, configs[next]);
+    stateRef.current.config = cfg;
+    engineRef.current?.rebuildSpecies(next, cfg);
     engineRef.current?.glideCamera(next, 'hero');
+  };
+
+  const handleSelectCategory = (cat: 'humanoid' | 'nonhumanoid') => {
+    if (cat === 'humanoid') handleSelectSpecies('human');
+    else handleSelectSpecies(lastNonHumanoid);
   };
 
   const handleTabChange = (nextTab: DockTab) => {
     setDockTab(nextTab);
-    // Smart AAA RPG camera framing when entering Face Sculpt vs Body/Studio!
-    if (nextTab === 'face') {
+    if (nextTab === 'shape' && species === 'human') {
       setCameraPreset('face');
       engineRef.current?.glideCamera(species, 'face');
-    } else if (cameraPreset === 'face') {
+    } else if (cameraPreset === 'face' && nextTab !== 'shape') {
       setCameraPreset('hero');
       engineRef.current?.glideCamera(species, 'hero');
     }
@@ -1281,6 +1368,10 @@ export default function App() {
 
   const patchMorph = (key: keyof FaceMorphs, value: number) => {
     patchConfig({ faceMorphs: { ...activeConfig.faceMorphs, [key]: value } });
+  };
+
+  const resetFaceMorphs = () => {
+    patchConfig({ faceMorphs: { ...DEFAULT_FACE_MORPHS } });
   };
 
   const applyPreset = (presetCfg: AppearanceConfig) => {
@@ -1300,6 +1391,7 @@ export default function App() {
     const markings: FaceMarking[] = ['none', 'scar', 'warpaint', 'runes'];
     const rf = () => Number(((Math.random() - 0.5) * 1.4).toFixed(2));
     const skinTone = FITZPATRICK_TONES[Math.floor(Math.random() * FITZPATRICK_TONES.length)].hex;
+    const secCount = species === 'dog' ? 3 : meta.secondaryVariants.length;
     patchConfig({
       portrait: undefined,
       glasses: 0,
@@ -1316,17 +1408,17 @@ export default function App() {
       faceMarking: species === 'human' && Math.random() > 0.5 ? 'none' : markings[Math.floor(Math.random() * markings.length)],
       finish: finishes[Math.floor(Math.random() * finishes.length)],
       styleVariant: Math.floor(Math.random() * meta.variants.length),
-      secondaryVariant: Math.floor(Math.random() * meta.secondaryVariants.length),
+      secondaryVariant: Math.floor(Math.random() * secCount),
       gearVariant: Math.floor(Math.random() * meta.gears.length),
       scale: Number((0.92 + Math.random() * 0.16).toFixed(2)),
-      build: Number((0.90 + Math.random() * 0.24).toFixed(2)),
+      build: Number((0.9 + Math.random() * 0.24).toFixed(2)),
       shoulderWidth: Number((0.92 + Math.random() * 0.22).toFixed(2)),
       featureScale: Number((0.88 + Math.random() * 0.28).toFixed(2)),
       blush: Number((0.18 + Math.random() * 0.45).toFixed(2)),
       freckles: Number((Math.random() * 0.45).toFixed(2)),
       stubble: Number((Math.random() * 0.65).toFixed(2)),
       faceMorphs: {
-        ...SPECIES_META.human.presets[0].config.faceMorphs,
+        ...DEFAULT_FACE_MORPHS,
         faceWidth: Number((rf() * 0.65).toFixed(2)),
         jawWidth: rf(),
         cheekbones: rf(),
@@ -1353,644 +1445,808 @@ export default function App() {
     }
   };
 
+  // Strict wiring checks: only render controls that genuinely affect the current 3D rig
+  const showGlowColor =
+    species === 'dragon' ||
+    (species === 'human' && (activeConfig.faceMarking === 'runes' || activeConfig.gearVariant === 3)) ||
+    (species === 'cat' && activeConfig.gearVariant === 1);
+  const showGlowIntensity = species === 'dragon' || (species === 'human' && activeConfig.gearVariant === 3);
+  const showPattern =
+    species === 'human'
+      ? activeConfig.gearVariant !== 2 && activeConfig.gearVariant < 4
+      : species === 'dragon'
+        ? activeConfig.gearVariant !== 3
+        : true;
+  const secondaryOptions = species === 'dog' ? meta.secondaryVariants.slice(0, 3) : meta.secondaryVariants;
+
+  const morphLabelByKey = new Map(meta.morphLabels.map((m) => [m.key, m.label]));
+  const activeMorphGroup = HUMAN_MORPH_GROUPS.find((g) => g.id === morphGroup) ?? HUMAN_MORPH_GROUPS[0];
+
   return (
-    <div className="relative w-full h-full overflow-hidden bg-[#0c0e13] select-none">
-      {/* Isolated WebGL Canvas */}
-      <div ref={mountRef} className="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing" />
+    <div className="flex flex-col w-full h-full overflow-hidden bg-[#0b0e14] text-slate-100 select-none">
+      <input
+        ref={glbInputRef}
+        hidden
+        type="file"
+        accept=".glb"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (f) {
+            setGlbError(null);
+            void f.arrayBuffer().then((buf) => {
+              try {
+                window.nanoRig?.mesh.load(buf, f.name);
+              } catch (err) {
+                setGlbError(String(err));
+                setDockOpen(true);
+              }
+            });
+          }
+        }}
+      />
 
-      {webglError && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#0c0e13]/95 p-6 text-center">
-          <div className="max-w-md rounded-xl border border-white/10 bg-[#141821] p-6">
-            <h2 className="text-base font-semibold text-white">Ошибка 3D-рендеринга</h2>
-            <p className="mt-2 text-sm text-slate-400">{webglError}</p>
-          </div>
-        </div>
-      )}
-
-      {/* Minimal Top Bar */}
-      <header className="pointer-events-none absolute top-0 left-0 right-0 z-20 flex flex-wrap items-center justify-between gap-4 px-5 py-4">
-        <div className="pointer-events-auto flex flex-col">
-          <span className="text-base font-semibold tracking-tight text-white whitespace-nowrap">
+      {/* Compact Single-Row Top Bar (never covers the 3D viewport) */}
+      <header className="h-12 shrink-0 border-b border-white/8 bg-[#10141c] px-4 flex items-center justify-between gap-4 z-20">
+        <div className="flex items-center gap-4 min-w-0">
+          <span className="text-sm font-semibold tracking-tight text-white whitespace-nowrap shrink-0">
             NanoRig 3D
           </span>
-          <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-400">
-            <span>{meta.label}</span>
-            <span aria-hidden="true">·</span>
-            <span className="font-mono-num">{meta.subtitle}</span>
-          </div>
-        </div>
 
-        <nav
-          aria-label="Выбор модели"
-          className="pointer-events-auto flex items-center gap-1 rounded-xl border border-white/10 bg-[#101319]/94 p-1 shadow-xl"
-        >
-          {(['human', 'dragon', 'dog', 'cat'] as SpeciesId[]).map((id) => {
-            const active = species === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => handleSelectSpecies(id)}
-                className={`px-3.5 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  active
-                    ? 'bg-amber-500 text-[#0c0e12] font-semibold'
-                    : 'text-slate-300 hover:text-white hover:bg-white/6'
-                }`}
-              >
-                {SPECIES_META[id].label}
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* Quick Camera Angle Pills in Top-Right for Instant Inspection */}
-        <div className="pointer-events-auto hidden lg:flex items-center gap-1 rounded-xl border border-white/10 bg-[#101319]/92 p-1">
-          {(
-            [
-              { id: 'hero', label: 'Общий' },
-              { id: 'face', label: 'Лицо' },
-              { id: 'torso', label: 'Торс' },
-              { id: 'profile', label: 'Профиль' },
-            ] as const
-          ).map((c) => (
+          {/* Clean 2-Category Preset Switch: Humanoid vs Non-Humanoid */}
+          <nav
+            aria-label="Тип модели"
+            className="flex items-center gap-1 rounded-lg bg-white/5 p-0.5 shrink-0"
+          >
             <button
-              key={c.id}
               type="button"
-              onClick={() => {
-                setCameraPreset(c.id);
-                engineRef.current?.glideCamera(species, c.id);
-              }}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                cameraPreset === c.id
-                  ? 'bg-white/16 text-white'
-                  : 'text-slate-400 hover:text-slate-200'
+              onClick={() => handleSelectCategory('humanoid')}
+              className={`px-3 py-1 rounded-md text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                !meshState && isHumanoid
+                  ? 'bg-amber-500 text-[#0c0e12] font-semibold'
+                  : 'text-slate-300 hover:text-white'
               }`}
             >
-              {c.label}
+              Гуманоид
             </button>
-          ))}
-        </div>
-      </header>
+            <button
+              type="button"
+              onClick={() => handleSelectCategory('nonhumanoid')}
+              className={`px-3 py-1 rounded-md text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                !meshState && !isHumanoid
+                  ? 'bg-amber-500 text-[#0c0e12] font-semibold'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              Негуманоид
+            </button>
+          </nav>
 
-      {/* Unified Collapsible AAA Character Creator Bottom Dock */}
-      <div
-        className={`pointer-events-none fixed bottom-4 left-1/2 z-20 w-[95vw] max-w-[980px] -translate-x-1/2 transition-transform duration-200 ease-out ${
-          dockOpen ? 'translate-y-0' : 'translate-y-[calc(100%-34px)]'
-        }`}
-      >
-        <div className="flex justify-center">
           <button
             type="button"
-            onClick={() => setDockOpen((o) => !o)}
-            className="pointer-events-auto flex items-center gap-1.5 rounded-t-lg border border-b-0 border-white/10 bg-[#101319]/96 px-4 py-1.5 text-xs font-medium text-slate-300 hover:text-white transition-colors cursor-pointer"
+            onClick={() => glbInputRef.current?.click()}
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              meshState
+                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                : 'bg-white/6 text-slate-200 hover:bg-white/12 border border-transparent'
+            }`}
           >
-            {dockOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
-            <span>{dockOpen ? 'Скрыть редактор (H)' : 'Открыть редактор (H)'}</span>
+            <Upload className="w-3.5 h-3.5" />
+            <span>{meshState ? 'GLB активен' : 'Открыть GLB'}</span>
           </button>
         </div>
 
-        <section className="pointer-events-auto rounded-2xl border border-white/10 bg-[#101319]/96 shadow-2xl overflow-hidden">
-          {/* Dock Header Tabs + Quick Actions */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/8 px-4 py-2.5">
-            <div className="flex items-center gap-1">
-              {(
-                [
-                  { id: 'surface', label: 'Образ и цвета', Icon: Palette },
-                  { id: 'face', label: 'Лицо и голова', Icon: Eye },
-                  { id: 'body', label: 'Тело и экипировка', Icon: Shield },
-                  { id: 'studio', label: 'Анимация и свет', Icon: Camera },
-                ] as const
-              ).map(({ id, label, Icon }) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => handleTabChange(id)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    dockTab === id
-                      ? 'bg-amber-500 text-[#0c0e12] font-semibold'
-                      : 'text-slate-300 hover:text-white hover:bg-white/6'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  <span>{label}</span>
-                </button>
-              ))}
-            </div>
-
-            <div className="flex items-center gap-1.5">
+        {/* Right: Real Viewport Controls Only */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <div className="hidden md:flex items-center gap-0.5 rounded-lg bg-white/5 p-0.5 mr-1">
+            {(
+              [
+                { id: 'hero', label: 'Общий' },
+                { id: 'face', label: 'Лицо' },
+                { id: 'torso', label: 'Торс' },
+                { id: 'profile', label: 'Профиль' },
+              ] as const
+            ).map((c) => (
               <button
+                key={c.id}
                 type="button"
                 onClick={() => {
-                  const next = !showSkeleton;
-                  setShowSkeleton(next);
-                  engineRef.current?.setSkeletonVisible(next);
+                  setCameraPreset(c.id);
+                  engineRef.current?.glideCamera(species, c.id);
                 }}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                  showSkeleton
-                    ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
-                    : 'text-slate-300 hover:bg-white/6 border border-transparent'
+                className={`px-2 py-1 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                  cameraPreset === c.id ? 'bg-white/14 text-white' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <Bone className="w-3.5 h-3.5" />
-                <span>Скелет</span>
+                {c.label}
               </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  const next = !wireframe;
-                  setWireframe(next);
-                  engineRef.current?.setWireframe(next);
-                }}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                  wireframe
-                    ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
-                    : 'text-slate-300 hover:bg-white/6 border border-transparent'
-                }`}
-              >
-                <Grid3X3 className="w-3.5 h-3.5" />
-                <span>Сетка</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={randomizeConfig}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/6 transition-colors whitespace-nowrap cursor-pointer"
-              >
-                <Shuffle className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Случайно</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => applyPreset(meta.presets[0].config)}
-                className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs text-slate-400 hover:text-white hover:bg-white/6 transition-colors cursor-pointer"
-                title="Сбросить образ"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            ))}
           </div>
 
-          {/* Tab Body */}
-          <div className="px-4 py-3.5 max-h-[250px] overflow-y-auto">
-            {/* TAB 1: SURFACE, PRESETS, COLORS, HETEROCHROMIA, GLOW */}
-            {(meshState || dockTab === 'surface') && <MeshPanel state={meshState}/>}
-            {!meshState && dockTab === 'surface' && (
-              <div className="flex flex-col gap-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-xs text-slate-400 mr-1">Пресеты:</span>
-                    {meta.presets.map((p) => (
-                      <button
-                        key={p.name}
-                        type="button"
-                        onClick={() => applyPreset(p.config)}
-                        className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/6 hover:bg-white/14 text-xs text-slate-200 transition-colors whitespace-nowrap cursor-pointer"
-                      >
-                        <span
-                          className="w-2.5 h-2.5 rounded-full border border-white/30 shrink-0"
-                          style={{ backgroundColor: p.config.primaryColor }}
-                        />
-                        <span>{p.name}</span>
-                      </button>
-                    ))}
-                  </div>
+          <button
+            type="button"
+            onClick={() => setPlaying((p) => !p)}
+            title={playing ? 'Пауза (Пробел)' : 'Играть (Пробел)'}
+            aria-label={playing ? 'Пауза' : 'Играть'}
+            className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/8 transition-colors cursor-pointer"
+          >
+            {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+          </button>
 
-                  <div className="flex items-center gap-1.5">
-                    {meta.patterns.map((pt) => (
-                      <button
-                        key={pt.id}
-                        type="button"
-                        onClick={() => patchConfig({ pattern: pt.id })}
-                        className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                          activeConfig.pattern === pt.id
-                            ? 'bg-amber-500 text-[#0c0e12] font-semibold'
-                            : 'bg-white/6 text-slate-300 hover:bg-white/12'
-                        }`}
-                      >
-                        {pt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+          <button
+            type="button"
+            onClick={() => {
+              const next = !showSkeleton;
+              setShowSkeleton(next);
+              engineRef.current?.setSkeletonVisible(next);
+            }}
+            title="Показать скелет"
+            aria-pressed={showSkeleton}
+            className={`flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+              showSkeleton ? 'bg-amber-500/20 text-amber-300' : 'text-slate-300 hover:text-white hover:bg-white/8'
+            }`}
+          >
+            <Bone className="w-3.5 h-3.5" />
+            <span className="hidden xl:inline">Скелет</span>
+          </button>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 items-center">
-                  {(
-                    [
-                      { key: 'primaryColor', label: meta.primaryLabel },
-                      { key: 'secondaryColor', label: meta.secondaryLabel },
-                      { key: 'accentColor', label: meta.accentLabel },
-                      { key: 'eyeColor', label: activeConfig.heterochromia ? 'Левый глаз' : meta.eyeLabel },
-                      { key: 'glowColor', label: meta.glowLabel },
-                    ] as const
-                  ).map(({ key, label }) => (
-                    <label
-                      key={key}
-                      className="flex items-center gap-2 rounded-lg bg-white/5 px-2.5 py-1.5 cursor-pointer hover:bg-white/10 transition-colors"
-                    >
-                      <input
-                        type="color"
-                        value={activeConfig[key]}
-                        onChange={(e) => patchConfig({ [key]: e.target.value })}
-                        className="h-5 w-5 shrink-0 cursor-pointer rounded border-0 bg-transparent p-0"
-                      />
-                      <span className="truncate text-[11px] text-slate-300">{label}</span>
-                    </label>
-                  ))}
+          <button
+            type="button"
+            onClick={() => {
+              const next = !wireframe;
+              setWireframe(next);
+              engineRef.current?.setWireframe(next);
+            }}
+            title="Показать сетку"
+            aria-pressed={wireframe}
+            className={`flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+              wireframe ? 'bg-amber-500/20 text-amber-300' : 'text-slate-300 hover:text-white hover:bg-white/8'
+            }`}
+          >
+            <Grid3X3 className="w-3.5 h-3.5" />
+            <span className="hidden xl:inline">Сетка</span>
+          </button>
 
-                  <div className="flex items-center gap-1.5">
-                    <select
-                      aria-label="Фактура"
-                      value={activeConfig.finish}
-                      onChange={(e) => patchConfig({ finish: e.target.value as AppearanceConfig['finish'] })}
-                      className="w-full rounded-lg border border-white/10 bg-[#171b24] px-2.5 py-1.5 text-xs text-slate-200 outline-none focus:border-amber-500 cursor-pointer"
-                    >
-                      <option value="matte">Матовый</option>
-                      <option value="satin">Сатин</option>
-                      <option value="metallic">Металл</option>
-                    </select>
-                  </div>
-                </div>
+          <button
+            type="button"
+            onClick={() => engineRef.current?.capturePng()}
+            title="Сохранить снимок PNG"
+            aria-label="Снимок PNG"
+            className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/8 transition-colors cursor-pointer"
+          >
+            <Camera className="w-4 h-4" />
+          </button>
 
-                {/* Heterochromia + Glow + Quick Animations */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-white/6">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={activeConfig.heterochromia}
-                        onChange={(e) => patchConfig({ heterochromia: e.target.checked })}
-                        className="accent-amber-500 cursor-pointer"
-                      />
-                      <span>Гетерохромия глаз</span>
-                    </label>
+          <button
+            type="button"
+            onClick={() => setDockOpen((o) => !o)}
+            title={dockOpen ? 'Скрыть панель настроек (H)' : 'Открыть панель настроек (H)'}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/6 hover:bg-white/12 text-xs font-medium text-slate-200 transition-colors whitespace-nowrap cursor-pointer ml-1"
+          >
+            {dockOpen ? <PanelRightClose className="w-4 h-4" /> : <PanelRightOpen className="w-4 h-4" />}
+            <span className="hidden sm:inline">{dockOpen ? 'Скрыть' : 'Панель'}</span>
+          </button>
+        </div>
+      </header>
 
-                    {activeConfig.heterochromia && (
-                      <label className="flex items-center gap-1.5 rounded-lg bg-white/5 px-2 py-1 text-[11px] text-slate-300 cursor-pointer">
-                        <input
-                          type="color"
-                          value={activeConfig.eyeColorR}
-                          onChange={(e) => patchConfig({ eyeColorR: e.target.value })}
-                          className="h-4 w-4 cursor-pointer rounded border-0 bg-transparent p-0"
-                        />
-                        <span>Правый глаз</span>
-                      </label>
-                    )}
+      {/* Main Split Workspace: Unobstructed 3D Viewport + Docked Right Inspector */}
+      <div className="flex-1 min-h-0 flex flex-row overflow-hidden">
+        {/* Left: Pure 3D Viewport (Zero Overlapping Controls) */}
+        <main className="relative flex-1 min-w-0 h-full bg-[#0b0e14]">
+          <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
 
-                    <label className="flex items-center gap-2 text-xs text-slate-400">
-                      <span>Свечение</span>
-                      <input
-                        type="range"
-                        min={0}
-                        max={1.5}
-                        step={0.05}
-                        value={activeConfig.glowIntensity}
-                        onChange={(e) => patchConfig({ glowIntensity: Number(e.target.value) })}
-                        className="studio-slider w-20"
-                      />
-                      <span className="font-mono-num text-slate-300 w-8">
-                        {Math.round(activeConfig.glowIntensity * 100)}%
-                      </span>
-                    </label>
-                  </div>
+          {webglError && (
+            <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#0c0e13]/95 p-6 text-center">
+              <div className="max-w-md rounded-xl border border-white/10 bg-[#141821] p-6">
+                <h2 className="text-base font-semibold text-white">Ошибка 3D-рендеринга</h2>
+                <p className="mt-2 text-sm text-slate-400">{webglError}</p>
+              </div>
+            </div>
+          )}
+        </main>
 
-                  {/* Quick Animation Strip */}
-                  <div className="flex flex-wrap items-center gap-1">
-                    {!meshState && meta.animations.slice(0, 4).map((a) => (
-                      <button
-                        key={a.id}
-                        type="button"
-                        onClick={() => setAnimId(a.id)}
-                        className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                          animId === a.id
-                            ? 'bg-white/18 text-white'
-                            : 'bg-white/5 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        {a.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+        {/* Right: Full-Height Docked Inspector Sidebar */}
+        {dockOpen && (
+          <aside className="w-[360px] xl:w-[392px] shrink-0 h-full border-l border-white/8 bg-[#11151e] flex flex-col overflow-hidden">
+            {glbError && (
+              <div
+                role="alert"
+                className="mx-4 mt-3 flex items-start justify-between gap-2 rounded-lg border border-red-400/30 bg-red-500/10 px-3 py-2 text-xs text-red-200"
+              >
+                <span className="break-words">{glbError}</span>
+                <button
+                  type="button"
+                  onClick={() => setGlbError(null)}
+                  className="text-red-300 hover:text-white shrink-0 cursor-pointer"
+                >
+                  ×
+                </button>
               </div>
             )}
-
-            {/* TAB 2: AAA RPG FACE & HEAD SCULPT */}
-            {!meshState && dockTab === 'face' && (
-              <div className="flex flex-col gap-3">
-                {species === 'human' && (
-                  <div className="flex flex-wrap items-center gap-1.5 pb-2 border-b border-white/6">
-                    <PortraitEditor />
-                    <label><input type="checkbox" checked={!!activeConfig.glasses}
-                      onChange={e => patchConfig({glasses: Number(e.target.checked)})} /> Очки</label>
-                    <span className="text-xs text-slate-400 mr-1">Антропотип:</span>
-                    {meta.presets.map((p) => (
+            {meshState ? (
+              <MeshPanel
+                state={meshState}
+                onFocusFace={(focus) => {
+                  const preset: CameraPreset = focus ? 'face' : 'hero';
+                  setCameraPreset(preset);
+                  engineRef.current?.glideCamera(species, preset);
+                }}
+              />
+            ) : (
+              <>
+                {/* Inspector Tabs + Quick Reset/Randomize */}
+                <div className="px-4 py-2.5 border-b border-white/8 flex items-center justify-between gap-2 shrink-0">
+                  <div className="flex items-center gap-1">
+                    {(
+                      [
+                        { id: 'look', label: 'Образ', Icon: Palette },
+                        { id: 'shape', label: 'Формы', Icon: Sliders },
+                        { id: 'scene', label: 'Сцена', Icon: Play },
+                      ] as const
+                    ).map(({ id, label, Icon }) => (
                       <button
-                        key={p.name}
+                        key={id}
                         type="button"
-                        onClick={() => applyPreset(p.config)}
-                        className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/6 hover:bg-white/14 text-xs text-slate-200 transition-colors whitespace-nowrap cursor-pointer"
+                        onClick={() => handleTabChange(id)}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                          dockTab === id
+                            ? 'bg-amber-500 text-[#0c0e12] font-semibold'
+                            : 'text-slate-300 hover:text-white hover:bg-white/6'
+                        }`}
                       >
-                        <span
-                          className="w-2.5 h-2.5 rounded-full border border-white/30 shrink-0"
-                          style={{ backgroundColor: p.config.primaryColor }}
-                        />
-                        <span>{p.name}</span>
+                        <Icon className="w-3.5 h-3.5" />
+                        <span>{label}</span>
                       </button>
                     ))}
                   </div>
-                )}
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <label className="flex items-center gap-2 text-xs text-slate-400">
-                    <span>{meta.variantLabel}:</span>
-                    <select
-                      value={activeConfig.styleVariant}
-                      onChange={(e) => patchConfig({ styleVariant: Number(e.target.value) })}
-                      className="rounded-lg border border-white/10 bg-[#171b24] px-2.5 py-1 text-xs text-slate-200 outline-none focus:border-amber-500 cursor-pointer"
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={randomizeConfig}
+                      title="Случайный образ"
+                      aria-label="Случайный образ"
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/8 transition-colors cursor-pointer"
                     >
-                      {meta.variants.map((v, i) => (
-                        <option key={v} value={i}>{v}</option>
-                      ))}
-                    </select>
-                  </label>
-
-                  <label className="flex items-center gap-2 text-xs text-slate-400">
-                    <span>{meta.secondaryVariantLabel}:</span>
-                    <select
-                      value={activeConfig.secondaryVariant}
-                      onChange={(e) => patchConfig({ secondaryVariant: Number(e.target.value) })}
-                      className="rounded-lg border border-white/10 bg-[#171b24] px-2.5 py-1 text-xs text-slate-200 outline-none focus:border-amber-500 cursor-pointer"
+                      <Shuffle className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => applyPreset(meta.presets[0].config)}
+                      title="Сбросить образ"
+                      aria-label="Сбросить образ"
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/8 transition-colors cursor-pointer"
                     >
-                      {meta.secondaryVariants.map((v, i) => (
-                        <option key={v} value={i}>{v}</option>
-                      ))}
-                    </select>
-                  </label>
-
-                  {species === 'human' && (
-                    <div className="flex items-center gap-1 ml-auto">
-                      <span className="text-xs text-slate-400 mr-1">Отметины:</span>
-                      {(
-                        [
-                          { id: 'none', label: 'Чисто' },
-                          { id: 'scar', label: 'Шрам' },
-                          { id: 'warpaint', label: 'Раскрас' },
-                          { id: 'runes', label: 'Руны' },
-                        ] as const
-                      ).map((mk) => (
-                        <button
-                          key={mk.id}
-                          type="button"
-                          onClick={() => patchConfig({ faceMarking: mk.id })}
-                          className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
-                            activeConfig.faceMarking === mk.id
-                              ? 'bg-amber-500 text-[#0c0e12] font-semibold'
-                              : 'bg-white/6 text-slate-300 hover:bg-white/12'
-                          }`}
-                        >
-                          {mk.label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
+                      <RotateCcw className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
 
-                {/* Photographic Human Skin Detail Controls: Fitzpatrick Swatches + Blush / Freckles / Stubble */}
-                {species === 'human' && (
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1.5 border-t border-white/6">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-[11px] text-slate-400 mr-0.5">Тон кожи:</span>
-                      {FITZPATRICK_TONES.map((t) => (
-                        <button
-                          key={t.hex}
-                          type="button"
-                          title={t.label}
-                          onClick={() => patchConfig({ primaryColor: t.hex })}
-                          className={`w-5 h-5 rounded-full border transition-transform cursor-pointer ${
-                            activeConfig.primaryColor.toLowerCase() === t.hex.toLowerCase()
-                              ? 'border-amber-400 scale-115 ring-1 ring-amber-400/60'
-                              : 'border-white/25 hover:scale-105'
-                          }`}
-                          style={{ backgroundColor: t.hex }}
-                        />
-                      ))}
-                    </div>
+                {/* Scrollable Inspector Body */}
+                <div className="flex-1 overflow-y-auto studio-scroll px-4 py-4 space-y-5">
+                  {/* TAB 1: LOOK, PRESETS, APPEARANCE, COLORS */}
+                  {dockTab === 'look' && (
+                    <>
+                      {/* Presets */}
+                      <section className="space-y-2">
+                        <h3 className="text-xs font-semibold text-slate-200">
+                          {isHumanoid ? 'Предустановки гуманоида' : 'Предустановки негуманоида'}
+                        </h3>
+                        {isHumanoid ? (
+                          <div className="grid grid-cols-2 gap-1.5">
+                            {meta.presets.map((p) => (
+                              <button
+                                key={p.name}
+                                type="button"
+                                onClick={() => applyPreset(p.config)}
+                                className="flex items-center gap-2 px-2.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-xs text-slate-200 text-left transition-colors cursor-pointer"
+                              >
+                                <span
+                                  className="w-3 h-3 rounded-full border border-white/25 shrink-0"
+                                  style={{ backgroundColor: p.config.primaryColor }}
+                                />
+                                <span className="truncate">{p.name}</span>
+                              </button>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="grid grid-cols-2 gap-1.5">
+                            {NON_HUMANOID_PRESETS.map((item) => {
+                              const targetPreset = SPECIES_META[item.species].presets[item.presetIndex];
+                              const active =
+                                species === item.species &&
+                                activeConfig.primaryColor.toLowerCase() === targetPreset.config.primaryColor.toLowerCase() &&
+                                activeConfig.pattern === targetPreset.config.pattern;
+                              return (
+                                <button
+                                  key={item.id}
+                                  type="button"
+                                  onClick={() => handleSelectSpecies(item.species, targetPreset.config)}
+                                  className={`flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs text-left transition-colors cursor-pointer ${
+                                    active
+                                      ? 'bg-amber-500/20 text-amber-200 border border-amber-500/40'
+                                      : 'bg-white/5 hover:bg-white/10 text-slate-200 border border-transparent'
+                                  }`}
+                                >
+                                  <span
+                                    className="w-3 h-3 rounded-full border border-white/25 shrink-0"
+                                    style={{ backgroundColor: targetPreset.config.primaryColor }}
+                                  />
+                                  <span className="truncate">{item.label}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </section>
 
-                    <div className="flex flex-wrap items-center gap-4">
-                      {(
-                        [
-                          { key: 'blush', label: 'Румянец' },
-                          { key: 'freckles', label: 'Веснушки' },
-                          { key: 'stubble', label: 'Щетина' },
-                        ] as const
-                      ).map(({ key, label }) => (
-                        <label key={key} className="flex items-center gap-2 text-[11px] text-slate-300">
-                          <span>{label}</span>
-                          <input
-                            type="range"
+                      {/* Style, Gear & Accessories */}
+                      <section className="pt-4 border-t border-white/8 space-y-3">
+                        <h3 className="text-xs font-semibold text-slate-200">Внешность и экипировка</h3>
+
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <label className="flex flex-col gap-1 text-xs">
+                            <span className="text-slate-400">{meta.variantLabel}</span>
+                            <select
+                              value={activeConfig.styleVariant}
+                              onChange={(e) => patchConfig({ styleVariant: Number(e.target.value) })}
+                              className="rounded-lg border border-white/10 bg-[#171c26] px-2.5 py-1.5 text-xs text-slate-100 outline-none focus:border-amber-500 cursor-pointer"
+                            >
+                              {meta.variants.map((v, i) => (
+                                <option key={v} value={i}>
+                                  {v}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+
+                          <label className="flex flex-col gap-1 text-xs">
+                            <span className="text-slate-400">{meta.secondaryVariantLabel}</span>
+                            <select
+                              value={Math.min(activeConfig.secondaryVariant, secondaryOptions.length - 1)}
+                              onChange={(e) => patchConfig({ secondaryVariant: Number(e.target.value) })}
+                              className="rounded-lg border border-white/10 bg-[#171c26] px-2.5 py-1.5 text-xs text-slate-100 outline-none focus:border-amber-500 cursor-pointer"
+                            >
+                              {secondaryOptions.map((v, i) => (
+                                <option key={v} value={i}>
+                                  {v}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        </div>
+
+                        <label className="flex flex-col gap-1 text-xs">
+                          <span className="text-slate-400">{meta.gearLabel}</span>
+                          <select
+                            value={activeConfig.gearVariant}
+                            onChange={(e) => patchConfig({ gearVariant: Number(e.target.value) })}
+                            className="rounded-lg border border-white/10 bg-[#171c26] px-2.5 py-1.5 text-xs text-slate-100 outline-none focus:border-amber-500 cursor-pointer"
+                          >
+                            {meta.gears.map((g, i) => (
+                              <option key={g} value={i}>
+                                {g}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+
+                        {isHumanoid && (
+                          <div className="space-y-2.5 pt-1">
+                            <label className="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={activeConfig.glasses === 1}
+                                onChange={(e) => patchConfig({ glasses: Number(e.target.checked) })}
+                                className="accent-amber-500 cursor-pointer"
+                              />
+                              <span>Очки</span>
+                            </label>
+
+                            <div className="space-y-1">
+                              <span className="text-xs text-slate-400">Отметины на лице</span>
+                              <div className="grid grid-cols-4 gap-1">
+                                {(
+                                  [
+                                    { id: 'none', label: 'Чисто' },
+                                    { id: 'scar', label: 'Шрам' },
+                                    { id: 'warpaint', label: 'Раскрас' },
+                                    { id: 'runes', label: 'Руны' },
+                                  ] as const
+                                ).map((mk) => (
+                                  <button
+                                    key={mk.id}
+                                    type="button"
+                                    onClick={() => patchConfig({ faceMarking: mk.id })}
+                                    className={`px-2 py-1.5 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
+                                      activeConfig.faceMarking === mk.id
+                                        ? 'bg-amber-500 text-[#0c0e12] font-semibold'
+                                        : 'bg-white/6 text-slate-300 hover:bg-white/12'
+                                    }`}
+                                  >
+                                    {mk.label}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </section>
+
+                      {/* Colors & Material (only genuinely wired fields!) */}
+                      <section className="pt-4 border-t border-white/8 space-y-3">
+                        <h3 className="text-xs font-semibold text-slate-200">Цвета и материал</h3>
+
+                        {isHumanoid && (
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs text-slate-400">Тон кожи</span>
+                            <div className="flex items-center gap-1.5">
+                              {FITZPATRICK_TONES.map((t) => (
+                                <button
+                                  key={t.hex}
+                                  type="button"
+                                  title={t.label}
+                                  onClick={() => patchConfig({ primaryColor: t.hex })}
+                                  className={`w-5 h-5 rounded-full border transition-transform cursor-pointer ${
+                                    activeConfig.primaryColor.toLowerCase() === t.hex.toLowerCase()
+                                      ? 'border-amber-400 scale-115 ring-1 ring-amber-400/60'
+                                      : 'border-white/25 hover:scale-105'
+                                  }`}
+                                  style={{ backgroundColor: t.hex }}
+                                />
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="grid grid-cols-2 gap-2">
+                          {(
+                            [
+                              { key: 'primaryColor' as const, label: meta.primaryLabel },
+                              { key: 'secondaryColor' as const, label: meta.secondaryLabel },
+                              { key: 'accentColor' as const, label: meta.accentLabel },
+                              { key: 'eyeColor' as const, label: activeConfig.heterochromia ? 'Левый глаз' : meta.eyeLabel },
+                              ...(showGlowColor ? [{ key: 'glowColor' as const, label: meta.glowLabel }] : []),
+                            ]
+                          ).map(({ key, label }) => (
+                            <label
+                              key={key}
+                              className="flex items-center gap-2 rounded-lg bg-white/5 px-2.5 py-1.5 cursor-pointer hover:bg-white/10 transition-colors"
+                            >
+                              <input
+                                type="color"
+                                value={activeConfig[key]}
+                                onChange={(e) => patchConfig({ [key]: e.target.value })}
+                                className="h-5 w-5 shrink-0 cursor-pointer rounded border-0 bg-transparent p-0"
+                              />
+                              <span className="truncate text-xs text-slate-200">{label}</span>
+                            </label>
+                          ))}
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2">
+                          <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={activeConfig.heterochromia}
+                              onChange={(e) => patchConfig({ heterochromia: e.target.checked })}
+                              className="accent-amber-500 cursor-pointer"
+                            />
+                            <span>Разный цвет глаз</span>
+                          </label>
+
+                          {activeConfig.heterochromia && (
+                            <label className="flex items-center gap-1.5 rounded-lg bg-white/5 px-2 py-1 text-xs text-slate-200 cursor-pointer">
+                              <input
+                                type="color"
+                                value={activeConfig.eyeColorR}
+                                onChange={(e) => patchConfig({ eyeColorR: e.target.value })}
+                                className="h-4 w-4 cursor-pointer rounded border-0 bg-transparent p-0"
+                              />
+                              <span>Правый</span>
+                            </label>
+                          )}
+                        </div>
+
+                        {showGlowIntensity && (
+                          <StudioSlider
+                            label="Интенсивность свечения"
+                            value={activeConfig.glowIntensity}
+                            min={0}
+                            max={1.5}
+                            step={0.05}
+                            defaultValue={0.65}
+                            format={(v) => `${Math.round(v * 100)}%`}
+                            onChange={(v) => patchConfig({ glowIntensity: v })}
+                          />
+                        )}
+
+                        {showPattern && (
+                          <div className="space-y-1.5">
+                            <span className="text-xs text-slate-400">Поверхность / узор</span>
+                            <div className="flex flex-wrap gap-1.5">
+                              {meta.patterns.map((pt) => (
+                                <button
+                                  key={pt.id}
+                                  type="button"
+                                  onClick={() => patchConfig({ pattern: pt.id })}
+                                  className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                                    activeConfig.pattern === pt.id
+                                      ? 'bg-amber-500 text-[#0c0e12] font-semibold'
+                                      : 'bg-white/6 text-slate-300 hover:bg-white/12'
+                                  }`}
+                                >
+                                  {pt.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        <label className="flex flex-col gap-1 text-xs">
+                          <span className="text-slate-400">Фактура материала</span>
+                          <select
+                            value={activeConfig.finish}
+                            onChange={(e) => patchConfig({ finish: e.target.value as AppearanceConfig['finish'] })}
+                            className="rounded-lg border border-white/10 bg-[#171c26] px-2.5 py-1.5 text-xs text-slate-100 outline-none focus:border-amber-500 cursor-pointer"
+                          >
+                            <option value="matte">Матовая</option>
+                            <option value="satin">Сатин</option>
+                            <option value="metallic">Металл</option>
+                          </select>
+                        </label>
+                      </section>
+
+                      {/* Human Skin Details */}
+                      {isHumanoid && (
+                        <section className="pt-4 border-t border-white/8 space-y-1">
+                          <h3 className="text-xs font-semibold text-slate-200 mb-1">Детали кожи</h3>
+                          <StudioSlider
+                            label="Румянец"
+                            value={activeConfig.blush}
                             min={0}
                             max={1}
                             step={0.05}
-                            value={activeConfig[key]}
-                            onChange={(e) => patchConfig({ [key]: Number(e.target.value) })}
-                            className="studio-slider w-16"
+                            defaultValue={0.35}
+                            onChange={(v) => patchConfig({ blush: v })}
                           />
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                          <StudioSlider
+                            label="Веснушки"
+                            value={activeConfig.freckles}
+                            min={0}
+                            max={1}
+                            step={0.05}
+                            defaultValue={0.12}
+                            onChange={(v) => patchConfig({ freckles: v })}
+                          />
+                          <StudioSlider
+                            label="Щетина"
+                            value={activeConfig.stubble}
+                            min={0}
+                            max={1}
+                            step={0.05}
+                            defaultValue={0.22}
+                            onChange={(v) => patchConfig({ stubble: v })}
+                          />
+                        </section>
+                      )}
+                    </>
+                  )}
 
-                {/* Live Vertex Face/Skull Sculpt Sliders */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-5 gap-y-2.5">
-                  {meta.morphLabels.map(({ key, label }) => {
-                    const val = activeConfig.faceMorphs[key];
-                    return (
-                      <label key={key} className="flex flex-col gap-1">
-                        <div className="flex items-center justify-between text-[11px]">
-                          <span className="text-slate-300">{label}</span>
-                          <span className="font-mono-num text-amber-400">
-                            {val > 0 ? `+${Math.round(val * 100)}` : Math.round(val * 100)}
-                          </span>
-                        </div>
-                        <input
-                          type="range"
-                          min={-1}
-                          max={1}
-                          step={0.05}
-                          value={val}
-                          onChange={(e) => patchMorph(key, Number(e.target.value))}
-                          className="studio-slider w-full"
+                  {/* TAB 2: ERGONOMIC BODY & FACE SLIDERS */}
+                  {dockTab === 'shape' && (
+                    <>
+                      {/* Body Proportions */}
+                      <section className="space-y-1">
+                        <h3 className="text-xs font-semibold text-slate-200 mb-1">Пропорции тела</h3>
+                        <StudioSlider
+                          label="Рост / Масштаб"
+                          value={activeConfig.scale}
+                          min={0.78}
+                          max={1.28}
+                          step={0.01}
+                          defaultValue={1}
+                          onChange={(v) => patchConfig({ scale: v })}
                         />
-                      </label>
-                    );
-                  })}
+                        <StudioSlider
+                          label="Телосложение"
+                          value={activeConfig.build}
+                          min={0.8}
+                          max={1.3}
+                          step={0.01}
+                          defaultValue={1}
+                          onChange={(v) => patchConfig({ build: v })}
+                        />
+                        <StudioSlider
+                          label="Ширина плеч / груди"
+                          value={activeConfig.shoulderWidth}
+                          min={0.82}
+                          max={1.32}
+                          step={0.01}
+                          defaultValue={1}
+                          onChange={(v) => patchConfig({ shoulderWidth: v })}
+                        />
+                        <StudioSlider
+                          label={meta.featureLabel}
+                          value={activeConfig.featureScale}
+                          min={0.7}
+                          max={1.35}
+                          step={0.01}
+                          defaultValue={1}
+                          onChange={(v) => patchConfig({ featureScale: v })}
+                        />
+                      </section>
+
+                      {/* Head / Face Morphs */}
+                      <section className="pt-4 border-t border-white/8 space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <h3 className="text-xs font-semibold text-slate-200">
+                            {isHumanoid ? 'Черты лица' : 'Морфы головы'}
+                          </h3>
+                          <button
+                            type="button"
+                            onClick={resetFaceMorphs}
+                            className="flex items-center gap-1 text-[11px] text-slate-400 hover:text-amber-400 transition-colors cursor-pointer"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            <span>Сбросить</span>
+                          </button>
+                        </div>
+
+                        {isHumanoid && (
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-1 flex-wrap">
+                              {HUMAN_MORPH_GROUPS.map((grp) => (
+                                <button
+                                  key={grp.id}
+                                  type="button"
+                                  onClick={() => setMorphGroup(grp.id)}
+                                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
+                                    morphGroup === grp.id
+                                      ? 'bg-amber-500 text-[#0c0e12] font-semibold'
+                                      : 'bg-white/6 text-slate-300 hover:bg-white/12'
+                                  }`}
+                                >
+                                  {grp.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="space-y-1">
+                          {(isHumanoid
+                            ? activeMorphGroup.keys.map((key) => ({
+                                key,
+                                label: morphLabelByKey.get(key) ?? key,
+                              }))
+                            : meta.morphLabels
+                          ).map(({ key, label }) => (
+                            <StudioSlider
+                              key={key}
+                              label={label}
+                              value={activeConfig.faceMorphs[key]}
+                              min={-1}
+                              max={1}
+                              step={0.02}
+                              defaultValue={0}
+                              onChange={(v) => patchMorph(key, v)}
+                            />
+                          ))}
+                        </div>
+
+                        {isHumanoid && (
+                          <div className="pt-2 border-t border-white/8">
+                            <PortraitEditor />
+                          </div>
+                        )}
+                      </section>
+                    </>
+                  )}
+
+                  {/* TAB 3: ANIMATIONS, LIGHTING & SAVE */}
+                  {dockTab === 'scene' && (
+                    <>
+                      <section className="space-y-3">
+                        <h3 className="text-xs font-semibold text-slate-200">Анимация</h3>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {meta.animations.map((a) => (
+                            <button
+                              key={a.id}
+                              type="button"
+                              onClick={() => setAnimId(a.id)}
+                              className={`px-3 py-2 rounded-lg text-xs font-medium text-left transition-colors cursor-pointer ${
+                                animId === a.id
+                                  ? 'bg-amber-500 text-[#0c0e12] font-semibold'
+                                  : 'bg-white/5 text-slate-200 hover:bg-white/10'
+                              }`}
+                            >
+                              {a.label}
+                            </button>
+                          ))}
+                        </div>
+
+                        <StudioSlider
+                          label="Скорость анимации"
+                          value={speed}
+                          min={0.2}
+                          max={2.0}
+                          step={0.05}
+                          defaultValue={1.0}
+                          format={(v) => `${v.toFixed(1)}×`}
+                          onChange={(v) => setSpeed(v)}
+                        />
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = !autoRotate;
+                            setAutoRotate(next);
+                            engineRef.current?.setAutoRotate(next);
+                          }}
+                          className={`w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                            autoRotate
+                              ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                              : 'bg-white/5 text-slate-200 hover:bg-white/10 border border-transparent'
+                          }`}
+                        >
+                          <RotateCw className="w-3.5 h-3.5" />
+                          <span>{autoRotate ? 'Остановить вращение подиума' : 'Вращение подиума'}</span>
+                        </button>
+                      </section>
+
+                      <section className="pt-4 border-t border-white/8 space-y-2">
+                        <h3 className="text-xs font-semibold text-slate-200">Освещение</h3>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {(Object.keys(LIGHTING_MOODS) as LightingMood[]).map((m) => (
+                            <button
+                              key={m}
+                              type="button"
+                              onClick={() => {
+                                setMood(m);
+                                engineRef.current?.updateLighting(m);
+                              }}
+                              className={`px-3 py-2 rounded-lg text-xs font-medium text-left transition-colors cursor-pointer ${
+                                mood === m
+                                  ? 'bg-amber-500 text-[#0c0e12] font-semibold'
+                                  : 'bg-white/5 text-slate-200 hover:bg-white/10'
+                              }`}
+                            >
+                              {LIGHTING_MOODS[m].label}
+                            </button>
+                          ))}
+                        </div>
+                      </section>
+
+                      <section className="pt-4 border-t border-white/8 space-y-2">
+                        <h3 className="text-xs font-semibold text-slate-200">Сохранение</h3>
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={saveAllToStorage}
+                            className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-white/6 hover:bg-white/12 text-xs text-slate-200 transition-colors cursor-pointer"
+                          >
+                            <Save className="w-3.5 h-3.5" />
+                            <span>{savedNotice ?? 'Сохранить'}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => engineRef.current?.capturePng()}
+                            className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-xs font-semibold text-[#0c0e12] transition-colors cursor-pointer"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                            <span>Снимок PNG</span>
+                          </button>
+                        </div>
+                      </section>
+                    </>
+                  )}
                 </div>
-              </div>
+              </>
             )}
-
-            {/* TAB 3: BODY PROPORTIONS & RPG EQUIPMENT */}
-            {!meshState && dockTab === 'body' && (
-              <div className="flex flex-col gap-3.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs text-slate-400 mr-1">{meta.gearLabel}:</span>
-                  {meta.gears.map((gLabel, idx) => (
-                    <button
-                      key={gLabel}
-                      type="button"
-                      onClick={() => patchConfig({ gearVariant: idx })}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                        activeConfig.gearVariant === idx
-                          ? 'bg-amber-500 text-[#0c0e12] font-semibold'
-                          : 'bg-white/6 text-slate-200 hover:bg-white/12'
-                      }`}
-                    >
-                      {gLabel}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 items-center">
-                  {(
-                    [
-                      { key: 'scale', label: 'Рост / Масштаб', min: 0.78, max: 1.28 },
-                      { key: 'build', label: 'Мускулатура', min: 0.8, max: 1.3 },
-                      { key: 'shoulderWidth', label: 'Ширина груди / плеч', min: 0.82, max: 1.32 },
-                      { key: 'featureScale', label: meta.featureLabel, min: 0.7, max: 1.35 },
-                    ] as const
-                  ).map(({ key, label, min, max }) => (
-                    <label key={key} className="flex flex-col gap-1.5">
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="text-slate-300 truncate">{label}</span>
-                        <span className="font-mono-num text-amber-400">
-                          {Math.round(activeConfig[key] * 100)}%
-                        </span>
-                      </div>
-                      <input
-                        type="range"
-                        min={min}
-                        max={max}
-                        step={0.01}
-                        value={activeConfig[key]}
-                        onChange={(e) => patchConfig({ [key]: Number(e.target.value) })}
-                        className="studio-slider w-full"
-                      />
-                    </label>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* TAB 4: ANIMATIONS, LIGHTING, CAMERA, SAVE & EXPORT */}
-            {dockTab === 'studio' && (
-              <div className="flex flex-col gap-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {!meshState && meta.animations.map((a) => (
-                      <button
-                        key={a.id}
-                        type="button"
-                        onClick={() => setAnimId(a.id)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                          animId === a.id
-                            ? 'bg-amber-500 text-[#0c0e12] font-semibold'
-                            : 'bg-white/6 text-slate-200 hover:bg-white/12'
-                        }`}
-                      >
-                        {a.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setPlaying((p) => !p)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/8 hover:bg-white/14 text-xs font-medium text-white cursor-pointer"
-                    >
-                      {playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                      <span>{playing ? 'Пауза' : 'Играть'}</span>
-                    </button>
-
-                    <label className="flex items-center gap-2 text-xs text-slate-400">
-                      <Sliders className="w-3.5 h-3.5" />
-                      <input
-                        type="range"
-                        min={0.2}
-                        max={2.0}
-                        step={0.05}
-                        value={speed}
-                        onChange={(e) => setSpeed(Number(e.target.value))}
-                        className="studio-slider w-20"
-                      />
-                      <span className="font-mono-num w-9 text-right text-slate-200">{speed.toFixed(1)}×</span>
-                    </label>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/6">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <Sun className="w-3.5 h-3.5 text-slate-400" />
-                    {(Object.keys(LIGHTING_MOODS) as LightingMood[]).map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        onClick={() => {
-                          setMood(m);
-                          engineRef.current?.updateLighting(m);
-                        }}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                          mood === m ? 'bg-white/18 text-white' : 'bg-white/5 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        {LIGHTING_MOODS[m].label}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const next = !autoRotate;
-                        setAutoRotate(next);
-                        engineRef.current?.setAutoRotate(next);
-                      }}
-                      className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                        autoRotate
-                          ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
-                          : 'bg-white/6 text-slate-300 hover:bg-white/12 border border-transparent'
-                      }`}
-                    >
-                      <Sparkles className="w-3.5 h-3.5" />
-                      <span>Подиум</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={saveAllToStorage}
-                      className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/6 hover:bg-white/12 text-xs text-slate-200 transition-colors cursor-pointer"
-                    >
-                      <Save className="w-3.5 h-3.5" />
-                      <span>{savedNotice ?? 'Сохранить'}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => engineRef.current?.capturePng()}
-                      className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-xs font-semibold text-[#0c0e12] transition-colors cursor-pointer"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>PNG</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        </section>
+          </aside>
+        )}
       </div>
     </div>
   );

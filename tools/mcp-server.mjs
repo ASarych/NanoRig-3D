@@ -2,7 +2,7 @@
 // Run with: node tools/mcp-server.mjs
 import {readFileSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {cleanMesh,knobs} from '../src/mesh.ts';
+import {allKnobs,cleanMesh} from '../src/mesh.ts';
 import {auditRig,allMotions,bindBody,boneStandards,builds,library,motionClip,rigGLB} from '../src/rig.mjs';
 
 const TOOLS=[
@@ -24,7 +24,7 @@ const TOOLS=[
       type:'object',
       properties:{
         inputPath:{type:'string',description:'Path to the static input .glb file.'},
-        edit:{type:'object',description:'Optional body proportion edits ('+knobs.join(', ')+', moves).'},
+        edit:{type:'object',description:'Optional body and face edits ('+allKnobs.join(', ')+', moves).'},
         jointOffsets:{type:'object',description:'Optional per-bone [dx,dy,dz] joint corrections in ±0.15.'},
         rigidAttach:{type:'array',description:'Optional rigid prop attachment rules: [{ bone, patch? | box? }].'}
       },
@@ -38,7 +38,7 @@ const TOOLS=[
       type:'object',
       properties:{
         inputPath:{type:'string',description:'Path to the static input .glb file.'},
-        edit:{type:'object',description:'Optional body proportion edits.'},
+        edit:{type:'object',description:'Optional body and face edits ('+allKnobs.join(', ')+', moves).'},
         equipment:{description:'true (auto), false (off), or { [patchId]: stiffness 0..1 }.'},
         jointOffsets:{type:'object',description:'Optional per-bone [dx,dy,dz] joint corrections.'},
         rigidAttach:{type:'array',description:'Optional rigid prop attachment rules.'},
@@ -57,7 +57,7 @@ const TOOLS=[
         inputPath:{type:'string',description:'Path to the static input .glb file.'},
         outputPath:{type:'string',description:'Path to write the output .glb file (must differ from inputPath).'},
         mode:{type:'string',enum:['static','rig','library','library-full',...allMotions],description:'Export mode (default: library).'},
-        edit:{type:'object',description:'Optional body proportion edits.'},
+        edit:{type:'object',description:'Optional body and face edits ('+allKnobs.join(', ')+', moves).'},
         profile:{type:'string',enum:builds,description:'Motion profile (default: neutral).'},
         bones:{type:'string',enum:boneStandards,description:'Bone naming standard (default: nanorig).'},
         equipment:{description:'true (auto), false (off), or { [patchId]: stiffness 0..1 }.'},

@@ -1,8 +1,30 @@
 // Offline and browser editor for self-contained static GLBs (vertex-color or PBR-textured).
 export const knobs = ['height','width','depth','head','shoulders','chest','waist','hips','legs'] as const;
-type Key = typeof knobs[number];
+export const faceKnobs = [
+  'eyeSize','eyeSpacing','eyeHeight','browRidge',
+  'noseLength','noseWidth','noseBridge',
+  'mouthWidth','lipFullness','mouthCurve',
+  'cheekbones','jawWidth'
+] as const;
+export const allKnobs = [...knobs, ...faceKnobs] as const;
+type Key = typeof allKnobs[number];
 // Ellipsoid center, radii and translation, in fractions of original height.
 export type Edit = Partial<Record<Key,number>> & { moves?: number[][] };
+
+export interface FaceAnchors {
+  chinY: number;
+  headH: number;
+  headHalfW: number;
+  faceZ: number;
+  noseY: number;
+  eyeY: number;
+  eyeX: number;
+  browY: number;
+  mouthY: number;
+  mouthHalfW: number;
+  cheekY: number;
+  jawY: number;
+}
 
 export interface EmbeddedImage {
   bytes: Uint8Array;
@@ -176,37 +198,152 @@ export function cleanMesh(input:ArrayBuffer) {
   const {min,max}=quality.main.size>=.9*quality.unique && quality.main.max[1]>quality.main.min[1]?quality.main:bounds();
   const h=max[1]-min[1], cx=(min[0]+max[0])/2, cz=(min[2]+max[2])/2;
   if(h<1e-6 || h>1e4 || [...min,...max].some(x=>Math.abs(x)>1e5)) fail();
-  const info={vertices:count,triangles:index.length/3,min,max,quality,hasTextures:!!textures,hasUV:!!uv,hasVertexColors};
+  function detectFace(): FaceAnchors {
+    const clamp=(x:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,x));
+    const sliceMin=new Float32Array(14).fill(Infinity), sliceMax=new Float32Array(14).fill(-Infinity);
+    const sliceCnt=new Uint32Array(14);
+    for(let i=0;i<original.length;i+=3){
+      const nx=(original[i]-cx)/h, ny=(original[i+1]-min[1])/h;
+      if(ny<0.70 || ny>0.98 || Math.abs(nx)>0.22) continue;
+      const b=Math.min(13,Math.max(0,Math.floor((ny-0.70)/0.02)));
+      sliceCnt[b]++;
+      if(nx<sliceMin[b])sliceMin[b]=nx;
+      if(nx>sliceMax[b])sliceMax[b]=nx;
+    }
+    let maxHeadHalfW=0;
+    for(let b=7;b<=12;b++) if(sliceCnt[b]>=3) maxHeadHalfW=Math.max(maxHeadHalfW,(sliceMax[b]-sliceMin[b])*0.5);
+    const headHalfW=clamp(maxHeadHalfW>0.015?maxHeadHalfW:0.056,0.036,0.14);
+
+    let neckY=0.84, minW=Infinity;
+    for(let b=1;b<=9;b++){
+      if(sliceCnt[b]<3) continue;
+      const w=(sliceMax[b]-sliceMin[b])*0.5;
+      if(w<minW){minW=w;neckY=0.70+(b+0.5)*0.02;}
+    }
+    const chinY=clamp(neckY+0.014,0.72,0.90);
+    const headH=clamp(1.0-chinY,0.09,0.28);
+
+    // Locate the front nose protrusion peak in the central face corridor (+Z forward)
+    let maxNoseZ=-Infinity, peakY=chinY+0.44*headH;
+    for(let i=0;i<original.length;i+=3){
+      const nx=(original[i]-cx)/h, ny=(original[i+1]-min[1])/h, nz=(original[i+2]-cz)/h;
+      if(Math.abs(nx)<=0.28*headHalfW && ny>=chinY+0.26*headH && ny<=chinY+0.64*headH){
+        if(nz>maxNoseZ){maxNoseZ=nz;peakY=ny;}
+      }
+    }
+    const faceZ=Number.isFinite(maxNoseZ)&&maxNoseZ>0.008?maxNoseZ:headHalfW*0.92;
+    const noseY=Number.isFinite(maxNoseZ)&&maxNoseZ>0.008?clamp(peakY,chinY+0.30*headH,chinY+0.60*headH):chinY+0.44*headH;
+    const eyeY=Math.min(chinY+0.74*headH,noseY+0.14*headH);
+    const eyeX=0.36*headHalfW;
+    const browY=Math.min(chinY+0.84*headH,eyeY+0.11*headH);
+    const mouthY=chinY+0.56*(noseY-chinY);
+    const mouthHalfW=0.34*headHalfW;
+    const cheekY=noseY+0.02*headH;
+    const jawY=chinY+0.22*headH;
+    return {chinY,headH,headHalfW,faceZ,noseY,eyeY,eyeX,browY,mouthY,mouthHalfW,cheekY,jawY};
+  }
+  const face=detectFace();
+  const info={vertices:count,triangles:index.length/3,min,max,quality,face,hasTextures:!!textures,hasUV:!!uv,hasVertexColors};
   const bell=(t:number)=>Math.exp(-t*t);
   let recipe:Edit={};
 
   function apply(edit:Edit) {
     if(!edit || typeof edit!=='object' || Array.isArray(edit)) throw Error('Expected a mesh edit');
     for(const [k,x] of Object.entries(edit)) if(k!=='moves' &&
-      (!knobs.includes(k as Key) || typeof x!=='number' || !Number.isFinite(x) || Math.abs(x)>1))
+      (!allKnobs.includes(k as Key) || typeof x!=='number' || !Number.isFinite(x) || Math.abs(x)>1))
       throw Error('Unknown control or outside [-1,1]: '+k);
     const moves=edit.moves===undefined?[]:edit.moves;
     if(!Array.isArray(moves) || moves.length>32 || moves.some(m=>!Array.isArray(m) || m.length!==9 ||
       m.some((x,i)=>!Number.isFinite(x)||Math.abs(x)>2||(i>=3&&i<6&&x<=.001)||(i>=6&&Math.abs(x)>.25))))
       throw Error('Expected up to 32 [x,y,z,rx,ry,rz,dx,dy,dz] moves');
-    const {height=0,width=0,depth=0,head=0,shoulders=0,chest=0,waist=0,hips=0,legs=0}=edit;
+    const {
+      height=0,width=0,depth=0,head=0,shoulders=0,chest=0,waist=0,hips=0,legs=0,
+      eyeSize=0,eyeSpacing=0,eyeHeight=0,browRidge=0,
+      noseLength=0,noseWidth=0,noseBridge=0,
+      mouthWidth=0,lipFullness=0,mouthCurve=0,
+      cheekbones=0,jawWidth=0,
+    }=edit;
+    const hasFace=!!(eyeSize||eyeSpacing||eyeHeight||browRidge||noseLength||noseWidth||noseBridge||mouthWidth||lipFullness||mouthCurve||cheekbones||jawWidth);
     recipe=structuredClone(edit);
-    if(!moves.length && knobs.every(k=>!edit[k])){
+    if(!moves.length && allKnobs.every(k=>!edit[k])){
       positions.set(original); directions.set(normals);return;
     }
+    const {chinY,headH:hh,headHalfW:hw,faceZ,noseY,eyeY,eyeX,browY,mouthY,mouthHalfW,cheekY,jawY}=face;
+    const g3=(dx:number,dy:number,dz:number,rx:number,ry:number,rz:number)=>Math.exp(-((dx/rx)**2+(dy/ry)**2+(dz/rz)**2));
     function warp(x:number,y:number,z:number,out:number[]){
       const cap=Math.min(1,Math.max(0,(y-.79)/.10)), skull=cap*cap*(3-2*cap)*head*.23;
       const torso=bell(x/.21);
       const bulk=torso*(.2*chest*bell((y-.73)/.085)+.24*waist*bell((y-.60)/.069)+.2*hips*bell((y-.49)/.07));
       const shoulder=.19*shoulders*bell((y-.798)/.06);
       const leg=.062*legs*Math.min(1,Math.max(0,y/.5));
-      out[0]=x*(1+.28*width+skull+bulk+shoulder);
-      out[1]=(y+leg+(y-.85)*skull)*(1+.24*height);
-      out[2]=z*(1+.28*depth+skull+bulk+.3*shoulder);
+      let ox=x*(1+.28*width+skull+bulk+shoulder);
+      let oy=(y+leg+(y-.85)*skull)*(1+.24*height);
+      let oz=z*(1+.28*depth+skull+bulk+.3*shoulder);
+
+      if(hasFace && y>chinY-0.14*hh){
+        const fz=Math.max(0,Math.min(1,(z-(faceZ-1.2*hw))/(0.95*hw)));
+        const front=fz*fz*(3-2*fz);
+        if(front>1e-5){
+          const ax=Math.abs(x), sx=x<0?-1:1;
+          if(eyeSize||eyeSpacing||eyeHeight){
+            const dx=ax-eyeX, dy=y-eyeY, dz=z-(faceZ-0.12*hw);
+            const w=front*g3(dx,dy,dz,0.26*hw,0.12*hh,0.48*hw);
+            if(w>1e-5){
+              if(eyeSize){ox+=sx*eyeSize*0.24*dx*w; oy+=eyeSize*0.34*dy*w; oz+=eyeSize*0.06*hw*w;}
+              if(eyeSpacing){ox+=sx*eyeSpacing*0.16*hw*w;}
+              if(eyeHeight){oy+=eyeHeight*0.08*hh*w;}
+            }
+          }
+          if(browRidge){
+            const w=front*g3(ax-0.34*hw,y-browY,z-(faceZ-0.08*hw),0.34*hw,0.085*hh,0.45*hw);
+            oz+=browRidge*0.18*hw*w;
+            oy-=browRidge*0.025*hh*w;
+          }
+          if(noseLength){
+            const w=front*g3(x,y-(noseY-0.03*hh),z-faceZ,0.22*hw,0.13*hh,0.48*hw);
+            oy-=noseLength*0.11*hh*w;
+            oz+=noseLength*0.06*hw*w;
+          }
+          if(noseWidth){
+            const w=front*g3(x,y-(noseY-0.02*hh),z-(faceZ-0.06*hw),0.28*hw,0.11*hh,0.45*hw);
+            ox+=noseWidth*0.38*x*w;
+          }
+          if(noseBridge){
+            const w=front*g3(x,y-(noseY+0.04*hh),z-faceZ,0.18*hw,0.17*hh,0.48*hw);
+            oz+=noseBridge*0.26*hw*w;
+          }
+          if(mouthWidth){
+            const w=front*g3(x,y-mouthY,z-(faceZ-0.04*hw),0.44*hw,0.09*hh,0.45*hw);
+            ox+=mouthWidth*0.34*x*w;
+          }
+          if(lipFullness){
+            const dy=y-mouthY;
+            const w=front*g3(x,dy,z-(faceZ-0.02*hw),0.36*hw,0.085*hh,0.42*hw);
+            oz+=lipFullness*0.22*hw*w;
+            oy+=lipFullness*0.36*dy*w;
+          }
+          if(mouthCurve){
+            const w=front*g3(ax-mouthHalfW,y-mouthY,z-(faceZ-0.06*hw),0.20*hw,0.085*hh,0.42*hw);
+            oy+=mouthCurve*0.085*hh*w;
+            oz-=mouthCurve*0.04*hw*w;
+          }
+          if(cheekbones){
+            const w=front*g3(ax-0.58*hw,y-cheekY,z-(faceZ-0.22*hw),0.30*hw,0.14*hh,0.50*hw);
+            ox+=sx*cheekbones*0.18*hw*w;
+            oz+=cheekbones*0.14*hw*w;
+          }
+          if(jawWidth){
+            const w=g3(ax-0.68*hw,y-jawY,z-(faceZ-0.38*hw),0.36*hw,0.18*hh,0.68*hw);
+            ox+=sx*jawWidth*0.20*hw*w;
+          }
+        }
+      }
+
       for(const [a,b,c,r,s,t,dx,dy,dz] of moves){
         const f=Math.max(0,1-((x-a)/r)**2-((y-b)/s)**2-((z-c)/t)**2)**2;
-        out[0]+=dx*f;out[1]+=dy*f;out[2]+=dz*f;
+        ox+=dx*f;oy+=dy*f;oz+=dz*f;
       }
+      out[0]=ox;out[1]=oy;out[2]=oz;
     }
     // Transform the original split normals by the cofactor of the local Jacobian.
     const q=[0,0,0], ax=[...q],ay=[...q],az=[...q],e=.00005;
