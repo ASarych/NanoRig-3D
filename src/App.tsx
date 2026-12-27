@@ -1,6 +1,18 @@
 import {bindBody,motionClip,rigGLB,library,defaults,allMotions,builds,auditRig,boneStandards} from './rig.mjs';
 import {cleanMesh} from './mesh';
 import {MeshPanel,type AuditReport,type BoneStandard,type MeshAPI,type MeshState,type Mode} from './MeshPanel';
+import {AnatomyPanel} from './AnatomyPanel';
+import {
+  DEFAULT_ANATOMY_PARAMS,
+  exportAnatomyGLB,
+  type AnatomyParams,
+  type AnatomyQAReport,
+} from './anatomy';
+import {
+  DEFAULT_HUMAN_APPEARANCE,
+  SkinnedAnatomyHuman,
+  type HumanAppearance,
+} from './anatomyScene';
 import {StudioSlider} from './StudioSlider';
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -82,6 +94,11 @@ declare global {
   interface Window {
     nanoRig?: {
       mesh: MeshAPI;
+      anatomy: {
+        read: () => { params: AnatomyParams; appearance: HumanAppearance; qa: AnatomyQAReport | null };
+        apply: (patch: Partial<AnatomyParams>, opts?: { appearance?: Partial<HumanAppearance>; step?: number }) => AnatomyQAReport;
+        exportGLB: (layer?: 'skin' | 'bone') => ArrayBuffer;
+      };
       apply: (look: Look) => Record<string, number>;
       read: () => Look;
       view: (yaw?: number, pitch?: number, roll?: number) => string;
@@ -97,7 +114,6 @@ function PortraitEditor() {
   const [json, setJson] = useState('');
   const [status, setStatus] = useState('');
   const [dots, setDots] = useState<[number, number][]>([]);
-  const [aspect, setAspect] = useState(1);
   const labels = ['левый зрачок', 'правый зрачок', 'кончик носа', 'левый угол рта', 'правый угол рта',
     'низ подбородка', 'левая скула', 'правая скула', 'левый угол челюсти', 'правый угол челюсти',
     'центр левой брови', 'центр правой брови'];
@@ -126,7 +142,7 @@ function PortraitEditor() {
   }
   return <>
     <button className="rounded-lg bg-amber-300 px-3 py-1.5 text-sm text-black" onClick={() => {
-      try { setJson(JSON.stringify(window.nanoRig!.read())); } catch (e) { setStatus(String(e)); }
+      setJson(JSON.stringify(window.nanoRig!.read()));
       dialog.current?.showModal();
     }}>Портрет по фото</button>
     <dialog ref={dialog} className="m-auto w-[900px] rounded-xl bg-slate-900 p-5 text-sm text-white backdrop:bg-black/70"
@@ -144,14 +160,13 @@ function PortraitEditor() {
       </div>}
       <div className="my-2 flex items-center justify-center gap-2">
         {url && <div className="relative max-w-[48%]">
-          <img src={url} alt="Анфас" draggable={false} className="block max-h-[45vh] cursor-crosshair"
-            onLoad={e => setAspect(e.currentTarget.naturalWidth / Math.max(1, e.currentTarget.naturalHeight))} onClick={e => {
+          <img src={url} alt="Анфас" draggable={false} className="block max-h-[45vh] cursor-crosshair" onClick={e => {
             if (dots.length >= labels.length) return;
             const r = e.currentTarget.getBoundingClientRect();
             update([...dots, [(e.clientX-r.left)/r.width*1000, (e.clientY-r.top)/r.width*1000]]);
           }} />
           {dots.map(([x,y],i) => <i key={i} className="pointer-events-none absolute size-2 -translate-1/2 rounded-full bg-amber-300 ring-1 ring-black"
-            style={{left:x/10+'%',top:y/10*aspect+'%'}} />)}
+            style={{left:x/10+'%',top:y/10+'%'}} />)}
         </div>}
         {preview && <img src={preview} alt="Модель" className="max-h-[45vh] max-w-[50%] object-contain" />}
       </div>
@@ -274,28 +289,6 @@ const FITZPATRICK_TONES = [
   { label: 'Глубокая тёмная', hex: '#5a3726' },
 ];
 
-// Keep only saved fields that pass the same checks as live edits; drop each bad field on its own.
-function sanitizeSaved(base: AppearanceConfig, saved: Record<string, unknown>): AppearanceConfig {
-  const out: AppearanceConfig = { ...base, faceMorphs: { ...base.faceMorphs } };
-  const target = out as unknown as Record<string, unknown>;
-  for (const [key, v] of Object.entries(saved)) {
-    if (key === 'faceMorphs') {
-      if (v && typeof v === 'object') for (const [k, n] of Object.entries(v)) {
-        if (Object.hasOwn(base.faceMorphs, k) && typeof n === 'number' && Math.abs(n) <= 1) out.faceMorphs[k as keyof FaceMorphs] = n;
-      }
-    } else if (key === 'portrait' || key === 'spots') {
-      try { target[key] = humanLook(base, { [key]: v } as Look)[key]; } catch { /* drop invalid */ }
-    } else if (Object.hasOwn(ranges, key)) {
-      try { target[key] = humanLook(base, { [key]: v } as Look)[key as keyof AppearanceConfig]; } catch { /* drop */ }
-    } else if (Object.hasOwn(base, key) && typeof v === typeof (base as unknown as Record<string, unknown>)[key]) {
-      if (typeof v === 'string' && /color$/i.test(key) && !/^#[\da-f]{6}$/i.test(v)) continue;
-      if (typeof v === 'number' && !Number.isFinite(v)) continue;
-      target[key] = v;
-    }
-  }
-  return out;
-}
-
 function loadSavedConfigs(): Record<SpeciesId, AppearanceConfig> {
   const defaults: Record<SpeciesId, AppearanceConfig> = {
     human: { ...SPECIES_META.human.presets[0].config, faceMorphs: { ...SPECIES_META.human.presets[0].config.faceMorphs } },
@@ -306,11 +299,18 @@ function loadSavedConfigs(): Record<SpeciesId, AppearanceConfig> {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaults;
-    const parsed = JSON.parse(raw) as Partial<Record<SpeciesId, Record<string, unknown>>>;
-    for (const id of ['human', 'cat', 'dog', 'dragon'] as SpeciesId[]) {
-      const saved = parsed?.[id];
-      if (saved && typeof saved === 'object' && !Array.isArray(saved)) defaults[id] = sanitizeSaved(defaults[id], saved);
-    }
+    const parsed = JSON.parse(raw) as Partial<Record<SpeciesId, AppearanceConfig>>;
+    (['human', 'cat', 'dog', 'dragon'] as SpeciesId[]).forEach((id) => {
+      if (parsed[id]) {
+        if (id === 'human' && parsed.human?.spots) humanLook(defaults.human,{spots:parsed.human.spots});
+        if (id === 'human' && parsed.human?.portrait) targets(parsed.human.portrait);
+        defaults[id] = {
+          ...defaults[id],
+          ...parsed[id],
+          faceMorphs: { ...defaults[id].faceMorphs, ...(parsed[id]?.faceMorphs ?? {}) },
+        };
+      }
+    });
   } catch {
     // Ignore storage errors
   }
@@ -360,13 +360,13 @@ export default function App() {
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [webglError, setWebglError] = useState<string | null>(null);
   const [glbError, setGlbError] = useState<string | null>(null);
+  const [anatomyParams, setAnatomyParams] = useState<AnatomyParams>(() => ({ ...DEFAULT_ANATOMY_PARAMS }));
+  const [humanAppearance, setHumanAppearance] = useState<HumanAppearance>(() => ({ ...DEFAULT_HUMAN_APPEARANCE }));
+  const [anatomyQA, setAnatomyQA] = useState<AnatomyQAReport | null>(null);
   const glbInputRef = useRef<HTMLInputElement | null>(null);
-  const glbLoadSeq = useRef(0);
+  const anatomyRefineTimer = useRef<number | null>(null);
 
   const activeConfig = configs[species];
-  // Latest configs, updated eagerly so two patches in one event both see each other.
-  const configsRef = useRef(configs);
-  configsRef.current = configs;
   const meta = SPECIES_META[species];
   const isHumanoid = species === 'human';
 
@@ -380,6 +380,8 @@ export default function App() {
     mood,
     autoRotate,
     config: activeConfig,
+    anatomyParams,
+    humanAppearance,
   });
   stateRef.current = {
     species,
@@ -391,6 +393,8 @@ export default function App() {
     mood,
     autoRotate,
     config: activeConfig,
+    anatomyParams,
+    humanAppearance,
   };
 
   const engineRef = useRef<{
@@ -402,6 +406,8 @@ export default function App() {
     setWireframe: (v: boolean) => void;
     setAutoRotate: (v: boolean) => void;
     capturePng: () => void;
+    rebuildAnatomy: (params: AnatomyParams, appearance?: HumanAppearance, step?: number) => AnatomyQAReport;
+    exportAnatomy: (layer?: 'skin' | 'bone') => ArrayBuffer;
   } | null>(null);
 
   // Initialize Three.js Studio Viewport once
@@ -556,6 +562,11 @@ export default function App() {
 
     let currentRig: RigInstance | null = null;
     let simTime = 0;
+
+    const anatomyObj = new SkinnedAnatomyHuman();
+    anatomyObj.group.visible = false;
+    scene.add(anatomyObj.group);
+    let anatomyBuilt = false;
 
     let source:ReturnType<typeof cleanMesh>|undefined;
     let model:THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>|undefined;
@@ -744,10 +755,12 @@ export default function App() {
       model.geometry.dispose();
       model.material.dispose();
       model=undefined;source=undefined;record=null;
+      const isHumanNow = stateRef.current.species === 'human';
       if(currentRig){
-        currentRig.group.visible=true;
-        currentRig.skeletonHelper.visible=stateRef.current.showSkeleton;
+        currentRig.group.visible=!isHumanNow;
+        currentRig.skeletonHelper.visible=!isHumanNow && stateRef.current.showSkeleton;
       }
+      anatomyObj.group.visible=isHumanNow;
       setMeshState(null);
     }
     const meshAPI:MeshAPI={
@@ -790,6 +803,7 @@ export default function App() {
         obj.castShadow=obj.receiveShadow=true;
         source=next;model=obj;scene.add(obj);
         if(currentRig){currentRig.group.visible=false;currentRig.skeletonHelper.visible=false}
+        anatomyObj.group.visible=false;
         const q=next.info.quality;
         const warning=q.open||q.nonManifold||q.parts>1?
           `Частей: ${q.parts} · открытых рёбер: ${q.open} · рёбер с >2 гранями: ${q.nonManifold}`:'';
@@ -1041,18 +1055,53 @@ export default function App() {
       }
     };
 
+    const rebuildAnatomyInternal = (
+      params: AnatomyParams,
+      appearance: HumanAppearance = stateRef.current.humanAppearance,
+      step = 4.4
+    ): AnatomyQAReport => {
+      const res = anatomyObj.rebuild(params, appearance, {
+        step,
+        wireframe: stateRef.current.wireframe,
+        showSkeleton: stateRef.current.showSkeleton,
+      });
+      anatomyBuilt = true;
+      setAnatomyQA(res.qa);
+      anatomyObj.update(simTime, stateRef.current.animId);
+      return res.qa;
+    };
+
     const rebuildSpecies = (sp: SpeciesId, cfg: AppearanceConfig) => {
       clearMesh();
       if (currentRig) {
         scene.remove(currentRig.group);
         scene.remove(currentRig.skeletonHelper);
         currentRig.dispose();
+        currentRig = null;
       }
-      renderer.toneMappingExposure = sp === 'human' ? .93 : 1.16;
-      scene.environmentIntensity = sp === 'human' ? .18 : 1;
-      keyLight.position.set(...(sp === 'human' ? [6,4.5,4.8] : [4.2,6.5,5.4]) as [number,number,number]);
-      if (sp === 'human') fillLight.position.set(-3,2,5);
-      else fillLight.position.set(-3.8,1.6,3.2);
+      if (sp === 'human') {
+        renderer.toneMappingExposure = 1.06;
+        scene.environmentIntensity = 0.65;
+        keyLight.position.set(4.5, 5.2, 5.0);
+        fillLight.position.set(-3.2, 2.0, 4.2);
+        if (!anatomyBuilt) {
+          rebuildAnatomyInternal(stateRef.current.anatomyParams, stateRef.current.humanAppearance, 4.4);
+        }
+        anatomyObj.group.visible = true;
+        anatomyObj.setSkeletonVisible(stateRef.current.showSkeleton);
+        anatomyObj.setWireframe(stateRef.current.wireframe);
+        shadowPlane.scale.set(0.92, 1, 0.92);
+        pedestal.scale.set(0.62, 1, 0.62);
+        trimRing.scale.set(0.62, 1, 0.62);
+        anatomyObj.update(simTime, stateRef.current.animId);
+        return;
+      }
+
+      anatomyObj.group.visible = false;
+      renderer.toneMappingExposure = 1.16;
+      scene.environmentIntensity = 1;
+      keyLight.position.set(4.2, 6.5, 5.4);
+      fillLight.position.set(-3.8, 1.6, 3.2);
       currentRig = createSpeciesRig(sp, cfg, maxAniso);
       currentRig.skeletonHelper.visible = stateRef.current.showSkeleton;
       currentRig.setWireframe(stateRef.current.wireframe);
@@ -1061,7 +1110,7 @@ export default function App() {
 
       const sSize = SPECIES_META[sp].shadowSize * cfg.scale;
       shadowPlane.scale.set(sSize, 1, sSize);
-      const pedScale = sp === 'dragon' ? 1.45 : sp === 'cat' ? 0.52 : sp === 'dog' ? 0.72 : 0.62;
+      const pedScale = sp === 'dragon' ? 1.45 : sp === 'cat' ? 0.52 : 0.72;
       pedestal.scale.set(pedScale, 1, pedScale);
       trimRing.scale.set(pedScale, 1, pedScale);
       currentRig.update(simTime, 0.016, stateRef.current.animId, cfg);
@@ -1082,6 +1131,26 @@ export default function App() {
     };
 
     const glideCamera = (sp: SpeciesId, preset: CameraPreset) => {
+      if (sp === 'human' && !model) {
+        const latest = anatomyObj.getLatest();
+        const headY = (latest?.rig.profile.headOriginY ?? 1657) * 0.001;
+        const stature = (latest?.rig.profile.statureMm ?? 1755) * 0.001;
+        if (preset === 'face') {
+          camGoalTarget.set(0, headY - 0.02, 0.01);
+          camGoalPos.set(0.08, headY + 0.01, 0.56);
+        } else if (preset === 'torso') {
+          camGoalTarget.set(0, stature * 0.68, 0);
+          camGoalPos.set(0.45, stature * 0.72, 1.38);
+        } else if (preset === 'profile') {
+          camGoalTarget.set(0, stature * 0.55, 0);
+          camGoalPos.set(2.45, stature * 0.58, 0.02);
+        } else {
+          camGoalTarget.set(0, stature * 0.52, 0);
+          camGoalPos.set(0.26, stature * 0.56, 2.72);
+        }
+        camGliding = true;
+        return;
+      }
       if (model) {
         const dist = 1.24 / (Math.tan((camera.fov * Math.PI) / 360) * Math.min(1, camera.aspect));
         if (preset === 'face' && source) {
@@ -1113,13 +1182,6 @@ export default function App() {
       const { pos, target } = getCameraCoords(sp, preset);
       camGoalPos.set(...pos);
       camGoalTarget.set(...target);
-      if (sp === 'human' && (preset === 'face' || preset === 'torso') && currentRig) {
-        const cfg = stateRef.current.config;
-        const center = currentRig.bones[preset === 'face' ? 'head' : 'chest'].getWorldPosition(new THREE.Vector3());
-        if (preset === 'face') center.y += .06 * cfg.scale;
-        camGoalPos.sub(camGoalTarget).multiplyScalar(cfg.scale).add(center);
-        camGoalTarget.copy(center);
-      }
       camGliding = true;
     };
 
@@ -1139,12 +1201,14 @@ export default function App() {
       updateLighting,
       glideCamera,
       setSkeletonVisible: (v) => {
-        if(helper) helper.visible=v;
-        if (currentRig) currentRig.skeletonHelper.visible = !model && v;
+        if (helper) helper.visible = v;
+        if (currentRig) currentRig.skeletonHelper.visible = !model && stateRef.current.species !== 'human' && v;
+        anatomyObj.setSkeletonVisible(!model && stateRef.current.species === 'human' && v);
       },
       setWireframe: (v) => {
-        if(model) model.material.wireframe=v;
+        if (model) model.material.wireframe = v;
         if (currentRig) currentRig.setWireframe(v);
+        anatomyObj.setWireframe(v);
       },
       setAutoRotate: (v) => {
         controls.autoRotate = !isSoftwareGl && v;
@@ -1158,15 +1222,48 @@ export default function App() {
         link.href = url;
         link.click();
       },
+      rebuildAnatomy: rebuildAnatomyInternal,
+      exportAnatomy: (layer = 'skin') => {
+        if (!anatomyBuilt) rebuildAnatomyInternal(stateRef.current.anatomyParams, stateRef.current.humanAppearance, 4.0);
+        const latest = anatomyObj.getLatest();
+        if (!latest) throw Error('Anatomy mesh not built');
+        return exportAnatomyGLB(layer === 'bone' ? latest.bone : latest.skin);
+      },
     };
 
     const human = () => {
       if(model) throw Error('Use nanoRig.mesh or close the imported mesh');
-      if (!currentRig || stateRef.current.species !== 'human') throw Error('Select human first');
+      if (!currentRig || stateRef.current.species !== 'human') throw Error('Use nanoRig.anatomy for the skeleton-driven humanoid');
       return currentRig;
     };
     window.nanoRig = {
       mesh:meshAPI,
+      anatomy: {
+        read: () => ({
+          params: structuredClone(stateRef.current.anatomyParams),
+          appearance: structuredClone(stateRef.current.humanAppearance),
+          qa: anatomyObj.getLatest()?.qa ?? null,
+        }),
+        apply: (patch, opts) => {
+          if (model) clearMesh();
+          const next: AnatomyParams = { ...stateRef.current.anatomyParams, ...patch };
+          const nextApp: HumanAppearance = { ...stateRef.current.humanAppearance, ...(opts?.appearance ?? {}) };
+          stateRef.current.anatomyParams = next;
+          stateRef.current.humanAppearance = nextApp;
+          setAnatomyParams(next);
+          setHumanAppearance(nextApp);
+          if (stateRef.current.species !== 'human') {
+            stateRef.current.species = 'human';
+            setSpecies('human');
+            rebuildSpecies('human', stateRef.current.config);
+          }
+          const qa = rebuildAnatomyInternal(next, nextApp, opts?.step ?? 4.2);
+          glideCamera('human', 'hero');
+          setCameraPreset('hero');
+          return qa;
+        },
+        exportGLB: (layer = 'skin') => engineRef.current!.exportAnatomy(layer),
+      },
       read() {
         human();
         const cfg = stateRef.current.config;
@@ -1268,10 +1365,14 @@ export default function App() {
       if (st.playing) simTime += rawDt * st.speed;
       if(cycle&&st.playing){clock+=rawDt*st.speed;poseMesh()}
 
-      if (currentRig && !model) {
-        currentRig.update(simTime, st.playing ? rawDt * st.speed : 0, st.animId, st.config);
-        const sSize = SPECIES_META[st.species].shadowSize * st.config.scale;
-        shadowPlane.scale.set(sSize, 1, sSize);
+      if (!model) {
+        if (st.species === 'human') {
+          anatomyObj.update(simTime, st.animId);
+        } else if (currentRig) {
+          currentRig.update(simTime, st.playing ? rawDt * st.speed : 0, st.animId, st.config);
+          const sSize = SPECIES_META[st.species].shadowSize * st.config.scale;
+          shadowPlane.scale.set(sSize, 1, sSize);
+        }
       }
 
       if (camGliding) {
@@ -1313,6 +1414,8 @@ export default function App() {
       currentRig?.dispose();
       envTex.dispose();
       pedTex.dispose();
+      anatomyObj.dispose();
+      scene.remove(anatomyObj.group);
       pedGeo.dispose();
       pedMat.dispose();
       trimGeo.dispose();
@@ -1323,7 +1426,6 @@ export default function App() {
       shadowGeo.dispose();
       shadowMat.dispose();
       renderer.dispose();
-      renderer.forceContextLoss();
       engineRef.current = null;
     };
   }, []);
@@ -1369,6 +1471,54 @@ export default function App() {
     else handleSelectSpecies(lastNonHumanoid);
   };
 
+  const patchAnatomy = (patch: Partial<AnatomyParams>) => {
+    const next: AnatomyParams = { ...anatomyParams, ...patch };
+    setAnatomyParams(next);
+    stateRef.current.anatomyParams = next;
+    const isProfileSwitch = patch.sexProfile !== undefined;
+    engineRef.current?.rebuildAnatomy(next, stateRef.current.humanAppearance, isProfileSwitch ? 4.4 : 5.6);
+    if (isProfileSwitch) {
+      engineRef.current?.glideCamera('human', cameraPreset);
+    }
+    if (anatomyRefineTimer.current !== null) window.clearTimeout(anatomyRefineTimer.current);
+    if (!isProfileSwitch) {
+      anatomyRefineTimer.current = window.setTimeout(() => {
+        anatomyRefineTimer.current = null;
+        engineRef.current?.rebuildAnatomy(stateRef.current.anatomyParams, stateRef.current.humanAppearance, 4.4);
+      }, 180);
+    }
+  };
+
+  const patchHumanAppearance = (patch: Partial<HumanAppearance>) => {
+    const next: HumanAppearance = { ...humanAppearance, ...patch };
+    setHumanAppearance(next);
+    stateRef.current.humanAppearance = next;
+    engineRef.current?.rebuildAnatomy(stateRef.current.anatomyParams, next, 4.4);
+  };
+
+  const resetAnatomy = () => {
+    const next: AnatomyParams = { ...DEFAULT_ANATOMY_PARAMS, sexProfile: anatomyParams.sexProfile };
+    setAnatomyParams(next);
+    stateRef.current.anatomyParams = next;
+    engineRef.current?.rebuildAnatomy(next, stateRef.current.humanAppearance, 4.4);
+  };
+
+  const downloadAnatomyGLB = () => {
+    if (!engineRef.current) return;
+    const buf = engineRef.current.exportAnatomy('skin');
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([buf]));
+    link.download = `nanorig-human-${anatomyParams.sexProfile}.glb`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  };
+
+  const openAnatomyInMeshEditor = () => {
+    if (!engineRef.current || !window.nanoRig) return;
+    const buf = engineRef.current.exportAnatomy('skin');
+    window.nanoRig.mesh.load(buf, `human-${anatomyParams.sexProfile}.glb`);
+  };
+
   const handleTabChange = (nextTab: DockTab) => {
     setDockTab(nextTab);
     if (nextTab === 'shape' && species === 'human') {
@@ -1381,16 +1531,15 @@ export default function App() {
   };
 
   const patchConfig = (patch: Partial<AppearanceConfig>) => {
-    // The engine call stays out of the state updater, which React may run twice.
-    const prev = configsRef.current;
-    const nextCfg = { ...prev[species], ...patch };
-    configsRef.current = { ...prev, [species]: nextCfg };
-    setConfigs(configsRef.current);
-    engineRef.current?.updateAppearance(nextCfg);
+    setConfigs((prev) => {
+      const nextCfg = { ...prev[species], ...patch };
+      engineRef.current?.updateAppearance(nextCfg);
+      return { ...prev, [species]: nextCfg };
+    });
   };
 
   const patchMorph = (key: keyof FaceMorphs, value: number) => {
-    patchConfig({ faceMorphs: { ...configsRef.current[species].faceMorphs, [key]: value } });
+    patchConfig({ faceMorphs: { ...activeConfig.faceMorphs, [key]: value } });
   };
 
   const resetFaceMorphs = () => {
@@ -1497,9 +1646,7 @@ export default function App() {
           e.target.value = '';
           if (f) {
             setGlbError(null);
-            const id = ++glbLoadSeq.current;
             void f.arrayBuffer().then((buf) => {
-              if (id !== glbLoadSeq.current) return;
               try {
                 window.nanoRig?.mesh.load(buf, f.name);
               } catch (err) {
@@ -1518,7 +1665,7 @@ export default function App() {
             NanoRig 3D
           </span>
 
-          {/* Clean 2-Category Preset Switch: Humanoid vs Non-Humanoid */}
+          {/* Clean 2-Category Preset Switch: Humanoid (skeleton-driven skin) vs Non-Humanoid */}
           <nav
             aria-label="Тип модели"
             className="flex items-center gap-1 rounded-lg bg-white/5 p-0.5 shrink-0"
@@ -1696,6 +1843,39 @@ export default function App() {
                   setCameraPreset(preset);
                   engineRef.current?.glideCamera(species, preset);
                 }}
+              />
+            ) : isHumanoid ? (
+              <AnatomyPanel
+                params={anatomyParams}
+                appearance={humanAppearance}
+                animId={animId}
+                speed={speed}
+                autoRotate={autoRotate}
+                mood={mood}
+                qa={anatomyQA}
+                onPatch={patchAnatomy}
+                onAppearanceChange={patchHumanAppearance}
+                onReset={resetAnatomy}
+                onAnimChange={(id) => {
+                  setAnimId(id);
+                  setPlaying(true);
+                }}
+                onSpeedChange={setSpeed}
+                onAutoRotateChange={(v) => {
+                  setAutoRotate(v);
+                  engineRef.current?.setAutoRotate(v);
+                }}
+                onMoodChange={(m) => {
+                  setMood(m);
+                  engineRef.current?.updateLighting(m);
+                }}
+                onFocusFace={(focus) => {
+                  const preset: CameraPreset = focus ? 'face' : 'hero';
+                  setCameraPreset(preset);
+                  engineRef.current?.glideCamera('human', preset);
+                }}
+                onExportGLB={downloadAnatomyGLB}
+                onOpenInMeshEditor={openAnatomyInMeshEditor}
               />
             ) : (
               <>

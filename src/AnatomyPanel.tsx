@@ -1,0 +1,442 @@
+import React, { useState } from 'react';
+import { ArrowUpRight, Download, RotateCcw, RotateCw } from 'lucide-react';
+import {
+  DEFAULT_ANATOMY_PARAMS,
+  SEX_PROFILES,
+  type AnatomyMorphKey,
+  type AnatomyParams,
+  type AnatomyQAReport,
+  type SexProfile,
+} from './anatomy';
+import { type HumanAppearance } from './anatomyScene';
+import { StudioSlider } from './StudioSlider';
+
+type HumanTab = 'body' | 'skull' | 'face' | 'scene';
+
+const SKIN_SWATCHES = ['#f2d2be', '#dfb89d', '#cc9e7f', '#b27f5e', '#8c5c3e', '#5d3b27'];
+const EYE_SWATCHES = ['#4c6d63', '#496e94', '#6d5039', '#382a20', '#5a6e47', '#6c7682'];
+
+const SKULL_CONTROLS: { key: AnatomyMorphKey; label: string }[] = [
+  { key: 'breadth', label: 'Ширина черепа' },
+  { key: 'length', label: 'Длина черепа' },
+  { key: 'vault', label: 'Высота свода' },
+  { key: 'parietal', label: 'Теменные бугры' },
+  { key: 'ridge', label: 'Срединный гребень' },
+  { key: 'occiput', label: 'Затылок' },
+  { key: 'temple', label: 'Виски' },
+  { key: 'asymmetry', label: 'Асимметрия' },
+];
+
+const FACE_CONTROLS: { key: AnatomyMorphKey; label: string }[] = [
+  { key: 'jaw', label: 'Челюсть и подбородок' },
+  { key: 'brow', label: 'Надбровная дуга' },
+  { key: 'midface', label: 'Средняя зона лица' },
+  { key: 'nose', label: 'Нос' },
+  { key: 'cheek', label: 'Скулы' },
+];
+
+const HUMAN_ANIMS = [
+  { id: 'idle', label: 'Стойка' },
+  { id: 'walk', label: 'Шаг' },
+  { id: 'run', label: 'Бег' },
+  { id: 'combat', label: 'Боевая стойка' },
+] as const;
+
+export interface AnatomyPanelProps {
+  params: AnatomyParams;
+  appearance: HumanAppearance;
+  animId: string;
+  speed: number;
+  autoRotate: boolean;
+  mood: 'forge' | 'studio' | 'sunset' | 'moon';
+  qa: AnatomyQAReport | null;
+  onPatch: (patch: Partial<AnatomyParams>) => void;
+  onAppearanceChange: (patch: Partial<HumanAppearance>) => void;
+  onReset: () => void;
+  onAnimChange: (id: string) => void;
+  onSpeedChange: (v: number) => void;
+  onAutoRotateChange: (v: boolean) => void;
+  onMoodChange: (m: 'forge' | 'studio' | 'sunset' | 'moon') => void;
+  onFocusFace: (focus: boolean) => void;
+  onExportGLB: () => void;
+  onOpenInMeshEditor: () => void;
+}
+
+export function AnatomyPanel({
+  params,
+  appearance,
+  animId,
+  speed,
+  autoRotate,
+  mood,
+  qa,
+  onPatch,
+  onAppearanceChange,
+  onReset,
+  onAnimChange,
+  onSpeedChange,
+  onAutoRotateChange,
+  onMoodChange,
+  onFocusFace,
+  onExportGLB,
+  onOpenInMeshEditor,
+}: AnatomyPanelProps) {
+  const [tab, setTab] = useState<HumanTab>('body');
+  const profile = SEX_PROFILES[params.sexProfile];
+
+  const selectTab = (next: HumanTab) => {
+    setTab(next);
+    const wasFace = tab === 'skull' || tab === 'face';
+    const isFace = next === 'skull' || next === 'face';
+    if (isFace && !wasFace) onFocusFace(true);
+    else if (!isFace && wasFace) onFocusFace(false);
+  };
+
+  return (
+    <div className="flex flex-col h-full min-h-0">
+      {/* Header: Male / Female Skeleton Archetype */}
+      <div className="px-4 py-3 border-b border-white/8 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="text-xs font-semibold text-white">Тип скелета (в коже)</div>
+          <button
+            type="button"
+            onClick={onReset}
+            className="flex items-center gap-1 text-[11px] text-slate-400 hover:text-amber-400 transition-colors cursor-pointer"
+          >
+            <RotateCcw className="w-3 h-3" />
+            <span>Сбросить</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-white/5 p-1">
+          {(['male', 'female'] as SexProfile[]).map((sex) => (
+            <button
+              key={sex}
+              type="button"
+              onClick={() => onPatch({ sexProfile: sex })}
+              className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                params.sexProfile === sex
+                  ? 'bg-amber-500 text-[#0c0e12] font-semibold'
+                  : 'text-slate-300 hover:text-white hover:bg-white/6'
+              }`}
+            >
+              {sex === 'male' ? 'Мужской' : 'Женский'}
+            </button>
+          ))}
+        </div>
+
+        {/* Driving Skeletal Proportions Summary */}
+        <div className="grid grid-cols-4 gap-1 text-center rounded-lg bg-white/4 px-2 py-1.5">
+          <div>
+            <div className="text-[10px] text-slate-400">Рост</div>
+            <div className="text-[11px] font-mono-num text-slate-100">{profile.statureMm}</div>
+          </div>
+          <div>
+            <div className="text-[10px] text-slate-400">Плечи</div>
+            <div className="text-[11px] font-mono-num text-slate-100">{profile.shoulderWidthMm}</div>
+          </div>
+          <div>
+            <div className="text-[10px] text-slate-400">Таз</div>
+            <div className="text-[11px] font-mono-num text-slate-100">{profile.pelvisWidthMm}</div>
+          </div>
+          <div>
+            <div className="text-[10px] text-slate-400">Угол Q</div>
+            <div className="text-[11px] font-mono-num text-slate-100">{profile.qAngleDeg}°</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Sub-navigation */}
+      <div className="px-4 py-2 border-b border-white/8 grid grid-cols-4 gap-1">
+        {(
+          [
+            { id: 'body', label: 'Тело' },
+            { id: 'skull', label: 'Череп' },
+            { id: 'face', label: 'Лицо' },
+            { id: 'scene', label: 'Сцена' },
+          ] as const
+        ).map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => selectTab(t.id)}
+            className={`px-2 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+              tab === t.id
+                ? 'bg-amber-500 text-[#0c0e12] font-semibold'
+                : 'text-slate-300 hover:text-white hover:bg-white/6'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Scrollable Inspector Body */}
+      <div className="flex-1 overflow-y-auto studio-scroll px-4 py-4 space-y-4">
+        {tab === 'body' && (
+          <>
+            {/* Skin Tone */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-slate-300 font-medium">Тон кожи</span>
+                <input
+                  type="color"
+                  aria-label="Цвет кожи"
+                  value={appearance.skinColor}
+                  onChange={(e) => onAppearanceChange({ skinColor: e.target.value })}
+                  className="w-6 h-5 rounded border border-white/15 bg-transparent cursor-pointer"
+                />
+              </div>
+              <div className="grid grid-cols-6 gap-1.5">
+                {SKIN_SWATCHES.map((hex) => (
+                  <button
+                    key={hex}
+                    type="button"
+                    aria-label={hex}
+                    onClick={() => onAppearanceChange({ skinColor: hex })}
+                    style={{ backgroundColor: hex }}
+                    className={`h-6 rounded-md border transition-transform cursor-pointer ${
+                      appearance.skinColor.toLowerCase() === hex
+                        ? 'border-amber-400 scale-105 ring-1 ring-amber-400'
+                        : 'border-white/15 hover:scale-105'
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {/* Eye Color */}
+            <div className="space-y-2 pt-3 border-t border-white/8">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-slate-300 font-medium">Цвет глаз</span>
+                <input
+                  type="color"
+                  aria-label="Цвет глаз"
+                  value={appearance.eyeColor}
+                  onChange={(e) => onAppearanceChange({ eyeColor: e.target.value })}
+                  className="w-6 h-5 rounded border border-white/15 bg-transparent cursor-pointer"
+                />
+              </div>
+              <div className="grid grid-cols-6 gap-1.5">
+                {EYE_SWATCHES.map((hex) => (
+                  <button
+                    key={hex}
+                    type="button"
+                    aria-label={hex}
+                    onClick={() => onAppearanceChange({ eyeColor: hex })}
+                    style={{ backgroundColor: hex }}
+                    className={`h-6 rounded-md border transition-transform cursor-pointer ${
+                      appearance.eyeColor.toLowerCase() === hex
+                        ? 'border-amber-400 scale-105 ring-1 ring-amber-400'
+                        : 'border-white/15 hover:scale-105'
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {/* Soft-Tissue Controls Driving the Skin Over Skeleton */}
+            <div className="space-y-1 pt-3 border-t border-white/8">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                Ткани поверх скелета
+              </div>
+              <StudioSlider
+                label="Мышечная масса"
+                value={params.muscleMass}
+                min={-1}
+                max={1}
+                step={0.02}
+                defaultValue={0}
+                onChange={(v) => onPatch({ muscleMass: v })}
+              />
+              <StudioSlider
+                label="Подкожный жир"
+                value={params.adiposity}
+                min={-1}
+                max={1}
+                step={0.02}
+                defaultValue={0}
+                onChange={(v) => onPatch({ adiposity: v })}
+              />
+              <StudioSlider
+                label="Возраст"
+                value={params.age}
+                min={-1}
+                max={1}
+                step={0.02}
+                defaultValue={0}
+                onChange={(v) => onPatch({ age: v })}
+              />
+            </div>
+          </>
+        )}
+
+        {tab === 'skull' && (
+          <div className="space-y-1">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+              Геометрия черепа
+            </div>
+            {SKULL_CONTROLS.map(({ key, label }) => (
+              <StudioSlider
+                key={key}
+                label={label}
+                value={params[key]}
+                min={-1}
+                max={1}
+                step={0.02}
+                defaultValue={DEFAULT_ANATOMY_PARAMS[key]}
+                onChange={(v) => onPatch({ [key]: v })}
+              />
+            ))}
+          </div>
+        )}
+
+        {tab === 'face' && (
+          <div className="space-y-3">
+            <div className="space-y-1">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                Кости и мягкие ткани лица
+              </div>
+              {FACE_CONTROLS.map(({ key, label }) => (
+                <StudioSlider
+                  key={key}
+                  label={label}
+                  value={params[key]}
+                  min={-1}
+                  max={1}
+                  step={0.02}
+                  defaultValue={DEFAULT_ANATOMY_PARAMS[key]}
+                  onChange={(v) => onPatch({ [key]: v })}
+                />
+              ))}
+            </div>
+
+            <div className="pt-3 border-t border-white/8 space-y-1">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                Мимика (веки и ВНЧС)
+              </div>
+              <StudioSlider
+                label="Закрытие век"
+                value={params.blink}
+                min={0}
+                max={1}
+                step={0.02}
+                defaultValue={0}
+                onChange={(v) => onPatch({ blink: v })}
+              />
+              <StudioSlider
+                label="Открытие челюсти"
+                value={params.jawOpen}
+                min={0}
+                max={1}
+                step={0.02}
+                defaultValue={0}
+                onChange={(v) => onPatch({ jawOpen: v })}
+              />
+            </div>
+          </div>
+        )}
+
+        {tab === 'scene' && (
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <div className="text-xs font-semibold text-slate-200">Анимация</div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {HUMAN_ANIMS.map((a) => (
+                  <button
+                    key={a.id}
+                    type="button"
+                    onClick={() => onAnimChange(a.id)}
+                    className={`px-2.5 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                      animId === a.id
+                        ? 'bg-amber-500 text-[#0c0e12] font-semibold'
+                        : 'bg-white/6 text-slate-200 hover:bg-white/12'
+                    }`}
+                  >
+                    {a.label}
+                  </button>
+                ))}
+              </div>
+              <StudioSlider
+                label="Скорость анимации"
+                value={speed}
+                min={0.1}
+                max={2.2}
+                step={0.05}
+                defaultValue={1.0}
+                format={(v) => `${v.toFixed(2)}×`}
+                onChange={onSpeedChange}
+              />
+              <button
+                type="button"
+                onClick={() => onAutoRotateChange(!autoRotate)}
+                className={`w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                  autoRotate
+                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                    : 'bg-white/6 text-slate-200 hover:bg-white/12 border border-transparent'
+                }`}
+              >
+                <RotateCw className="w-3.5 h-3.5" />
+                <span>{autoRotate ? 'Автовращение: вкл.' : 'Автовращение: выкл.'}</span>
+              </button>
+            </div>
+
+            <div className="pt-3 border-t border-white/8 space-y-2">
+              <div className="text-xs font-semibold text-slate-200">Освещение</div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {(
+                  [
+                    { id: 'forge', label: 'Тёмная кузня' },
+                    { id: 'studio', label: 'Студия' },
+                    { id: 'sunset', label: 'Закат' },
+                    { id: 'moon', label: 'Лунный свет' },
+                  ] as const
+                ).map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => onMoodChange(m.id)}
+                    className={`px-2.5 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                      mood === m.id
+                        ? 'bg-amber-500 text-[#0c0e12] font-semibold'
+                        : 'bg-white/6 text-slate-200 hover:bg-white/12'
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {qa && (
+              <div className="pt-3 border-t border-white/8 text-[11px] font-mono-num text-slate-400">
+                Голова: {qa.vertices.toLocaleString('ru-RU')} верш. · {qa.triangles.toLocaleString('ru-RU')} трис. · зазор глаза{' '}
+                {qa.minGlobeClearanceMm.toFixed(2)} мм
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Footer Export */}
+      <div className="px-4 py-3 border-t border-white/8 space-y-2 bg-[#0e1219]">
+        <button
+          type="button"
+          onClick={onExportGLB}
+          className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#0c0e12] font-semibold py-2 px-3 text-xs transition-colors cursor-pointer"
+        >
+          <Download className="w-3.5 h-3.5" />
+          <span>Скачать голову (GLB)</span>
+        </button>
+        <button
+          type="button"
+          onClick={onOpenInMeshEditor}
+          className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-white/6 hover:bg-white/12 py-1.5 px-2.5 text-xs text-slate-200 transition-colors cursor-pointer"
+        >
+          <ArrowUpRight className="w-3.5 h-3.5" />
+          <span>Открыть в редакторе GLB</span>
+        </button>
+      </div>
+    </div>
+  );
+}

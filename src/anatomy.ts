@@ -1,0 +1,1474 @@
+// Bone-first craniofacial & post-cranial anatomy engine (v18).
+// Units: millimetres (mm), Y up, Z forward, X lateral (+X left, -X right).
+// Forward dependency pipeline:
+//   sexProfile + morphs -> skeletal dimensions -> landmarks -> bone -> muscle -> cartilage -> fat -> skin -> mesh & QA.
+
+export type SexProfile = 'male' | 'female';
+export type TissueLayer = 'skin' | 'bone' | 'muscle' | 'cartilage' | 'fat';
+
+export const ANATOMY_MORPH_KEYS = [
+  'breadth',
+  'length',
+  'vault',
+  'parietal',
+  'ridge',
+  'asymmetry',
+  'jaw',
+  'brow',
+  'occiput',
+  'temple',
+  'age',
+  'midface',
+  'nose',
+  'cheek',
+  'adiposity',
+  'muscleMass',
+] as const;
+
+export type AnatomyMorphKey = (typeof ANATOMY_MORPH_KEYS)[number];
+
+export interface AnatomyParams {
+  sexProfile: SexProfile;
+  breadth: number;
+  length: number;
+  vault: number;
+  parietal: number;
+  ridge: number;
+  asymmetry: number;
+  jaw: number;
+  brow: number;
+  occiput: number;
+  temple: number;
+  age: number;
+  midface: number;
+  nose: number;
+  cheek: number;
+  adiposity: number;
+  muscleMass: number;
+  blink: number; // [0, 1]
+  jawOpen: number; // [0, 1]
+}
+
+export const DEFAULT_ANATOMY_PARAMS: AnatomyParams = {
+  sexProfile: 'male',
+  breadth: 0,
+  length: 0,
+  vault: 0,
+  parietal: 0,
+  ridge: 0,
+  asymmetry: 0,
+  jaw: 0,
+  brow: 0,
+  occiput: 0,
+  temple: 0,
+  age: 0,
+  midface: 0,
+  nose: 0,
+  cheek: 0,
+  adiposity: 0,
+  muscleMass: 0,
+  blink: 0,
+  jawOpen: 0,
+};
+
+export interface SexProfileSpec {
+  id: SexProfile;
+  label: string;
+  statureMm: number;
+  headOriginY: number;
+  cranialScale: number;
+  browStrength: number;
+  jawWidthFactor: number;
+  chinWidthFactor: number;
+  gonialSoftness: number; // Higher = softer/more obtuse mandibular angle
+  malarLiftMm: number;
+  orbitHeightFactor: number;
+  orbitTiltBonus: number;
+  noseProjFactor: number;
+  noseWidthFactor: number;
+  lipFullnessBonus: number;
+  neckGracility: number;
+  // Post-cranial skeletal dimensions (mm / deg)
+  shoulderWidthMm: number;
+  thoraxWidthMm: number;
+  thoraxDepthMm: number;
+  pelvisWidthMm: number;
+  pelvisDepthMm: number;
+  hipSpacingMm: number;
+  qAngleDeg: number;
+  limbGracility: number;
+}
+
+export const SEX_PROFILES: Record<SexProfile, SexProfileSpec> = {
+  male: {
+    id: 'male',
+    label: 'Мужской скелет',
+    statureMm: 1755,
+    headOriginY: 1657,
+    cranialScale: 1.0,
+    browStrength: 1.0,
+    jawWidthFactor: 1.0,
+    chinWidthFactor: 1.0,
+    gonialSoftness: 0.0,
+    malarLiftMm: 0.0,
+    orbitHeightFactor: 1.0,
+    orbitTiltBonus: 0.0,
+    noseProjFactor: 1.0,
+    noseWidthFactor: 1.0,
+    lipFullnessBonus: 0.0,
+    neckGracility: 1.0,
+    shoulderWidthMm: 415,
+    thoraxWidthMm: 312,
+    thoraxDepthMm: 225,
+    pelvisWidthMm: 278,
+    pelvisDepthMm: 192,
+    hipSpacingMm: 184,
+    qAngleDeg: 11,
+    limbGracility: 1.0,
+  },
+  female: {
+    id: 'female',
+    label: 'Женский скелет',
+    statureMm: 1630,
+    headOriginY: 1540,
+    cranialScale: 0.935,
+    browStrength: 0.22,
+    jawWidthFactor: 0.86,
+    chinWidthFactor: 0.78,
+    gonialSoftness: 0.55,
+    malarLiftMm: 4.0,
+    orbitHeightFactor: 1.07,
+    orbitTiltBonus: 0.025,
+    noseProjFactor: 0.88,
+    noseWidthFactor: 0.89,
+    lipFullnessBonus: 1.4,
+    neckGracility: 0.82,
+    shoulderWidthMm: 362,
+    thoraxWidthMm: 268,
+    thoraxDepthMm: 192,
+    pelvisWidthMm: 302,
+    pelvisDepthMm: 204,
+    hipSpacingMm: 204,
+    qAngleDeg: 16,
+    limbGracility: 0.84,
+  },
+};
+
+export type Vec3 = [number, number, number];
+
+export interface OrbitSpec {
+  separation: number;
+  width: number;
+  height: number;
+  depth: number;
+  radius: number;
+  z: number;
+  y: number; // relative to head origin
+  thickness: number;
+  tilt: number;
+}
+
+export interface SideLandmarks {
+  condyle: Vec3;
+  coronoid: Vec3;
+  gonion: Vec3;
+  body: Vec3;
+  chin: Vec3;
+  zygoma: Vec3;
+  temple: Vec3;
+  mastoid: Vec3;
+  upperAlveolar: Vec3;
+  mouthCorner: Vec3;
+  earCenter: Vec3;
+  earRadii: Vec3;
+}
+
+export interface BodyJoints {
+  pelvis: Vec3;
+  sacrum: Vec3;
+  lumbar: Vec3;
+  thoraxLow: Vec3;
+  thoraxMid: Vec3;
+  thoraxTop: Vec3;
+  neckBase: Vec3;
+  headOrigin: Vec3;
+  left: {
+    clavicleEnd: Vec3;
+    shoulder: Vec3;
+    elbow: Vec3;
+    wrist: Vec3;
+    hand: Vec3;
+    iliacCrest: Vec3;
+    hip: Vec3;
+    trochanter: Vec3;
+    knee: Vec3;
+    ankle: Vec3;
+    heel: Vec3;
+    toe: Vec3;
+  };
+  right: {
+    clavicleEnd: Vec3;
+    shoulder: Vec3;
+    elbow: Vec3;
+    wrist: Vec3;
+    hand: Vec3;
+    iliacCrest: Vec3;
+    hip: Vec3;
+    trochanter: Vec3;
+    knee: Vec3;
+    ankle: Vec3;
+    heel: Vec3;
+    toe: Vec3;
+  };
+}
+
+export interface AnatomyRig {
+  params: AnatomyParams;
+  profile: SexProfileSpec;
+  sx: number;
+  sy: number;
+  sz: number;
+  jawWidthScale: number;
+  jawAngleRad: number;
+  orbit: OrbitSpec;
+  left: SideLandmarks;
+  right: SideLandmarks;
+  midline: {
+    nasion: Vec3;
+    glabella: Vec3;
+    noseTip: Vec3;
+    subnasale: Vec3;
+    upperLip: Vec3;
+    lowerLip: Vec3;
+    menton: Vec3;
+  };
+  body: BodyJoints;
+}
+
+export interface TissueSample {
+  bone: number;
+  muscle: number;
+  cartilage: number;
+  fat: number;
+  skin: number;
+}
+
+export interface ExtractedMesh {
+  positions: Float32Array;
+  normals: Float32Array;
+  colors: Uint16Array;
+  indices: Uint32Array;
+  vertexCount: number;
+  triangleCount: number;
+  bounds: { min: Vec3; max: Vec3 };
+}
+
+export interface AnatomyQAReport {
+  ok: boolean;
+  vertices: number;
+  triangles: number;
+  components: number;
+  boundaryEdges: number;
+  nonManifoldEdges: number;
+  minGlobeClearanceMm: number;
+  bounds: { min: Vec3; max: Vec3 };
+  warnings: string[];
+}
+
+export function validateAnatomyParams(input: Partial<AnatomyParams> = {}): AnatomyParams {
+  const merged: AnatomyParams = { ...DEFAULT_ANATOMY_PARAMS, ...input };
+  if (merged.sexProfile !== 'male' && merged.sexProfile !== 'female') {
+    throw new Error(`Invalid sexProfile: ${String(merged.sexProfile)}`);
+  }
+  for (const key of ANATOMY_MORPH_KEYS) {
+    const v = merged[key];
+    if (typeof v !== 'number' || !Number.isFinite(v) || Math.abs(v) > 1) {
+      throw new Error(`Anatomy morph "${key}" must be finite in [-1, 1], got ${v}`);
+    }
+  }
+  for (const key of ['blink', 'jawOpen'] as const) {
+    const v = merged[key];
+    if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 1) {
+      throw new Error(`Anatomy control "${key}" must be finite in [0, 1], got ${v}`);
+    }
+  }
+  return merged;
+}
+
+function rotateAroundCondyle(pt: Vec3, pivot: Vec3, angleRad: number): Vec3 {
+  if (angleRad === 0) return pt;
+  const dy = pt[1] - pivot[1];
+  const dz = pt[2] - pivot[2];
+  const c = Math.cos(angleRad);
+  const s = Math.sin(angleRad);
+  // Opening jaw pitches chin down (-Y) and slightly back (-Z) around lateral X axis
+  return [pt[0], pivot[1] + dy * c - dz * s, pivot[2] + dy * s + dz * c];
+}
+
+export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig {
+  const params = validateAnatomyParams(input);
+  const profile = SEX_PROFILES[params.sexProfile];
+  const cs = profile.cranialScale;
+
+  // Coupled cranial dimensions (from DEPENDENCIES.md & skull_morphology_v12)
+  const sx = cs * (1 + 0.1 * params.breadth - 0.035 * params.length);
+  const sy = cs * (1 + 0.09 * params.vault - 0.025 * params.breadth);
+  const sz = cs * (1 + 0.11 * params.length - 0.04 * params.breadth);
+
+  const orbit: OrbitSpec = {
+    separation: 66 * sx,
+    width: 40 * sx,
+    height: 33 * (1 + 0.04 * params.vault) * profile.orbitHeightFactor * cs,
+    depth: 38 * sz,
+    radius: 12 * cs,
+    z: 71.5 * sz,
+    y: -17 * sy - 2 * params.vault * cs,
+    thickness: 1.65 * cs,
+    tilt: 0.07 + 0.035 * params.length + profile.orbitTiltBonus,
+  };
+  if (
+    orbit.separation <= orbit.width ||
+    Math.min(orbit.width, orbit.height, orbit.depth) < 2 * orbit.radius
+  ) {
+    throw new Error('Orbital constraint violated: globe does not fit inside orbit');
+  }
+
+  const jawWidthScale = profile.jawWidthFactor * (1 + 0.12 * params.jaw);
+  const chinZShift = (7 * params.jaw - 2.5 * profile.gonialSoftness) * sz;
+  const midfaceShiftZ = (7 * params.midface + 2 * params.jaw) * sz;
+  const jawAngleRad = params.jawOpen * 0.28; // up to ~16° physiological opening
+
+  const buildSide = (side: -1 | 1): SideLandmarks => {
+    const condyle: Vec3 = [side * 54 * sx, -28 * sy, -8 * sz];
+    const coronoidBase: Vec3 = [side * 46 * sx * (0.94 + 0.06 * jawWidthScale), -45 * sy, 16 * sz];
+    const gonionBase: Vec3 = [
+      side * 52 * sx * jawWidthScale,
+      (-90 + 4.5 * profile.gonialSoftness) * sy,
+      (3 + 2.5 * profile.gonialSoftness) * sz,
+    ];
+    const bodyBase: Vec3 = [side * 34 * sx * jawWidthScale, -106 * sy, 42 * sz + 0.45 * chinZShift];
+    const chinBase: Vec3 = [
+      side * 12.5 * sx * profile.chinWidthFactor * (1 + 0.1 * params.jaw),
+      -111 * sy,
+      64 * sz + chinZShift,
+    ];
+    const coronoid = rotateAroundCondyle(coronoidBase, condyle, jawAngleRad);
+    const gonion = rotateAroundCondyle(gonionBase, condyle, jawAngleRad);
+    const body = rotateAroundCondyle(bodyBase, condyle, jawAngleRad);
+    const chin = rotateAroundCondyle(chinBase, condyle, jawAngleRad);
+
+    const zygoma: Vec3 = [
+      side * (57 + 4.5 * params.cheek) * sx,
+      (-32 + profile.malarLiftMm + 2.5 * params.cheek) * sy,
+      (48 + 3.5 * params.cheek + 0.35 * midfaceShiftZ / Math.max(sz, 0.5)) * sz,
+    ];
+    const temple: Vec3 = [side * (58 + 3.5 * params.temple) * sx, 20 * sy, -8 * sz];
+    const mastoid: Vec3 = [side * 54 * sx, -42 * sy, -30 * sz];
+    const upperAlveolar: Vec3 = [side * 33 * sx, -66 * sy, 62 * sz + midfaceShiftZ * 0.65];
+    const mouthCornerBase: Vec3 = [
+      side * (24 * (1 + 0.07 * params.jaw + 0.05 * params.midface)) * sx,
+      -83 * sy,
+      73 * sz + midfaceShiftZ * 0.55,
+    ];
+    const mouthCorner = rotateAroundCondyle(mouthCornerBase, condyle, jawAngleRad * 0.35);
+
+    const earCenter: Vec3 = [
+      side * 74 * sx,
+      (-22 - 2.5 * params.age) * sy,
+      (-7 - 3.5 * params.length) * sz,
+    ];
+    const earRadii: Vec3 = [
+      10.5 * sx,
+      30.5 * (1 + 0.07 * params.age) * cs,
+      15.5 * (1 + 0.05 * params.age) * cs,
+    ];
+    return {
+      condyle,
+      coronoid,
+      gonion,
+      body,
+      chin,
+      zygoma,
+      temple,
+      mastoid,
+      upperAlveolar,
+      mouthCorner,
+      earCenter,
+      earRadii,
+    };
+  };
+
+  const left = buildSide(1);
+  const right = buildSide(-1);
+
+  const noseProj = (22 * profile.noseProjFactor + 6 * params.nose + 3 * params.midface) * sz;
+  const noseLen = (1 + 0.11 * params.nose + 0.04 * params.midface) * sy;
+  const glabellaZ = (74 + 4.2 * profile.browStrength + 4.5 * params.brow) * sz;
+
+  const nasion: Vec3 = [0, -16 * sy, (71 + 1.6 * profile.browStrength) * sz];
+  const glabella: Vec3 = [0, 0 * sy, glabellaZ];
+  const noseTip: Vec3 = [0, (-16 - 37 * noseLen / sy) * sy, 71 * sz + noseProj];
+  const subnasale: Vec3 = [0, -60 * sy, 72 * sz + midfaceShiftZ * 0.6];
+  const upperLip: Vec3 = [0, -76 * sy, 77 * sz + midfaceShiftZ * 0.55 + profile.lipFullnessBonus * cs];
+  const lowerLipBase: Vec3 = [0, -88 * sy, 75 * sz + chinZShift * 0.45 + profile.lipFullnessBonus * cs];
+  const lowerLip = rotateAroundCondyle(lowerLipBase, [0, -28 * sy, -8 * sz], jawAngleRad * 0.85);
+  const menton = rotateAroundCondyle([0, -114 * sy, 66 * sz + chinZShift], [0, -28 * sy, -8 * sz], jawAngleRad);
+
+  // Full-body post-cranial skeleton in mm (floor Y = 0)
+  const hScale = profile.statureMm / 1755;
+  const pelvisY = 920 * hScale;
+  const kneeY = 485 * hScale;
+  const ankleY = 78 * hScale;
+  const shoulderY = 1435 * hScale;
+  const neckBaseY = 1470 * hScale;
+  const qTan = Math.tan((profile.qAngleDeg * Math.PI) / 180);
+  const hipHalf = profile.hipSpacingMm * 0.5;
+  // Femur converges inward from greater trochanter/hip toward knee according to Q-angle
+  const kneeHalf = Math.max(76 * hScale, hipHalf - (pelvisY - kneeY) * qTan * 0.22);
+  const ankleHalf = kneeHalf * 0.94;
+  const shoulderHalf = profile.shoulderWidthMm * 0.5;
+  const iliacHalf = profile.pelvisWidthMm * 0.5;
+
+  const buildBodySide = (side: -1 | 1) => ({
+    clavicleEnd: [side * (shoulderHalf * 0.92), shoulderY + 26 * hScale, 18 * hScale] as Vec3,
+    shoulder: [side * shoulderHalf, shoulderY, -8 * hScale] as Vec3,
+    elbow: [side * (shoulderHalf + 78 * hScale), 1125 * hScale, -6 * hScale] as Vec3,
+    wrist: [side * (shoulderHalf + 130 * hScale), 875 * hScale, 16 * hScale] as Vec3,
+    hand: [side * (shoulderHalf + 150 * hScale), 765 * hScale, 24 * hScale] as Vec3,
+    iliacCrest: [side * iliacHalf, pelvisY + 72 * hScale, -4 * hScale] as Vec3,
+    hip: [side * hipHalf, pelvisY, -6 * hScale] as Vec3,
+    trochanter: [side * (hipHalf + 34 * hScale), pelvisY - 12 * hScale, -10 * hScale] as Vec3,
+    knee: [side * kneeHalf, kneeY, 8 * hScale] as Vec3,
+    ankle: [side * ankleHalf, ankleY, -10 * hScale] as Vec3,
+    heel: [side * ankleHalf, 22 * hScale, -46 * hScale] as Vec3,
+    toe: [side * ankleHalf, 16 * hScale, 150 * hScale] as Vec3,
+  });
+
+  const body: BodyJoints = {
+    pelvis: [0, pelvisY, -8 * hScale],
+    sacrum: [0, pelvisY + 28 * hScale, -34 * hScale],
+    lumbar: [0, 1085 * hScale, 2 * hScale],
+    thoraxLow: [0, 1185 * hScale, -16 * hScale],
+    thoraxMid: [0, 1305 * hScale, -24 * hScale],
+    thoraxTop: [0, 1415 * hScale, -18 * hScale],
+    neckBase: [0, neckBaseY, -12 * hScale],
+    headOrigin: [0, profile.headOriginY, 0],
+    left: buildBodySide(1),
+    right: buildBodySide(-1),
+  };
+
+  return {
+    params,
+    profile,
+    sx,
+    sy,
+    sz,
+    jawWidthScale,
+    jawAngleRad,
+    orbit,
+    left,
+    right,
+    midline: { nasion, glabella, noseTip, subnasale, upperLip, lowerLip, menton },
+    body,
+  };
+}
+
+// --- Smooth SDF Primitives (negative inside, mm) ---
+
+function smin(a: number, b: number, k: number): number {
+  const h = Math.max(k - Math.abs(a - b), 0) / k;
+  return Math.min(a, b) - h * h * k * 0.25;
+}
+
+function smax(a: number, b: number, k: number): number {
+  return -smin(-a, -b, k);
+}
+
+function sdEllipsoid(
+  px: number,
+  py: number,
+  pz: number,
+  cx: number,
+  cy: number,
+  cz: number,
+  rx: number,
+  ry: number,
+  rz: number
+): number {
+  const qx = (px - cx) / rx;
+  const qy = (py - cy) / ry;
+  const qz = (pz - cz) / rz;
+  const k0 = Math.hypot(qx, qy, qz);
+  return (k0 - 1) * Math.min(rx, ry, rz);
+}
+
+function sdSegment(
+  px: number,
+  py: number,
+  pz: number,
+  a: Vec3,
+  b: Vec3,
+  r0: number,
+  r1: number
+): number {
+  const abx = b[0] - a[0];
+  const aby = b[1] - a[1];
+  const abz = b[2] - a[2];
+  const dd = abx * abx + aby * aby + abz * abz;
+  const t = dd > 1e-6 ? Math.max(0, Math.min(1, ((px - a[0]) * abx + (py - a[1]) * aby + (pz - a[2]) * abz) / dd)) : 0;
+  const dx = px - (a[0] + abx * t);
+  const dy = py - (a[1] + aby * t);
+  const dz = pz - (a[2] + abz * t);
+  return Math.hypot(dx, dy, dz) - (r0 + (r1 - r0) * t);
+}
+
+function orbitAperture(dx: number, orbit: OrbitSpec, blink: number): [number, number] {
+  const a = Math.min(0.36 * orbit.width, 0.94 * orbit.radius);
+  const q = Math.max(-1, Math.min(1, dx / a));
+  const arch = Math.pow(Math.max(0, 1 - q * q), 0.85);
+  const center = orbit.tilt * dx;
+  const meeting = -0.06 * orbit.height * arch;
+  const hi = center + 0.19 * orbit.height * arch * (1 - blink) + meeting * blink;
+  const lo = center - 0.12 * orbit.height * arch * (1 - blink) + meeting * blink;
+  return [hi, lo];
+}
+
+// Inverse cranial vault warp (matching skull_morphology_v12 & DEPENDENCIES.md)
+function inverseVaultCoords(
+  px: number,
+  py: number,
+  pz: number,
+  rig: AnatomyRig
+): [number, number, number] {
+  const { params, profile, sx, sy, sz } = rig;
+  let X = px / sx;
+  let Y = py / sy;
+  let Z = pz / sz;
+
+  const gate = Math.exp(-(((Y - 72) / 35) ** 2) - ((Z + 18) / 65) ** 2);
+  const pair = Math.exp(-(((Math.abs(X) - 34) / 19) ** 2));
+  const mid = Math.exp(-((X / 19) ** 2));
+  Y -= gate * (9 * params.parietal * pair + 8 * params.ridge * mid + 5 * params.asymmetry * Math.tanh(X / 25));
+
+  const browScale = (params.brow + 0.55 * (profile.browStrength - 0.6)) * 5.2;
+  Z -= browScale * Math.exp(-(((Y - 2) / 12) ** 2) - ((Math.abs(X) - 31) / 24) ** 2);
+  Z += 10 * params.occiput * Math.exp(-(((Z + 85) / 35) ** 2) - ((Y - 25) / 55) ** 2 - (X / 65) ** 2);
+  X /= 1 + (0.07 * params.temple - 0.03 * params.age) * Math.exp(-(((Y - 5) / 35) ** 2) - ((Z + 5) / 45) ** 2);
+  return [X * sx, Y * sy, Z * sz];
+}
+
+// Evaluates all 5 separate tissue fields at head-local coordinates (px, py, pz) in mm.
+export function evaluateTissuesLocal(px: number, py: number, pz: number, rig: AnatomyRig): TissueSample {
+  const { params, profile, sx, sy, sz, orbit, left, right, midline } = rig;
+  const cs = profile.cranialScale;
+  const muscleScale = 1 + 0.22 * params.muscleMass;
+  const fatScale = 1 + 0.35 * params.adiposity;
+
+  // --- 1. BONE FIELD ---
+  const [vx, vy, vz] = inverseVaultCoords(px, py, pz, rig);
+  // Neurocranium vault
+  let bone = sdEllipsoid(vx, vy, vz, 0, 24 * sy, -22 * sz, 70 * sx, 78 * sy, 85 * sz);
+
+  // Sphenoid / ethmoid cranial base bridging neurocranium, zygoma, and maxilla (per SKELETON.md)
+  const sphenoid = sdEllipsoid(px, py, pz, 0, -24 * sy, 14 * sz, 52 * sx, 38 * sy, 48 * sz);
+  bone = smin(bone, sphenoid, 9 * cs);
+
+  // Maxilla & midface alveolar block (responds to midface!)
+  const midZ = (7 * params.midface + 2 * params.jaw) * sz;
+  const maxilla = sdEllipsoid(px, py, pz, 0, -52 * sy, 44 * sz + midZ * 0.6, 46 * sx, 34 * sy, 34 * sz);
+  bone = smin(bone, maxilla, 9 * cs);
+
+  // Solid orbital rim + posterior orbital socket backing (eliminates V17 thin-shell detachment!)
+  const ax = Math.abs(px);
+  const odx = ax - orbit.separation * 0.5;
+  const ody = py - orbit.y;
+  const odz = pz - orbit.z;
+  const orbitalBack = sdEllipsoid(odx, ody, odz, 0, 0, -14 * sz, 21 * sx, 17 * sy, 23 * sz);
+  bone = smin(bone, orbitalBack, 7 * cs);
+
+  // Nasal root bone (nasion -> upper bridge)
+  const nasalBoneEnd: Vec3 = [
+    0,
+    midline.nasion[1] * 0.45 + midline.noseTip[1] * 0.55,
+    midline.nasion[2] * 0.45 + midline.noseTip[2] * 0.55,
+  ];
+  bone = smin(bone, sdSegment(px, py, pz, midline.nasion, nasalBoneEnd, 7.5 * cs, 6.2 * cs), 4 * cs);
+
+  // Mandible + zygomatic arch (bilateral)
+  const jawThickness = (1 - 0.14 * profile.gonialSoftness) * cs;
+  const sides = [left, right];
+  for (let s = 0; s < 2; s++) {
+    const l = sides[s];
+    // Ramus: condyle -> gonion
+    bone = smin(bone, sdSegment(px, py, pz, l.condyle, l.gonion, 7.5 * jawThickness, 9.5 * jawThickness), 4 * cs);
+    // Coronoid process: coronoid -> gonion (proper temporalis attachment!)
+    bone = smin(bone, sdSegment(px, py, pz, l.coronoid, l.gonion, 6.0 * jawThickness, 8.5 * jawThickness), 4 * cs);
+    // Mandibular body & symphysis
+    bone = smin(bone, sdSegment(px, py, pz, l.gonion, l.body, 9.5 * jawThickness, 10.5 * jawThickness), 4 * cs);
+    bone = smin(bone, sdSegment(px, py, pz, l.body, l.chin, 10.5 * jawThickness, 9.5 * jawThickness), 4 * cs);
+    // Zygomatic arch: zygoma -> temple
+    bone = smin(bone, sdSegment(px, py, pz, l.zygoma, l.temple, 8.2 * cs, 6.8 * cs), 5 * cs);
+  }
+  // Symphyseal mental protuberance (chin bridge connecting L/R chin landmarks)
+  bone = smin(bone, sdSegment(px, py, pz, left.chin, right.chin, 9.2 * jawThickness, 9.2 * jawThickness), 4 * cs);
+
+  // Cervical spine column (C1 -> C5) supporting head base
+  const cTop: Vec3 = [0, -45 * sy, -22 * sz];
+  const cBot: Vec3 = [0, -162 * sy, -18 * sz];
+  bone = smin(bone, sdSegment(px, py, pz, cTop, cBot, 23 * cs * profile.neckGracility, 25 * cs * profile.neckGracility), 7 * cs);
+
+  // --- 2. MUSCLE & TENDON FIELD ---
+  let muscle = 1e4;
+  for (let s = 0; s < 2; s++) {
+    const l = sides[s];
+    const sign = s === 0 ? 1 : -1;
+    // Masseter: zygoma -> gonion
+    muscle = smin(
+      muscle,
+      sdSegment(px, py, pz, l.zygoma, l.gonion, 11.5 * cs * muscleScale, 12.5 * cs * muscleScale),
+      5 * cs
+    );
+    // Temporalis: temporal fossa -> CORONOID process (fixing V17!)
+    muscle = smin(
+      muscle,
+      sdSegment(px, py, pz, l.temple, l.coronoid, 11.0 * cs * muscleScale, 8.5 * cs * muscleScale),
+      5 * cs
+    );
+    // Buccinator: maxillary alveolar -> mandibular body -> mouth corner
+    muscle = smin(
+      muscle,
+      sdSegment(px, py, pz, l.upperAlveolar, l.body, 11.5 * cs, 12.5 * cs),
+      5 * cs
+    );
+    muscle = smin(
+      muscle,
+      sdSegment(px, py, pz, l.upperAlveolar, l.mouthCorner, 9.5 * cs, 8.5 * cs),
+      5 * cs
+    );
+    muscle = smin(
+      muscle,
+      sdSegment(px, py, pz, l.body, l.mouthCorner, 10.5 * cs, 8.5 * cs),
+      5 * cs
+    );
+    // Sternocleidomastoid (mastoid -> anterior sternoclavicular base)
+    const scmBot: Vec3 = [sign * 18 * cs * profile.neckGracility, -158 * sy, 14 * sz];
+    muscle = smin(
+      muscle,
+      sdSegment(px, py, pz, l.mastoid, scmBot, 13 * cs * profile.neckGracility * muscleScale, 15 * cs * profile.neckGracility * muscleScale),
+      7 * cs
+    );
+    // Posterior trapezius / splenius neck support
+    const trapTop: Vec3 = [sign * 22 * cs, -52 * sy, -42 * sz];
+    const trapBot: Vec3 = [sign * 46 * cs * profile.neckGracility, -162 * sy, -38 * sz];
+    muscle = smin(
+      muscle,
+      sdSegment(px, py, pz, trapTop, trapBot, 16 * cs * profile.neckGracility, 26 * cs * profile.neckGracility * muscleScale),
+      8 * cs
+    );
+  }
+  // Continuous perioral Orbicularis Oris ring (distinct upper & lower lip arches!)
+  const lipR = (6.8 + 0.6 * profile.lipFullnessBonus) * cs;
+  const upperArch = smin(
+    sdSegment(px, py, pz, left.mouthCorner, midline.upperLip, lipR * 0.85, lipR * 1.15),
+    sdSegment(px, py, pz, right.mouthCorner, midline.upperLip, lipR * 0.85, lipR * 1.15),
+    4 * cs
+  );
+  const lowerArch = smin(
+    sdSegment(px, py, pz, left.mouthCorner, midline.lowerLip, lipR * 0.85, lipR * 1.12),
+    sdSegment(px, py, pz, right.mouthCorner, midline.lowerLip, lipR * 0.85, lipR * 1.12),
+    4 * cs
+  );
+  muscle = smin(muscle, smin(upperArch, lowerArch, 3.2 * cs), 5 * cs);
+
+  // Periorbital Orbicularis Oculi mound anchored into the orbital rim
+  const oculiMound = sdEllipsoid(odx, ody, odz, 0, 0, -9 * sz, 20.5 * sx, 16.5 * sy, 24 * sz);
+  muscle = smin(muscle, oculiMound, 6 * cs);
+
+  // --- 3. CARTILAGE FIELD (Nasal + Auricular) ---
+  const noseW = profile.noseWidthFactor * (1 + 0.1 * params.nose + 0.05 * params.breadth);
+  let cartilage = sdSegment(px, py, pz, nasalBoneEnd, midline.noseTip, 6.2 * cs * noseW, 7.6 * cs * noseW);
+  // Nasal columella (tip -> subnasale)
+  cartilage = smin(cartilage, sdSegment(px, py, pz, midline.noseTip, midline.subnasale, 6.0 * cs * noseW, 5.2 * cs * noseW), 3.2 * cs);
+  // Paired alar cartilages (nostril wings)
+  const wingX = 11.5 * cs * noseW;
+  const wingY = midline.noseTip[1] - 3.5 * sy;
+  const wingZ = midline.noseTip[2] - 12 * sz;
+  const alar = sdEllipsoid(ax, py, pz, wingX, wingY, wingZ, 7.2 * cs * noseW, 6.2 * cs, 8.0 * cs);
+  cartilage = smin(cartilage, alar, 3.5 * cs);
+
+  // Paired auricular ear cartilage (helix + antihelix + lobe, anchored to temporal bone)
+  for (let s = 0; s < 2; s++) {
+    const l = sides[s];
+    const sign = s === 0 ? 1 : -1;
+    const [ecx, ecy, ecz] = l.earCenter;
+    const [erx, ery, erz] = l.earRadii;
+    const earBody = sdEllipsoid(px, py, pz, ecx, ecy, ecz, erx, ery, erz);
+    // Subtle outer concha depression without piercing through the back of the ear
+    const concha = sdEllipsoid(
+      px,
+      py,
+      pz,
+      ecx + sign * erx * 0.58,
+      ecy + ery * 0.06,
+      ecz + erz * 0.14,
+      erx * 0.58,
+      ery * 0.62,
+      erz * 0.52
+    );
+    const earSculpted = smax(earBody, -concha, 2.5 * cs);
+    cartilage = smin(cartilage, earSculpted, 4 * cs);
+  }
+
+  // --- 4. SEPARATE SUBCUTANEOUS FAT FIELD ---
+  // Age redistributes malar fat subtly downward & medial rather than uniformly thinning
+  const ageDrop = 4.2 * Math.max(0, params.age) * sy;
+  const ageMedial = 2.5 * Math.max(0, params.age) * sx;
+  const cheekFactor = 1 + 0.25 * params.cheek;
+  let fat = 1e4;
+  for (let s = 0; s < 2; s++) {
+    const l = sides[s];
+    const sign = s === 0 ? 1 : -1;
+    // Malar / zygomatic fat pad
+    const malarC: Vec3 = [
+      l.zygoma[0] * 0.84 - sign * ageMedial,
+      l.zygoma[1] - 11 * sy - ageDrop,
+      l.zygoma[2] + 15 * sz,
+    ];
+    fat = smin(
+      fat,
+      sdEllipsoid(px, py, pz, malarC[0], malarC[1], malarC[2], 15 * sx * fatScale * cheekFactor, 16 * sy * fatScale, 13 * sz * fatScale * cheekFactor),
+      6 * cs
+    );
+    // Buccal fat pad (between zygoma & mouth corner)
+    const bucC: Vec3 = [
+      0.52 * l.zygoma[0] + 0.48 * l.mouthCorner[0],
+      0.48 * l.zygoma[1] + 0.52 * l.mouthCorner[1] - ageDrop * 0.5,
+      0.55 * l.zygoma[2] + 0.45 * l.mouthCorner[2] - 2 * sz,
+    ];
+    fat = smin(
+      fat,
+      sdEllipsoid(px, py, pz, bucC[0], bucC[1], bucC[2], 13 * sx * fatScale * cheekFactor, 18 * sy * fatScale, 11 * sz * fatScale),
+      6 * cs
+    );
+  }
+  // Submental / chin pad
+  const submental = sdEllipsoid(
+    px,
+    py,
+    pz,
+    0,
+    midline.menton[1] - 3 * sy,
+    midline.menton[2] - 16 * sz,
+    22 * sx * fatScale,
+    11 * sy * fatScale,
+    20 * sz * fatScale
+  );
+  fat = smin(fat, submental, 6 * cs);
+
+  // --- 5. REGIONAL SKIN ENVELOPE + CLEAN CAVITIES ---
+  // Regional skin thickness: thinner over nose/temples/ears, thicker over cheeks/chin/scalp
+  const boneOffset = (5.2 - 0.6 * Math.max(0, params.age)) * cs;
+  const muscleOffset = (3.8 - 0.8 * Math.max(0, params.age)) * cs;
+  const fatOffset = (2.8 + 0.6 * params.adiposity) * cs;
+  const cartOffset = 1.9 * cs;
+
+  let skin = smin(bone - boneOffset, muscle - muscleOffset, 8 * cs);
+  skin = smin(skin, fat - fatOffset, 8 * cs);
+  skin = smin(skin, cartilage - cartOffset, 4.5 * cs);
+
+  // Smooth orbital lid shell + anterior palpebral opening + guaranteed globe clearance
+  const globeDist = Math.hypot(odx, ody, odz);
+  const lidOuter = globeDist - (orbit.radius + orbit.thickness + 0.45 * cs);
+  const lidFront = smax(lidOuter, -(odz + 4 * cs), 2 * cs);
+  skin = smin(skin, lidFront, 4.5 * cs);
+
+  // Carve anterior palpebral aperture (smoothly bounded in front of globe, never piercing back!)
+  if (params.blink < 0.995) {
+    const [hi, lo] = orbitAperture(odx, orbit, params.blink);
+    const halfW = Math.min(0.36 * orbit.width, 0.92 * orbit.radius);
+    const boxOpen = Math.max(Math.abs(odx) - halfW, ody - hi, lo - ody, -(odz - 1.5 * cs));
+    const cylOpen = Math.hypot(odx, ody) - (orbit.radius - 0.25 * cs);
+    const aperture = Math.max(boxOpen, cylOpen);
+    skin = smax(skin, -aperture, 0.9 * cs);
+  }
+  // Guarantee spherical clearance around eyeball (>= 0.85 mm in SDF so coarse chords never intersect globe)
+  const globeCavity = orbit.radius + 0.85 * cs - globeDist;
+  skin = Math.max(skin, globeCavity);
+
+  // Subtle oral fissure / mouth opening between upper & lower lips
+  const lipMidY = 0.5 * (midline.upperLip[1] + midline.lowerLip[1]);
+  const lipMidZ = 0.5 * (midline.upperLip[2] + midline.lowerLip[2]);
+  const mouthHalfW = Math.abs(left.mouthCorner[0]) * 0.92;
+  const fissureH = (1.5 + 8.5 * params.jawOpen) * cs;
+  const oralCut = sdEllipsoid(px, py, pz, 0, lipMidY, lipMidZ + 3 * cs, mouthHalfW, fissureH, 12 * cs);
+  skin = smax(skin, -oralCut, 1.4 * cs);
+
+  // Smooth watertight neck-base cap so the bust is 100% closed (0 boundary edges)
+  const neckFloorY = -148 * sy;
+  skin = smax(skin, neckFloorY - py, 4.5 * cs);
+
+  return { bone, muscle, cartilage, fat, skin };
+}
+
+// --- Watertight Marching Tetrahedra (6 Kuhn tets per cell, 0 cracks, 0 non-manifold) ---
+
+// 6 positively-oriented Kuhn tetrahedra sharing diagonal 0-7
+const KUHN_TETS: readonly [number, number, number, number][] = [
+  [0, 5, 1, 7],
+  [0, 1, 3, 7],
+  [0, 3, 2, 7],
+  [0, 2, 6, 7],
+  [0, 6, 4, 7],
+  [0, 4, 5, 7],
+];
+
+const CORNER_OFFSET: readonly [number, number, number][] = [
+  [0, 0, 0],
+  [1, 0, 0],
+  [0, 1, 0],
+  [1, 1, 0],
+  [0, 0, 1],
+  [1, 0, 1],
+  [0, 1, 1],
+  [1, 1, 1],
+];
+
+// Even-parity orientation check for permutation of (0,1,2,3)
+function isOddPerm(a: number, b: number, c: number, d: number): boolean {
+  let inv = 0;
+  const arr = [a, b, c, d];
+  for (let i = 0; i < 4; i++) {
+    for (let j = i + 1; j < 4; j++) {
+      if (arr[i] > arr[j]) inv++;
+    }
+  }
+  return (inv & 1) === 1;
+}
+
+export interface GridSpec {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+  minZ: number;
+  maxZ: number;
+  step: number;
+}
+
+export function defaultHeadGrid(rig: AnatomyRig, step = 4.5): GridSpec {
+  const s = rig.profile.cranialScale;
+  return {
+    minX: -Math.ceil((116 * s) / step) * step,
+    maxX: Math.ceil((116 * s) / step) * step,
+    minY: -Math.ceil((164 * s) / step) * step,
+    maxY: Math.ceil((136 * s) / step) * step,
+    minZ: -Math.ceil((136 * s) / step) * step,
+    maxZ: Math.ceil((124 * s) / step) * step,
+    step,
+  };
+}
+
+export interface AnatomyVolume {
+  rig: AnatomyRig;
+  grid: GridSpec;
+  nx: number;
+  ny: number;
+  nz: number;
+  fields: Record<TissueLayer, Float32Array>;
+}
+
+export function sampleAnatomyVolume(rig: AnatomyRig, step = 4.5): AnatomyVolume {
+  const grid = defaultHeadGrid(rig, step);
+  const nx = Math.round((grid.maxX - grid.minX) / step) + 1;
+  const ny = Math.round((grid.maxY - grid.minY) / step) + 1;
+  const nz = Math.round((grid.maxZ - grid.minZ) / step) + 1;
+  const total = nx * ny * nz;
+  const fields: Record<TissueLayer, Float32Array> = {
+    bone: new Float32Array(total),
+    muscle: new Float32Array(total),
+    cartilage: new Float32Array(total),
+    fat: new Float32Array(total),
+    skin: new Float32Array(total),
+  };
+
+  let idx = 0;
+  for (let ix = 0; ix < nx; ix++) {
+    const px = grid.minX + ix * step;
+    for (let iy = 0; iy < ny; iy++) {
+      const py = grid.minY + iy * step;
+      for (let iz = 0; iz < nz; iz++) {
+        const pz = grid.minZ + iz * step;
+        const sample = evaluateTissuesLocal(px, py, pz, rig);
+        fields.bone[idx] = sample.bone;
+        fields.muscle[idx] = sample.muscle;
+        fields.cartilage[idx] = sample.cartilage;
+        fields.fat[idx] = sample.fat;
+        fields.skin[idx] = sample.skin;
+        idx++;
+      }
+    }
+  }
+  sealInternalCavities(fields.skin, nx, ny, nz);
+  return { rig, grid, nx, ny, nz, fields };
+}
+
+// 6-neighbor volumetric exterior flood-fill (VALIDATION.md):
+// Marks all outside air voxels reachable from the grid boundary; any enclosed internal pocket
+// (e.g. closed-eye socket at blink=1 or deep cranial cavities) is sealed negative so the skin
+// isosurface is guaranteed to be a single closed outer manifold.
+function sealInternalCavities(field: Float32Array, nx: number, ny: number, nz: number): void {
+  const total = nx * ny * nz;
+  const strideY = nz;
+  const strideX = ny * nz;
+  const visited = new Uint8Array(total);
+  const queue = new Int32Array(total);
+  let head = 0;
+  let tail = 0;
+
+  const tryPush = (idx: number) => {
+    if (!visited[idx] && field[idx] >= 0) {
+      visited[idx] = 1;
+      queue[tail++] = idx;
+    }
+  };
+
+  for (let ix = 0; ix < nx; ix++) {
+    for (let iy = 0; iy < ny; iy++) {
+      tryPush(ix * strideX + iy * strideY);
+      tryPush(ix * strideX + iy * strideY + (nz - 1));
+    }
+  }
+  for (let ix = 0; ix < nx; ix++) {
+    for (let iz = 0; iz < nz; iz++) {
+      tryPush(ix * strideX + iz);
+      tryPush(ix * strideX + (ny - 1) * strideY + iz);
+    }
+  }
+  for (let iy = 0; iy < ny; iy++) {
+    for (let iz = 0; iz < nz; iz++) {
+      tryPush(iy * strideY + iz);
+      tryPush((nx - 1) * strideX + iy * strideY + iz);
+    }
+  }
+
+  while (head < tail) {
+    const cur = queue[head++];
+    const iz = cur % nz;
+    const iy = ((cur - iz) / nz) % ny;
+    const ix = (cur - iz - iy * nz) / strideX;
+    if (ix > 0) tryPush(cur - strideX);
+    if (ix + 1 < nx) tryPush(cur + strideX);
+    if (iy > 0) tryPush(cur - strideY);
+    if (iy + 1 < ny) tryPush(cur + strideY);
+    if (iz > 0) tryPush(cur - 1);
+    if (iz + 1 < nz) tryPush(cur + 1);
+  }
+
+  for (let i = 0; i < total; i++) {
+    if (field[i] >= 0 && !visited[i]) {
+      field[i] = -Math.max(0.5, field[i]);
+    }
+  }
+}
+
+function hexToRgb01(hex: string): [number, number, number] {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return [0.85, 0.71, 0.61];
+  const n = parseInt(clean, 16);
+  if (!Number.isFinite(n)) return [0.85, 0.71, 0.61];
+  // Convert sRGB hex to linear-friendly vertex tint matching Three.js sRGB material color
+  const s2l = (c: number) => Math.pow(c / 255, 2.2);
+  return [s2l((n >> 16) & 255), s2l((n >> 8) & 255), s2l(n & 255)];
+}
+
+function skinColorAt(
+  px: number,
+  py: number,
+  pz: number,
+  rig: AnatomyRig,
+  baseRgb: [number, number, number],
+  out: [number, number, number]
+): void {
+  const female = rig.profile.id === 'female';
+  let r = baseRgb[0];
+  let g = baseRgb[1];
+  let b = baseRgb[2];
+
+  // Natural vermilion lip tint over orbicularis oris front zone (relative to skin tone)
+  const lipY = 0.5 * (rig.midline.upperLip[1] + rig.midline.lowerLip[1]);
+  const lipZ = 0.5 * (rig.midline.upperLip[2] + rig.midline.lowerLip[2]);
+  const mouthW = Math.abs(rig.left.mouthCorner[0]) * 1.02;
+  const lipW = Math.exp(
+    -((px / mouthW) ** 2) -
+      (((py - lipY) / (8.0 * rig.profile.cranialScale)) ** 2) -
+      (((pz - lipZ) / (11 * rig.profile.cranialScale)) ** 2)
+  );
+  if (lipW > 0.02 && pz > lipZ - 12) {
+    const k = Math.min(1, lipW * (female ? 0.62 : 0.42));
+    const lr = Math.min(1, r * 0.92 + 0.14);
+    const lg = g * 0.56;
+    const lb = b * 0.58;
+    r = r * (1 - k) + lr * k;
+    g = g * (1 - k) + lg * k;
+    b = b * (1 - k) + lb * k;
+  }
+
+  // Subtle malar cheek warmth
+  const cheekW = Math.exp(
+    -(((Math.abs(px) - rig.left.zygoma[0] * 0.78) / 22) ** 2) -
+      (((py - (rig.left.zygoma[1] - 10)) / 20) ** 2) -
+      (((pz - (rig.left.zygoma[2] + 18)) / 24) ** 2)
+  );
+  if (cheekW > 0.02) {
+    const k = cheekW * (female ? 0.16 : 0.09);
+    r = Math.min(1, r * (1 + 0.1 * k));
+    g = Math.max(0, g * (1 - 0.08 * k));
+    b = Math.max(0, b * (1 - 0.08 * k));
+  }
+
+  // Subtle brow shadow
+  const browW = Math.exp(
+    -(((Math.abs(px) - rig.orbit.separation * 0.5) / 17) ** 2) -
+      (((py - (rig.orbit.y + 15 * rig.sy)) / 5.0) ** 2) -
+      (((pz - (rig.orbit.z + 4)) / 13) ** 2)
+  );
+  if (browW > 0.05) {
+    const k = browW * 0.24;
+    r *= 1 - k * 0.42;
+    g *= 1 - k * 0.48;
+    b *= 1 - k * 0.52;
+  }
+
+  out[0] = Math.max(0, Math.min(1, r));
+  out[1] = Math.max(0, Math.min(1, g));
+  out[2] = Math.max(0, Math.min(1, b));
+}
+
+const LAYER_BASE_COLOR: Record<Exclude<TissueLayer, 'skin'>, [number, number, number]> = {
+  bone: [0.91, 0.87, 0.78],
+  muscle: [0.68, 0.22, 0.2],
+  cartilage: [0.58, 0.78, 0.84],
+  fat: [0.93, 0.8, 0.44],
+};
+
+export function extractAnatomyLayer(
+  volume: AnatomyVolume,
+  layer: TissueLayer = 'skin',
+  skinColorHex = '#dfb89d'
+): ExtractedMesh {
+  const { rig, grid, nx, ny, nz } = volume;
+  const field = volume.fields[layer];
+  const strideY = nz;
+  const strideX = ny * nz;
+  const step = grid.step;
+
+  const edgeToVertex = new Map<number, number>();
+  const posList: number[] = [];
+  const triList: number[] = [];
+
+  // Map a grid edge (u, v) where u < v to a unique integer key (safe up to 2^53)
+  const totalGridPts = nx * ny * nz;
+  const getEdgeVertex = (u: number, v: number, fu: number, fv: number): number => {
+    let a = u;
+    let b = v;
+    let fa = fu;
+    let fb = fv;
+    if (a > b) {
+      a = v;
+      b = u;
+      fa = fv;
+      fb = fu;
+    }
+    const key = a * totalGridPts + b;
+    const existing = edgeToVertex.get(key);
+    if (existing !== undefined) return existing;
+
+    const izA = a % nz;
+    const iyA = ((a - izA) / nz) % ny;
+    const ixA = (a - izA - iyA * nz) / strideX;
+
+    const izB = b % nz;
+    const iyB = ((b - izB) / nz) % ny;
+    const ixB = (b - izB - iyB * nz) / strideX;
+
+    const denom = fb - fa;
+    let t = Math.abs(denom) > 1e-8 ? -fa / denom : 0.5;
+    t = Math.max(0.001, Math.min(0.999, t));
+
+    const x = grid.minX + (ixA + (ixB - ixA) * t) * step;
+    const y = grid.minY + (iyA + (iyB - iyA) * t) * step;
+    const z = grid.minZ + (izA + (izB - izA) * t) * step;
+
+    const vid = posList.length / 3;
+    posList.push(x, y, z);
+    edgeToVertex.set(key, vid);
+    return vid;
+  };
+
+  const cornerIdx = new Int32Array(8);
+  const cornerVal = new Float32Array(8);
+
+  for (let ix = 0; ix < nx - 1; ix++) {
+    for (let iy = 0; iy < ny - 1; iy++) {
+      for (let iz = 0; iz < nz - 1; iz++) {
+        const base = ix * strideX + iy * strideY + iz;
+        let mask = 0;
+        for (let c = 0; c < 8; c++) {
+          const [ox, oy, oz] = CORNER_OFFSET[c];
+          const gi = base + ox * strideX + oy * strideY + oz;
+          cornerIdx[c] = gi;
+          const v = field[gi];
+          cornerVal[c] = v;
+          if (v < 0) mask |= 1 << c;
+        }
+        if (mask === 0 || mask === 255) continue;
+
+        for (let ti = 0; ti < 6; ti++) {
+          const tet = KUHN_TETS[ti];
+          const ins: number[] = [];
+          const outs: number[] = [];
+          for (let k = 0; k < 4; k++) {
+            const c = tet[k];
+            if (cornerVal[c] < 0) ins.push(k);
+            else outs.push(k);
+          }
+          const ni = ins.length;
+          if (ni === 0 || ni === 4) continue;
+
+          if (ni === 1 || ni === 3) {
+            const single = ni === 1 ? ins[0] : outs[0];
+            const rest = ni === 1 ? outs : ins;
+            let [r0, r1, r2] = rest;
+            if (isOddPerm(single, r0, r1, r2)) {
+              const tmp = r1;
+              r1 = r2;
+              r2 = tmp;
+            }
+            const ca = tet[single];
+            const cb = tet[r0];
+            const cc = tet[r1];
+            const cd = tet[r2];
+            const e0 = getEdgeVertex(cornerIdx[ca], cornerIdx[cb], cornerVal[ca], cornerVal[cb]);
+            const e1 = getEdgeVertex(cornerIdx[ca], cornerIdx[cc], cornerVal[ca], cornerVal[cc]);
+            const e2 = getEdgeVertex(cornerIdx[ca], cornerIdx[cd], cornerVal[ca], cornerVal[cd]);
+            if (ni === 1) {
+              triList.push(e0, e1, e2);
+            } else {
+              triList.push(e0, e2, e1);
+            }
+          } else {
+            // ni === 2, no === 2
+            const [a, b] = ins;
+            let [c, d] = outs;
+            if (isOddPerm(a, b, c, d)) {
+              const tmp = c;
+              c = d;
+              d = tmp;
+            }
+            const ca = tet[a];
+            const cb = tet[b];
+            const cc = tet[c];
+            const cd = tet[d];
+            const p0 = getEdgeVertex(cornerIdx[ca], cornerIdx[cc], cornerVal[ca], cornerVal[cc]);
+            const p1 = getEdgeVertex(cornerIdx[ca], cornerIdx[cd], cornerVal[ca], cornerVal[cd]);
+            const p2 = getEdgeVertex(cornerIdx[cb], cornerIdx[cd], cornerVal[cb], cornerVal[cd]);
+            const p3 = getEdgeVertex(cornerIdx[cb], cornerIdx[cc], cornerVal[cb], cornerVal[cc]);
+            triList.push(p0, p1, p2, p0, p2, p3);
+          }
+        }
+      }
+    }
+  }
+
+  const vertexCount = posList.length / 3;
+  const positions = new Float32Array(posList);
+  const indices = new Uint32Array(triList);
+
+  // One volume-preserving Taubin smoothing pass to remove tetrahedral grid micro-ripples
+  if (vertexCount > 0 && indices.length > 0) {
+    taubinSmooth(positions, indices, 0.34, -0.35);
+    // Hard anatomical clearance projection around both eyeballs so eyelids never clip the cornea
+    if (layer === 'skin') {
+      const minClear = rig.orbit.radius + 0.45 * rig.profile.cranialScale;
+      const halfSep = rig.orbit.separation * 0.5;
+      const oy = rig.orbit.y;
+      const oz = rig.orbit.z;
+      for (let i = 0; i < vertexCount; i++) {
+        const px = positions[i * 3];
+        const py = positions[i * 3 + 1];
+        const pz = positions[i * 3 + 2];
+        const sx = px < 0 ? -1 : 1;
+        const dx = px - sx * halfSep;
+        const dy = py - oy;
+        const dz = pz - oz;
+        const d = Math.hypot(dx, dy, dz);
+        if (d < minClear && d > 1e-5) {
+          const s = minClear / d;
+          positions[i * 3] = sx * halfSep + dx * s;
+          positions[i * 3 + 1] = oy + dy * s;
+          positions[i * 3 + 2] = oz + dz * s;
+        }
+      }
+    }
+  }
+
+  // Compute smooth analytic SDF gradient normals + anatomical vertex colors
+  const normals = new Float32Array(vertexCount * 3);
+  const colors = new Uint16Array(vertexCount * 4);
+  const eps = Math.max(0.45, step * 0.16);
+  const min: Vec3 = [Infinity, Infinity, Infinity];
+  const max: Vec3 = [-Infinity, -Infinity, -Infinity];
+  const rgb: [number, number, number] = [0.85, 0.72, 0.62];
+  const baseSkinRgb = hexToRgb01(skinColorHex);
+
+  for (let i = 0; i < vertexCount; i++) {
+    const px = positions[i * 3];
+    const py = positions[i * 3 + 1];
+    const pz = positions[i * 3 + 2];
+    if (px < min[0]) min[0] = px;
+    if (py < min[1]) min[1] = py;
+    if (pz < min[2]) min[2] = pz;
+    if (px > max[0]) max[0] = px;
+    if (py > max[1]) max[1] = py;
+    if (pz > max[2]) max[2] = pz;
+
+    const gx = evaluateTissuesLocal(px + eps, py, pz, rig)[layer] - evaluateTissuesLocal(px - eps, py, pz, rig)[layer];
+    const gy = evaluateTissuesLocal(px, py + eps, pz, rig)[layer] - evaluateTissuesLocal(px, py - eps, pz, rig)[layer];
+    const gz = evaluateTissuesLocal(px, py, pz + eps, rig)[layer] - evaluateTissuesLocal(px, py, pz - eps, rig)[layer];
+    const len = Math.hypot(gx, gy, gz) || 1;
+    normals[i * 3] = gx / len;
+    normals[i * 3 + 1] = gy / len;
+    normals[i * 3 + 2] = gz / len;
+
+    if (layer === 'skin') {
+      skinColorAt(px, py, pz, rig, baseSkinRgb, rgb);
+    } else {
+      const c = LAYER_BASE_COLOR[layer];
+      rgb[0] = c[0];
+      rgb[1] = c[1];
+      rgb[2] = c[2];
+    }
+    colors[i * 4] = Math.round(rgb[0] * 65535);
+    colors[i * 4 + 1] = Math.round(rgb[1] * 65535);
+    colors[i * 4 + 2] = Math.round(rgb[2] * 65535);
+    colors[i * 4 + 3] = 65535;
+  }
+
+  return {
+    positions,
+    normals,
+    colors,
+    indices,
+    vertexCount,
+    triangleCount: indices.length / 3,
+    bounds: { min, max },
+  };
+}
+
+function taubinSmooth(positions: Float32Array, indices: Uint32Array, lambda: number, mu: number): void {
+  const n = positions.length / 3;
+  const sum = new Float32Array(positions.length);
+  const deg = new Uint32Array(n);
+
+  const pass = (factor: number) => {
+    sum.fill(0);
+    deg.fill(0);
+    for (let i = 0; i < indices.length; i += 3) {
+      const a = indices[i];
+      const b = indices[i + 1];
+      const c = indices[i + 2];
+      // Accumulate 1-ring neighbor sums
+      sum[a * 3] += positions[b * 3] + positions[c * 3];
+      sum[a * 3 + 1] += positions[b * 3 + 1] + positions[c * 3 + 1];
+      sum[a * 3 + 2] += positions[b * 3 + 2] + positions[c * 3 + 2];
+      deg[a] += 2;
+
+      sum[b * 3] += positions[a * 3] + positions[c * 3];
+      sum[b * 3 + 1] += positions[a * 3 + 1] + positions[c * 3 + 1];
+      sum[b * 3 + 2] += positions[a * 3 + 2] + positions[c * 3 + 2];
+      deg[b] += 2;
+
+      sum[c * 3] += positions[a * 3] + positions[b * 3];
+      sum[c * 3 + 1] += positions[a * 3 + 1] + positions[b * 3 + 1];
+      sum[c * 3 + 2] += positions[a * 3 + 2] + positions[b * 3 + 2];
+      deg[c] += 2;
+    }
+    for (let i = 0; i < n; i++) {
+      const d = deg[i];
+      if (!d) continue;
+      const inv = 1 / d;
+      positions[i * 3] += factor * (sum[i * 3] * inv - positions[i * 3]);
+      positions[i * 3 + 1] += factor * (sum[i * 3 + 1] * inv - positions[i * 3 + 1]);
+      positions[i * 3 + 2] += factor * (sum[i * 3 + 2] * inv - positions[i * 3 + 2]);
+    }
+  };
+
+  pass(lambda);
+  pass(mu);
+}
+
+// --- Topological & Anatomical QA Gate (VALIDATION.md) ---
+
+export function validateAnatomyMesh(mesh: ExtractedMesh, rig: AnatomyRig): AnatomyQAReport {
+  const warnings: string[] = [];
+  const n = mesh.vertexCount;
+  const parent = new Int32Array(n);
+  for (let i = 0; i < n; i++) parent[i] = i;
+  const find = (x: number): number => {
+    while (parent[x] !== x) {
+      parent[x] = parent[parent[x]];
+      x = parent[x];
+    }
+    return x;
+  };
+  const unite = (a: number, b: number) => {
+    const ra = find(a);
+    const rb = find(b);
+    if (ra !== rb) parent[ra] = rb;
+  };
+
+  const edgeCounts = new Map<number, number>();
+  const addEdge = (u: number, v: number) => {
+    unite(u, v);
+    const a = u < v ? u : v;
+    const b = u < v ? v : u;
+    const k = a * n + b;
+    edgeCounts.set(k, (edgeCounts.get(k) ?? 0) + 1);
+  };
+
+  for (let i = 0; i < mesh.indices.length; i += 3) {
+    const a = mesh.indices[i];
+    const b = mesh.indices[i + 1];
+    const c = mesh.indices[i + 2];
+    if (a === b || b === c || a === c) continue;
+    addEdge(a, b);
+    addEdge(b, c);
+    addEdge(c, a);
+  }
+
+  let boundaryEdges = 0;
+  let nonManifoldEdges = 0;
+  for (const c of edgeCounts.values()) {
+    if (c === 1) boundaryEdges++;
+    else if (c > 2) nonManifoldEdges++;
+  }
+
+  const roots = new Set<number>();
+  for (let i = 0; i < n; i++) roots.add(find(i));
+  const components = roots.size;
+
+  // Check globe clearance from both eyeball centers
+  const { separation, y: oy, z: oz, radius } = rig.orbit;
+  let minGlobeClearanceMm = Infinity;
+  for (let i = 0; i < n; i++) {
+    const px = mesh.positions[i * 3];
+    const py = mesh.positions[i * 3 + 1];
+    const pz = mesh.positions[i * 3 + 2];
+    const d = Math.hypot(Math.abs(px) - separation * 0.5, py - oy, pz - oz) - radius;
+    if (d < minGlobeClearanceMm) minGlobeClearanceMm = d;
+  }
+
+  if (components !== 1) warnings.push(`Найдено компонент: ${components} (ожидалась 1)`);
+  if (boundaryEdges > 0) warnings.push(`Открытых рёбер: ${boundaryEdges}`);
+  if (nonManifoldEdges > 0) warnings.push(`Неманифолдных рёбер: ${nonManifoldEdges}`);
+  if (minGlobeClearanceMm < 0.2) warnings.push(`Зазор глазного яблока мал: ${minGlobeClearanceMm.toFixed(2)} мм`);
+
+  const ok = components === 1 && boundaryEdges === 0 && nonManifoldEdges === 0 && minGlobeClearanceMm >= 0.2;
+  return {
+    ok,
+    vertices: n,
+    triangles: mesh.triangleCount,
+    components,
+    boundaryEdges,
+    nonManifoldEdges,
+    minGlobeClearanceMm: Number(minGlobeClearanceMm.toFixed(3)),
+    bounds: mesh.bounds,
+    warnings,
+  };
+}
+
+// --- Static glTF 2.0 (.glb) Exporter (compatible with cleanMesh & external DCCs) ---
+
+export function exportAnatomyGLB(mesh: ExtractedMesh): ArrayBuffer {
+  const n = mesh.vertexCount;
+  // Convert mm -> metres and shift bottom to Y = 0
+  const minY = mesh.bounds.min[1];
+  const posM = new Float32Array(n * 3);
+  const minPos = [Infinity, Infinity, Infinity];
+  const maxPos = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < n; i++) {
+    const x = mesh.positions[i * 3] * 0.001;
+    const y = (mesh.positions[i * 3 + 1] - minY) * 0.001;
+    const z = mesh.positions[i * 3 + 2] * 0.001;
+    posM[i * 3] = x;
+    posM[i * 3 + 1] = y;
+    posM[i * 3 + 2] = z;
+    if (x < minPos[0]) minPos[0] = x;
+    if (y < minPos[1]) minPos[1] = y;
+    if (z < minPos[2]) minPos[2] = z;
+    if (x > maxPos[0]) maxPos[0] = x;
+    if (y > maxPos[1]) maxPos[1] = y;
+    if (z > maxPos[2]) maxPos[2] = z;
+  }
+
+  const useU16 = n <= 65535;
+  const idxBuf = useU16 ? Uint16Array.from(mesh.indices) : mesh.indices;
+  const arrays = [posM, mesh.normals, mesh.colors, idxBuf];
+
+  let byteSize = 0;
+  const bufferViews = arrays.map((arr) => {
+    const pad = (4 - (byteSize & 3)) & 3;
+    byteSize += pad;
+    const byteOffset = byteSize;
+    byteSize += arr.byteLength;
+    return { buffer: 0, byteOffset, byteLength: arr.byteLength };
+  });
+  const totalBin = (byteSize + 3) & ~3;
+
+  const json = {
+    asset: { version: '2.0', generator: 'NanoRig-3D Anatomy v18' },
+    scene: 0,
+    scenes: [{ nodes: [0] }],
+    nodes: [{ mesh: 0 }],
+    meshes: [
+      {
+        primitives: [
+          {
+            indices: 3,
+            attributes: { POSITION: 0, NORMAL: 1, COLOR_0: 2 },
+          },
+        ],
+      },
+    ],
+    buffers: [{ byteLength: totalBin }],
+    bufferViews,
+    accessors: [
+      { type: 'VEC3', count: n, bufferView: 0, componentType: 5126, min: minPos, max: maxPos },
+      { type: 'VEC3', count: n, bufferView: 1, componentType: 5126 },
+      { type: 'VEC4', count: n, bufferView: 2, componentType: 5123, normalized: true },
+      { type: 'SCALAR', count: idxBuf.length, bufferView: 3, componentType: useU16 ? 5123 : 5125 },
+    ],
+  };
+
+  const jsonBytes = new TextEncoder().encode(JSON.stringify(json));
+  const jsonPad = (jsonBytes.length + 3) & ~3;
+  const totalBytes = 28 + jsonPad + totalBin;
+  const out = new ArrayBuffer(totalBytes);
+  const dv = new DataView(out);
+  const u8 = new Uint8Array(out);
+
+  dv.setUint32(0, 0x46546c67, true); // glTF
+  dv.setUint32(4, 2, true);
+  dv.setUint32(8, totalBytes, true);
+  dv.setUint32(12, jsonPad, true);
+  dv.setUint32(16, 0x4e4f534a, true); // JSON
+  u8.set(jsonBytes, 20);
+  for (let i = jsonBytes.length; i < jsonPad; i++) u8[20 + i] = 0x20;
+
+  dv.setUint32(20 + jsonPad, totalBin, true);
+  dv.setUint32(24 + jsonPad, 0x004e4942, true); // BIN
+  arrays.forEach((arr, i) => {
+    u8.set(new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength), 28 + jsonPad + bufferViews[i].byteOffset);
+  });
+  return out;
+}

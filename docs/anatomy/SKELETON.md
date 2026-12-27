@@ -1,3 +1,36 @@
-# Skeletal geometry
-Each bone: ID, parent, local frame, landmarks, joint surfaces, shape representation, dimensions and provenance. Head: frontal, parietal (paired), temporal, occipital, sphenoid, ethmoid, maxillae, zygomatic, nasal, mandible; orbital and nasal cavities; teeth/alveolar regions; cervical connection. Body: vertebral column, ribs/sternum, pelvis, clavicles/scapulae, humeri, radius/ulna, hand bones, femora, tibia/fibula, patellae, foot bones. Joint constraints and articular surfaces are required; no fused jaw-to-skull substitute.
-V17 canonical landmarks (mm, relative to head origin Y=1657): condyle (±55,-28,-8), gonion (±53,-91,3), body (±35,-108,42), chin (±12,-112,65), zygoma (±58,-32,47), temple (±58,20,-8). Apply skeletal scales and jaw dependencies. Vault ellipsoid center (0,25,-23), radii (70,78,85); maxilla center (0,-52,45), radii (48,35,34). These are provisional proxy geometry, not anatomically validated bones. Replace with named bone fields and calibrated landmarks; preserve individual bones before tissue composition.
+# Skeletal Geometry & Dimorphism Profiles (Male / Female)
+
+Units: millimetres (`mm`), `Y` up (floor `Y = 0`, head origin `Y_head` derived from profile stature), `Z` forward, `X` lateral.
+
+## Sex-Specific Skeletal Baselines (Engineering Priors)
+
+| Metric | Male Baseline | Female Baseline | Notes |
+| --- | --- | --- | --- |
+| Stature (`mm`) | `1755` | `1630` | Scales post-cranial chain & head origin (`1657` vs `1540`) |
+| Cranial linear scale | `1.00` | `0.935` | Overall neurocranium + viscerocranium scale |
+| Supraorbital / Glabella prominence | `+1.0` (pronounced) | `+0.22` (smooth, steeper frontal) | Drives frontal torus field |
+| Bigonial (jaw) width factor | `1.00` | `0.86` | Narrower mandibular angles, more obtuse gonial angle |
+| Chin (mental protuberance) width | `1.00` (squared) | `0.78` (gracile/tapered) | Drives symphyseal chin field |
+| Malar / Zygomatic height & fullness | `0.00` | `+0.25` | Slightly higher anterior malar prominence |
+| Orbital relative height & canthal tilt | `1.00` / `0.07` | `1.06` / `0.095` | Relatively taller orbital margin |
+| Nasal bridge projection / width | `1.00` / `1.00` | `0.88` / `0.89` | Gentler nasofrontal transition |
+| Biacromial shoulder breadth (`mm`) | `415` | `362` | Clavicle & acromion span |
+| Thorax width / depth (`mm`) | `312 / 225` | `268 / 192` | Ribcage envelope |
+| Pelvic iliac breadth (`mm`) | `278` | `302` | Wider, shallower gynecoid pelvic girdle |
+| Greater trochanter / hip joint width (`mm`) | `184` | `204` | Drives wider hip joint spacing |
+| Femoral Q-angle (`deg`) | `11°` | `16°` | Greater valgus convergence from hip to knee |
+| Long-bone & neck gracility | `1.00` | `0.84` | Cross-sectional diaphysis radius factor |
+
+## Craniofacial Landmarks (relative to head origin, before profile/morph scaling)
+- `condyle`: `(±55, -28, -8)` — TMJ pivot axis for `jawOpen`
+- `coronoid`: `(±47, -46, +14)` — **temporalis insertion** (replaces V17's incorrect condyle proxy)
+- `gonion`: `(±53, -91, +3)` — masseter insertion & mandibular angle
+- `body`: `(±35, -108, +42)` — mandibular body
+- `chin`: `(±12, -112, +65)` — mental protuberance
+- `zygoma`: `(±58, -32, +47)` — malar prominence & masseter origin
+- `temple`: `(±58, +20, -8)` — temporal fossa & temporalis origin
+- `nasion`: `(0, -14, +72)` — nasal root
+- `glabella`: `(0, +1, +74)` — supraorbital bridge
+
+## Validation Status (v18)
+- V17's detached surface islands were resolved by anchoring a continuous orbital bone backing + smooth bounded anterior palpebral aperture and verifying single connected skin component across all QA morph presets (neutral, wide, long, paired, ridge, older, jaw+midface, narrow/wide jaw, female baseline, blink 0/0.5/1, jawOpen 0/0.5).
