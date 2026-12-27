@@ -1,0 +1,19 @@
+name: Anatomy V15 QA
+on:
+  push:
+    branches: [feature/skeletal-anatomy]
+jobs:
+  head-qa:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy scipy scikit-image matplotlib
+      - run: python tools/anatomy/qa_v15.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: anatomy-v15-qa
+          path: anatomy-qa/
