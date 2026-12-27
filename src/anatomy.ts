@@ -522,6 +522,29 @@ function sdSegment(
   return Math.hypot(dx, dy, dz) - (r0 + (r1 - r0) * t);
 }
 
+// Flattened muscle belly along a skeletal attachment axis; thickness is lateral,
+// width lies in the sagittal plane. Tendon ends taper independently of belly width.
+function sdMuscleBelly(px: number, py: number, pz: number, a: Vec3, b: Vec3,
+  thickness: number, width: number, tendon: number): number {
+  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+  const length = Math.hypot(dx, dy, dz);
+  if (length < 1e-6) return Math.hypot(px-a[0], py-a[1], pz-a[2]) - tendon;
+  const ux = dx/length, uy = dy/length, uz = dz/length;
+  const lateral = Math.hypot(uy, uz);
+  if (lateral < 1e-6) return sdSegment(px, py, pz, a, b, tendon, tendon);
+  const vx = lateral, vy = -ux*uy/lateral, vz = -ux*uz/lateral;
+  const wx = 0, wy = uz/lateral, wz = -uy/lateral;
+  const x = px-a[0], y = py-a[1], z = pz-a[2];
+  const along = x*ux+y*uy+z*uz;
+  const t = Math.max(0, Math.min(1, along/length));
+  const belly = Math.sin(Math.PI*t);
+  const rt = tendon+(thickness-tendon)*belly;
+  const rw = tendon+(width-tendon)*belly;
+  const q = Math.hypot((x*vx+y*vy+z*vz)/rt, (x*wx+y*wy+z*wz)/rw,
+    (along-t*length)/tendon);
+  return (q-1)*Math.min(rt,rw,tendon);
+}
+
 function orbitAperture(dx: number, orbit: OrbitSpec, blink: number): [number, number] {
   const a = Math.min(0.36 * orbit.width, 0.94 * orbit.radius);
   const q = Math.max(-1, Math.min(1, dx / a));
@@ -625,13 +648,13 @@ export function evaluateTissuesLocal(px: number, py: number, pz: number, rig: An
     // Masseter: zygoma -> gonion
     muscle = smin(
       muscle,
-      sdSegment(px, py, pz, l.zygoma, l.gonion, 11.5 * cs * muscleScale, 12.5 * cs * muscleScale),
+      sdMuscleBelly(px, py, pz, l.zygoma, l.gonion, 8 * cs * muscleScale, 17 * cs, 5 * cs),
       5 * cs
     );
     // Temporalis: temporal fossa -> CORONOID process (fixing V17!)
     muscle = smin(
       muscle,
-      sdSegment(px, py, pz, l.temple, l.coronoid, 11.0 * cs * muscleScale, 8.5 * cs * muscleScale),
+      sdMuscleBelly(px, py, pz, l.temple, l.coronoid, 6 * cs * muscleScale, 19 * cs, 4 * cs),
       5 * cs
     );
     // Buccinator: maxillary alveolar -> mandibular body -> mouth corner
