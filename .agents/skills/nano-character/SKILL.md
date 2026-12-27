@@ -22,3 +22,29 @@ Adapted for procedural people from nano-scene and nano-code2video (Copyright (c)
 6. Check the returned XY residuals in canonical mm (63 mm between pupils). Inspect window.nanoRig.view(0), view(45), view(90) as PNG data URLs, or use the dialog buttons. For matched photos, view(yaw, pitch, roll) uses degrees about the head-local axes. Compare silhouette, lids, nose profile, lips and jaw against the same view. Check for floating eyes, beard clipping and surface folds. Correct landmarks or morphs, re-render, retain the better recipe. Small residuals alone cannot prove identity.
 7. window.nanoRig.read() returns the portable fit and controls. Apply it on the same base preset. Set portrait to null to remove fitting. Use the existing Save control for the whole local look. Keep only the recipe when sharing is authorized.
 8. When changing code, hoist invariants, reuse buffers and cache textures by input. Run the portrait test, check head and attachments in motion and report source byte delta excluding dependencies, tests and skills. Keep visible detail. Do not sacrifice accuracy for line count.
+
+## TRELLIS.2 meshes
+
+For prepared 03_clean characters, skip portrait fitting. Use Node 24 directly.
+Inspect once with `node tools/edit-mesh.mjs input.glb`. Quality is [unique exact XYZ, components, boundary edges, edges shared by >2 triangles] after joining coincident positions for analysis only. Flag damaged topology before rigging. Duplicated shading vertices do not buy extra facial detail.
+
+Create a variation with `node tools/edit-mesh.mjs input.glb new.glb shoulders=.4 waist=-.2 head=.12` or pass @edit.json. Never edit the source. Browser equivalent after opening the GLB in Surface: `nanoRig.mesh.patch({shoulders:.4,waist:-.2,head:.12})`. Use nanoRig.mesh.read() for the compact recipe, apply({}) to reset, exportGLB() for bytes, close() to resume the procedural character. No need to send buffers or vertex lists to the agent.
+
+Controls [-1,1]: height, width, depth, head, shoulders, chest, waist, hips, legs. Torso bands assume an upright full body, Y up. For props or corrections use moves, up to 32 [x,y,z,rx,ry,rz,dx,dy,dz] rows. Origin is the bottom center of the dominant component bounds (at least 90% of unique points), otherwise total bounds. Unit = original height. Radii > .001, displacement per axis up to .25. Example: {"moves":[[0,.9,.04,.08,.1,.1,0,0,.01]]}. Inspect for folds. Edits are recomputed from the original each time. Static, single untransformed indexed triangle GLB with float positions/normals, normalized uint16 RGBA shade and uint16 indices only. No topology repair or rebaking. Always start from the original static GLB.
+
+### One command for a humanoid
+
+Use the original upright normalized 03_clean A-pose with separated limbs and actual 3D volume. A new destination is required. No UniRig, model weights, Blender, browser or vertex dump is needed.
+
+```sh
+node tools/edit-mesh.mjs source.glb animated.glb --library profile=dwarf
+```
+
+This fits NanoRig.Humanoid.1 once and writes a single GLB with the same 19 joint names, hierarchy and nine loops on each character. Each mesh gets its own weights and joint translations. Select neutral (default), female, male or dwarf by art direction. Never infer a person's sex from a mesh. All motion styles are available to all profiles. The profile sets defaults for pelvis, trunk, foot spacing, arm carriage and knee bend.
+
+- Idle, Relaxed, Walk, March, Sway (hip-led), Swagger (rolling shoulders and wider stance), Jog, Run, Sprint.
+- For a single clip use its lowercase flag instead of --library, for example `--swagger profile=dwarf bow=.8` or `--sway profile=female hips=.3 hipSwing=1.2`. Use --rig to export a skeleton alone. No flag means static unless @preset.json provides a mode.
+- Body edits affect all clips. For one clip, hipSwing 0–2 scales pelvic motion and bow 0–1 turns knees outward. Stride spans two steps in leg-scaled model units (.2–.8 walk, .2–1.4 run). Seconds per cycle .6–2 walk, .5–2 run, 1–6 idle. Leave timings unset for default styles.
+- Browser after nanoRig.mesh.load(arrayBuffer): nanoRig.mesh.motion('sway',{profile:'female',hipSwing:1.15}) for preview and .exportGLB() for the selection. .library('female') returns the full standard set as an ArrayBuffer. The all-clips export uses the current body plus profile defaults. Per-clip overrides apply only to single export. Save the JSON recipe for reuse with @preset.json.
+- For travel in +Z use each glTF animation's extras.stride per cycle, scaled by world size. Motion is in place. Check the shoes, elbows and skirt from the side. Joined clothing, broken topology and nonstandard poses may need corrections. No cloth or finger solver. Use the original mesh plus recipe to edit again.
+- Skin binding automatically limits stretch from conflicting bone weights using sprint poses and welded surface edges. Rebind the original static GLB to upgrade existing exports. No extra flags or runtime simulation. For inspection, compare edge lengths against rest in walk, swagger and sprint. Fused armpits and cloth spanning both feet can still deform. Separate rigid parts before binding when exact plate shape is essential.
