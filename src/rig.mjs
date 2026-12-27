@@ -121,21 +121,105 @@ export function bindBody(mesh){
     for(const k of links[i])for(let j=0;j<N;j++)r[j]+=.57*weights[k][j]/links[i].size;
     return r;
   });
+  const locked=new Uint8Array(count),weld=xyz.map(p=>seen.get(p.join(',')));
   const ji=new Uint8Array(count*4),ws=new Float32Array(count*4);
   for(let i=0;i<count;i++){
-    const w=weights[seen.get(xyz[i].join(','))].slice();
+    if(weld[i]!==i)continue;
+    const w=weights[i];
     const [x,y]=xyz[i];
     // Keep central plates, collars and straps attached to the trunk.
     const central=Math.max(0,Math.min(1,(.125-Math.abs(x))/.048,(y-.52)/.10,(.855-y)/.06));
     if(central>0)for(const j of [5,6,7,8,12,13,14,15]){
       const mass=w[j]*central;w[chest]+=mass;w[j]-=mass;
     }
-    const ids=names.map((_,j)=>j).sort((a,b)=>w[b]-w[a]).slice(0,4);
-    // Boots are rigid. Do not let the shin pull the sole off the floor.
-    if(y<.051 || (y<.085 && (!cape||xyz[i][2]>heel-.005) && Math.abs(x)>.029)){
-      ji[i*4]=names.indexOf((x>0?'Left':'Right')+'Foot');
-      ws[i*4]=1;continue;
+    if(y<.026 && (!cape||xyz[i][2]>heel-.005) && Math.abs(x)>.018){
+      locked[i]=1;w.fill(0);w[x>0?11:18]=1;
     }
+  }
+  // Limit skin strain at bind time. Sample both swing legs and bent elbows.
+  // At an edge midpoint, equal weights would give the same displacement.
+  // Bound the extra displacement caused by weight gradients, in rest-edge units.
+  const probe=motionClip({names,points:joints,width:2*half,soles:[0,0]},'sprint');
+  const frames=[0,17,36,53],stride=3*frames.length;
+  const motion=new Float32Array(count*N*stride);
+  frames.forEach((frame,f)=>{
+    const q=[],world=[];
+    for(let j=0;j<N;j++){
+      const parent=parents[j],track=probe.channels.find(c=>c.id===j&&c.width===4);
+      const local=track?track.data.subarray(frame*4,frame*4+4):[0,0,0,1];
+      // Root motion is common to both endpoints and cancels out.
+      q[j]=j?mul(q[parent],local):[0,0,0,1];
+      const rotate=(v,r)=>mul(mul(r,[...v,0]),inv(r)).slice(0,3);
+      world[j]=j?rotate(sub(joints[j],joints[parent]),q[parent]).map((v,k)=>v+world[parent][k]):joints[j];
+      const axes=[[1,0,0],[0,1,0],[0,0,1]].map(v=>rotate(v,q[j]));
+      for(let i=0;i<count;i++){
+        const x=xyz[i][0]-joints[j][0],y=xyz[i][1]-joints[j][1],z=xyz[i][2]-joints[j][2];
+        const start=(i*N+j)*stride+3*f;
+        for(let k=0;k<3;k++)motion[start+k]=world[j][k]+x*axes[0][k]+y*axes[1][k]+z*axes[2][k];
+      }
+    }
+  });
+  const edges=[],delta=new Float32Array(stride);
+  for(let i=0;i<count;i++)for(const j of links[i])if(i<j){
+    const a=weld[i],b=weld[j],d=sub(xyz[a],xyz[b]);
+    if(a!==b)edges.push([a,b,.21*Math.sqrt(dot(d,d))]);
+  }
+  // Diffuse across longer surface paths first, finishing on the shortest seams.
+  const localCount=edges.length;
+  for(let i=0;i<localCount;i++){
+    let [a,b]=edges[i],len=0;
+    for(let step=0;step<3;step++){
+      let next=b;
+      for(const k of links[b]){
+        const p=xyz[k],q=xyz[a],d=(p[0]-q[0])**2+(p[1]-q[1])**2+(p[2]-q[2])**2;
+        if(d>len){len=d;next=k}
+      }
+      b=next;
+    }
+    if(len>0)edges.push([a,weld[b],.18*Math.sqrt(len)]);
+  }
+  for(let pass=0;pass<26;pass++){
+    if(pass===6){
+      edges.length=localCount;
+      edges.sort((a,b)=>b[2]-a[2]);
+    }
+    if(pass===11)for(const w of weights){
+      const ids=names.map((_,j)=>j).sort((a,b)=>w[b]-w[a]);
+      for(let j=4;j<N;j++)w[ids[j]]=0;
+      const sum=w.reduce((a,b)=>a+b,0);
+      for(let j=0;j<N;j++)w[j]/=sum;
+    }
+    // Freeze the four glTF influences after broad relaxation. Subsequent
+    // passes may redistribute their mass but cannot add a fifth influence.
+    for(let e=0;e<edges.length;e++){
+      const [a,b,limit]=edges[e],u=weights[a],v=weights[b];
+      if(locked[a]&&locked[b])continue;
+      delta.fill(0);
+      for(let j=0;j<N;j++){
+        const diff=(u[j]-v[j])*.5;
+        if(Math.abs(diff)<1e-6)continue;
+        const l=(a*N+j)*stride,r=(b*N+j)*stride;
+        for(let k=0;k<stride;k++)delta[k]+=diff*(motion[l+k]+motion[r+k]);
+      }
+      let peak=0;
+      for(let k=0;k<stride;k+=3)peak=Math.max(peak,delta[k]**2+delta[k+1]**2+delta[k+2]**2);
+      if(peak<=limit*limit)continue;
+      const gain=1.22*(1-limit/Math.sqrt(peak))/(locked[a]||locked[b]?1.22:2);
+      for(let j=0;j<N;j++){
+        const change=(u[j]-v[j])*gain;
+        if(!locked[a]&&(pass<11||u[j]))u[j]-=change;
+        if(!locked[b]&&(pass<11||v[j]))v[j]+=change;
+      }
+      if(pass>=11){
+        let l=0,r=0;
+        for(let j=0;j<N;j++){l+=u[j];r+=v[j]}
+        for(let j=0;j<N;j++){u[j]/=l;v[j]/=r}
+      }
+    }
+  }
+  for(let i=0;i<count;i++){
+    const w=weights[weld[i]];
+    const ids=names.map((_,j)=>j).sort((a,b)=>w[b]-w[a]).slice(0,4);
     const total=ids.reduce((s,j)=>s+w[j],0);
     ids.forEach((j,k)=>{ji[4*i+k]=j;ws[4*i+k]=w[j]/total});
   }

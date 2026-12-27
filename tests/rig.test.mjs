@@ -102,3 +102,29 @@ test('unequal boot heights and the edited pelvis are measured at refit time',()=
   assert.equal(after.soles[0],0);
   assert.ok(after.width>before.width);
 });
+
+test('a continuous tabard shares load across the legs and keeps split seams welded',()=>{
+  const m=dummy(),xyz=Array.from(m.neutral),start=xyz.length/3;
+  for(let x=-12;x<=12;x++){
+    const i=xyz.length/3;
+    xyz.push(x*.01,.32,.10,x*.01,.34,.10);
+    if(x>-12)m.index.push(i-2,i-1,i,i,i-1,i+1);
+  }
+  const seam=xyz.length/3;
+  xyz.push(...xyz.slice(3*(start+22),3*(start+23)));
+  m.neutral=new Float32Array(xyz);m.positions=m.neutral.slice();m.info.vertices=seam+1;
+  const {ws,ji}=bindBody(m)();
+  assert.ok(ws.every(w=>w>=0&&w<=1));
+  for(const a of [ws,ji])assert.deepEqual(a.slice(4*seam),a.slice(4*(start+22),4*(start+23)));
+  // Opposing leg translations of 10% of body height.
+  function shift(i){
+    let z=0;
+    for(let j=i*4;j<i*4+4;j++)z+=ws[j]*(ji[j]>=16?-.1:ji[j]>=9&&ji[j]<=11?.1:0);
+    return z;
+  }
+  let peak=0;
+  for(let i=start+2;i<seam;i++)peak=Math.max(peak,Math.hypot(.01,shift(i)-shift(i-2))/.01);
+  assert.ok(peak<1.5,'tabard edge ratio '+peak);
+  assert.equal(ws[0],1);
+  assert.equal(ji[0],18);
+});
