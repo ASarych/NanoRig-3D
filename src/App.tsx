@@ -1,6 +1,6 @@
-import {bindBody,motionClip,rigGLB,library,defaults,motions,builds} from './rig.mjs';
+import {bindBody,motionClip,rigGLB,library,defaults,allMotions,builds,auditRig,boneStandards} from './rig.mjs';
 import {cleanMesh} from './mesh';
-import {MeshPanel,type MeshAPI,type MeshState} from './MeshPanel';
+import {MeshPanel,type AuditReport,type BoneStandard,type MeshAPI,type MeshState,type Mode} from './MeshPanel';
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -506,6 +506,30 @@ export default function App() {
     let cycle:ReturnType<typeof motionClip>|undefined;
     let helper:THREE.SkeletonHelper|undefined;
     let clock=0;
+    let meshTextures:THREE.Texture[]=[];
+    let meshTexUrls:string[]=[];
+    let baseColorTex:THREE.Texture|null=null;
+    let baseVertexColors=true;
+    let lastVertexStretch:Float32Array|null=null;
+
+    function disposeMeshTextures(){
+      for(const tex of meshTextures)tex.dispose();
+      for(const url of meshTexUrls)URL.revokeObjectURL(url);
+      meshTextures=[];meshTexUrls=[];baseColorTex=null;
+    }
+    function loadEmbeddedTexture(img:{bytes:Uint8Array,mimeType:string},srgb:boolean){
+      const url=URL.createObjectURL(new Blob([new Uint8Array(img.bytes)],{type:img.mimeType}));
+      meshTexUrls.push(url);
+      const tex=new THREE.TextureLoader().load(url);
+      tex.flipY=false;
+      tex.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;
+      tex.anisotropy=maxAniso;
+      meshTextures.push(tex);
+      return tex;
+    }
+    function bindOpts(rec:MeshState){
+      return {equipment:rec.equipment,jointOffsets:rec.jointOffsets,rigidAttach:rec.rigidAttach};
+    }
     function removeBones(){
       if(helper){scene.remove(helper);helper.dispose();helper=undefined}
       if(model instanceof THREE.SkinnedMesh){
@@ -530,13 +554,13 @@ export default function App() {
         }
       }
     }
-    const blendQ=new Float32Array(4);
+    const blendQ:number[]=[0,0,0,1];
     function preview(next:MeshState){
       if(!model||!source)throw Error('Load a mesh first');
       const active=next.mode!=='static';
-      if(active&&!fitBody)fitBody=bindBody(source);
+      if(active&&!fitBody)fitBody=bindBody(source,bindOpts(next));
       const rig=active?fitBody!():undefined;
-      const walk=rig&&motions.includes(next.mode)?motionClip(rig,next.mode,next):undefined;
+      const walk=rig&&allMotions.includes(next.mode)?motionClip(rig,next.mode,next):undefined;
       const geometry=model.geometry;
       if(!rig&&!fitted)return;
       if(!rig||!fitted){
@@ -546,29 +570,117 @@ export default function App() {
         obj.castShadow=obj.receiveShadow=true;
         scene.remove(model);scene.add(obj);model=obj;
         if(!rig){geometry.deleteAttribute('skinIndex');geometry.deleteAttribute('skinWeight');return}
-        geometry.setAttribute('skinIndex',new THREE.BufferAttribute(rig.ji,4));
-        geometry.setAttribute('skinWeight',new THREE.BufferAttribute(rig.ws,4));
+
         const bones:THREE.Bone[]=rig.names.map((name:string)=>{const b=new THREE.Bone();b.name=name;return b});
         bones.forEach((b,i)=>(i?bones[rig.parents[i]]:obj).add(b));
-        const skin=obj as THREE.SkinnedMesh;
-        skin.bind(new THREE.Skeleton(bones),new THREE.Matrix4());
-        skin.frustumCulled=false;
+        if(obj instanceof THREE.SkinnedMesh){
+          obj.bind(new THREE.Skeleton(bones),new THREE.Matrix4());
+          obj.frustumCulled=false;
+        }
         helper=new THREE.SkeletonHelper(obj);
         helper.visible=stateRef.current.showSkeleton;
         scene.add(helper);
       }
       if(!rig)return;
-      const skeleton=(model as THREE.SkinnedMesh).skeleton;
-      skeleton.bones.forEach((b,i)=>{
-        b.position.fromArray(rig.local[i]);b.quaternion.identity();
-        const p=rig.points[i];
-        skeleton.boneInverses[i].makeTranslation(-p[0],-p[1],-p[2]);
-      });
+      if(rig.ji!==fitted?.ji){
+        geometry.setAttribute('skinIndex',new THREE.BufferAttribute(rig.ji,4));
+        geometry.setAttribute('skinWeight',new THREE.BufferAttribute(rig.ws,4));
+      }
+      next.equipmentParts=rig.equipment.parts;
+      if(model instanceof THREE.SkinnedMesh){
+        const skeleton=model.skeleton;
+        skeleton.bones.forEach((b,i)=>{
+          b.position.fromArray(rig.local[i]);b.quaternion.identity();
+          const p=rig.points[i];
+          skeleton.boneInverses[i].makeTranslation(-p[0],-p[1],-p[2]);
+        });
+      }
       fitted=rig;cycle=walk;poseMesh();
+    }
+    function setMeshColorOverride(colors:Uint16Array|null){
+      if(!source||!model)return;
+      const attr=model.geometry.getAttribute('color') as THREE.BufferAttribute;
+      const mat=model.material;
+      if(colors===null){
+        attr.array=source.colors;
+        attr.needsUpdate=true;
+        if(mat.map!==baseColorTex||mat.vertexColors!==baseVertexColors){
+          mat.map=baseColorTex;
+          mat.vertexColors=baseVertexColors;
+          mat.needsUpdate=true;
+        }
+      }else{
+        attr.array=colors;
+        attr.needsUpdate=true;
+        if(mat.map!==null||!mat.vertexColors){
+          mat.map=null;
+          mat.vertexColors=true;
+          mat.needsUpdate=true;
+        }
+      }
+    }
+    function buildStretchColors(stretch:Float32Array){
+      const n=stretch.length, colors=new Uint16Array(n*4);
+      for(let i=0;i<n;i++){
+        const t=Math.max(0,Math.min(1,stretch[i]/.32));
+        // Cool teal (0%) -> bright amber (16%) -> hot crimson (32%+)
+        const r=t<.5?Math.round((.12+1.76*t)*65535):65535;
+        const g=t<.5?Math.round((.55+.70*t)*65535):Math.round((.90-1.64*(t-.5))*65535);
+        const b=t<.5?Math.round((.72-1.24*t)*65535):Math.round((.10-.14*(t-.5))*65535);
+        colors[4*i]=Math.max(0,Math.min(65535,r));
+        colors[4*i+1]=Math.max(0,Math.min(65535,g));
+        colors[4*i+2]=Math.max(0,Math.min(65535,b));
+        colors[4*i+3]=65535;
+      }
+      return colors;
+    }
+    function buildEquipmentAllColors(rig:ReturnType<ReturnType<typeof bindBody>>){
+      if(!source)return new Uint16Array(0);
+      const colors=source.colors.slice(), labels=rig.equipment.labels;
+      const palette=[[65535,24000,6000],[8000,56000,52000],[58000,52000,8000],[52000,18000,62000],[18000,60000,26000]];
+      for(let i=0;i<labels.length;i++)if(labels[i]>0){
+        const c=palette[(labels[i]-1)%palette.length];
+        colors[4*i]=c[0];colors[4*i+1]=c[1];colors[4*i+2]=c[2];
+      }
+      return colors;
+    }
+    function paintEquipment(id:string|null,rig?:ReturnType<ReturnType<typeof bindBody>>){
+      if(!source||!model)throw Error('Load a mesh first');
+      if(id===null){
+        setMeshColorOverride(null);
+        return;
+      }
+      const gear=rig?.equipment,part=(gear?.parts.findIndex(p=>p.id===id)??-1)+1;
+      if(!part||!gear)throw Error('Unknown equipment patch: '+id);
+      const colors=source.colors.slice();
+      for(let i=0;i<gear.labels.length;i++)if(gear.labels[i]===part){
+        colors[4*i]=65535;colors[4*i+1]=18000;colors[4*i+2]=2000;
+      }
+      setMeshColorOverride(colors);
+    }
+    function paintOverlay(rec:MeshState,rig?:ReturnType<ReturnType<typeof bindBody>>){
+      if(!source||!model)return;
+      if(rec.heatmap&&lastVertexStretch){
+        setMeshColorOverride(buildStretchColors(lastVertexStretch));
+      }else if(rec.highlighted!==null){
+        paintEquipment(rec.highlighted,rig??fitted);
+      }else{
+        setMeshColorOverride(null);
+      }
+    }
+    function runAuditInternal(rec:MeshState,opts:{modes?:string[],profile?:string}={}){
+      if(!source)throw Error('Load a mesh first');
+      fitBody??=bindBody(source,bindOpts(rec));
+      const rig=fitBody();
+      const raw=auditRig(source,rig,{profile:opts.profile??rec.profile,modes:opts.modes,includeVertexStretch:true});
+      lastVertexStretch=raw.vertexStretch??null;
+      const {vertexStretch:_,...report}=raw;
+      return {report:report as AuditReport,rig};
     }
     function clearMesh() {
       if(!model) return;
-      removeBones();fitBody=undefined;clock=0;
+      removeBones();fitBody=undefined;clock=0;lastVertexStretch=null;
+      disposeMeshTextures();
       scene.remove(model);
       model.geometry.dispose();
       model.material.dispose();
@@ -589,21 +701,45 @@ export default function App() {
         g.setAttribute('position',new THREE.BufferAttribute(next.positions,3));
         g.setAttribute('normal',new THREE.BufferAttribute(next.directions,3));
         g.setAttribute('color',new THREE.BufferAttribute(next.colors,4,true));
+        if(next.uv)g.setAttribute('uv',new THREE.BufferAttribute(next.uv,2));
         g.setIndex(new THREE.BufferAttribute(next.index,1));
-        const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.77,
-          side:THREE.DoubleSide,wireframe:stateRef.current.wireframe});
+
+        clearMesh();
+        const tex=next.textures;
+        baseColorTex=tex?.baseColor?loadEmbeddedTexture(tex.baseColor,true):null;
+        const normalTex=tex?.normal?loadEmbeddedTexture(tex.normal,false):null;
+        const mrTex=tex?.metallicRoughness?loadEmbeddedTexture(tex.metallicRoughness,false):null;
+        baseVertexColors=next.hasVertexColors||!baseColorTex;
+        const mat=new THREE.MeshStandardMaterial({
+          map:baseColorTex,
+          normalMap:normalTex,
+          roughnessMap:mrTex,
+          metalnessMap:mrTex,
+          vertexColors:baseVertexColors,
+          roughness:tex?.roughnessFactor??(mrTex?1:.77),
+          metalness:tex?.metallicFactor??(mrTex?1:0),
+          side:THREE.DoubleSide,
+          wireframe:stateRef.current.wireframe,
+        });
+        if(tex?.baseColorFactor&&tex.baseColorFactor.length>=3){
+          mat.color.setRGB(tex.baseColorFactor[0],tex.baseColorFactor[1],tex.baseColorFactor[2]);
+        }
         const obj=new THREE.Mesh(g,mat);
         const factor=1.8/Math.max(...max.map((x,k)=>x-min[k]));
         obj.scale.setScalar(factor);
         obj.position.set(-(min[0]+max[0])/2,-min[1],-(min[2]+max[2])/2).multiplyScalar(factor);
         obj.castShadow=obj.receiveShadow=true;
-        clearMesh();
         source=next;model=obj;scene.add(obj);
         if(currentRig){currentRig.group.visible=false;currentRig.skeletonHelper.visible=false}
         const q=next.info.quality;
         const warning=q.open||q.nonManifold||q.parts>1?
           `Частей: ${q.parts} · открытых рёбер: ${q.open} · рёбер с >2 гранями: ${q.nonManifold}`:'';
-        record={name,vertices,triangles,edit:{},warning,mode:'static',profile:'neutral',stride:.52,seconds:1.12,hipSwing:1,bow:0};
+        record={
+          name,vertices,triangles,edit:{},warning,
+          equipment:true,highlighted:null,
+          mode:'static',profile:'neutral',stride:.52,seconds:1.12,hipSwing:1,bow:0,
+          bones:'nanorig',hasTextures:next.info.hasTextures,audit:null,heatmap:false,
+        };
         setMeshState(record);setDockOpen(true);setDockTab('surface');
         const distance=1.24/(Math.tan(camera.fov*Math.PI/360)*Math.min(1,camera.aspect));
         camGoalTarget.set(0, .96, 0);camGoalPos.set(0, 1.05, distance);
@@ -616,18 +752,24 @@ export default function App() {
         const g=model.geometry;
         g.attributes.position.needsUpdate=g.attributes.normal.needsUpdate=true;
         g.computeBoundingSphere();
+        lastVertexStretch=null;
         preview(record);
-        record={...record,edit:source.read()};
+        record={...record,edit:source.read(),audit:null};
+        if(record.heatmap){
+          const {report,rig}=runAuditInternal(record);
+          record={...record,audit:report};
+          paintOverlay(record,rig);
+        }
         setMeshState(record);
         return structuredClone(record);
       },
       patch(delta){return meshAPI.apply({...record?.edit,...delta})},
       motion(mode,settings={}){
-        if(!record||!['static','rig',...motions].includes(mode))throw Error('Unknown motion or missing mesh');
+        if(!record||!['static','rig',...allMotions].includes(mode))throw Error('Unknown motion or missing mesh');
         const profile=settings.profile??record.profile;
         if(!builds.includes(profile))throw Error('Unknown profile');
         const reset=record.mode!==mode||profile!==record.profile;
-        const preset=reset?defaults(motions.includes(mode)?mode:'walk'):record;
+        const preset=reset?defaults(allMotions.includes(mode)?mode:'walk'):record;
         const {stride=preset.stride,seconds=preset.seconds,hipSwing=reset?1:record.hipSwing,
           bow=reset?(profile==='dwarf' ? .78 : mode==='swagger' ? .32 : 0):record.bow}=settings;
         const next={...record,mode,profile,stride,seconds,hipSwing,bow};
@@ -636,13 +778,208 @@ export default function App() {
         record=next;setMeshState(next);
         return structuredClone(next);
       },
-      library(profile=record?.profile){
-        if(!source||!profile)throw Error('Load a mesh first');
-        fitBody??=bindBody(source);
-        const rig=fitBody();
-        return rigGLB(source,rig,library(rig,profile));
+      equipment(settings){
+        if(!record||!source)throw Error('Load a mesh first');
+        const equipment=settings===undefined?record.equipment:structuredClone(settings);
+        const nextBase={...record,equipment};
+        const fit=settings===undefined&&fitBody?fitBody:bindBody(source,bindOpts(nextBase));
+        const rig=fit(),parts=rig.equipment.parts;
+        const highlighted=parts.some(p=>p.id===record!.highlighted)?record.highlighted:null;
+        const next:MeshState={...nextBase,equipmentParts:parts,highlighted,audit:null};
+        fitBody=fit;lastVertexStretch=null;
+        preview(next);
+        if(next.heatmap){
+          const {report}=runAuditInternal(next);
+          next.audit=report;
+        }
+        paintOverlay(next,rig);
+        record=next;setMeshState(next);
+        return structuredClone(next);
       },
-      exportGLB(){if(!source) throw Error('Load a mesh first');return fitted?rigGLB(source,fitted,cycle):source.exportGLB()}
+      highlight(id){
+        if(!record||!source)throw Error('Load a mesh first');
+        const rig=id===null?undefined:(fitBody??=bindBody(source,bindOpts(record)))();
+        const next={...record,highlighted:id,heatmap:id!==null?false:record.heatmap,equipmentParts:rig?.equipment.parts??record.equipmentParts};
+        paintOverlay(next,rig);
+        record=next;
+        setMeshState(next);
+        return structuredClone(next);
+      },
+      rigConfig(config){
+        if(!record||!source)throw Error('Load a mesh first');
+        const bones:BoneStandard=config.bones??record.bones;
+        if(!boneStandards.includes(bones))throw Error('Unknown bone standard: '+bones);
+        const rebind=config.jointOffsets!==undefined||config.rigidAttach!==undefined;
+        const next:MeshState={
+          ...record,
+          bones,
+          jointOffsets:config.jointOffsets!==undefined?structuredClone(config.jointOffsets):record.jointOffsets,
+          rigidAttach:config.rigidAttach!==undefined?structuredClone(config.rigidAttach):record.rigidAttach,
+          audit:rebind?null:record.audit,
+        };
+        if(rebind){
+          const fit=bindBody(source,bindOpts(next));
+          fitBody=fit;
+          lastVertexStretch=null;
+          preview(next);
+          if(next.heatmap){
+            const {report,rig}=runAuditInternal(next);
+            next.audit=report;
+            paintOverlay(next,rig);
+          }
+        }
+        record=next;setMeshState(next);
+        return structuredClone(next);
+      },
+      audit(opts={}){
+        if(!record||!source)throw Error('Load a mesh first');
+        const {report,rig}=runAuditInternal(record,opts);
+        const next={...record,audit:report,equipmentParts:rig.equipment.parts};
+        if(next.heatmap)paintOverlay(next,rig);
+        record=next;setMeshState(next);
+        return structuredClone(report);
+      },
+      heatmap(on){
+        if(!record||!source)throw Error('Load a mesh first');
+        const enabled=on===undefined?!record.heatmap:Boolean(on);
+        let next:MeshState={...record,heatmap:enabled,highlighted:enabled?null:record.highlighted};
+        let rig=fitted;
+        if(enabled&&!lastVertexStretch){
+          const res=runAuditInternal(next);
+          next={...next,audit:res.report,equipmentParts:res.rig.equipment.parts};
+          rig=res.rig;
+        }
+        paintOverlay(next,rig);
+        record=next;setMeshState(next);
+        return structuredClone(next);
+      },
+      sheet(mode='walk',opts={}){
+        if(!record||!source||!model)throw Error('Load a mesh first');
+        const animMode:Mode=allMotions.includes(mode)?mode:'walk';
+        const overlay=opts.overlay??'none';
+        const profile=opts.profile??record.profile;
+        if(!builds.includes(profile))throw Error('Unknown profile: '+profile);
+        const W=Math.max(512,Math.min(2048,Math.round(opts.width??1280)));
+        const H=Math.max(256,Math.min(1024,Math.round(opts.height??640)));
+        const tileW=Math.floor(W/4), tileH=Math.floor(H/2);
+
+        // Save full live viewport state so the user sees zero disruption
+        const savedRecord=record;
+        const savedClock=clock;
+        const savedCycle=cycle;
+        const savedHelperVis=helper?.visible??stateRef.current.showSkeleton;
+        const savedCamPos=camera.position.clone();
+        const savedTarget=controls.target.clone();
+        const savedAspect=camera.aspect;
+        const savedSize=renderer.getSize(new THREE.Vector2());
+        const savedPixelRatio=renderer.getPixelRatio();
+        const savedFloor=floorMesh.visible, savedShadow=shadowPlane.visible, savedPed=pedestal.visible, savedTrim=trimRing.visible;
+        const savedGliding=camGliding;
+
+        const outCanvas=document.createElement('canvas');
+        outCanvas.width=W; outCanvas.height=H;
+        const ctx=outCanvas.getContext('2d')!;
+        ctx.fillStyle='#0b101b';
+        ctx.fillRect(0,0,W,H);
+
+        try{
+          fitBody??=bindBody(source,bindOpts(record));
+          const tempState:MeshState={...record,mode:animMode,profile};
+          preview(tempState);
+          const rig=fitted!;
+          const sheetClip=motionClip(rig,animMode,{profile,stride:record.stride,seconds:record.seconds,hipSwing:record.hipSwing,bow:record.bow});
+
+          if(overlay==='stretch'){
+            if(!lastVertexStretch)runAuditInternal(record,{profile});
+            if(lastVertexStretch)setMeshColorOverride(buildStretchColors(lastVertexStretch));
+          }else if(overlay==='equipment'){
+            setMeshColorOverride(buildEquipmentAllColors(rig));
+          }else{
+            setMeshColorOverride(null);
+          }
+          if(helper)helper.visible=overlay==='skeleton';
+          floorMesh.visible=false; shadowPlane.visible=false; pedestal.visible=false; trimRing.visible=false;
+
+          renderer.setPixelRatio(1);
+          renderer.setSize(tileW,tileH,false);
+          camera.aspect=tileW/tileH;
+          camera.updateProjectionMatrix();
+          const dist=1.18/Math.tan(camera.fov*Math.PI/360);
+          const centerY=0.92;
+
+          const drawTile=(col:number,row:number,yawDeg:number,label:string)=>{
+            const rad=yawDeg*Math.PI/180;
+            camera.position.set(Math.sin(rad)*dist,centerY+0.06,Math.cos(rad)*dist);
+            camera.lookAt(0,centerY,0);
+            renderer.render(scene,camera);
+            ctx.drawImage(renderer.domElement,col*tileW,row*tileH,tileW,tileH);
+            ctx.strokeStyle='rgba(255,255,255,0.12)';
+            ctx.strokeRect(col*tileW+0.5,row*tileH+0.5,tileW-1,tileH-1);
+            ctx.fillStyle='rgba(8,12,22,0.72)';
+            ctx.fillRect(col*tileW+8,row*tileH+8,Math.min(tileW-16,label.length*7+16),20);
+            ctx.fillStyle='#e2e8f0';
+            ctx.font='600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+            ctx.fillText(label,col*tileW+14,row*tileH+22);
+          };
+
+          // Row 0: Bind-pose turnaround (Front, Side, Back, 3/4)
+          if(model instanceof THREE.SkinnedMesh){
+            model.skeleton.bones.forEach((b,i)=>{b.position.fromArray(rig.local[i]);b.quaternion.identity();});
+          }
+          drawTile(0,0,0,'FRONT 0°');
+          drawTile(1,0,90,'SIDE 90°');
+          drawTile(2,0,180,'BACK 180°');
+          drawTile(3,0,38,'3/4 VIEW');
+
+          // Row 1: 4 animation phases at 3/4 angle
+          cycle=sheetClip;
+          const phases=[0,0.25,0.5,0.75];
+          phases.forEach((p,idx)=>{
+            clock=p*sheetClip.period;
+            poseMesh();
+            drawTile(idx,1,38,`${animMode.toUpperCase()} ${Math.round(p*100)}%`);
+          });
+
+          // Subtle bottom footer bar with diagnostics if present
+          const tag=`${record.name} · ${record.vertices}v · ${record.bones}${overlay!=='none'?' · '+overlay:''}${record.audit?` · stretch ${(record.audit.maxEdgeStretch*100).toFixed(1)}%`:''}`;
+          ctx.fillStyle='rgba(8,12,22,0.78)';
+          ctx.fillRect(0,H-22,W,22);
+          ctx.fillStyle='#94a3b8';
+          ctx.font='500 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.fillText(tag,10,H-7);
+        }finally{
+          floorMesh.visible=savedFloor; shadowPlane.visible=savedShadow; pedestal.visible=savedPed; trimRing.visible=savedTrim;
+          renderer.setPixelRatio(savedPixelRatio);
+          renderer.setSize(savedSize.x,savedSize.y,false);
+          camera.aspect=savedAspect;
+          camera.updateProjectionMatrix();
+          camera.position.copy(savedCamPos);
+          controls.target.copy(savedTarget);
+          controls.update();
+          camGliding=savedGliding;
+
+          record=savedRecord;
+          preview(savedRecord);
+          cycle=savedCycle;
+          clock=savedClock;
+          if(cycle)poseMesh();
+          if(helper)helper.visible=savedHelperVis;
+          paintOverlay(savedRecord,fitted);
+          renderer.render(scene,camera);
+        }
+        return outCanvas.toDataURL('image/png');
+      },
+      library(profile=record?.profile,opts={}){
+        if(!source||!profile||!record)throw Error('Load a mesh first');
+        fitBody??=bindBody(source,bindOpts(record));
+        const rig=fitBody();
+        const bones=opts.bones??record.bones;
+        return rigGLB(source,rig,library(rig,profile,{includeExtra:opts.includeExtra}),{bones});
+      },
+      exportGLB(bones){
+        if(!source||!record) throw Error('Load a mesh first');
+        return fitted?rigGLB(source,fitted,cycle,{bones:bones??record.bones}):source.exportGLB();
+      }
     };
 
     const rebuildSpecies = (sp: SpeciesId, cfg: AppearanceConfig) => {

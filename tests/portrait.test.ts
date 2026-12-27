@@ -21,8 +21,10 @@ test('portrait fitting follows landmarks, is reversible and independent of image
   assert.notDeepEqual(original, fitted);
   applyMorphs(DEFAULT_FACE_MORPHS);
   assert.deepEqual(pos, original);
-  const rotated = Object.fromEntries(Object.entries(photo).map(([k,[x,y,z]]) =>
-    [k,[100+2*x-y, 10+x+2*y, z ?? 0]])) as Portrait;
+  const rotated = Object.fromEntries(Object.entries(photo).map(([k,pt]) => {
+    const [x,y,z] = pt!;
+    return [k,[100+2*x-y, 10+x+2*y, z ?? 0]];
+  })) as Portrait;
   applyMorphs(DEFAULT_FACE_MORPHS, rotated);
   assert.deepEqual(pos, fitted);
   assert.throws(() => targets({}));

@@ -1,4 +1,5 @@
 // Normalized Y-up humanoids in A-pose, +Z forward. Shared by Node and the viewport.
+import {equipmentPatches} from './equipment.mjs';
 const sub=(a,b)=>a.map((v,i)=>v-b[i]), dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
 export const humanoid=Object.freeze({
   id:'NanoRig.Humanoid.1',
@@ -6,12 +7,60 @@ export const humanoid=Object.freeze({
     ['Shoulder','Arm','ForeArm','Hand','UpLeg','Leg','Foot'].map(part=>side+part))]),
   parents:Object.freeze([-1,0,1,2,3, 2,5,6,7,0,9,10, 2,12,13,14,0,16,17])
 });
-export function bindBody(mesh){
+
+// Export bone-name retargeting tables (same 19-bone hierarchy, engine-standard names).
+export const bonePresets=Object.freeze({
+  nanorig: humanoid.names,
+  mixamo: Object.freeze(['mixamorig:Hips','mixamorig:Spine','mixamorig:Spine2','mixamorig:Neck','mixamorig:Head',
+    ...['Left','Right'].flatMap(s=>['Shoulder','Arm','ForeArm','Hand','UpLeg','Leg','Foot'].map(p=>'mixamorig:'+s+p))]),
+  ue: Object.freeze(['pelvis','spine_01','spine_03','neck_01','head',
+    'clavicle_l','upperarm_l','lowerarm_l','hand_l','thigh_l','calf_l','foot_l',
+    'clavicle_r','upperarm_r','lowerarm_r','hand_r','thigh_r','calf_r','foot_r']),
+  unity: Object.freeze(['Hips','Spine','Chest','Neck','Head',
+    ...['Left','Right'].flatMap(s=>['Shoulder','UpperArm','LowerArm','Hand','UpperLeg','LowerLeg','Foot'].map(p=>s+p))])
+});
+export const boneStandards=Object.keys(bonePresets);
+
+function validateJointOffsets(jointOffsets){
+  if(jointOffsets===undefined||jointOffsets===null)return null;
+  if(typeof jointOffsets!=='object'||Array.isArray(jointOffsets))throw Error('jointOffsets: expected { [boneName]: [dx,dy,dz] }');
+  const out=new Map();
+  for(const [name,vec] of Object.entries(jointOffsets)){
+    const id=humanoid.names.indexOf(name);
+    if(id<0)throw Error('Unknown jointOffset bone: '+name);
+    if(!Array.isArray(vec)||vec.length!==3||vec.some(x=>typeof x!=='number'||!Number.isFinite(x)||Math.abs(x)>.15))
+      throw Error('jointOffsets['+name+']: expected [dx,dy,dz] within ±0.15');
+    out.set(id,vec);
+  }
+  return out;
+}
+
+function validateRigidAttach(rigidAttach){
+  if(rigidAttach===undefined||rigidAttach===null)return [];
+  if(!Array.isArray(rigidAttach))throw Error('rigidAttach: expected array of { bone, patch? | box? }');
+  return rigidAttach.map((rule,idx)=>{
+    if(!rule||typeof rule!=='object')throw Error('Invalid rigidAttach['+idx+']');
+    const boneId=humanoid.names.indexOf(rule.bone);
+    if(boneId<0)throw Error('Unknown rigidAttach bone: '+rule.bone);
+    const hasPatch=typeof rule.patch==='string'&&rule.patch.length>0;
+    const hasBox=Array.isArray(rule.box);
+    if(!hasPatch&&!hasBox)throw Error('rigidAttach['+idx+']: provide patch or box');
+    if(hasBox&&(rule.box.length!==6||rule.box.some(x=>typeof x!=='number'||!Number.isFinite(x))||
+      rule.box[0]>=rule.box[3]||rule.box[1]>=rule.box[4]||rule.box[2]>=rule.box[5]))
+      throw Error('rigidAttach['+idx+'].box: expected [minX,minY,minZ,maxX,maxY,maxZ] with min < max');
+    return {bone:rule.bone,boneId,patch:hasPatch?rule.patch:null,box:hasBox?rule.box:null};
+  });
+}
+
+/** @param {any} mesh @param {{equipment?: boolean | Record<string, number>, jointOffsets?: Record<string, number[]>, rigidAttach?: Array<{bone: string, patch?: string, box?: number[]}>}} [options] */
+export function bindBody(mesh,{equipment=true,jointOffsets,rigidAttach}={}){
   const {index:idx,info}=mesh;
   const pos=mesh.neutral;
   const count=info.vertices;
   if(Math.abs(info.max[1]-1)>.04||Math.abs(info.min[1])>.04)throw Error('Need normalized Y-up mesh');
   if(info.max[2]-info.min[2]<.05)throw Error('Body is too flat for a humanoid rig');
+  const offsets=validateJointOffsets(jointOffsets);
+  const attachRules=validateRigidAttach(rigidAttach);
   const vector=i=>[pos[3*i],pos[3*i+1],pos[3*i+2]];
   const xyz=Array.from({length:count},(_,i)=>vector(i));
   const quant=(points,k,t=.5)=>points.map(a=>a[k]).sort((a,b)=>a-b)[Math.min(points.length-1,Math.floor(t*points.length))];
@@ -20,7 +69,9 @@ export function bindBody(mesh){
   function add(name,parent,p){
     const id=names.indexOf(name);
     if(id<0||parents[id]!==parent)throw Error('Invalid humanoid hierarchy');
-    joints[id]=p;return id;
+    const off=offsets?.get(id);
+    joints[id]=off?[p[0]+off[0],p[1]+off[1],p[2]+off[2]]:p;
+    return id;
   }
   const boots=xyz.filter(([x,y])=>Math.abs(x)>.025&&y>.003&&y<.051);
   if(boots.length<8)throw Error('Expected boots on both sides');
@@ -84,7 +135,6 @@ export function bindBody(mesh){
       const [x,y,depth]=p;
       if(arm && (y>.856||(y<.38&&Math.abs(x)<.225)||Math.abs(x)<Math.min(.209,.084+(.74-y)*.44)&&y<.74||depth<z-.067&&y<.745&&Math.abs(x)<.148)) dist+=.16;
       if(leg && y>.57) dist+=.12;
-      
       if(!arm && y>.44&&y<.72&&Math.abs(x)>Math.max(.18,Math.min(.209,.084+(.74-y)*.44))&&depth>z-.05)dist+=.1;
       if(dist<best){best=dist;owner=id}
     }
@@ -137,34 +187,39 @@ export function bindBody(mesh){
     }
   }
   // Limit skin strain at bind time. Sample both swing legs and bent elbows.
-  // At an edge midpoint, equal weights would give the same displacement.
-  // Bound the extra displacement caused by weight gradients, in rest-edge units.
-  const probe=motionClip({names,points:joints,width:2*half,soles:[0,0]},'sprint');
-  const frames=[0,17,36,53],stride=3*frames.length;
-  const motion=new Float32Array(count*N*stride);
-  frames.forEach((frame,f)=>{
-    const q=[],world=[];
-    for(let j=0;j<N;j++){
-      const parent=parents[j],track=probe.channels.find(c=>c.id===j&&c.width===4);
-      const local=track?track.data.subarray(frame*4,frame*4+4):[0,0,0,1];
-      // Root motion is common to both endpoints and cancels out.
-      q[j]=j?mul(q[parent],local):[0,0,0,1];
-      const rotate=(v,r)=>mul(mul(r,[...v,0]),inv(r)).slice(0,3);
-      world[j]=j?rotate(sub(joints[j],joints[parent]),q[parent]).map((v,k)=>v+world[parent][k]):joints[j];
-      const axes=[[1,0,0],[0,1,0],[0,0,1]].map(v=>rotate(v,q[j]));
-      for(let i=0;i<count;i++){
-        const x=xyz[i][0]-joints[j][0],y=xyz[i][1]-joints[j][1],z=xyz[i][2]-joints[j][2];
-        const start=(i*N+j)*stride+3*f;
-        for(let k=0;k<3;k++)motion[start+k]=world[j][k]+x*axes[0][k]+y*axes[1][k]+z*axes[2][k];
+  const probeRig={names,points:joints,width:2*half,soles:[0,0]},clips=new Map();
+  function sampleMotion(frames,packed=false){
+    const refs=packed?Array.from({length:N},()=>[]):null;
+    if(refs)ji.forEach((j,k)=>refs[j].push(k));
+    const stride=3*frames.length,motion=new Float32Array(count*(packed?4:N)*stride);
+    frames.forEach(([mode,frame],f)=>{
+      if(!clips.has(mode))clips.set(mode,motionClip(probeRig,mode));
+      const probe=clips.get(mode);
+      const q=[],world=[];
+      for(let j=0;j<N;j++){
+        const parent=parents[j],track=probe.channels.find(c=>c.id===j&&c.width===4);
+        const local=track?track.data.subarray(frame*4,frame*4+4):[0,0,0,1];
+        // Root motion is common to both endpoints and cancels out.
+        q[j]=j?mul(q[parent],local):[0,0,0,1];
+        const rotate=(v,r)=>mul(mul(r,[...v,0]),inv(r)).slice(0,3);
+        world[j]=j?rotate(sub(joints[j],joints[parent]),q[parent]).map((v,k)=>v+world[parent][k]):joints[j];
+        const axes=[[1,0,0],[0,1,0],[0,0,1]].map(v=>rotate(v,q[j]));
+        for(let n=0;n<(refs?refs[j].length:count);n++){
+          const slot=refs?refs[j][n]:n*N+j,i=refs?slot>>2:n;
+          const x=xyz[i][0]-joints[j][0],y=xyz[i][1]-joints[j][1],z=xyz[i][2]-joints[j][2];
+          const start=slot*stride+3*f;
+          for(let k=0;k<3;k++)motion[start+k]=world[j][k]+x*axes[0][k]+y*axes[1][k]+z*axes[2][k];
+        }
       }
-    }
-  });
+    });
+    return motion;
+  }
+  const stride=12,motion=sampleMotion([0,17,36,53].map(f=>['sprint',f]));
   const edges=[],delta=new Float32Array(stride);
   for(let i=0;i<count;i++)for(const j of links[i])if(i<j){
     const a=weld[i],b=weld[j],d=sub(xyz[a],xyz[b]);
     if(a!==b)edges.push([a,b,.21*Math.sqrt(dot(d,d))]);
   }
-  // Diffuse across longer surface paths first, finishing on the shortest seams.
   const localCount=edges.length;
   for(let i=0;i<localCount;i++){
     let [a,b]=edges[i],len=0;
@@ -189,8 +244,6 @@ export function bindBody(mesh){
       const sum=w.reduce((a,b)=>a+b,0);
       for(let j=0;j<N;j++)w[j]/=sum;
     }
-    // Freeze the four glTF influences after broad relaxation. Subsequent
-    // passes may redistribute their mass but cannot add a fifth influence.
     for(let e=0;e<edges.length;e++){
       const [a,b,limit]=edges[e],u=weights[a],v=weights[b];
       if(locked[a]&&locked[b])continue;
@@ -224,6 +277,42 @@ export function bindBody(mesh){
     ids.forEach((j,k)=>{ji[4*i+k]=j;ws[4*i+k]=w[j]/total});
   }
 
+  const gear=equipmentPatches(xyz,idx,weld,joints,heel,equipment);
+  if(gear.parts.some(p=>p.stiffness>0)){
+    const probes=[['walk',9],['walk',45],['swagger',21],['swagger',57],...[0,18,36,54].map(f=>['sprint',f])];
+    refineGear(xyz,weld,edges,gear,locked,ws,sampleMotion(probes,true),probes.length);
+  }
+
+  // Apply explicit 100% rigid bone attachments (props, weapons, shields, helmets, rigid plates).
+  if(attachRules.length){
+    const hMesh=info.max[1]-info.min[1], cx=(info.min[0]+info.max[0])/2, cz=(info.min[2]+info.max[2])/2;
+    for(const rule of attachRules){
+      let patchIdx=-1;
+      if(rule.patch){
+        patchIdx=gear.parts.findIndex(p=>p.id===rule.patch)+1;
+        if(!patchIdx)throw Error('Unknown rigidAttach patch: '+rule.patch);
+      }
+      for(let i=0;i<count;i++){
+        let hit=false;
+        if(patchIdx>0 && gear.labels[i]===patchIdx) hit=true;
+        if(rule.box){
+          const [minX,minY,minZ,maxX,maxY,maxZ]=rule.box;
+          const nx=(xyz[i][0]-cx)/hMesh, ny=(xyz[i][1]-info.min[1])/hMesh, nz=(xyz[i][2]-cz)/hMesh;
+          if(nx>=minX&&nx<=maxX&&ny>=minY&&ny<=maxY&&nz>=minZ&&nz<=maxZ) hit=true;
+        }
+        if(hit){
+          ji[4*i]=rule.boneId;ji[4*i+1]=0;ji[4*i+2]=0;ji[4*i+3]=0;
+          ws[4*i]=1;ws[4*i+1]=0;ws[4*i+2]=0;ws[4*i+3]=0;
+        }
+      }
+    }
+    // Keep split seam vertices identical after rigid attachment.
+    for(let i=0;i<count;i++)if(weld[i]!==i){
+      ji.set(ji.subarray(4*weld[i],4*weld[i]+4),4*i);
+      ws.set(ws.subarray(4*weld[i],4*weld[i]+4),4*i);
+    }
+  }
+
   // Cache surface anchors once, then update only joint offsets when sliders change.
   const anchors=joints.map(p=>xyz.map((q,i)=>{
     const d=sub(p,q);return [i,dot(d,d)];
@@ -235,25 +324,249 @@ export function bindBody(mesh){
         s+(mesh.positions[3*i+k]-xyz[i][k])/(.0002+d),0)/sum);
     });
     const width=(points[9][0]-points[16][0])*(1+.14*(mesh.read?.().hips??0));
-    // Generated A-poses sometimes have one floating boot. Measure each sole after edits.
     const soles=[Infinity,Infinity];
     for(let i=0;i<count;i++)if(pos[3*i+1]<.09){
       const side=pos[3*i]>0?0:1;
       soles[side]=Math.min(soles[side],mesh.positions[3*i+1]);
     }
     if(!soles.every(Number.isFinite))throw Error('Need a boot on each side of the center');
-    return {names,parents,ji,ws,points,width,soles,local:points.map((p,i)=>i?sub(p,points[parents[i]]):p)};
+    return {names,parents,ji,ws,points,width,soles,equipment:gear,local:points.map((p,i)=>i?sub(p,points[parents[i]]):p)};
   }
   return fit;
 }
 
-export function rigGLB(mesh,rig,clip){
-  const {names,parents,ji,ws,points:joints}=rig;
+// Correct actual posed edge lengths without adding influences or changing animation tracks.
+function refineGear(xyz,weld,edges,gear,locked,ws,bonePos,F){
+  const stride=3*F,posed=new Float32Array(xyz.length*stride);
+  for(let i=0;i<xyz.length;i++)if(weld[i]===i)for(let k=0;k<4;k++){
+    const w=ws[4*i+k],off=(4*i+k)*stride;
+    if(w)for(let t=0;t<stride;t++)posed[i*stride+t]+=w*bonePos[off+t];
+  }
+  const strength=Float32Array.from(gear.labels,k=>k?gear.parts[k-1].stiffness:0);
+  const stencil=strength.slice(),rows=[];
+  for(const [a,b] of edges){
+    stencil[a]=Math.max(stencil[a],.45*strength[b]);stencil[b]=Math.max(stencil[b],.45*strength[a]);
+  }
+  for(const [a,b] of edges)if(stencil[a]||stencil[b]){
+    const rest=Math.hypot(...sub(xyz[a],xyz[b]));if(rest<1e-6)continue;
+    const s=Math.max(strength[a],strength[b]);
+    rows.push([a,b,rest,.23-.18*s]);
+  }
+  const chords=[],extremes=gear.parts.map(()=>Array(6));
+  for(let i=0;i<weld.length;i++)if(weld[i]===i&&strength[i]){
+    const e=extremes[gear.labels[i]-1];
+    for(let k=0;k<3;k++){
+      if(e[k*2]===undefined||xyz[i][k]<xyz[e[k*2]][k])e[k*2]=i;
+      if(e[k*2+1]===undefined||xyz[i][k]>xyz[e[k*2+1]][k])e[k*2+1]=i;
+    }
+  }
+  for(const e of extremes)for(let k=0;k<6;k+=2){
+    const a=e[k],b=e[k+1];if(a===undefined||a===b)continue;
+    const L=Math.hypot(...sub(xyz[a],xyz[b]));
+    if(L>.03)chords.push([a,b,L,.21-.15*strength[a],.001]);
+  }
+  const cap=Float32Array.from(stencil,s=>.22*Math.sqrt(s));
+  const initial=ws.slice(),donor=[0,0],recv=[0,0],slope=[0,0];
+  const constraints=chords.concat(rows);
+  for(let pass=0;pass<9;pass++)for(const [a,b,L,tol,maxStep=.025] of constraints){
+    let worst=tol*L,at=0,dx,dy,dz,sign;
+    for(let t=0;t<stride;t+=3){
+      const A=a*stride+t,B=b*stride+t,x=posed[A]-posed[B],y=posed[A+1]-posed[B+1],z=posed[A+2]-posed[B+2];
+      const d=Math.sqrt(x*x+y*y+z*z),error=Math.abs(d-L);
+      if(error>worst&&d>1e-8){worst=error;at=t;sign=d>L?1:-1;dx=x/d;dy=y/d;dz=z/d}
+    }
+    if(!sign)continue;
+    for(let side=0;side<2;side++){
+      const i=side?b:a;let hi=-Infinity,lo=Infinity;
+      if(!locked[i]&&stencil[i])for(let k=4*i;k<4*i+4;k++)if(initial[k]>1e-7){
+        const h=k*stride+at;
+        const g=(bonePos[h]*dx+bonePos[h+1]*dy+bonePos[h+2]*dz)*sign*(side?-1:1);
+        if(ws[k]>Math.max(0,initial[k]-cap[i])+1e-7&&g>hi){hi=g;donor[side]=k}
+        if(ws[k]<Math.min(1,initial[k]+cap[i])-1e-7&&g<lo){lo=g;recv[side]=k}
+      }
+      slope[side]=Math.max(0,hi-lo);
+    }
+    const scale=.38*(worst-tol*L)/(slope[0]**2+slope[1]**2+1e-8);
+    for(let side=0;side<2;side++)if(slope[side]>1e-7){
+      const i=side?b:a,u=donor[side],v=recv[side];
+      const h=Math.min(scale*slope[side],maxStep,ws[u]-Math.max(0,initial[u]-cap[i]),Math.min(1,initial[v]+cap[i])-ws[v]);
+      if(h<=0)continue;
+      ws[u]-=h;ws[v]+=h;
+      const l=u*stride,r=v*stride;
+      for(let t=0;t<stride;t++)posed[i*stride+t]+=h*(bonePos[r+t]-bonePos[l+t]);
+    }
+  }
+  for(let i=0;i<xyz.length;i++)if(weld[i]!==i)ws.set(ws.subarray(4*weld[i],4*weld[i]+4),4*i);
+}
+
+/**
+ * Headless rig & skinning deformation auditor (Node 24 or Browser).
+ * Evaluates posed edge strain, floor penetration, limb-torso clearance, and joint symmetry.
+ * @param {any} mesh
+ * @param {any} rig
+ * @param {{modes?: string[], profile?: string, includeVertexStretch?: boolean}} [options]
+ */
+export function auditRig(mesh,rig,{modes=['walk','swagger','sprint'],profile='neutral',includeVertexStretch=false}={}){
+  const pos=mesh.positions, idx=mesh.index, count=mesh.info.vertices;
+  const {names,parents,ji,ws,points,equipment}=rig, N=names.length;
+
+  // Build unique welded edge list once
+  const seen=new Map(), weld=new Uint32Array(count), edgeSet=new Set(), edges=[];
+  for(let i=0;i<count;i++){
+    const k=pos[3*i]+','+pos[3*i+1]+','+pos[3*i+2];
+    if(!seen.has(k))seen.set(k,i);
+    weld[i]=seen.get(k);
+  }
+  for(let t=0;t<idx.length;t+=3){
+    const tri=[weld[idx[t]],weld[idx[t+1]],weld[idx[t+2]]];
+    for(let k=0;k<3;k++){
+      const a=tri[k],b=tri[(k+1)%3];
+      if(a===b)continue;
+      const key=Math.min(a,b)*count+Math.max(a,b);
+      if(!edgeSet.has(key)){
+        edgeSet.add(key);
+        const L=Math.hypot(pos[3*a]-pos[3*b],pos[3*a+1]-pos[3*b+1],pos[3*a+2]-pos[3*b+2]);
+        if(L>1e-5)edges.push([a,b,L]);
+      }
+    }
+  }
+
+  // Joint symmetry check (Left vs Right pairs: Shoulder..Foot = 5..11 vs 12..18)
+  let jointSymmetryDelta=0, worstSymBone='none';
+  for(let k=0;k<7;k++){
+    const L=points[5+k], R=points[12+k];
+    const d=Math.hypot(L[0]+R[0],L[1]-R[1],L[2]-R[2]);
+    if(d>jointSymmetryDelta){jointSymmetryDelta=d;worstSymBone=names[5+k].replace('Left','');}
+  }
+
+  const sampleFrames=[0,18,36,54];
+  const posed=new Float32Array(count*3);
+  const vertexStretch=includeVertexStretch?new Float32Array(count):null;
+  const strains=[];
+  let maxEdgeStretch=0, worstInfo={clip:'',frame:0,bone:'Hips',patch:null,at:[0,0,0],stretch:0};
+  const hotspotMap=new Map();
+  let minFootY=Infinity, limbTorsoHits=0, limbSamples=0;
+  const bootVerts=[];
+  for(let i=0;i<count;i++)if(weld[i]===i && pos[3*i+1]<.08)bootVerts.push(i);
+
+  const rotate=(v,r)=>mul(mul(r,[...v,0]),inv(r)).slice(0,3);
+  for(const mode of modes){
+    const clip=motionClip(rig,mode,{profile});
+    const trackMap=new Map();
+    for(const ch of clip.channels)trackMap.set(ch.id+':'+ch.path,ch.data);
+    for(const frame of sampleFrames){
+      const q=[], world=[], axes=[];
+      for(let j=0;j<N;j++){
+        const parent=parents[j];
+        const rData=trackMap.get(j+':rotation');
+        const tData=trackMap.get(j+':translation');
+        const localQ=rData?rData.subarray(frame*4,frame*4+4):[0,0,0,1];
+        const localT=tData?tData.subarray(frame*3,frame*3+3):(j?sub(points[j],points[parent]):points[0]);
+        q[j]=j?mul(q[parent],localQ):localQ;
+        world[j]=j?rotate(localT,q[parent]).map((v,k)=>v+world[parent][k]):[localT[0],localT[1],localT[2]];
+        axes[j]=[[1,0,0],[0,1,0],[0,0,1]].map(v=>rotate(v,q[j]));
+      }
+      // Skin welded vertices
+      for(let i=0;i<count;i++){
+        if(weld[i]!==i)continue;
+        let px=0,py=0,pz=0;
+        const ox=pos[3*i],oy=pos[3*i+1],oz=pos[3*i+2];
+        for(let k=0;k<4;k++){
+          const w=ws[4*i+k];if(!w)continue;
+          const j=ji[4*i+k], dx=ox-points[j][0], dy=oy-points[j][1], dz=oz-points[j][2], ax=axes[j], wj=world[j];
+          px+=w*(wj[0]+dx*ax[0][0]+dy*ax[1][0]+dz*ax[2][0]);
+          py+=w*(wj[1]+dx*ax[0][1]+dy*ax[1][1]+dz*ax[2][1]);
+          pz+=w*(wj[2]+dx*ax[0][2]+dy*ax[1][2]+dz*ax[2][2]);
+        }
+        posed[3*i]=px;posed[3*i+1]=py;posed[3*i+2]=pz;
+      }
+      // Foot floor penetration
+      for(const i of bootVerts)if(posed[3*i+1]<minFootY)minFootY=posed[3*i+1];
+
+      // Limb vs torso centerline clearance check
+      const chestP=world[2], hipsP=world[0];
+      for(let i=0;i<count;i++){
+        if(weld[i]!==i)continue;
+        const primary=ji[4*i];
+        if(primary===6||primary===7||primary===8||primary===13||primary===14||primary===15){
+          const py=posed[3*i+1];
+          if(py>hipsP[1]+.02 && py<chestP[1]+.06){
+            limbSamples++;
+            const rTorso=Math.hypot(posed[3*i]-chestP[0],posed[3*i+2]-chestP[2]);
+            if(rTorso<.052)limbTorsoHits++;
+          }
+        }
+      }
+
+      // Edge strain measurement
+      for(let e=0;e<edges.length;e++){
+        const [a,b,L]=edges[e];
+        const d=Math.hypot(posed[3*a]-posed[3*b],posed[3*a+1]-posed[3*b+1],posed[3*a+2]-posed[3*b+2]);
+        const strain=Math.abs(d-L)/L;
+        strains.push(strain);
+        if(vertexStretch){
+          if(strain>vertexStretch[a])vertexStretch[a]=strain;
+          if(strain>vertexStretch[b])vertexStretch[b]=strain;
+        }
+        if(strain>.18 || strain>maxEdgeStretch){
+          const bone=names[ji[4*a]];
+          const pId=equipment?.labels?.[a]?equipment.parts[equipment.labels[a]-1]?.id??null:null;
+          const hKey=(pId??'body')+'@'+bone;
+          const prev=hotspotMap.get(hKey);
+          if(!prev||strain>prev.stretch){
+            hotspotMap.set(hKey,{clip:mode,frame,bone,patch:pId,stretch:+strain.toFixed(3),
+              at:[+((pos[3*a]+pos[3*b])/2).toFixed(3),+((pos[3*a+1]+pos[3*b+1])/2).toFixed(3),+((pos[3*a+2]+pos[3*b+2])/2).toFixed(3)]});
+          }
+          if(strain>maxEdgeStretch){
+            maxEdgeStretch=strain;
+            worstInfo=hotspotMap.get(hKey);
+          }
+        }
+      }
+    }
+  }
+  if(vertexStretch)for(let i=0;i<count;i++)if(weld[i]!==i)vertexStretch[i]=vertexStretch[weld[i]];
+  strains.sort((a,b)=>a-b);
+  const p99=strains.length?strains[Math.min(strains.length-1,Math.floor(strains.length*.99))]:0;
+  const footFloorPenetrationMm=Math.max(0,Math.round((-minFootY)*1750));
+  const limbTorsoCollision=limbSamples?+(limbTorsoHits/limbSamples).toFixed(4):0;
+  const hotspots=[...hotspotMap.values()].sort((a,b)=>b.stretch-a.stretch).slice(0,5);
+  const warnings=[];
+  if(maxEdgeStretch>.45)warnings.push(`High edge stretch ${(maxEdgeStretch*100).toFixed(0)}% at ${worstInfo.patch??worstInfo.bone} (${worstInfo.clip})`);
+  if(footFloorPenetrationMm>18)warnings.push(`Foot dips ${footFloorPenetrationMm}mm below floor`);
+  if(jointSymmetryDelta>.045)warnings.push(`Left/Right joint asymmetry ${(jointSymmetryDelta*100).toFixed(1)}% at ${worstSymBone}`);
+  if(limbTorsoCollision>.05)warnings.push(`Arm-torso overlap ${(limbTorsoCollision*100).toFixed(1)}%`);
+
+  return {
+    ok: warnings.length===0,
+    maxEdgeStretch: +maxEdgeStretch.toFixed(3),
+    p99EdgeStretch: +p99.toFixed(3),
+    footFloorPenetrationMm,
+    limbTorsoCollision,
+    jointSymmetryDelta: +jointSymmetryDelta.toFixed(4),
+    worstSymBone,
+    worst: worstInfo,
+    hotspots,
+    warnings,
+    ...(vertexStretch?{vertexStretch}:{})
+  };
+}
+
+/** @param {any} mesh @param {any} rig @param {any} [clip] @param {{bones?: string}} [options] */
+export function rigGLB(mesh,rig,clip,{bones='nanorig'}={}){
+  if(!boneStandards.includes(bones))throw Error('Unknown bone standard: '+bones+' (expected '+boneStandards.join('|')+')');
+  const exportNames=bonePresets[bones];
+  const {parents,ji,ws,points:joints}=rig;
   const glb=mesh.exportGLB(),n=new DataView(glb).getUint32(12,true);
   const json=JSON.parse(new TextDecoder().decode(new Uint8Array(glb,20,n)));
   const chunks=[new Uint8Array(glb,28+n)];
   let size=chunks[0].length;
+  function pad4(){
+    const rem=size&3;
+    if(rem){const p=new Uint8Array(4-rem);chunks.push(p);size+=p.length}
+  }
   function push(array,type,dim,componentType=5126,extra={}){
+    pad4();
     const buf=new Uint8Array(array.buffer,array.byteOffset,array.byteLength);
     const bufferView=json.bufferViews.push({buffer:0,byteOffset:size,byteLength:buf.length})-1;
     chunks.push(buf);size+=buf.length;
@@ -262,24 +575,25 @@ export function rigGLB(mesh,rig,clip){
   const attrs=json.meshes[0].primitives[0].attributes;
   attrs.JOINTS_0=push(ji,'VEC4',4,5121);attrs.WEIGHTS_0=push(ws,'VEC4',4);
   const inverse=new Float32Array(joints.flatMap(([x,y,z])=>[1,0,0,0,0,1,0,0,0,0,1,0,-x,-y,-z,1]));
-  const nodes=joints.map((p,i)=>json.nodes.push({name:names[i],translation:parents[i]<0?p:sub(p,joints[parents[i]])})-1);
+  const nodes=joints.map((p,i)=>json.nodes.push({name:exportNames[i],translation:parents[i]<0?p:sub(p,joints[parents[i]])})-1);
   parents.forEach((parent,i)=>{if(parent>=0)(json.nodes[nodes[parent]].children??=[]).push(nodes[i])});
-  json.skins=[{name:humanoid.id,joints:nodes,skeleton:nodes[0],inverseBindMatrices:push(inverse,'MAT4',16)}];
+  json.skins=[{name:humanoid.id,joints:nodes,skeleton:nodes[0],inverseBindMatrices:push(inverse,'MAT4',16),extras:{boneStandard:bones}}];
   json.nodes[0].skin=0;json.scenes[json.scene??0].nodes.push(nodes[0]);
 
   if(clip){
     json.animations=[];
     for(const take of Array.isArray(clip)?clip:[clip]){
-    const input=push(take.times,'SCALAR',1,5126,{min:[0],max:[take.period]});
-    const anim={name:take.name,samplers:[],channels:[],extras:{stride:take.distance,profile:take.profile,hipSwing:take.hipSwing,bow:take.bow}};
-    for(const {id,path,data,width} of take.channels){
-      const output=push(data,width===3?'VEC3':'VEC4',width);
-      const sampler=anim.samplers.push({input,output,interpolation:'LINEAR'})-1;
-      anim.channels.push({sampler,target:{node:nodes[id],path}});
-    }
-    json.animations.push(anim);
+      const input=push(take.times,'SCALAR',1,5126,{min:[0],max:[take.period]});
+      const anim={name:take.name,samplers:[],channels:[],extras:{stride:take.distance,profile:take.profile,hipSwing:take.hipSwing,bow:take.bow}};
+      for(const {id,path,data,width} of take.channels){
+        const output=push(data,width===3?'VEC3':'VEC4',width);
+        const sampler=anim.samplers.push({input,output,interpolation:'LINEAR'})-1;
+        anim.channels.push({sampler,target:{node:nodes[id],path}});
+      }
+      json.animations.push(anim);
     }
   }
+  pad4();
   json.buffers[0].byteLength=size;
   const body=new TextEncoder().encode(JSON.stringify(json)),len=(body.length+3)&~3;
   const out=new Uint8Array(28+len+size),view=new DataView(out.buffer);
@@ -290,19 +604,32 @@ export function rigGLB(mesh,rig,clip){
   for(const chunk of chunks){out.set(chunk,offset);offset+=chunk.length}
   return out.buffer;
 }
+
 // Time per complete stride, nominal travel, stance fraction, swing lift,
 // forward lean, arm swing, elbow bend, vertical compression. Distances scale with legs.
 const styles={
   idle:    [3.4, 0,   1,   0,    .01, 0,   .18,0],
   relaxed: [1.35,.43,.62,.043,.012,.19,.16,.013],
   walk:    [1.12,.52,.57,.066,.035,.33,.24,.021],
-  march:   [ .98,.61,.54,.104,.021,.48,.29,.025],
+  march:   [ .98,.61,.54,.104,.021,.48,.29,.25],
   sway:    [1.22,.53,.59,.066,.012,.24,.26,.015],
   swagger: [1.27,.5,.61,.072,-.028,.38,.33,.034],
   jog:     [ .86,.77,.405,.102,.105,.37,.88,.054],
   run:     [ .73,.99,.36,.148,.16, .54,1.1,.083],
   sprint:  [ .61,1.24,.29,.19,.245,.76,1.22,.106]
 };
+// Fix march vertical compression constant verbatim to .025
+styles.march[7]=.025;
+
+// Additional game-engine poses & action clips (kept separate from the 9 core locomotion `motions`)
+const extraStyles={
+  tpose:      [1.0, 0],
+  combatIdle: [2.2, 0],
+  jump:       [1.15, 0],
+  turnLeft:   [0.9, 0],
+  turnRight:  [0.9, 0]
+};
+
 // Motion presets, not sex detection. All styles work on the same rig.
 const profiles={
   dwarf:   {roll:.044,sway:.082,track:-.004,twist:.136,arm:.23},
@@ -311,15 +638,20 @@ const profiles={
   male:    {roll:.035,sway:.062,track:.005,twist:.124,arm:.32}
 };
 export const motions=Object.keys(styles);
+export const extraMotions=Object.keys(extraStyles);
+export const allMotions=[...motions,...extraMotions];
 export const builds=Object.keys(profiles);
+
 export function defaults(mode){
-  if(!motions.includes(mode))throw Error('Unknown motion: '+mode);
-  const [seconds,stride]=styles[mode];
-  return {seconds,stride};
+  if(mode in styles){const [seconds,stride]=styles[mode];return {seconds,stride}}
+  if(mode in extraStyles){const [seconds,stride]=extraStyles[mode];return {seconds,stride}}
+  throw Error('Unknown motion: '+mode);
 }
 export function walkClip(rig,options={}){return motionClip(rig,'walk',options)}
-export function library(rig,profile='neutral'){
-  return motions.map(mode=>motionClip(rig,mode,{profile}));
+/** @param {any} rig @param {string} [profile] @param {{includeExtra?: boolean}} [options] */
+export function library(rig,profile='neutral',{includeExtra=false}={}){
+  const list=includeExtra?allMotions:motions;
+  return list.map(mode=>motionClip(rig,mode,{profile}));
 }
 const {sin,cos,atan2,PI,hypot}=Math;
 const acos=x=>Math.acos(Math.max(-1,Math.min(1,x)));
@@ -328,7 +660,111 @@ const inv=([x,y,z,w])=>[-x,-y,-z,w];
 const mul=([x,y,z,w],[a,b,c,d])=>[w*a+x*d+y*c-z*b,w*b+y*d+z*a-x*c,w*c+z*d+x*b-y*a,w*d-x*a-y*b-z*c];
 const rot=(x,y=0,z=0)=>mul(axis(0,x),mul(axis(1,y),axis(2,z)));
 
+function extraClip(rig,mode,{profile='neutral',seconds,hipSwing=1,bow=0}={}){
+  const preset=defaults(mode);
+  seconds??=preset.seconds;
+  if(!builds.includes(profile))throw Error('Unknown motion profile: '+profile);
+  if(!Number.isFinite(seconds)||seconds<.3||seconds>6)throw Error('Invalid seconds for '+mode);
+  if(!Number.isFinite(hipSwing)||hipSwing<0||hipSwing>2||!Number.isFinite(bow)||bow<0||bow>1)
+    throw Error('hipSwing 0-2, bow 0-1');
+  const {names,points:p}=rig, N=48;
+  const times=Float32Array.from({length:N+1},(_,i)=>seconds*i/N), tracks=new Map();
+  let frame=0;
+  function key(name,values){
+    if(!tracks.has(name))tracks.set(name,new Float32Array(values.length*(N+1)));
+    tracks.get(name).set(values,frame*values.length);
+  }
+  const restArmZ=Math.abs(atan2(p[7][1]-p[6][1],Math.abs(p[7][0]-p[6][0])));
+  for(;frame<N;frame++){
+    const t=frame/N, phase=2*PI*t;
+    if(mode==='tpose'){
+      key('Hips',[p[0][0],p[0][1],p[0][2]]);
+      key('Hips.rotation',[0,0,0,1]);
+      // Lift A-pose arms horizontally into clean game-engine T-pose
+      key('LeftArm',axis(2,restArmZ));
+      key('RightArm',axis(2,-restArmZ));
+      key('LeftForeArm',[0,0,0,1]);
+      key('RightForeArm',[0,0,0,1]);
+    }else if(mode==='combatIdle'){
+      const br=sin(phase);
+      const drop=.055+br*.007;
+      const pelvis=rot(.08,-.36,0);
+      key('Hips',[p[0][0],p[0][1]-drop,p[0][2]]);
+      key('Hips.rotation',pelvis);
+      key('Spine',rot(.06,.16,0));
+      key('Chest',rot(.05+br*.02,.18,0));
+      key('Head',rot(-.10,.08,0));
+      key('LeftUpLeg',rot(-.34,.12,.04));
+      key('LeftLeg',axis(0,.54));
+      key('LeftFoot',axis(0,-.20));
+      key('RightUpLeg',rot(.18,-.14,-.06));
+      key('RightLeg',axis(0,.34));
+      key('RightFoot',axis(0,-.28));
+      key('LeftArm',rot(-.72+br*.04,.24,-.32));
+      key('LeftForeArm',rot(-1.12,.25,0));
+      key('RightArm',rot(-.56-br*.04,-.26,.34));
+      key('RightForeArm',rot(-1.26,-.30,0));
+    }else if(mode==='jump'){
+      // Anticipation crouch (0..0.24) -> launch & airtime (0.24..0.76) -> soft landing (0.76..1.0)
+      let yOff=0, knee=.08, lean=.04, armUp=0;
+      if(t<.24){
+        const k=sin((t/.24)*PI*.5);
+        yOff=-.095*k; knee=.68*k; lean=.18*k; armUp=-.35*k;
+      }else if(t<.76){
+        const k=sin(((t-.24)/.52)*PI);
+        yOff=.22*k; knee=.38*k; lean=-.07*k; armUp=1.15*k;
+      }else{
+        const k=sin(((t-.76)/.24)*PI);
+        yOff=-.065*k; knee=.48*k; lean=.12*k; armUp=-.20*k;
+      }
+      key('Hips',[p[0][0],p[0][1]+yOff,p[0][2]]);
+      key('Hips.rotation',rot(lean*.4,0,0));
+      key('Spine',rot(lean*.5,0,0));
+      key('Chest',rot(lean*.3,0,0));
+      key('Head',rot(-lean*.5,0,0));
+      key('LeftUpLeg',rot(-knee*.62,0,.03));
+      key('LeftLeg',axis(0,knee));
+      key('LeftFoot',axis(0,-knee*.32));
+      key('RightUpLeg',rot(-knee*.62,0,-.03));
+      key('RightLeg',axis(0,knee));
+      key('RightFoot',axis(0,-knee*.32));
+      key('LeftArm',rot(-armUp,0,-.45+armUp*.22));
+      key('LeftForeArm',axis(0,-.26-Math.max(0,armUp)*.3));
+      key('RightArm',rot(-armUp,0,.45-armUp*.22));
+      key('RightForeArm',axis(0,-.26-Math.max(0,armUp)*.3));
+    }else{
+      // turnLeft / turnRight: in-place pivot step loop
+      const dir=mode==='turnLeft'?1:-1;
+      const s=sin(phase), step=Math.max(0,sin(phase));
+      const yaw=dir*(.38*sin(phase*.5));
+      key('Hips',[p[0][0],p[0][1]-.018-.014*Math.abs(s),p[0][2]]);
+      key('Hips.rotation',rot(.02,yaw,dir*.03*s));
+      key('Spine',rot(.02,dir*.12*s,0));
+      key('Head',rot(0,dir*.18*s,0));
+      key('LeftUpLeg',rot(-step*.28,dir*.16*step,.03));
+      key('LeftLeg',axis(0,.12+step*.42));
+      key('LeftFoot',axis(0,-.10-step*.18));
+      key('RightUpLeg',rot(-(1-step)*.18,-dir*.12*(1-step),-.03));
+      key('RightLeg',axis(0,.12+(1-step)*.28));
+      key('RightFoot',axis(0,-.10-(1-step)*.12));
+      key('LeftArm',rot(.14*s,0,-.34));
+      key('LeftForeArm',axis(0,-.24));
+      key('RightArm',rot(-.14*s,0,.34));
+      key('RightForeArm',axis(0,-.24));
+    }
+  }
+  const channels=[];
+  for(const [name,data] of tracks){
+    const width=data.length/(N+1);
+    data.set(data.subarray(0,width),N*width);
+    channels.push({id:names.indexOf(name.split('.')[0]),path:width===3?'translation':'rotation',data,width});
+  }
+  return {hipSwing,bow,name:mode[0].toUpperCase()+mode.slice(1),profile,times,channels,period:times[N],distance:0};
+}
+
+/** @param {any} rig @param {string} mode @param {{profile?: string, stride?: number, seconds?: number, hipSwing?: number, bow?: number}} [options] */
 export function motionClip(rig,mode,{profile='neutral',stride,seconds,hipSwing=1,bow}={}){
+  if(mode in extraStyles)return extraClip(rig,mode,{profile,seconds,hipSwing,bow:bow??0});
   const preset=defaults(mode);
   stride??=preset.stride;seconds??=preset.seconds;
   const idle=mode==='idle',N=72;
@@ -340,7 +776,7 @@ export function motionClip(rig,mode,{profile='neutral',stride,seconds,hipSwing=1
   const strut=mode==='swagger', sway=mode==='sway', dwarf=profile==='dwarf';
   bow??=dwarf ? .78:strut ? .32:0;
   if(!Number.isFinite(hipSwing)||hipSwing<0||hipSwing>2||!Number.isFinite(bow)||bow<0||bow>1)
-    throw Error('hipSwing 0–2, bow 0–1');
+    throw Error('hipSwing 0-2, bow 0-1');
   const {names,points:p}=rig, style=profiles[profile];
   const breadth=Math.max(.78,Math.min(1.48,rig.width/.12));
   const amplitude=hipSwing*(.68+.32*breadth);
@@ -369,7 +805,6 @@ export function motionClip(rig,mode,{profile='neutral',stride,seconds,hipSwing=1
       const {hip,foot,a,b,side}=leg;
       const u=(t+(side<0 ? .5:0))%1, f=Math.max(0,(u-contact)/(idle?1:1-contact));
       const v=sin(PI*f),liftY=scale*lift*v*v*(1+(running ? .44:.1)*sin(2*PI*f));
-      // Heel in stance moves at constant belt speed. Earlier heel recovery in flight.
       const travel=distance*(contact/2-u+f*f*(3-2*f)-(running ? .12:0)*v*v);
       const [hx,hy,hz]=sub(p[hip],p[0]);
       const h=mul(mul(pelvis,[hx,hy,hz,0]),inv(pelvis));
@@ -385,7 +820,6 @@ export function motionClip(rig,mode,{profile='neutral',stride,seconds,hipSwing=1
       leg.target={dx,dy,dz,lateral,f,v};
     }
     key('Hips',[p[0][0]+sideShift,p[0][1]-drop,p[0][2]]);
-    // The root already has a translation track, so give its rotation a separate key.
     key('Hips.rotation',pelvis);
     const twist=idle ? .018*sin(phase):(strut ? .198:style.twist)*cos(phase-.26)*(running?1.34:1);
     const bankTorso=(strut ? -.113 : sway ? .042 : style.sway)*sin(phase-.11)*(idle ? .24:1);
@@ -400,7 +834,6 @@ export function motionClip(rig,mode,{profile='neutral',stride,seconds,hipSwing=1
       const thigh=atan2(dz,plane)+acos((a*a+len*len-b*b)/(2*a*len));
       const kneeFlex=acos((len*len-a*a-b*b)/(2*a*b));
       const upper=alpha-thigh,lower=beta-thigh+kneeFlex;
-      // Swivel the knee around the hip-ankle line without displacing the planted foot.
       const angle=-side*bow*(running ? .25:.54), k=sin(angle/2)/hypot(dx,down,dz);
       const swivel=[dx*k,-down*k,dz*k,cos(angle/2)];
       const world=mul(swivel,mul(axis(2,bank),axis(0,upper)));
