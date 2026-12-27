@@ -672,17 +672,17 @@ export function evaluateTissuesLocal(px: number, py: number, pz: number, rig: An
     // Buccinator: maxillary alveolar -> mandibular body -> mouth corner
     muscle = smin(
       muscle,
-      sdSegment(px, py, pz, l.upperAlveolar, l.body, 11.5 * cs, 12.5 * cs),
+      sdMuscleBelly(px, py, pz, l.upperAlveolar, l.body, 4.5 * cs, 14 * cs, 3 * cs),
       5 * cs
     );
     muscle = smin(
       muscle,
-      sdSegment(px, py, pz, l.upperAlveolar, l.mouthCorner, 9.5 * cs, 8.5 * cs),
+      sdMuscleBelly(px, py, pz, l.upperAlveolar, l.mouthCorner, 4 * cs, 10 * cs, 3 * cs),
       5 * cs
     );
     muscle = smin(
       muscle,
-      sdSegment(px, py, pz, l.body, l.mouthCorner, 10.5 * cs, 8.5 * cs),
+      sdMuscleBelly(px, py, pz, l.body, l.mouthCorner, 4.5 * cs, 11 * cs, 3 * cs),
       5 * cs
     );
     // Sternocleidomastoid (mastoid -> anterior sternoclavicular base)
@@ -715,8 +715,10 @@ export function evaluateTissuesLocal(px: number, py: number, pz: number, rig: An
   );
   muscle = smin(muscle, smin(upperArch, lowerArch, 3.2 * cs), 5 * cs);
 
-  // Periorbital Orbicularis Oculi mound anchored into the orbital rim
-  const oculiMound = sdEllipsoid(odx, ody, odz, 0, 0, -9 * sz, 20.5 * sx, 16.5 * sy, 24 * sz);
+  // Orbicularis oculi: elliptical annular muscle following the orbital rim
+  const orbitalRing = Math.hypot(odx / (20.5 * sx), ody / (16.5 * sy));
+  const ringDepth = -5 * sz + 5 * sz * Math.max(0, 1 - orbitalRing);
+  const oculiMound = Math.hypot((orbitalRing - 0.86) * 17 * cs, (odz - ringDepth) * 0.7) - 5.5 * cs;
   muscle = smin(muscle, oculiMound, 6 * cs);
 
   // --- 3. CARTILAGE FIELD (Nasal + Auricular) ---
