@@ -99,7 +99,8 @@ function heightToNormalCanvas(heightCanvas: HTMLCanvasElement, strength = 2.2): 
 
       const idx = (y * w + x) * 4;
       dst[idx] = Math.round((-dx * inv * 0.5 + 0.5) * 255);
-      dst[idx + 1] = Math.round((-dy * inv * 0.5 + 0.5) * 255);
+      // Canvas rows grow downward while v grows upward (flipY), so dh/dv = -dy and green = +dy.
+      dst[idx + 1] = Math.round((dy * inv * 0.5 + 0.5) * 255);
       dst[idx + 2] = Math.round((dz * inv * 0.5 + 0.5) * 255);
       dst[idx + 3] = 255;
     }

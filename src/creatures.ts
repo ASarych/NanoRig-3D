@@ -132,8 +132,9 @@ function makePreset(
     blush: 0.35,
     freckles: 0.12,
     stubble: 0.22,
-    faceMorphs: { ...DEFAULT_FACE_MORPHS, ...(partial.faceMorphs ?? {}) },
     ...partial,
+    // After the spread, so a partial morph set still inherits the defaults.
+    faceMorphs: { ...DEFAULT_FACE_MORPHS, ...(partial.faceMorphs ?? {}) },
   };
 }
 
@@ -840,20 +841,33 @@ function makeEyeMesh(radius: number, mat: THREE.MeshPhysicalMaterial): THREE.Mes
   return m;
 }
 
+// Records the latest inputs under `slot` and reports whether they differ from the previous call.
+function changedKey<K extends string>(keys: Record<K, string>, slot: K, ...inputs: (string | number | boolean)[]) {
+  const key = inputs.join('|');
+  if (keys[slot] === key) return false;
+  keys[slot] = key;
+  return true;
+}
+
 function collectDisposables(root: THREE.Object3D) {
   const geos = new Set<THREE.BufferGeometry>();
   const mats = new Set<THREE.Material>();
+  const skeletons = new Set<THREE.Skeleton>();
   root.traverse((o) => {
-    if ((o as THREE.Mesh).isMesh) {
-      const m = o as THREE.Mesh;
+    // Meshes, points and lines all own a geometry and material(s).
+    const m = o as THREE.Mesh;
+    if (m.isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine) {
       if (m.geometry) geos.add(m.geometry);
       if (Array.isArray(m.material)) m.material.forEach((x) => mats.add(x));
       else if (m.material) mats.add(m.material);
     }
+    // Skinned meshes share a skeleton whose bone texture lives on the GPU.
+    if ((o as THREE.SkinnedMesh).isSkinnedMesh) skeletons.add((o as THREE.SkinnedMesh).skeleton);
   });
   return () => {
     geos.forEach((g) => g.dispose());
     mats.forEach((m) => m.dispose());
+    skeletons.forEach((s) => s.dispose());
   };
 }
 
@@ -1683,9 +1697,10 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
     capeMesh.visible = cfg.gearVariant > 0 && cfg.gearVariant < 4;
 
     const reshape = changed('faceMorphs', 'portrait');
-    last = cfg;
-    if (!reshape) return;
+    if (!reshape) { last = cfg; return; }
     const field = applyHumanFace(cfg.faceMorphs, cfg.portrait);
+    // Remember the config only after the fit succeeded, so a failed fit is retried next time.
+    last = cfg;
     for (const k in fitError) delete fitError[k];
     Object.assign(fitError, field?.error);
     const m = cfg.faceMorphs;
@@ -1714,9 +1729,11 @@ function buildHuman(initial: AppearanceConfig, anisotropy: number): RigInstance 
     const sh = cfg.shoulderWidth;
     b.spine1.scale.set(w, 1, w);
     b.chest.scale.set(sh, 1, w);
-    b.neck.scale.set(1 / sh, 1, 1 / w);
-    b.shoulderL.scale.set(1 / sh, 1, 1 / w);
-    b.shoulderR.scale.set(1 / sh, 1, 1 / w);
+    // spine1 (w,1,w) x chest (sh,1,w) gives (w*sh,1,w*w); cancel it fully so the head and arms
+    // keep a uniform scale and do not shear when they rotate.
+    b.neck.scale.set(1 / (w * sh), 1, 1 / (w * w));
+    b.shoulderL.scale.set(1 / (w * sh), 1, 1 / (w * w));
+    b.shoulderR.scale.set(1 / (w * sh), 1, 1 / (w * w));
     group.scale.setScalar(cfg.scale);
 
     const capeSway = Math.sin(t * 2.2) * 0.055;
@@ -2338,17 +2355,28 @@ function buildDragon(initial: AppearanceConfig, anisotropy: number): RigInstance
   let eyeTexL: THREE.CanvasTexture | null = null;
   let eyeTexR: THREE.CanvasTexture | null = null;
 
-  const applyAppearance = (cfg: AppearanceConfig, aniso: number) => {
-    scaleTex?.dispose();
-    wingTex?.dispose();
-    eyeTexL?.dispose();
-    eyeTexR?.dispose();
+  const texKeys = { scale: '', wing: '', eyeL: '', eyeR: '' };
 
+  const applyAppearance = (cfg: AppearanceConfig, aniso: number) => {
     const pat = cfg.gearVariant === 3 ? 'magma' : cfg.pattern;
-    scaleTex = createDragonScaleTextures(cfg.primaryColor, cfg.secondaryColor, cfg.glowColor, pat, aniso);
-    wingTex = createWingMembraneTextures(cfg.secondaryColor, cfg.primaryColor, aniso);
-    eyeTexL = createEyeTexture(cfg.eyeColor, true, aniso);
-    eyeTexR = createEyeTexture(cfg.heterochromia ? cfg.eyeColorR : cfg.eyeColor, true, aniso);
+    // Repaint a canvas set only when its own inputs change; scale or morph sliders reuse it.
+    const eyeR = cfg.heterochromia ? cfg.eyeColorR : cfg.eyeColor;
+    if (changedKey(texKeys, 'scale', cfg.primaryColor, cfg.secondaryColor, cfg.glowColor, pat, aniso) || !scaleTex) {
+      scaleTex?.dispose();
+      scaleTex = createDragonScaleTextures(cfg.primaryColor, cfg.secondaryColor, cfg.glowColor, pat, aniso);
+    }
+    if (changedKey(texKeys, 'wing', cfg.secondaryColor, cfg.primaryColor, aniso) || !wingTex) {
+      wingTex?.dispose();
+      wingTex = createWingMembraneTextures(cfg.secondaryColor, cfg.primaryColor, aniso);
+    }
+    if (changedKey(texKeys, 'eyeL', cfg.eyeColor, aniso) || !eyeTexL) {
+      eyeTexL?.dispose();
+      eyeTexL = createEyeTexture(cfg.eyeColor, true, aniso);
+    }
+    if (changedKey(texKeys, 'eyeR', eyeR, aniso) || !eyeTexR) {
+      eyeTexR?.dispose();
+      eyeTexR = createEyeTexture(eyeR, true, aniso);
+    }
 
     const fp = finishProps(cfg.finish);
     const isObs = pat === 'obsidian';
@@ -2806,13 +2834,23 @@ function buildCat(initial: AppearanceConfig, anisotropy: number): RigInstance {
   let eyeTexL: THREE.CanvasTexture | null = null;
   let eyeTexR: THREE.CanvasTexture | null = null;
 
+  const texKeys = { fur: '', eyeL: '', eyeR: '', morph: '' };
+
   const applyAppearance = (cfg: AppearanceConfig, aniso: number) => {
-    furTex?.dispose();
-    eyeTexL?.dispose();
-    eyeTexR?.dispose();
-    furTex = createFurTextures(cfg.primaryColor, cfg.secondaryColor, cfg.pattern, aniso);
-    eyeTexL = createEyeTexture(cfg.eyeColor, true, aniso);
-    eyeTexR = createEyeTexture(cfg.heterochromia ? cfg.eyeColorR : cfg.eyeColor, true, aniso);
+    // Repaint a canvas set only when its own inputs change; scale or gear toggles reuse it.
+    const eyeR = cfg.heterochromia ? cfg.eyeColorR : cfg.eyeColor;
+    if (changedKey(texKeys, 'fur', cfg.primaryColor, cfg.secondaryColor, cfg.pattern, aniso) || !furTex) {
+      furTex?.dispose();
+      furTex = createFurTextures(cfg.primaryColor, cfg.secondaryColor, cfg.pattern, aniso);
+    }
+    if (changedKey(texKeys, 'eyeL', cfg.eyeColor, aniso) || !eyeTexL) {
+      eyeTexL?.dispose();
+      eyeTexL = createEyeTexture(cfg.eyeColor, true, aniso);
+    }
+    if (changedKey(texKeys, 'eyeR', eyeR, aniso) || !eyeTexR) {
+      eyeTexR?.dispose();
+      eyeTexR = createEyeTexture(eyeR, true, aniso);
+    }
 
     const fp = finishProps(cfg.finish);
     furMat.map = furTex.map;
@@ -2832,8 +2870,11 @@ function buildCat(initial: AppearanceConfig, anisotropy: number): RigInstance {
     eyeMatR.map = eyeTexR; eyeMatR.needsUpdate = true;
 
     const fm = cfg.faceMorphs;
-    applyMorphs(0.5 + fm.noseSize * 0.5, fm.cheekbones);
-    headFurShells.rebuildFromBase();
+    // The head morph and its fur shells are vertex loops; redo them only when the two inputs move.
+    if (changedKey(texKeys, 'morph', fm.noseSize, fm.cheekbones)) {
+      applyMorphs(0.5 + fm.noseSize * 0.5, fm.cheekbones);
+      headFurShells.rebuildFromBase();
+    }
     noseMesh.position.z = 0.134 + fm.noseSize * 0.016;
 
     const earSc = 1 + fm.browRidge * 0.32;
@@ -3205,13 +3246,23 @@ function buildDog(initial: AppearanceConfig, anisotropy: number): RigInstance {
   let eyeTexL: THREE.CanvasTexture | null = null;
   let eyeTexR: THREE.CanvasTexture | null = null;
 
+  const texKeys = { fur: '', eyeL: '', eyeR: '', morph: '' };
+
   const applyAppearance = (cfg: AppearanceConfig, aniso: number) => {
-    furTex?.dispose();
-    eyeTexL?.dispose();
-    eyeTexR?.dispose();
-    furTex = createFurTextures(cfg.primaryColor, cfg.secondaryColor, cfg.pattern, aniso);
-    eyeTexL = createEyeTexture(cfg.eyeColor, false, aniso);
-    eyeTexR = createEyeTexture(cfg.heterochromia ? cfg.eyeColorR : cfg.eyeColor, false, aniso);
+    // Repaint a canvas set only when its own inputs change; scale or gear toggles reuse it.
+    const eyeR = cfg.heterochromia ? cfg.eyeColorR : cfg.eyeColor;
+    if (changedKey(texKeys, 'fur', cfg.primaryColor, cfg.secondaryColor, cfg.pattern, aniso) || !furTex) {
+      furTex?.dispose();
+      furTex = createFurTextures(cfg.primaryColor, cfg.secondaryColor, cfg.pattern, aniso);
+    }
+    if (changedKey(texKeys, 'eyeL', cfg.eyeColor, aniso) || !eyeTexL) {
+      eyeTexL?.dispose();
+      eyeTexL = createEyeTexture(cfg.eyeColor, false, aniso);
+    }
+    if (changedKey(texKeys, 'eyeR', eyeR, aniso) || !eyeTexR) {
+      eyeTexR?.dispose();
+      eyeTexR = createEyeTexture(eyeR, false, aniso);
+    }
 
     const fp = finishProps(cfg.finish);
     furMat.map = furTex.map;
@@ -3229,8 +3280,11 @@ function buildDog(initial: AppearanceConfig, anisotropy: number): RigInstance {
     eyeMatR.map = eyeTexR; eyeMatR.needsUpdate = true;
 
     const fm = cfg.faceMorphs;
-    applyMorphs(0.5 + fm.noseSize * 0.5, fm.cheekbones);
-    headFurShells.rebuildFromBase();
+    // The head morph and its fur shells are vertex loops; redo them only when the two inputs move.
+    if (changedKey(texKeys, 'morph', fm.noseSize, fm.cheekbones)) {
+      applyMorphs(0.5 + fm.noseSize * 0.5, fm.cheekbones);
+      headFurShells.rebuildFromBase();
+    }
     noseMesh.position.z = 0.252 + fm.noseSize * 0.028;
     b.jaw.scale.set(1, 1, 1 + fm.noseSize * 0.18);
 
@@ -3373,8 +3427,12 @@ export function createSpeciesRig(
   config: AppearanceConfig,
   anisotropy: number
 ): RigInstance {
-  if (species === 'human') return buildHuman(config, anisotropy);
-  if (species === 'cat') return buildCat(config, anisotropy);
-  if (species === 'dog') return buildDog(config, anisotropy);
-  return buildDragon(config, anisotropy);
+  const rig = species === 'human' ? buildHuman(config, anisotropy)
+    : species === 'cat' ? buildCat(config, anisotropy)
+    : species === 'dog' ? buildDog(config, anisotropy)
+    : buildDragon(config, anisotropy);
+  const disposeRig = rig.dispose;
+  // The helper owns its own line geometry and material outside the rig group.
+  rig.dispose = () => { disposeRig(); rig.skeletonHelper.dispose(); };
+  return rig;
 }

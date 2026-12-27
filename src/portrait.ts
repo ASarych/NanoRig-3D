@@ -63,6 +63,12 @@ export function targets(points: Portrait) {
     return { k, tx, ty, depth };
   });
   if (result[2].ty <= result[3].ty || result[5].ty >= result[4].ty) throw Error('Check nose, mouth and chin');
+  // Every named left landmark must lie left of its right twin, or the fit pulls the face across the midline.
+  const at = new Map(result.map(r => [r.k, r.tx]));
+  for (const [k, tx] of at) {
+    const twin = k.endsWith('L') && !k.startsWith('@') ? at.get(k.slice(0, -1) + 'R' as Key) : undefined;
+    if (twin !== undefined && tx >= twin) throw Error('Check photo L/R: ' + k.slice(0, -1));
+  }
   return result;
 }
 

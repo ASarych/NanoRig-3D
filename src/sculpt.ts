@@ -225,11 +225,9 @@ export function buildSculptedLoft(
 
   const pushWeights = (wList: [number, number][]) => {
     let sum = 0;
-    const clamped: [number, number][] = [];
-    for (let k = 0; k < Math.min(4, wList.length); k++) {
-      clamped.push(wList[k]);
-      sum += wList[k][1];
-    }
+    // Keep the four largest influences, not the first four listed.
+    const clamped = wList.length > 4 ? [...wList].sort((a, b) => b[1] - a[1]).slice(0, 4) : wList;
+    for (const [, w] of clamped) sum += w;
     if (sum <= 0) sum = 1;
     for (let k = 0; k < 4; k++) {
       if (k < clamped.length) {
