@@ -1,3 +1,5 @@
+import { cranialTargets, cranialResidual, maxillaryLandmarks, type CranialMeasurements } from './cranial.ts';
+
 // Bone-first craniofacial & post-cranial anatomy engine (v18).
 // Units: millimetres (mm), Y up, Z forward, X lateral (+X left, -X right).
 // Forward dependency pipeline:
@@ -228,6 +230,7 @@ export interface AnatomyRig {
   sx: number;
   sy: number;
   sz: number;
+  cranial: CranialMeasurements;
   jawWidthScale: number;
   jawAngleRad: number;
   orbit: OrbitSpec;
@@ -235,6 +238,8 @@ export interface AnatomyRig {
   right: SideLandmarks;
   midline: {
     nasion: Vec3;
+    basion: Vec3;
+    prosthion: Vec3;
     glabella: Vec3;
     noseTip: Vec3;
     subnasale: Vec3;
@@ -310,15 +315,18 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
   const profile = SEX_PROFILES[params.sexProfile];
   const cs = profile.cranialScale;
 
-  // Coupled cranial dimensions (from DEPENDENCIES.md & skull_morphology_v12)
-  const sx = cs * (1 + 0.1 * params.breadth - 0.035 * params.length);
-  const sy = cs * (1 + 0.09 * params.vault - 0.025 * params.breadth);
-  const sz = cs * (1 + 0.11 * params.length - 0.04 * params.breadth);
+  // Direct physical control values; conditional craniofacial dimensions come from osteometry.
+  const cranial = cranialTargets(params.sexProfile, params);
+  const sx = cranial.XCB / 140; // XCB = max cranial breadth; proxy vault has 70 mm half-width.
+  const sy = cranial.BBH / 134; // BBH is basion-bregma, not overall vault height.
+  const sz = cranial.GOL / 183; // GOL is glabella-occiput, not a pure sagittal extent.
+  // DKB = medial span, EKB = outer span. Projection assumes coplanar symmetric rims.
+  // OBB (oblique caliper breadth) retained as a distinct target; not silently equated.
 
   const orbit: OrbitSpec = {
-    separation: 66 * sx,
-    width: 40 * sx,
-    height: 33 * (1 + 0.04 * params.vault) * profile.orbitHeightFactor * cs,
+    separation: (cranial.EKB + cranial.DKB) / 2,
+    width: (cranial.EKB - cranial.DKB) / 2,
+    height: cranial.OBH,
     depth: 38 * sz,
     radius: 12 * cs,
     z: 71.5 * sz,
@@ -335,7 +343,10 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
 
   const jawWidthScale = profile.jawWidthFactor * (1 + 0.12 * params.jaw);
   const chinZShift = (7 * params.jaw - 2.5 * profile.gonialSoftness) * sz;
-  const midfaceShiftZ = (7 * params.midface + 2 * params.jaw) * sz;
+  cranial.BPL += cranialResidual('BPL', params.midface);
+  const nasion: Vec3 = [0, -16 * sy, (71 + 1.6 * profile.browStrength) * sz];
+  const { basion, prosthion } = maxillaryLandmarks(nasion, cranial, sy, sz);
+  const midfaceShiftZ = prosthion[2] - 59.5 * sz;
   const jawAngleRad = params.jawOpen * 0.28; // up to ~16° physiological opening
 
   const buildSide = (side: -1 | 1): SideLandmarks => {
@@ -358,17 +369,17 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
     const chin = rotateAroundCondyle(chinBase, condyle, jawAngleRad);
 
     const zygoma: Vec3 = [
-      side * (57 + 4.5 * params.cheek) * sx,
+      side * (cranial.ZYB / 2 - 8.2 * cs + 4.5 * params.cheek * sx),
       (-32 + profile.malarLiftMm + 2.5 * params.cheek) * sy,
       (48 + 3.5 * params.cheek + 0.35 * midfaceShiftZ / Math.max(sz, 0.5)) * sz,
     ];
     const temple: Vec3 = [side * (58 + 3.5 * params.temple) * sx, 20 * sy, -8 * sz];
     const mastoid: Vec3 = [side * 54 * sx, -42 * sy, -30 * sz];
-    const upperAlveolar: Vec3 = [side * 33 * sx, -66 * sy, 62 * sz + midfaceShiftZ * 0.65];
+    const upperAlveolar: Vec3 = [side * 33 * sx, prosthion[1] + 17 * sy, prosthion[2] + 2.5 * sz];
     const mouthCornerBase: Vec3 = [
       side * (24 * (1 + 0.07 * params.jaw + 0.05 * params.midface)) * sx,
-      -83 * sy,
-      73 * sz + midfaceShiftZ * 0.55,
+      prosthion[1],
+      prosthion[2] + 13.5 * sz,
     ];
     const mouthCorner = rotateAroundCondyle(mouthCornerBase, condyle, jawAngleRad * 0.35);
 
@@ -405,11 +416,10 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
   const noseLen = (1 + 0.11 * params.nose + 0.04 * params.midface) * sy;
   const glabellaZ = (74 + 4.2 * profile.browStrength + 4.5 * params.brow) * sz;
 
-  const nasion: Vec3 = [0, -16 * sy, (71 + 1.6 * profile.browStrength) * sz];
   const glabella: Vec3 = [0, 0 * sy, glabellaZ];
   const noseTip: Vec3 = [0, (-16 - 37 * noseLen / sy) * sy, 71 * sz + noseProj];
   const subnasale: Vec3 = [0, -60 * sy, 72 * sz + midfaceShiftZ * 0.6];
-  const upperLip: Vec3 = [0, -76 * sy, 77 * sz + midfaceShiftZ * 0.55 + profile.lipFullnessBonus * cs];
+  const upperLip: Vec3 = [0, prosthion[1] + 7 * sy, prosthion[2] + 17.5 * sz + profile.lipFullnessBonus * cs];
   const lowerLipBase: Vec3 = [0, -88 * sy, 75 * sz + chinZShift * 0.45 + profile.lipFullnessBonus * cs];
   const lowerLip = rotateAroundCondyle(lowerLipBase, [0, -28 * sy, -8 * sz], jawAngleRad * 0.85);
   const menton = rotateAroundCondyle([0, -114 * sy, 66 * sz + chinZShift], [0, -28 * sy, -8 * sz], jawAngleRad);
@@ -463,12 +473,13 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
     sx,
     sy,
     sz,
+    cranial,
     jawWidthScale,
     jawAngleRad,
     orbit,
     left,
     right,
-    midline: { nasion, glabella, noseTip, subnasale, upperLip, lowerLip, menton },
+    midline: { nasion, basion, prosthion, glabella, noseTip, subnasale, upperLip, lowerLip, menton },
     body,
   };
 }
@@ -597,8 +608,8 @@ export function evaluateTissuesLocal(px: number, py: number, pz: number, rig: An
   bone = smin(bone, sphenoid, 9 * cs);
 
   // Maxilla & midface alveolar block (responds to midface!)
-  const midZ = (7 * params.midface + 2 * params.jaw) * sz;
-  const maxilla = sdEllipsoid(px, py, pz, 0, -52 * sy, 44 * sz + midZ * 0.6, 46 * sx, 34 * sy, 34 * sz);
+  const maxilla = sdEllipsoid(px, py, pz, 0, (midline.prosthion[1] + midline.nasion[1]) / 2 - 2.5 * sy,
+    midline.prosthion[2] - 15.5 * sz, 46 * sx, 34 * sy, 34 * sz);
   bone = smin(bone, maxilla, 9 * cs);
 
   // Solid orbital rim + posterior orbital socket backing (eliminates V17 thin-shell detachment!)
@@ -606,7 +617,7 @@ export function evaluateTissuesLocal(px: number, py: number, pz: number, rig: An
   const odx = ax - orbit.separation * 0.5;
   const ody = py - orbit.y;
   const odz = pz - orbit.z;
-  const orbitalBack = sdEllipsoid(odx, ody, odz, 0, 0, -14 * sz, 21 * sx, 17 * sy, 23 * sz);
+  const orbitalBack = sdEllipsoid(odx, ody, odz, 0, 0, -14 * sz, orbit.width * .525, orbit.height * .515, 23 * sz);
   bone = smin(bone, orbitalBack, 7 * cs);
 
   // Nasal root bone (nasion -> upper bridge)
@@ -735,7 +746,7 @@ export function evaluateTissuesLocal(px: number, py: number, pz: number, rig: An
   muscle = smin(muscle, frontalSheet, 1.5 * cs);
 
   // Orbicularis oculi: elliptical annular muscle following the orbital rim
-  const orbitalRing = Math.hypot(odx / (20.5 * sx), ody / (16.5 * sy));
+  const orbitalRing = Math.hypot(odx / ((orbit.width * .5125)), ody / (orbit.height * .5));
   const ringDepth = -5 * sz + 5 * sz * Math.max(0, 1 - orbitalRing);
   const oculiMound = Math.hypot((orbitalRing - 0.86) * 17 * cs, (odz - ringDepth) * 0.7) - 5.5 * cs;
   muscle = smin(muscle, oculiMound, 6 * cs);
@@ -912,14 +923,16 @@ export interface GridSpec {
 }
 
 export function defaultHeadGrid(rig: AnatomyRig, step = 4.5): GridSpec {
-  const s = rig.profile.cranialScale;
+  const x = Math.max(rig.sx, rig.profile.cranialScale);
+  const y = Math.max(rig.sy, rig.profile.cranialScale);
+  const z = Math.max(rig.sz, rig.profile.cranialScale);
   return {
-    minX: -Math.ceil((116 * s) / step) * step,
-    maxX: Math.ceil((116 * s) / step) * step,
-    minY: -Math.ceil((164 * s) / step) * step,
-    maxY: Math.ceil((136 * s) / step) * step,
-    minZ: -Math.ceil((136 * s) / step) * step,
-    maxZ: Math.ceil((124 * s) / step) * step,
+    minX: -Math.ceil((116 * x) / step) * step,
+    maxX: Math.ceil((116 * x) / step) * step,
+    minY: -Math.ceil((164 * y) / step) * step,
+    maxY: Math.ceil((136 * y) / step) * step,
+    minZ: -Math.ceil((136 * z) / step) * step,
+    maxZ: Math.ceil((124 * z) / step) * step,
     step,
   };
 }
@@ -1441,6 +1454,19 @@ export function validateAnatomyMesh(mesh: ExtractedMesh, rig: AnatomyRig): Anato
     bounds: mesh.bounds,
     warnings,
   };
+}
+
+/** Refine an undersampled shell, not its topology. Never delete detached geometry to pass QA. */
+export function buildAnatomyHead(rig: AnatomyRig, step = 4.5, skinColorHex = '#dfb89d') {
+  let volume = sampleAnatomyVolume(rig, step);
+  let skinMesh = extractAnatomyLayer(volume, 'skin', skinColorHex);
+  let qa = validateAnatomyMesh(skinMesh, rig);
+  if (!qa.ok && step > 3) {
+    volume = sampleAnatomyVolume(rig, 3);
+    skinMesh = extractAnatomyLayer(volume, 'skin', skinColorHex);
+    qa = validateAnatomyMesh(skinMesh, rig);
+  }
+  return { volume, skinMesh, qa };
 }
 
 // --- Static glTF 2.0 (.glb) Exporter (compatible with cleanMesh & external DCCs) ---

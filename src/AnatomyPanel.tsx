@@ -8,6 +8,7 @@ import {
   type AnatomyQAReport,
   type SexProfile,
 } from './anatomy';
+import { cranialTargets } from './cranial';
 import { type HumanAppearance } from './anatomyScene';
 import { StudioSlider } from './StudioSlider';
 
@@ -83,6 +84,7 @@ export function AnatomyPanel({
 }: AnatomyPanelProps) {
   const [tab, setTab] = useState<HumanTab>('body');
   const profile = SEX_PROFILES[params.sexProfile];
+  const cranial = cranialTargets(params.sexProfile, params);
 
   const selectTab = (next: HumanTab) => {
     setTab(next);
@@ -275,6 +277,9 @@ export function AnatomyPanel({
           <div className="space-y-1">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
               Геометрия черепа
+            </div>
+            <div className="text-[10px] text-slate-400 mb-1">
+              Целевые обмеры костей, мм: ширина {cranial.XCB.toFixed(1)} · высота BBH {cranial.BBH.toFixed(1)} · длина {cranial.GOL.toFixed(1)}
             </div>
             {SKULL_CONTROLS.map(({ key, label }) => (
               <StudioSlider

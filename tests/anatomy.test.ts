@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  buildAnatomyHead,
   evaluateTissuesLocal,
   exportAnatomyGLB,
   extractAnatomyLayer,
@@ -61,9 +62,17 @@ test('separate fat, muscle, cartilage, bone and skin fields respond to their own
     0.5 * (baseMale.left.zygoma[1] + baseMale.left.gonion[1]),
     0.5 * (baseMale.left.zygoma[2] + baseMale.left.gonion[2]),
   ];
-  const m0 = evaluateTissuesLocal(...muscPt, baseMale);
-  const m1 = evaluateTissuesLocal(...muscPt, muscular);
-  assert.ok(m1.muscle < m0.muscle - 1, 'muscleMass expands separate muscle field');
+  // V19's flattened muscle has constant signed field at its center (tendon scale).
+  // Probe the lateral zero boundary instead: a point 9 mm away is outside the
+  // 8 mm belly and inside the 9.76 mm enlarged belly.
+  const axis = baseMale.left.gonion.map((v, i) => v - baseMale.left.zygoma[i]);
+  const length = Math.hypot(...axis), [ux, uy, uz] = axis.map(v => v / length);
+  const lateral = Math.hypot(uy, uz);
+  const normal = [lateral, -ux * uy / lateral, -ux * uz / lateral];
+  const probe = muscPt.map((v, i) => v + 9 * normal[i]) as [number, number, number];
+  const m0 = evaluateTissuesLocal(...probe, baseMale);
+  const m1 = evaluateTissuesLocal(...probe, muscular);
+  assert.ok(m0.muscle > 0 && m1.muscle < 0, 'muscleMass expands separate zero boundary');
 });
 
 test('all VALIDATION.md QA morph cases + female profile pass watertight manifold gate', () => {
@@ -84,9 +93,8 @@ test('all VALIDATION.md QA morph cases + female profile pass watertight manifold
 
   for (const [name, patch] of cases) {
     const rig = solveAnatomyRig(patch);
-    const vol = sampleAnatomyVolume(rig, 6.0);
-    const skin = extractAnatomyLayer(vol, 'skin');
-    const qa = validateAnatomyMesh(skin, rig);
+    // Runtime refines an unresolved shell rather than suppressing small components.
+    const { qa } = buildAnatomyHead(rig, 6.0);
 
     assert.equal(qa.components, 1, `${name}: expected 1 connected component, got ${qa.components}`);
     assert.equal(qa.boundaryEdges, 0, `${name}: expected 0 boundary edges, got ${qa.boundaryEdges}`);
@@ -109,4 +117,31 @@ test('exported anatomy GLB survives cleanMesh() round-trip with valid normals an
   assert.equal(loaded.info.quality.nonManifold, 0, 'exported GLB is manifold');
   assert.equal(loaded.info.quality.parts, 1, 'exported GLB is single connected component');
   assert.ok(SEX_PROFILES.female.pelvisWidthMm > SEX_PROFILES.male.pelvisWidthMm);
+});
+
+test('measured cranial axes, orbital spans and maxillary triangle are consistent', () => {
+  for (const sexProfile of ['male', 'female'] as const) {
+    for (const breadth of [-1,0,1]) for (const length of [-1,0,1]) for (const vault of [-1,0,1]) {
+      for (const midface of [-1, 0, 1]) {
+        const r = solveAnatomyRig({sexProfile, breadth, length, vault, midface});
+        const c = r.cranial;
+        const d = (a: number[], b: number[]) => Math.hypot(...a.map((v,i) => v-b[i]));
+        const close = (a: number,b: number) => assert.ok(Math.abs(a-b)<1e-9, `${a} != ${b}`);
+        close(r.orbit.separation-r.orbit.width,c.DKB);
+        close(r.orbit.separation+r.orbit.width,c.EKB);
+        close(r.orbit.height,c.OBH);
+        close(d(r.midline.nasion,r.midline.basion),c.BNL);
+        close(d(r.midline.nasion,r.midline.prosthion),c.NPH);
+        close(d(r.midline.basion,r.midline.prosthion),c.BPL);
+        assert.ok(r.midline.prosthion[1] < r.midline.nasion[1]);
+      }
+    }
+    const lo = solveAnatomyRig({sexProfile,breadth:-1});
+    const hi = solveAnatomyRig({sexProfile,breadth:1});
+    assert.ok(hi.cranial.XCB>lo.cranial.XCB);
+    assert.equal(lo.cranial.BBH,hi.cranial.BBH);
+    assert.equal(lo.cranial.GOL,hi.cranial.GOL);
+    assert.equal(lo.cranial.DKB,hi.cranial.DKB); // no supported conditional size effect
+    assert.ok(hi.cranial.ZYB>lo.cranial.ZYB);
+  }
 });

@@ -7,9 +7,8 @@
 import * as THREE from 'three';
 import {
   extractAnatomyLayer,
-  sampleAnatomyVolume,
+  buildAnatomyHead,
   solveAnatomyRig,
-  validateAnatomyMesh,
   type AnatomyParams,
   type AnatomyQAReport,
   type AnatomyRig,
@@ -406,10 +405,8 @@ export class SkinnedAnatomyHuman {
     this.clear();
 
     const rig = solveAnatomyRig(params);
-    const volume = sampleAnatomyVolume(rig, step);
-    const skinMesh = extractAnatomyLayer(volume, 'skin', appearance.skinColor);
+    const { volume, skinMesh, qa } = buildAnatomyHead(rig, step, appearance.skinColor);
     const boneMesh = extractAnatomyLayer(volume, 'bone', appearance.skinColor);
-    const qa = validateAnatomyMesh(skinMesh, rig);
 
     this.lastRig = rig;
     this.lastSkin = skinMesh;
