@@ -1,3 +1,5 @@
+import {buildBodySoftTissue,type TissueMesh} from './bodySoftTissue.ts';
+import {buildBodyEnvelope,buildUnifiedBodyEnvelope,bodyBindingWeights,type EnvelopeRegion} from './bodyEnvelope.ts';
 import {patellaMesh,hyoidMesh} from './kneeHyoid.ts';
 import {footBoneMesh,type FootSpec} from './foot.ts';
 import {handBoneMesh,handWorld,type HandSpec} from './hand.ts';
@@ -27,6 +29,8 @@ import {
   type ExtractedMesh,
   type Vec3,
 } from './anatomy';
+
+export type AnatomyTissueView = 'skin' | 'bone' | 'muscle' | 'fat';
 
 export interface HumanAppearance {
   skinColor: string;
@@ -418,6 +422,9 @@ export class SkinnedAnatomyHuman {
   private skeletonHelper: THREE.SkeletonHelper | null = null;
   private skinObjects: THREE.Object3D[]=[];
   private boneObjects: THREE.Object3D[]=[];
+  private muscleObjects: THREE.Object3D[]=[];
+  private fatObjects: THREE.Object3D[]=[];
+  private tissueView:AnatomyTissueView='skin';
   private pelvicPreviewBuilt=false;
   private spinePreviewBuilt=false;
   private disposables: { dispose(): void }[] = [];
@@ -432,16 +439,17 @@ export class SkinnedAnatomyHuman {
   rebuild(
     params: Partial<AnatomyParams>,
     appearance: HumanAppearance = DEFAULT_HUMAN_APPEARANCE,
-    opts: { step?: number; wireframe?: boolean; showSkeleton?: boolean } = {}
+    opts: { step?: number; wireframe?: boolean; showSkeleton?: boolean; tissueView?:AnatomyTissueView } = {}
   ): AnatomyBuildResult {
     const step = opts.step ?? 4.5;
     if (opts.wireframe !== undefined) this.wireframe = opts.wireframe;
     if (opts.showSkeleton !== undefined) this.showSkeleton = opts.showSkeleton;
+    if(opts.tissueView!==undefined)this.tissueView=opts.tissueView;else if(opts.showSkeleton!==undefined)this.tissueView=opts.showSkeleton?'bone':'skin';
 
     this.clear();
 
     const rig = solveAnatomyRig(params);
-    const { skinMesh, qa } = buildAnatomyHead(rig, step, appearance.skinColor);
+    const { volume, skinMesh, qa } = buildAnatomyHead(rig, step, appearance.skinColor);
     const {cranium,mandible,boneMesh}=buildAnatomyHeadBones(rig);
 
     this.lastRig = rig;
@@ -450,12 +458,6 @@ export class SkinnedAnatomyHuman {
     this.lastQA = qa;
 
     const { body, profile, postcranial } = rig;
-    const bodyRef=postcranialReference(profile.id);
-    const female = profile.id === 'female';
-    const hScale = profile.statureMm / 1755;
-    const g = profile.limbGracility;
-    const mGain = 1 + 0.16 * rig.params.muscleMass;
-    const fGain = 1 + 0.18 * rig.params.adiposity;
 
     // 1. Build articulated Three.js Skeleton directly from rig.body joint coordinates (metres)
     const worldPos: Record<string, [number, number, number]> = {
@@ -562,146 +564,38 @@ export class SkinnedAnatomyHuman {
     });
     this.disposables.push(headSkinMat, bodySkinMat);
 
-    const addSkinned = (geo: THREE.BufferGeometry) => {
-      this.disposables.push(geo);
-      const m = new THREE.SkinnedMesh(geo, bodySkinMat);
-      m.castShadow = true;
-      m.receiveShadow = true;
-      m.frustumCulled = false;
-      m.bind(skeleton);
-      this.group.add(m);
-      this.skinObjects.push(m);
-      return m;
+    // 3–5. Source-conditioned muscle/fat/skin geometry in the same
+    // existing animation hierarchy. All emitted neutral meshes are
+    // also available to the independent CPU witness.
+    const soft=buildBodySoftTissue(rig),envelope=buildBodyEnvelope(rig,soft),unified=buildUnifiedBodyEnvelope(rig,envelope);
+    const muscleMat=new THREE.MeshStandardMaterial({color:'#9a4635',roughness:.76,wireframe:this.wireframe});
+    const tendonMat=new THREE.MeshStandardMaterial({color:'#e2d3b5',roughness:.70,wireframe:this.wireframe});
+    const fatMat=new THREE.MeshStandardMaterial({color:'#d9aa50',roughness:.78,wireframe:this.wireframe});
+    this.disposables.push(muscleMat,tendonMat,fatMat);
+    const addTissue=(id:string,mesh:TissueMesh,material:THREE.Material,region:EnvelopeRegion,side:'left'|'right'|undefined,objects:THREE.Object3D[],unifiedWeights=false)=>{
+      const geo=new THREE.BufferGeometry(),positions=mesh.positions.map(v=>v*.001);
+      const n=positions.length/3,si=new Uint16Array(n*4),sw=new Float32Array(n*4);
+      for(let i=0;i<n;i++){
+        const p:Vec3=[mesh.positions[i*3],mesh.positions[i*3+1],mesh.positions[i*3+2]],w=unifiedWeights?unified.binding(p):bodyBindingWeights(rig,p,region,side);
+        for(let j=0;j<w.length;j++){si[i*4+j]=idx[w[j][0]];sw[i*4+j]=w[j][1];}
+      }
+      geo.setAttribute('position',new THREE.BufferAttribute(positions,3));
+      geo.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(si,4));geo.setAttribute('skinWeight',new THREE.Float32BufferAttribute(sw,4));
+      geo.setIndex(new THREE.BufferAttribute(mesh.indices,1));geo.computeVertexNormals();
+      const m=new THREE.SkinnedMesh(geo,material);m.name=id;m.castShadow=m.receiveShadow=true;m.frustumCulled=false;
+      this.group.add(m);m.bind(skeleton);objects.push(m);this.disposables.push(geo);
     };
-
-    // 3. Sculpted Skinned Torso & Neck derived strictly from Male/Female skeletal widths & depths
-    const pelvRx = (postcranial.BIB * 0.5 + (female ? 32 : 18)) * 0.001 * fGain;
-    const pelvRz = (profile.pelvisDepthMm * 0.5 + (female ? 22 : 16)) * 0.001 * fGain;
-    const waistRx = (profile.thoraxWidthMm * (female ? 0.38 : 0.46) + 12) * 0.001 * (0.55 + 0.45 * fGain);
-    const waistRz = (profile.thoraxDepthMm * (female ? 0.40 : 0.46) + 10) * 0.001 * (0.55 + 0.45 * fGain);
-    const chestRx = (profile.thoraxWidthMm * 0.5 + (female ? 14 : 26)) * 0.001 * (0.5 + 0.5 * mGain);
-    const chestRz = (profile.thoraxDepthMm * 0.5 + (female ? 14 : 20)) * 0.001 * (0.55 + 0.45 * fGain);
-    const shRx = (Math.abs(body.left.shoulder[0]) + 14 * g) * 0.001 * (0.65 + 0.35 * mGain);
-    const neckR = 0.056 * profile.neckGracility * (0.88 + 0.12 * mGain);
-    const neckTopY = (body.headOrigin[1] - 122 * rig.sy) * 0.001;
-    const neckTopZ = (body.headOrigin[2] - 18 * rig.sz) * 0.001;
-    const pelvY = worldPos.root[1];
-    const waistY = worldPos.spine1[1] + 0.015 * hScale;
-    const ribLowY = worldPos.spine2[1];
-    const bustY = (body.thoraxMid[1] - (female ? 12 : 0) * hScale) * 0.001;
-    const shY = worldPos.chest[1];
-    const neckBaseY = worldPos.neck[1];
-
-    const torsoRings: RingDef[] = [
-      { y: pelvY - 0.085 * hScale, z: -0.004, rx: pelvRx * 0.72, rz: pelvRz * 0.72, w: [[idx.root, 1]], crotchPinch: 1 },
-      { y: pelvY - 0.025 * hScale, z: -0.006, rx: pelvRx * 1.02, rz: pelvRz * 1.04, w: [[idx.root, 0.96], [idx.spine1, 0.04]], glute: (female ? 0.044 : 0.028) * fGain, spineFurrow: 0.012 },
-      { y: pelvY + 0.045 * hScale, z: -0.002, rx: pelvRx * 0.96, rz: pelvRz * 0.96, w: [[idx.root, 0.78], [idx.spine1, 0.22]], glute: (female ? 0.032 : 0.018) * fGain, spineFurrow: 0.014 },
-      { y: waistY, z: 0.006, rx: waistRx, rz: waistRz, w: [[idx.root, 0.22], [idx.spine1, 0.68], [idx.spine2, 0.1]], spineFurrow: 0.018 },
-      { y: ribLowY, z: 0.006, rx: waistRx * 1.08 + (chestRx - waistRx) * 0.35, rz: waistRz * 1.06 + (chestRz - waistRz) * 0.35, w: [[idx.spine1, 0.32], [idx.spine2, 0.62], [idx.chest, 0.06]], spineFurrow: 0.016 },
-      { y: bustY - 0.035 * hScale, z: 0.008, rx: chestRx * 0.96, rz: chestRz * 0.98, w: [[idx.spine2, 0.45], [idx.chest, 0.55]], bust: female ? 0.052 * fGain : 0, pec: female ? 0 : 0.018 * mGain, spineFurrow: 0.014 },
-      { y: bustY + 0.015 * hScale, z: 0.006, rx: chestRx * 1.04, rz: chestRz * 1.02, w: [[idx.spine2, 0.2], [idx.chest, 0.8]], bust: female ? 0.046 * fGain : 0, pec: female ? 0 : 0.026 * mGain, spineFurrow: 0.012 },
-      { y: shY - 0.01 * hScale, z: 0.002, rx: shRx * 0.96, rz: chestRz * 0.88, w: [[idx.chest, 0.92], [idx.neck, 0.08]], pec: female ? 0 : 0.014 * mGain, spineFurrow: 0.008 },
-      { y: shY + 0.035 * hScale, z: -0.004, rx: shRx * 0.68, rz: neckR * 1.48, w: [[idx.chest, 0.72], [idx.neck, 0.28]] },
-      { y: neckBaseY, z: -0.008, rx: neckR * 1.24, rz: neckR * 1.22, w: [[idx.chest, 0.35], [idx.neck, 0.65]] },
-      { y: (neckBaseY + neckTopY) * 0.5, z: (worldPos.neck[2]+neckTopZ)/2, rx: neckR * 0.98, rz: neckR * 1.02, w: [[idx.neck, 0.76], [idx.head, 0.24]] },
-      { y: neckTopY, z: neckTopZ, rx: neckR * 0.94, rz: neckR * 0.96, w: [[idx.neck, 0.25], [idx.head, 0.75]] },
-    ];
-    addSkinned(buildSkinnedTorsoGeometry(torsoRings, 44, female));
-
-    // 4. Sculpted Skinned Arms + Anatomical Hands
-    const armScale = g * (postcranial.HHD/bodyRef.HHD) * (0.72 + 0.28 * mGain) * (0.82 + 0.18 * fGain);
-    for (const side of [-1, 1] as const) {
-      const s = side > 0 ? 'L' : 'R';
-      const limb = side > 0 ? body.left : body.right;
-      const pClav = mm3(limb.clavicleEnd);
-      const pSh = mm3(limb.shoulder);
-      const pEl = mm3(limb.elbow);
-      const pWr = mm3(limb.wrist);
-      const lerp3 = (a: [number, number, number], b: [number, number, number], t: number): [number, number, number] => [
-        a[0] + (b[0] - a[0]) * t,
-        a[1] + (b[1] - a[1]) * t,
-        a[2] + (b[2] - a[2]) * t,
-      ];
-      const armStations: LimbStation[] = [
-        { p: lerp3(pClav, pSh, 0.25), rx: 0.056 * armScale, rz: 0.058 * armScale, w: [[idx.chest, 0.6], [idx[`shoulder${s}`], 0.4]] },
-        { p: pSh, rx: 0.054 * armScale, rz: 0.056 * armScale, w: [[idx[`shoulder${s}`], 0.35], [idx[`upperArm${s}`], 0.65]] },
-        { p: lerp3(pSh, pEl, 0.45), rx: 0.044 * armScale, rz: 0.048 * armScale, w: [[idx[`upperArm${s}`], 1]] },
-        { p: pEl, rx: 0.036 * armScale, rz: 0.038 * armScale, w: [[idx[`upperArm${s}`], 0.5], [idx[`forearm${s}`], 0.5]] },
-        { p: lerp3(pEl, pWr, 0.35), rx: 0.038 * armScale, rz: 0.039 * armScale, w: [[idx[`forearm${s}`], 1]] },
-        { p: lerp3(pEl, pWr, 0.78), rx: 0.028 * armScale, rz: 0.029 * armScale, w: [[idx[`forearm${s}`], 0.85], [idx[`hand${s}`], 0.15]] },
-        { p: pWr, rx: 0.025 * armScale, rz: 0.022 * armScale, w: [[idx[`forearm${s}`], 0.3], [idx[`hand${s}`], 0.7]] },
-      ];
-      addSkinned(buildSkinnedLimbGeometry(armStations, 20));
-
-      const handGrp = buildHandGroup(side>0?rig.hands.left:rig.hands.right,limb.wrist,bodySkinMat,this.disposables);
-      bones[`hand${s}`].add(handGrp);
-      this.skinObjects.push(handGrp);
+    addTissue('body.skin',unified.skin,bodySkinMat,'torso',undefined,this.skinObjects,true);
+    addTissue('body.fat.outer',unified.fat,fatMat,'torso',undefined,this.fatObjects,true);
+    for(const m of soft.muscles){
+      addTissue(m.id,m,muscleMat,m.region,m.side,this.muscleObjects);
+      for(let i=0;i<m.tendonMeshes.length;i++)addTissue(m.id+'.tendon'+i,m.tendonMeshes[i],tendonMat,m.region,m.side,this.muscleObjects);
     }
-
-    // 5. Sculpted Skinned Legs (following measured long-bone lengths) + Feet flush at Y = 0
-    const legScale = g * (postcranial.FHD/bodyRef.FHD) * (0.72 + 0.28 * mGain) * (0.78 + 0.22 * fGain);
-    for (const side of [-1, 1] as const) {
-      const s = side > 0 ? 'L' : 'R';
-      const limb = side > 0 ? body.left : body.right;
-      const pHip = mm3(limb.hip);
-      const pTroch = mm3(limb.trochanter);
-      const pKnee = mm3(limb.knee);
-      const pAnk = mm3(limb.ankle);
-      const patella=side>0?rig.patellae.left:rig.patellae.right;
-      const femur=rig.longBones.find(b=>b.id===(side>0?'left.femur':'right.femur'))!, tibia=rig.longBones.find(b=>b.id===(side>0?'left.tibia':'right.tibia'))!;
-      const kneecap=mm3(patella.center);
-      const kneeFront=kneecap[2]+patella.thickness*.0005+.006;
-      const kneeBack=pKnee[2]-femur.distalDiameters[1]*.0005-.008;
-      const kneeSection:[number,number,number]=[pKnee[0],pKnee[1]+(kneecap[1]-pKnee[1])*.45,(kneeFront+kneeBack)*.5];
-      const kneeRx=Math.max(.050*legScale,femur.distalDiameters[0]*.0005+.006);
-      const kneeRz=(kneeFront-kneeBack)*.5;
-      const plateau=mm3(patella.tibialPlateau);
-      const lerp3 = (a: [number, number, number], b: [number, number, number], t: number): [number, number, number] => [
-        a[0] + (b[0] - a[0]) * t,
-        a[1] + (b[1] - a[1]) * t,
-        a[2] + (b[2] - a[2]) * t,
-      ];
-      // Upper thigh starts between hip acetabulum & greater trochanter, then converges from hip to knee
-      const thighTop: [number, number, number] = [
-        pHip[0] * 0.62 + pTroch[0] * 0.38,
-        pHip[1] + 0.015 * hScale,
-        pHip[2] - 0.004,
-      ];
-      const thighUpper: [number, number, number] = [
-        pHip[0] * 0.55 + pTroch[0] * 0.45,
-        pHip[1] - 0.075 * hScale,
-        pHip[2] + 0.004,
-      ];
-      const legStations: LimbStation[] = [
-        { p: thighTop, rx: (female ? 0.094 : 0.088) * legScale, rz: (female ? 0.096 : 0.092) * legScale, w: [[idx.root, 0.58], [idx[`thigh${s}`], 0.42]] },
-        { p: thighUpper, rx: (female ? 0.088 : 0.084) * legScale, rz: (female ? 0.090 : 0.088) * legScale, w: [[idx.root, 0.2], [idx[`thigh${s}`], 0.8]] },
-        { p: lerp3(thighUpper, pKnee, 0.48), rx: 0.068 * legScale, rz: 0.072 * legScale, w: [[idx[`thigh${s}`], 1]] },
-        { p: kneeSection, rx:kneeRx, rz:kneeRz, w: [[idx[`thigh${s}`], 0.5], [idx[`calf${s}`], 0.5]] },
-        { p: plateau, rx:tibia.proximalDiameters[0]*.0005+.009,rz:tibia.proximalDiameters[1]*.0005+.014,w:[[idx[`calf${s}`],.85],[idx[`thigh${s}`],.15]] },
-        { p: lerp3(pKnee, pAnk, 0.30), rx: 0.054 * legScale, rz: 0.058 * legScale, w: [[idx[`calf${s}`], 1]] },
-        { p: lerp3(pKnee, pAnk, 0.72), rx: 0.038 * legScale, rz: 0.041 * legScale, w: [[idx[`calf${s}`], 0.9], [idx[`foot${s}`], 0.1]] },
-        { p: pAnk, rx: 0.034 * legScale, rz: 0.036 * legScale, w: [[idx[`calf${s}`], 0.35], [idx[`foot${s}`], 0.65]] },
-      ];
-      addSkinned(buildSkinnedLimbGeometry(legStations, 22));
-
-      // Standing foot envelope follows measured heel/forefoot dimensions
-      // and actual bony head anchors; toes are separate soft-tissue forms.
-      const foot=side>0?rig.feet.left:rig.feet.right,ext=foot.targets.external;
-      const heel=foot.heel.map(v=>v*.001),ball=foot.head[0][2]*.001,mid=foot.head[2][0]*.001;
-      const heelRx=ext.heelbreadth*.0005,ballRx=ext.footbreadthhorizontal*.0005;
-      const heelY=(foot.targets.heelPad+foot.targets.calcaneus[4]*.45)*.001;
-      const headY=Math.max(...foot.head.map(p=>p[1]))*.001;
-      const fw:[[number,number]]=[[idx[`foot${s}`],1]];
-      const footStations:LimbStation[]=[
-        {p:[heel[0],heelY,heel[2]+heelRx*.55],rx:heelRx,rz:heelY,w:fw},
-        {p:[heel[0],heelY,heel[2]+ext.footlength*.00025],rx:heelRx*.95,rz:heelY,w:fw},
-        {p:[(heel[0]+mid)/2,heelY*.9,heel[2]+ext.footlength*.00049],rx:ballRx*.72,rz:heelY*.90,w:fw},
-        {p:[mid,headY,ball-ballRx*.22],rx:ballRx,rz:headY,w:fw},
-        {p:[mid,headY*.82,ball+ballRx*.05],rx:ballRx*.94,rz:headY*.82,w:fw},
-      ];
-      addSkinned(buildSkinnedLimbGeometry(footStations,24));
-      const toes=buildFootToes(foot,limb.ankle,bodySkinMat,this.disposables);
-      bones[`foot${s}`].add(toes);this.skinObjects.push(toes);
+    // The independent inherited craniofacial tissue fields remain
+    // visible with their respective full-body preview layer.
+    for(const [layer,material,objects] of [['muscle',muscleMat,this.muscleObjects],['fat',fatMat,this.fatObjects]] as const){
+      const m=extractAnatomyLayer(volume,layer,appearance.skinColor),geo=buildHeadGeometry(m),obj=new THREE.Mesh(geo,material);
+      obj.name='head.'+layer;obj.castShadow=obj.receiveShadow=true;bones.head.add(obj);objects.push(obj);this.disposables.push(geo);
     }
 
     // 6. Bone-First Craniofacial Head IN SKIN + Separate Glossy Eyeballs mounted on `head` bone
@@ -798,7 +692,7 @@ export class SkinnedAnatomyHuman {
     this.skeletonHelper = new THREE.SkeletonHelper(bones.root);
     this.skeletonHelper.visible = this.showSkeleton;
     this.group.add(this.skeletonHelper);
-    this.setSkeletonVisible(this.showSkeleton);
+    this.setTissueView(this.tissueView);
 
     return { rig, qa, skinMesh, boneMesh };
   }
@@ -980,12 +874,16 @@ export class SkinnedAnatomyHuman {
     this.spinePreviewBuilt=true;
   }
 
-  setSkeletonVisible(v: boolean): void {
-    this.showSkeleton = v;
-    if(v){this.ensurePelvisPreview();this.ensureSpinePreview();}
-    if (this.skeletonHelper) this.skeletonHelper.visible = v;
-    for(const obj of this.skinObjects) obj.visible=!v;
-    for(const obj of this.boneObjects) obj.visible=v;
+  setSkeletonVisible(v: boolean): void {this.setTissueView(v?'bone':'skin');}
+
+  setTissueView(view:AnatomyTissueView):void{
+    this.tissueView=view;this.showSkeleton=view==='bone';
+    if(view==='bone'||view==='muscle'){this.ensurePelvisPreview();this.ensureSpinePreview();}
+    if(this.skeletonHelper)this.skeletonHelper.visible=view==='bone';
+    for(const obj of this.skinObjects)obj.visible=view==='skin';
+    for(const obj of this.boneObjects)obj.visible=view==='bone'||view==='muscle'||(view==='fat'&&['cranium','mandible'].includes(obj.name));
+    for(const obj of this.muscleObjects)obj.visible=view==='muscle';
+    for(const obj of this.fatObjects)obj.visible=view==='fat';
   }
 
   setWireframe(v: boolean): void {
@@ -1010,7 +908,7 @@ export class SkinnedAnatomyHuman {
     this.group.clear();
     this.bones = {};
     this.boneList = [];
-    this.skinObjects=[];this.boneObjects=[];this.pelvicPreviewBuilt=false;this.spinePreviewBuilt=false;
+    this.skinObjects=[];this.boneObjects=[];this.muscleObjects=[];this.fatObjects=[];this.pelvicPreviewBuilt=false;this.spinePreviewBuilt=false;
     if (this.skeletonHelper) {
       this.skeletonHelper.dispose();
       this.skeletonHelper = null;

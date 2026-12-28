@@ -12,6 +12,7 @@ import {
   DEFAULT_HUMAN_APPEARANCE,
   SkinnedAnatomyHuman,
   type HumanAppearance,
+  type AnatomyTissueView,
 } from './anatomyScene';
 import {StudioSlider} from './StudioSlider';
 import React, { useEffect, useRef, useState } from 'react';
@@ -349,6 +350,7 @@ export default function App() {
   const [playing, setPlaying] = useState<boolean>(true);
   const [speed, setSpeed] = useState<number>(1.0);
   const [showSkeleton, setShowSkeleton] = useState<boolean>(false);
+  const [anatomyView,setAnatomyView]=useState<AnatomyTissueView>('skin');
   const [wireframe, setWireframe] = useState<boolean>(false);
   const [mood, setMood] = useState<LightingMood>('studio');
   const [autoRotate, setAutoRotate] = useState<boolean>(false);
@@ -376,6 +378,7 @@ export default function App() {
     playing,
     speed,
     showSkeleton,
+    anatomyView,
     wireframe,
     mood,
     autoRotate,
@@ -389,6 +392,7 @@ export default function App() {
     playing,
     speed,
     showSkeleton,
+    anatomyView,
     wireframe,
     mood,
     autoRotate,
@@ -403,6 +407,7 @@ export default function App() {
     updateLighting: (m: LightingMood) => void;
     glideCamera: (sp: SpeciesId, preset: CameraPreset) => void;
     setSkeletonVisible: (v: boolean) => void;
+    setAnatomyTissueView:(view:AnatomyTissueView)=>void;
     setWireframe: (v: boolean) => void;
     setAutoRotate: (v: boolean) => void;
     capturePng: () => void;
@@ -1064,6 +1069,7 @@ export default function App() {
         step,
         wireframe: stateRef.current.wireframe,
         showSkeleton: stateRef.current.showSkeleton,
+        tissueView:stateRef.current.anatomyView,
       });
       anatomyBuilt = true;
       setAnatomyQA(res.qa);
@@ -1088,7 +1094,7 @@ export default function App() {
           rebuildAnatomyInternal(stateRef.current.anatomyParams, stateRef.current.humanAppearance, 4.4);
         }
         anatomyObj.group.visible = true;
-        anatomyObj.setSkeletonVisible(stateRef.current.showSkeleton);
+        anatomyObj.setTissueView(stateRef.current.anatomyView);
         anatomyObj.setWireframe(stateRef.current.wireframe);
         shadowPlane.scale.set(0.92, 1, 0.92);
         pedestal.scale.set(0.62, 1, 0.62);
@@ -1206,6 +1212,7 @@ export default function App() {
         if (currentRig) currentRig.skeletonHelper.visible = !model && stateRef.current.species !== 'human' && v;
         anatomyObj.setSkeletonVisible(!model && stateRef.current.species === 'human' && v);
       },
+      setAnatomyTissueView:(view)=>{if(!model&&stateRef.current.species==='human')anatomyObj.setTissueView(view);},
       setWireframe: (v) => {
         if (model) model.material.wireframe = v;
         if (currentRig) currentRig.setWireframe(v);
@@ -1749,8 +1756,9 @@ export default function App() {
           <button
             type="button"
             onClick={() => {
-              const next = !showSkeleton;
+              const next = isHumanoid&&!meshState?anatomyView!=='bone':!showSkeleton;
               setShowSkeleton(next);
+              if(isHumanoid&&!meshState)setAnatomyView(next?'bone':'skin');
               engineRef.current?.setSkeletonVisible(next);
             }}
             title="Показать скелет"
@@ -1762,6 +1770,14 @@ export default function App() {
             <Bone className="w-3.5 h-3.5" />
             <span className="hidden xl:inline">Скелет</span>
           </button>
+          {isHumanoid&&!meshState&&(['muscle','fat'] as const).map(view=>(
+            <button key={view} type="button" title={view==='muscle'?'Мышцы и сухожилия':'Подкожный жир'}
+              aria-pressed={anatomyView===view}
+              onClick={()=>{const next=anatomyView===view?'skin':view;setAnatomyView(next);setShowSkeleton(false);engineRef.current?.setAnatomyTissueView(next);}}
+              className={'px-2 py-1.5 rounded-lg text-xs whitespace-nowrap cursor-pointer '+(anatomyView===view?'bg-amber-500/20 text-amber-300':'text-slate-300 hover:text-white hover:bg-white/8')}>
+              {view==='muscle'?'Мышцы':'Жир'}
+            </button>
+          ))}
 
           <button
             type="button"

@@ -1263,3 +1263,52 @@ test('real cranial orbital and nasal apertures, separate mandible and source TMJ
     assert.equal(oq.components,1);assert.equal(oq.boundaryEdges+oq.nonManifoldEdges,0,'posed jaw grid contains its actual extrema');
   }
 });
+
+test('bone-conditioned muscle attachments and volume respond to anatomy; unified soft body is manifold',async()=>{
+ const {buildBodySoftTissue}=await import('../src/bodySoftTissue.ts');
+ const {buildBodyEnvelope,buildUnifiedBodyEnvelope}=await import('../src/bodyEnvelope.ts');
+ const r=solveAnatomyRig({sexProfile:'male'}),s=buildBodySoftTissue(r);
+ assert.equal(s.muscles.length,126);
+ const shifted=solveAnatomyRig({sexProfile:'male',femurLength:1}),change=buildBodySoftTissue(shifted);
+ const rect=(x:typeof s)=>x.muscles.find(m=>m.side==='left'&&m.name==='Rectus femoris')!;
+ const a=rect(s),b=rect(change);
+ assert.ok(b.bellyLengthMm>a.bellyLengthMm+10);
+ assert.ok(b.volumeTargetMl>a.volumeTargetMl);
+ assert.ok(Math.hypot(...difference(a.origin.point,b.origin.point))>10);
+ assert.ok(Math.hypot(...difference(a.insertion.point,b.insertion.point))>10);
+ for(const current of [s,change])for(const m of current.muscles){
+  assert.ok(Math.abs(m.actualVolumeMl/m.volumeTargetMl-1)<.01,m.id);
+  for(const attach of [m.origin,m.insertion]){
+   const target=current.boneMeshes.get(attach.bone)!;
+   let hit=false;if(target)for(let i=0;i<target.positions.length;i+=3)if(target.positions[i]===attach.point[0]&&target.positions[i+1]===attach.point[1]&&target.positions[i+2]===attach.point[2]){hit=true;break;}
+   assert.ok(hit,m.id);
+  }
+ }
+ const u=buildUnifiedBodyEnvelope(r,buildBodyEnvelope(r,s));
+ for(const m of [u.skin,u.fat]){
+  const n=m.positions.length/3,edges=new Map<number,number>(),pa=Int32Array.from({length:n},(_,i)=>i);
+  const root=(i:number)=>{while(pa[i]!==i){pa[i]=pa[pa[i]];i=pa[i];}return i;};
+  assert.ok(n>10000&&m.positions.every(Number.isFinite));
+  for(let i=0;i<m.indices.length;i+=3){
+   const a=m.indices[i],b=m.indices[i+1],c=m.indices[i+2];
+   pa[root(b)]=root(a);pa[root(c)]=root(a);
+   for(const [x,y] of [[a,b],[b,c],[c,a]]){
+    const key=Math.min(x,y)*n+Math.max(x,y);edges.set(key,(edges.get(key)??0)+1);
+   }
+  }
+  assert.ok([...edges.values()].every(c=>c===2));
+  // Main body is a single skin component; adipose interface can have
+  // separate true or sampling-limited distal islands, reported by QA.
+  if(m===u.skin)assert.equal(new Set(Array.from(pa,(_,i)=>root(i))).size,1);
+ }
+ let sample=0,outside=0;
+ for(const m of s.muscles)for(let i=0;i<m.positions.length;i+=9){
+  const p:Vec3=[m.positions[i],m.positions[i+1],m.positions[i+2]];
+  sample++;if(u.skinField(p)>3)outside++;
+ }
+ assert.ok(outside/sample<.006,'bounded and explicitly reported residual envelope coverage');
+ for(let i=0;i<u.skin.positions.length;i+=291){
+  const w=u.binding([u.skin.positions[i],u.skin.positions[i+1],u.skin.positions[i+2]]);
+  assert.ok(w.length<=4&&Math.abs(w.reduce((n,x)=>n+x[1],0)-1)<1e-7);
+ }
+});

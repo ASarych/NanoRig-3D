@@ -60,3 +60,11 @@ The full body audit with the two independent head objects also
 remains zero credible penetration candidates in M/F (121,083
 sampled actual vertices). Details and reproducers are in
 [CRANIAL_CAVITIES.md](CRANIAL_CAVITIES.md) and [ASSEMBLY.md](ASSEMBLY.md).
+
+Package 22: [SOFT_TISSUE.md](SOFT_TISSUE.md) adds the actual
+bone-conditioned neutral tissue preview (126 named muscle bellies,
+234 tendon meshes, regional fat shells and one connected body skin
+surface in all four tested profiles). Source provenance, held-out
+prediction errors, generated mesh checks and outstanding shoulder
+packing/external girth residuals are recorded separately. The previous
+P21 cranial and skeletal geometry is unchanged.

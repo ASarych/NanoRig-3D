@@ -1,0 +1,2863 @@
+{
+  "study": "Riem et al., DOI 10.1152/japplphysiol.00772.2025, Tables 3 and 5",
+  "subjectCount": 102,
+  "sexOrder": [
+    "male",
+    "female"
+  ],
+  "inputTextSHA256": "edfa769a4e9ff191c3f73a0086bfd05278ca8d130d37a7bbe043d4ab72a71724",
+  "protocol": "infer source reference from densest positive implied bone-mean cluster in paired sex space; then verify own Table 3 group means",
+  "threshold": "both sex reconstructed means within 15% and 1 sex SD; no reassignment of suspect source labels",
+  "boneReferences": {
+    "Femur": {
+      "inferredBoneMeanMl": [
+        523.1794871794872,
+        373.52083333333337
+      ],
+      "consistentCluster": 5,
+      "positiveRows": 13
+    },
+    "Humerus": {
+      "inferredBoneMeanMl": [
+        176.5568181818182,
+        115.2666666666667
+      ],
+      "consistentCluster": 15,
+      "positiveRows": 16
+    },
+    "Pelvis": {
+      "inferredBoneMeanMl": [
+        555.0365338164252,
+        439.9821428571429
+      ],
+      "consistentCluster": 10,
+      "positiveRows": 12
+    },
+    "Ribs": {
+      "inferredBoneMeanMl": [
+        398.99999999999994,
+        285.04761904761904
+      ],
+      "consistentCluster": 5,
+      "positiveRows": 5
+    },
+    "Tibia": {
+      "inferredBoneMeanMl": [
+        319.7730263157895,
+        225.1484962406015
+      ],
+      "consistentCluster": 8,
+      "positiveRows": 9
+    },
+    "Ulna": {
+      "inferredBoneMeanMl": [
+        49.65517241379311,
+        31.46938775510204
+      ],
+      "consistentCluster": 7,
+      "positiveRows": 10
+    }
+  },
+  "muscles": [
+    {
+      "name": "Levator scapulae",
+      "bone": "Humerus",
+      "group": "Shoulder",
+      "sideObservations": 202,
+      "pooledMean": 43.1,
+      "pooledSD": 13.46,
+      "sexMean": [
+        53.76,
+        33.05
+      ],
+      "sexSD": [
+        9.02,
+        8.16
+      ],
+      "slope": [
+        0.14,
+        0.22
+      ],
+      "intercept": [
+        28.62,
+        7.71
+      ],
+      "r2Bone": 0.72,
+      "r2HeightMass": 0.65,
+      "impliedBoneMean": [
+        179.57142857142853,
+        115.18181818181816
+      ],
+      "groupMeanPredictionMl": [
+        53.33795454545455,
+        33.06866666666667
+      ],
+      "groupMeanErrorMl": [
+        -0.4220454545454473,
+        0.01866666666667527
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Supraspinatus",
+      "bone": "Humerus",
+      "group": "Shoulder",
+      "sideObservations": 201,
+      "pooledMean": 58.84,
+      "pooledSD": 19.99,
+      "sexMean": [
+        74.15,
+        44.27
+      ],
+      "sexSD": [
+        14.66,
+        11.82
+      ],
+      "slope": [
+        0.36,
+        0.43
+      ],
+      "intercept": [
+        11.01,
+        -4.88
+      ],
+      "r2Bone": 0.8,
+      "r2HeightMass": 0.62,
+      "impliedBoneMean": [
+        175.3888888888889,
+        114.30232558139537
+      ],
+      "groupMeanPredictionMl": [
+        74.57045454545455,
+        44.68466666666667
+      ],
+      "groupMeanErrorMl": [
+        0.42045454545454675,
+        0.41466666666666896
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Trapezius",
+      "bone": "Humerus",
+      "group": "Shoulder",
+      "sideObservations": 202,
+      "pooledMean": 215.0,
+      "pooledSD": 64.77,
+      "sexMean": [
+        264.74,
+        168.14
+      ],
+      "sexSD": [
+        48.96,
+        36.84
+      ],
+      "slope": [
+        1.15,
+        0.95
+      ],
+      "intercept": [
+        64.08,
+        57.96
+      ],
+      "r2Bone": 0.76,
+      "r2HeightMass": 0.72,
+      "impliedBoneMean": [
+        174.48695652173916,
+        115.97894736842103
+      ],
+      "groupMeanPredictionMl": [
+        267.1203409090909,
+        167.46333333333337
+      ],
+      "groupMeanErrorMl": [
+        2.380340909090876,
+        -0.6766666666666197
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Rhomboid",
+      "bone": "Humerus",
+      "group": "Shoulder",
+      "sideObservations": 203,
+      "pooledMean": 69.53,
+      "pooledSD": 21.04,
+      "sexMean": [
+        86.25,
+        53.92
+      ],
+      "sexSD": [
+        15.72,
+        10.94
+      ],
+      "slope": [
+        0.34,
+        0.15
+      ],
+      "intercept": [
+        26.16,
+        35.79
+      ],
+      "r2Bone": 0.72,
+      "r2HeightMass": 0.66,
+      "impliedBoneMean": [
+        176.73529411764704,
+        120.86666666666669
+      ],
+      "groupMeanPredictionMl": [
+        86.1893181818182,
+        53.08
+      ],
+      "groupMeanErrorMl": [
+        -0.060681818181805625,
+        -0.8400000000000034
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Serratus anterior",
+      "bone": "Humerus",
+      "group": "Shoulder",
+      "sideObservations": 200,
+      "pooledMean": 173.59,
+      "pooledSD": 47.38,
+      "sexMean": [
+        211.36,
+        137.3
+      ],
+      "sexSD": [
+        35.55,
+        22.25
+      ],
+      "slope": [
+        0.88,
+        0.36
+      ],
+      "intercept": [
+        55.99,
+        95.45
+      ],
+      "r2Bone": 0.76,
+      "r2HeightMass": 0.75,
+      "impliedBoneMean": [
+        176.5568181818182,
+        116.25000000000003
+      ],
+      "groupMeanPredictionMl": [
+        211.36,
+        136.94600000000003
+      ],
+      "groupMeanErrorMl": [
+        0.0,
+        -0.353999999999985
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Latissimus dorsi",
+      "bone": "Humerus",
+      "group": "Shoulder",
+      "sideObservations": 202,
+      "pooledMean": 390.95,
+      "pooledSD": 140.29,
+      "sexMean": [
+        496.93,
+        291.09
+      ],
+      "sexSD": [
+        115.26,
+        71.67
+      ],
+      "slope": [
+        2.35,
+        2.07
+      ],
+      "intercept": [
+        81.25,
+        52.72
+      ],
+      "r2Bone": 0.73,
+      "r2HeightMass": 0.68,
+      "impliedBoneMean": [
+        176.88510638297873,
+        115.15458937198068
+      ],
+      "groupMeanPredictionMl": [
+        496.1585227272728,
+        291.322
+      ],
+      "groupMeanErrorMl": [
+        -0.7714772727272248,
+        0.23200000000002774
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Subscapularis",
+      "bone": "Humerus",
+      "group": "Shoulder",
+      "sideObservations": 203,
+      "pooledMean": 127.87,
+      "pooledSD": 40.01,
+      "sexMean": [
+        160.51,
+        97.42
+      ],
+      "sexSD": [
+        29.54,
+        18.86
+      ],
+      "slope": [
+        0.69,
+        0.59
+      ],
+      "intercept": [
+        38.76,
+        29.45
+      ],
+      "r2Bone": 0.79,
+      "r2HeightMass": 0.75,
+      "impliedBoneMean": [
+        176.44927536231884,
+        115.20338983050848
+      ],
+      "groupMeanPredictionMl": [
+        160.58420454545453,
+        97.45733333333335
+      ],
+      "groupMeanErrorMl": [
+        0.07420454545453481,
+        0.03733333333335054
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Teres major",
+      "bone": "Humerus",
+      "group": "Shoulder",
+      "sideObservations": 203,
+      "pooledMean": 25.18,
+      "pooledSD": 8.86,
+      "sexMean": [
+        32.14,
+        18.69
+      ],
+      "sexSD": [
+        6.51,
+        4.96
+      ],
+      "slope": [
+        0.11,
+        0.15
+      ],
+      "intercept": [
+        12.72,
+        1.4
+      ],
+      "r2Bone": 0.71,
+      "r2HeightMass": 0.64,
+      "impliedBoneMean": [
+        176.54545454545456,
+        115.2666666666667
+      ],
+      "groupMeanPredictionMl": [
+        32.14125,
+        18.69
+      ],
+      "groupMeanErrorMl": [
+        0.0012499999999988631,
+        0.0
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Infraspinatus and teres minor",
+      "bone": "Humerus",
+      "group": "Shoulder",
+      "sideObservations": 203,
+      "pooledMean": 157.36,
+      "pooledSD": 49.22,
+      "sexMean": [
+        197.86,
+        119.57
+      ],
+      "sexSD": [
+        35.62,
+        23.12
+      ],
+      "slope": [
+        0.98,
+        0.74
+      ],
+      "intercept": [
+        26.16,
+        34.49
+      ],
+      "r2Bone": 0.83,
+      "r2HeightMass": 0.75,
+      "impliedBoneMean": [
+        175.20408163265307,
+        114.97297297297295
+      ],
+      "groupMeanPredictionMl": [
+        199.18568181818182,
+        119.78733333333335
+      ],
+      "groupMeanErrorMl": [
+        1.3256818181818062,
+        0.21733333333335736
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Pectoralis minor",
+      "bone": "Humerus",
+      "group": "Shoulder",
+      "sideObservations": 203,
+      "pooledMean": 44.35,
+      "pooledSD": 14.89,
+      "sexMean": [
+        55.84,
+        33.63
+      ],
+      "sexSD": [
+        11.14,
+        8.61
+      ],
+      "slope": [
+        0.19,
+        0.18
+      ],
+      "intercept": [
+        22.4,
+        12.93
+      ],
+      "r2Bone": 0.7,
+      "r2HeightMass": 0.68,
+      "impliedBoneMean": [
+        176.00000000000003,
+        115.00000000000001
+      ],
+      "groupMeanPredictionMl": [
+        55.945795454545454,
+        33.678000000000004
+      ],
+      "groupMeanErrorMl": [
+        0.1057954545454507,
+        0.04800000000000182
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Pectoralis major",
+      "bone": "Humerus",
+      "group": "Shoulder",
+      "sideObservations": 203,
+      "pooledMean": 314.51,
+      "pooledSD": 133.8,
+      "sexMean": [
+        424.28,
+        212.05
+      ],
+      "sexSD": [
+        102.17,
+        55.51
+      ],
+      "slope": [
+        2.01,
+        1.56
+      ],
+      "intercept": [
+        71.95,
+        32.95
+      ],
+      "r2Bone": 0.77,
+      "r2HeightMass": 0.72,
+      "impliedBoneMean": [
+        175.28855721393035,
+        114.80769230769232
+      ],
+      "groupMeanPredictionMl": [
+        426.8292045454545,
+        212.76600000000008
+      ],
+      "groupMeanErrorMl": [
+        2.549204545454529,
+        0.716000000000065
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Deltoid",
+      "bone": "Humerus",
+      "group": "Shoulder",
+      "sideObservations": 167,
+      "pooledMean": 385.32,
+      "pooledSD": 129.81,
+      "sexMean": [
+        493.77,
+        287.97
+      ],
+      "sexSD": [
+        96.83,
+        58.98
+      ],
+      "slope": [
+        2.65,
+        1.84
+      ],
+      "intercept": [
+        21.71,
+        73.91
+      ],
+      "r2Bone": 0.84,
+      "r2HeightMass": 0.72,
+      "impliedBoneMean": [
+        178.13584905660377,
+        116.33695652173914
+      ],
+      "groupMeanPredictionMl": [
+        489.58556818181813,
+        286.0006666666667
+      ],
+      "groupMeanErrorMl": [
+        -4.184431818181849,
+        -1.9693333333333385
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Triceps brachii",
+      "bone": "Humerus",
+      "group": "Shoulder",
+      "sideObservations": 172,
+      "pooledMean": 391.43,
+      "pooledSD": 139.94,
+      "sexMean": [
+        496.46,
+        286.4
+      ],
+      "sexSD": [
+        111.7,
+        67.76
+      ],
+      "slope": [
+        0.16,
+        0.11
+      ],
+      "intercept": [
+        7.3,
+        9.52
+      ],
+      "r2Bone": 0.64,
+      "r2HeightMass": 0.63,
+      "impliedBoneMean": [
+        3057.2499999999995,
+        2517.090909090909
+      ],
+      "groupMeanPredictionMl": [
+        35.54909090909091,
+        22.199333333333335
+      ],
+      "groupMeanErrorMl": [
+        -460.91090909090906,
+        -264.2006666666666
+      ],
+      "equationAccepted": false,
+      "fallback": "Table 3 sex mean; local bone-relative volume factor (prior); DTI independent sensitivity check where available"
+    },
+    {
+      "name": "Coracobrachialis",
+      "bone": "Humerus",
+      "group": "Elbow",
+      "sideObservations": 152,
+      "pooledMean": 28.94,
+      "pooledSD": 9.47,
+      "sexMean": [
+        35.84,
+        22.52
+      ],
+      "sexSD": [
+        7.39,
+        6.05
+      ],
+      "slope": [
+        2.62,
+        1.91
+      ],
+      "intercept": [
+        28.74,
+        59.31
+      ],
+      "r2Bone": 0.75,
+      "r2HeightMass": 0.64,
+      "impliedBoneMean": [
+        2.7099236641221394,
+        -19.261780104712045
+      ],
+      "groupMeanPredictionMl": [
+        491.3188636363637,
+        279.46933333333334
+      ],
+      "groupMeanErrorMl": [
+        455.4788636363637,
+        256.94933333333336
+      ],
+      "equationAccepted": false,
+      "fallback": "Table 3 sex mean; local bone-relative volume factor (prior); DTI independent sensitivity check where available"
+    },
+    {
+      "name": "Biceps brachii",
+      "bone": "Humerus",
+      "group": "Elbow",
+      "sideObservations": 170,
+      "pooledMean": 154.04,
+      "pooledSD": 61.58,
+      "sexMean": [
+        203.63,
+        106.72
+      ],
+      "sexSD": [
+        48.26,
+        24.38
+      ],
+      "slope": [
+        1.1,
+        0.71
+      ],
+      "intercept": [
+        7.85,
+        24.69
+      ],
+      "r2Bone": 0.78,
+      "r2HeightMass": 0.71,
+      "impliedBoneMean": [
+        177.98181818181817,
+        115.53521126760565
+      ],
+      "groupMeanPredictionMl": [
+        202.06250000000003,
+        106.52933333333334
+      ],
+      "groupMeanErrorMl": [
+        -1.567499999999967,
+        -0.1906666666666581
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Brachialis",
+      "bone": "Humerus",
+      "group": "Elbow",
+      "sideObservations": 157,
+      "pooledMean": 127.75,
+      "pooledSD": 40.7,
+      "sexMean": [
+        158.67,
+        97.21
+      ],
+      "sexSD": [
+        33.26,
+        17.9
+      ],
+      "slope": [
+        0.81,
+        0.51
+      ],
+      "intercept": [
+        14.04,
+        36.71
+      ],
+      "r2Bone": 0.77,
+      "r2HeightMass": 0.66,
+      "impliedBoneMean": [
+        178.55555555555554,
+        118.62745098039214
+      ],
+      "groupMeanPredictionMl": [
+        157.05102272727274,
+        95.49600000000001
+      ],
+      "groupMeanErrorMl": [
+        -1.6189772727272498,
+        -1.7139999999999844
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Brachioradialis",
+      "bone": "Humerus",
+      "group": "Elbow",
+      "sideObservations": 152,
+      "pooledMean": 63.74,
+      "pooledSD": 23.86,
+      "sexMean": [
+        82.24,
+        44.74
+      ],
+      "sexSD": [
+        17.78,
+        10.73
+      ],
+      "slope": [
+        0.37,
+        0.19
+      ],
+      "intercept": [
+        15.48,
+        21.7
+      ],
+      "r2Bone": 0.74,
+      "r2HeightMass": 0.72,
+      "impliedBoneMean": [
+        180.43243243243242,
+        121.26315789473685
+      ],
+      "groupMeanPredictionMl": [
+        80.80602272727273,
+        43.60066666666667
+      ],
+      "groupMeanErrorMl": [
+        -1.4339772727272617,
+        -1.139333333333333
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Extensor carpi radialis",
+      "bone": "Ulna",
+      "group": "Elbow",
+      "sideObservations": 150,
+      "pooledMean": 56.76,
+      "pooledSD": 17.32,
+      "sexMean": [
+        70.01,
+        42.97
+      ],
+      "sexSD": [
+        12.46,
+        8.73
+      ],
+      "slope": [
+        0.18,
+        0.1
+      ],
+      "intercept": [
+        2.04,
+        4.12
+      ],
+      "r2Bone": 0.59,
+      "r2HeightMass": 0.48,
+      "impliedBoneMean": [
+        377.61111111111114,
+        388.5
+      ],
+      "groupMeanPredictionMl": [
+        10.977931034482758,
+        7.266938775510204
+      ],
+      "groupMeanErrorMl": [
+        -59.03206896551725,
+        -35.703061224489794
+      ],
+      "equationAccepted": false,
+      "fallback": "Table 3 sex mean; local bone-relative volume factor (prior); DTI independent sensitivity check where available"
+    },
+    {
+      "name": "Anconeus",
+      "bone": "Ulna",
+      "group": "Elbow",
+      "sideObservations": 150,
+      "pooledMean": 9.09,
+      "pooledSD": 2.99,
+      "sexMean": [
+        11.02,
+        7.11
+      ],
+      "sexSD": [
+        2.53,
+        1.96
+      ],
+      "slope": [
+        0.36,
+        0.17
+      ],
+      "intercept": [
+        1.53,
+        7.31
+      ],
+      "r2Bone": 0.61,
+      "r2HeightMass": 0.46,
+      "impliedBoneMean": [
+        26.361111111111114,
+        -1.17647058823529
+      ],
+      "groupMeanPredictionMl": [
+        19.40586206896552,
+        12.659795918367347
+      ],
+      "groupMeanErrorMl": [
+        8.385862068965519,
+        5.549795918367347
+      ],
+      "equationAccepted": false,
+      "fallback": "Table 3 sex mean; local bone-relative volume factor (prior); DTI independent sensitivity check where available"
+    },
+    {
+      "name": "Digit extensors",
+      "bone": "Ulna",
+      "group": "Wrist",
+      "sideObservations": 149,
+      "pooledMean": 39.93,
+      "pooledSD": 12.11,
+      "sexMean": [
+        48.14,
+        31.26
+      ],
+      "sexSD": [
+        10.71,
+        5.84
+      ],
+      "slope": [
+        0.93,
+        0.87
+      ],
+      "intercept": [
+        23.92,
+        15.57
+      ],
+      "r2Bone": 0.77,
+      "r2HeightMass": 0.68,
+      "impliedBoneMean": [
+        26.04301075268817,
+        18.03448275862069
+      ],
+      "groupMeanPredictionMl": [
+        70.0993103448276,
+        42.948367346938774
+      ],
+      "groupMeanErrorMl": [
+        21.9593103448276,
+        11.688367346938772
+      ],
+      "equationAccepted": false,
+      "fallback": "Table 3 sex mean; local bone-relative volume factor (prior); DTI independent sensitivity check where available"
+    },
+    {
+      "name": "Extensor carpi ulnaris",
+      "bone": "Ulna",
+      "group": "Wrist",
+      "sideObservations": 148,
+      "pooledMean": 19.16,
+      "pooledSD": 6.51,
+      "sexMean": [
+        23.1,
+        15.0
+      ],
+      "sexSD": [
+        6.08,
+        3.82
+      ],
+      "slope": [
+        0.8,
+        0.51
+      ],
+      "intercept": [
+        7.88,
+        15.33
+      ],
+      "r2Bone": 0.69,
+      "r2HeightMass": 0.61,
+      "impliedBoneMean": [
+        19.025000000000002,
+        -0.6470588235294119
+      ],
+      "groupMeanPredictionMl": [
+        47.604137931034494,
+        31.379387755102044
+      ],
+      "groupMeanErrorMl": [
+        24.504137931034492,
+        16.379387755102044
+      ],
+      "equationAccepted": false,
+      "fallback": "Table 3 sex mean; local bone-relative volume factor (prior); DTI independent sensitivity check where available"
+    },
+    {
+      "name": "Deep forearm extensors",
+      "bone": "Ulna",
+      "group": "Wrist",
+      "sideObservations": 146,
+      "pooledMean": 31.75,
+      "pooledSD": 8.99,
+      "sexMean": [
+        38.31,
+        24.83
+      ],
+      "sexSD": [
+        6.75,
+        4.94
+      ],
+      "slope": [
+        0.44,
+        0.27
+      ],
+      "intercept": [
+        1.31,
+        6.63
+      ],
+      "r2Bone": 0.59,
+      "r2HeightMass": 0.54,
+      "impliedBoneMean": [
+        84.0909090909091,
+        67.4074074074074
+      ],
+      "groupMeanPredictionMl": [
+        23.15827586206897,
+        15.126734693877552
+      ],
+      "groupMeanErrorMl": [
+        -15.151724137931033,
+        -9.703265306122447
+      ],
+      "equationAccepted": false,
+      "fallback": "Table 3 sex mean; local bone-relative volume factor (prior); DTI independent sensitivity check where available"
+    },
+    {
+      "name": "Supinator",
+      "bone": "Ulna",
+      "group": "Wrist",
+      "sideObservations": 148,
+      "pooledMean": 16.16,
+      "pooledSD": 5.42,
+      "sexMean": [
+        19.55,
+        12.59
+      ],
+      "sexSD": [
+        5.04,
+        2.95
+      ],
+      "slope": [
+        0.51,
+        0.36
+      ],
+      "intercept": [
+        13.05,
+        13.59
+      ],
+      "r2Bone": 0.71,
+      "r2HeightMass": 0.64,
+      "impliedBoneMean": [
+        12.745098039215685,
+        -2.7777777777777777
+      ],
+      "groupMeanPredictionMl": [
+        38.37413793103448,
+        24.918979591836734
+      ],
+      "groupMeanErrorMl": [
+        18.824137931034482,
+        12.328979591836735
+      ],
+      "equationAccepted": false,
+      "fallback": "Table 3 sex mean; local bone-relative volume factor (prior); DTI independent sensitivity check where available"
+    },
+    {
+      "name": "Pronator teres",
+      "bone": "Ulna",
+      "group": "Wrist",
+      "sideObservations": 149,
+      "pooledMean": 36.39,
+      "pooledSD": 11.3,
+      "sexMean": [
+        43.53,
+        28.96
+      ],
+      "sexSD": [
+        9.73,
+        7.36
+      ],
+      "slope": [
+        0.57,
+        0.41
+      ],
+      "intercept": [
+        14.98,
+        16.18
+      ],
+      "r2Bone": 0.54,
+      "r2HeightMass": 0.56,
+      "impliedBoneMean": [
+        50.08771929824562,
+        31.170731707317078
+      ],
+      "groupMeanPredictionMl": [
+        43.28344827586207,
+        29.082448979591838
+      ],
+      "groupMeanErrorMl": [
+        -0.24655172413793025,
+        0.12244897959183731
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Flexor carpi radialis and palmaris longus",
+      "bone": "Ulna",
+      "group": "Wrist",
+      "sideObservations": 149,
+      "pooledMean": 52.09,
+      "pooledSD": 15.57,
+      "sexMean": [
+        61.97,
+        41.8
+      ],
+      "sexSD": [
+        13.9,
+        9.3
+      ],
+      "slope": [
+        0.87,
+        0.47
+      ],
+      "intercept": [
+        18.77,
+        27.09
+      ],
+      "r2Bone": 0.55,
+      "r2HeightMass": 0.51,
+      "impliedBoneMean": [
+        49.65517241379311,
+        31.297872340425528
+      ],
+      "groupMeanPredictionMl": [
+        61.97,
+        41.88061224489796
+      ],
+      "groupMeanErrorMl": [
+        0.0,
+        0.08061224489796359
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Flexor digitorum superficialis",
+      "bone": "Ulna",
+      "group": "Wrist",
+      "sideObservations": 149,
+      "pooledMean": 63.88,
+      "pooledSD": 19.58,
+      "sexMean": [
+        78.78,
+        48.36
+      ],
+      "sexSD": [
+        14.5,
+        9.52
+      ],
+      "slope": [
+        1.13,
+        0.72
+      ],
+      "intercept": [
+        22.53,
+        25.63
+      ],
+      "r2Bone": 0.76,
+      "r2HeightMass": 0.7,
+      "impliedBoneMean": [
+        49.77876106194691,
+        31.569444444444446
+      ],
+      "groupMeanPredictionMl": [
+        78.6403448275862,
+        48.287959183673465
+      ],
+      "groupMeanErrorMl": [
+        -0.13965517241379644,
+        -0.0720408163265347
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Flexor carpi ulnaris",
+      "bone": "Ulna",
+      "group": "Wrist",
+      "sideObservations": 147,
+      "pooledMean": 38.2,
+      "pooledSD": 11.54,
+      "sexMean": [
+        46.06,
+        29.79
+      ],
+      "sexSD": [
+        9.97,
+        5.7
+      ],
+      "slope": [
+        0.86,
+        0.49
+      ],
+      "intercept": [
+        3.46,
+        14.37
+      ],
+      "r2Bone": 0.74,
+      "r2HeightMass": 0.58,
+      "impliedBoneMean": [
+        49.53488372093023,
+        31.46938775510204
+      ],
+      "groupMeanPredictionMl": [
+        46.16344827586207,
+        29.79
+      ],
+      "groupMeanErrorMl": [
+        0.10344827586207117,
+        0.0
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Flexor digitorum profundus",
+      "bone": "Ulna",
+      "group": "Wrist",
+      "sideObservations": 148,
+      "pooledMean": 84.79,
+      "pooledSD": 25.82,
+      "sexMean": [
+        102.67,
+        65.92
+      ],
+      "sexSD": [
+        21.81,
+        13.23
+      ],
+      "slope": [
+        1.56,
+        0.85
+      ],
+      "intercept": [
+        25.35,
+        39.1
+      ],
+      "r2Bone": 0.66,
+      "r2HeightMass": 0.63,
+      "impliedBoneMean": [
+        49.564102564102555,
+        31.55294117647059
+      ],
+      "groupMeanPredictionMl": [
+        102.81206896551726,
+        65.84897959183674
+      ],
+      "groupMeanErrorMl": [
+        0.1420689655172538,
+        -0.07102040816326394
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Flexor pollicis longus",
+      "bone": "Ulna",
+      "group": "Wrist",
+      "sideObservations": 150,
+      "pooledMean": 16.15,
+      "pooledSD": 4.93,
+      "sexMean": [
+        19.4,
+        12.72
+      ],
+      "sexSD": [
+        4.24,
+        2.85
+      ],
+      "slope": [
+        0.3,
+        0.2
+      ],
+      "intercept": [
+        4.56,
+        6.37
+      ],
+      "r2Bone": 0.63,
+      "r2HeightMass": 0.54,
+      "impliedBoneMean": [
+        49.46666666666667,
+        31.75
+      ],
+      "groupMeanPredictionMl": [
+        19.45655172413793,
+        12.66387755102041
+      ],
+      "groupMeanErrorMl": [
+        0.056551724137932524,
+        -0.05612244897959151
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Pronator quadratus",
+      "bone": "Ulna",
+      "group": "Wrist",
+      "sideObservations": 149,
+      "pooledMean": 7.98,
+      "pooledSD": 2.52,
+      "sexMean": [
+        9.59,
+        6.3
+      ],
+      "sexSD": [
+        2.13,
+        1.64
+      ],
+      "slope": [
+        0.1,
+        0.11
+      ],
+      "intercept": [
+        4.41,
+        2.98
+      ],
+      "r2Bone": 0.52,
+      "r2HeightMass": 0.5,
+      "impliedBoneMean": [
+        51.8,
+        30.18181818181818
+      ],
+      "groupMeanPredictionMl": [
+        9.375517241379312,
+        6.441632653061225
+      ],
+      "groupMeanErrorMl": [
+        -0.21448275862068833,
+        0.14163265306122508
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Erector spinae",
+      "bone": "Ribs",
+      "group": "Trunk",
+      "sideObservations": 203,
+      "pooledMean": 457.93,
+      "pooledSD": 126.04,
+      "sexMean": [
+        552.13,
+        370.02
+      ],
+      "sexSD": [
+        95.12,
+        79.07
+      ],
+      "slope": [
+        0.84,
+        1.07
+      ],
+      "intercept": [
+        218.06,
+        63.86
+      ],
+      "r2Bone": 0.69,
+      "r2HeightMass": 0.67,
+      "impliedBoneMean": [
+        397.70238095238096,
+        286.1308411214953
+      ],
+      "groupMeanPredictionMl": [
+        553.22,
+        368.8609523809524
+      ],
+      "groupMeanErrorMl": [
+        1.0900000000000318,
+        -1.1590476190475556
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Multifidus",
+      "bone": "Ribs",
+      "group": "Trunk",
+      "sideObservations": 202,
+      "pooledMean": 190.78,
+      "pooledSD": 42.93,
+      "sexMean": [
+        222.84,
+        160.58
+      ],
+      "sexSD": [
+        32.9,
+        26.05
+      ],
+      "slope": [
+        0.33,
+        0.24
+      ],
+      "intercept": [
+        92.38,
+        92.57
+      ],
+      "r2Bone": 0.67,
+      "r2HeightMass": 0.7,
+      "impliedBoneMean": [
+        395.3333333333333,
+        283.3750000000001
+      ],
+      "groupMeanPredictionMl": [
+        224.04999999999998,
+        160.98142857142858
+      ],
+      "groupMeanErrorMl": [
+        1.2099999999999795,
+        0.4014285714285677
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Rectus abdominis",
+      "bone": "Ribs",
+      "group": "Trunk",
+      "sideObservations": 202,
+      "pooledMean": 242.19,
+      "pooledSD": 66.94,
+      "sexMean": [
+        278.53,
+        207.95
+      ],
+      "sexSD": [
+        68.74,
+        43.08
+      ],
+      "slope": [
+        0.64,
+        0.42
+      ],
+      "intercept": [
+        22.13,
+        88.23
+      ],
+      "r2Bone": 0.49,
+      "r2HeightMass": 0.48,
+      "impliedBoneMean": [
+        400.62499999999994,
+        285.04761904761904
+      ],
+      "groupMeanPredictionMl": [
+        277.48999999999995,
+        207.95
+      ],
+      "groupMeanErrorMl": [
+        -1.0400000000000205,
+        0.0
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "External oblique",
+      "bone": "Ribs",
+      "group": "Trunk",
+      "sideObservations": 203,
+      "pooledMean": 173.13,
+      "pooledSD": 42.21,
+      "sexMean": [
+        202.79,
+        145.99
+      ],
+      "sexSD": [
+        34.12,
+        28.39
+      ],
+      "slope": [
+        0.37,
+        0.37
+      ],
+      "intercept": [
+        55.08,
+        40.61
+      ],
+      "r2Bone": 0.69,
+      "r2HeightMass": 0.64,
+      "impliedBoneMean": [
+        399.21621621621614,
+        284.81081081081084
+      ],
+      "groupMeanPredictionMl": [
+        202.70999999999998,
+        146.07761904761904
+      ],
+      "groupMeanErrorMl": [
+        -0.0800000000000125,
+        0.08761904761902883
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Quadratus lumborum",
+      "bone": "Ribs",
+      "group": "Trunk",
+      "sideObservations": 202,
+      "pooledMean": 54.22,
+      "pooledSD": 16.38,
+      "sexMean": [
+        66.97,
+        42.21
+      ],
+      "sexSD": [
+        11.26,
+        10.2
+      ],
+      "slope": [
+        0.07,
+        0.08
+      ],
+      "intercept": [
+        39.04,
+        18.82
+      ],
+      "r2Bone": 0.63,
+      "r2HeightMass": 0.62,
+      "impliedBoneMean": [
+        398.99999999999994,
+        292.375
+      ],
+      "groupMeanPredictionMl": [
+        66.97,
+        41.62380952380953
+      ],
+      "groupMeanErrorMl": [
+        0.0,
+        -0.5861904761904739
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Psoas major",
+      "bone": "Pelvis",
+      "group": "Trunk",
+      "sideObservations": 202,
+      "pooledMean": 237.95,
+      "pooledSD": 77.35,
+      "sexMean": [
+        302.45,
+        177.16
+      ],
+      "sexSD": [
+        52.07,
+        37.85
+      ],
+      "slope": [
+        0.41,
+        0.3
+      ],
+      "intercept": [
+        72.22,
+        49.42
+      ],
+      "r2Bone": 0.79,
+      "r2HeightMass": 0.69,
+      "impliedBoneMean": [
+        561.5365853658536,
+        425.8
+      ],
+      "groupMeanPredictionMl": [
+        299.7849788647343,
+        181.41464285714284
+      ],
+      "groupMeanErrorMl": [
+        -2.665021135265704,
+        4.254642857142841
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Iliacus",
+      "bone": "Pelvis",
+      "group": "Hip",
+      "sideObservations": 204,
+      "pooledMean": 164.49,
+      "pooledSD": 44.04,
+      "sexMean": [
+        201.4,
+        130.36
+      ],
+      "sexSD": [
+        31.6,
+        19.48
+      ],
+      "slope": [
+        0.27,
+        0.18
+      ],
+      "intercept": [
+        49.27,
+        54.47
+      ],
+      "r2Bone": 0.82,
+      "r2HeightMass": 0.74,
+      "impliedBoneMean": [
+        563.4444444444443,
+        421.6111111111112
+      ],
+      "groupMeanPredictionMl": [
+        199.1298641304348,
+        133.6667857142857
+      ],
+      "groupMeanErrorMl": [
+        -2.2701358695651948,
+        3.306785714285695
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Gluteus medius",
+      "bone": "Pelvis",
+      "group": "Hip",
+      "sideObservations": 204,
+      "pooledMean": 322.33,
+      "pooledSD": 77.04,
+      "sexMean": [
+        377.48,
+        271.33
+      ],
+      "sexSD": [
+        64.39,
+        46.69
+      ],
+      "slope": [
+        0.59,
+        0.47
+      ],
+      "intercept": [
+        48.7,
+        68.0
+      ],
+      "r2Bone": 0.76,
+      "r2HeightMass": 0.62,
+      "impliedBoneMean": [
+        557.2542372881356,
+        432.6170212765957
+      ],
+      "groupMeanPredictionMl": [
+        376.17155495169084,
+        274.7916071428572
+      ],
+      "groupMeanErrorMl": [
+        -1.3084450483091814,
+        3.46160714285719
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Gluteus maximus",
+      "bone": "Pelvis",
+      "group": "Hip",
+      "sideObservations": 204,
+      "pooledMean": 864.66,
+      "pooledSD": 235.21,
+      "sexMean": [
+        1017.08,
+        723.74
+      ],
+      "sexSD": [
+        212.65,
+        153.15
+      ],
+      "slope": [
+        1.84,
+        1.4
+      ],
+      "intercept": [
+        -6.81,
+        122.7
+      ],
+      "r2Bone": 0.68,
+      "r2HeightMass": 0.57,
+      "impliedBoneMean": [
+        556.4619565217391,
+        429.3142857142857
+      ],
+      "groupMeanPredictionMl": [
+        1014.4572222222224,
+        738.6750000000001
+      ],
+      "groupMeanErrorMl": [
+        -2.622777777777628,
+        14.93500000000006
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Gluteus minimus",
+      "bone": "Pelvis",
+      "group": "Hip",
+      "sideObservations": 204,
+      "pooledMean": 94.49,
+      "pooledSD": 23.01,
+      "sexMean": [
+        110.24,
+        79.93
+      ],
+      "sexSD": [
+        19.65,
+        14.89
+      ],
+      "slope": [
+        0.18,
+        0.14
+      ],
+      "intercept": [
+        10.59,
+        18.86
+      ],
+      "r2Bone": 0.73,
+      "r2HeightMass": 0.59,
+      "impliedBoneMean": [
+        553.6111111111111,
+        436.2142857142857
+      ],
+      "groupMeanPredictionMl": [
+        110.49657608695652,
+        80.45750000000001
+      ],
+      "groupMeanErrorMl": [
+        0.2565760869565281,
+        0.5275000000000034
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Piriformis",
+      "bone": "Pelvis",
+      "group": "Hip",
+      "sideObservations": 204,
+      "pooledMean": 39.37,
+      "pooledSD": 9.46,
+      "sexMean": [
+        42.89,
+        36.12
+      ],
+      "sexSD": [
+        9.2,
+        8.52
+      ],
+      "slope": [
+        0.05,
+        0.05
+      ],
+      "intercept": [
+        16.13,
+        13.7
+      ],
+      "r2Bone": 0.28,
+      "r2HeightMass": 0.15,
+      "impliedBoneMean": [
+        535.2,
+        448.3999999999999
+      ],
+      "groupMeanPredictionMl": [
+        43.881826690821256,
+        35.699107142857144
+      ],
+      "groupMeanErrorMl": [
+        0.9918266908212559,
+        -0.42089285714285296
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Gemelli",
+      "bone": "Pelvis",
+      "group": "Hip",
+      "sideObservations": 204,
+      "pooledMean": 17.16,
+      "pooledSD": 4.87,
+      "sexMean": [
+        19.81,
+        14.72
+      ],
+      "sexSD": [
+        4.82,
+        3.46
+      ],
+      "slope": [
+        0.03,
+        0.03
+      ],
+      "intercept": [
+        1.66,
+        3.54
+      ],
+      "r2Bone": 0.49,
+      "r2HeightMass": 0.34,
+      "impliedBoneMean": [
+        605.0,
+        372.6666666666667
+      ],
+      "groupMeanPredictionMl": [
+        18.311096014492755,
+        16.739464285714288
+      ],
+      "groupMeanErrorMl": [
+        -1.4989039855072441,
+        2.019464285714287
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Quadratus femoris",
+      "bone": "Pelvis",
+      "group": "Hip",
+      "sideObservations": 202,
+      "pooledMean": 26.43,
+      "pooledSD": 8.52,
+      "sexMean": [
+        31.34,
+        21.8
+      ],
+      "sexSD": [
+        7.63,
+        6.48
+      ],
+      "slope": [
+        0.04,
+        0.02
+      ],
+      "intercept": [
+        9.91,
+        12.71
+      ],
+      "r2Bone": 0.39,
+      "r2HeightMass": 0.35,
+      "impliedBoneMean": [
+        535.75,
+        454.5
+      ],
+      "groupMeanPredictionMl": [
+        32.111461352657,
+        21.509642857142858
+      ],
+      "groupMeanErrorMl": [
+        0.7714613526570027,
+        -0.2903571428571432
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Obturator internus",
+      "bone": "Pelvis",
+      "group": "Hip",
+      "sideObservations": 204,
+      "pooledMean": 19.69,
+      "pooledSD": 5.89,
+      "sexMean": [
+        23.39,
+        16.27
+      ],
+      "sexSD": [
+        5.5,
+        3.83
+      ],
+      "slope": [
+        0.04,
+        0.03
+      ],
+      "intercept": [
+        2.47,
+        5.19
+      ],
+      "r2Bone": 0.54,
+      "r2HeightMass": 0.42,
+      "impliedBoneMean": [
+        523.0,
+        369.3333333333333
+      ],
+      "groupMeanPredictionMl": [
+        24.671461352657005,
+        18.389464285714286
+      ],
+      "groupMeanErrorMl": [
+        1.2814613526570042,
+        2.1194642857142867
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Obturator externus",
+      "bone": "Pelvis",
+      "group": "Hip",
+      "sideObservations": 204,
+      "pooledMean": 43.95,
+      "pooledSD": 11.69,
+      "sexMean": [
+        51.02,
+        37.41
+      ],
+      "sexSD": [
+        11.48,
+        7.27
+      ],
+      "slope": [
+        0.09,
+        0.06
+      ],
+      "intercept": [
+        1.86,
+        10.05
+      ],
+      "r2Bone": 0.6,
+      "r2HeightMass": 0.48,
+      "impliedBoneMean": [
+        546.2222222222223,
+        455.99999999999994
+      ],
+      "groupMeanPredictionMl": [
+        51.81328804347826,
+        36.448928571428574
+      ],
+      "groupMeanErrorMl": [
+        0.7932880434782561,
+        -0.9610714285714224
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Pectineus",
+      "bone": "Pelvis",
+      "group": "Hip",
+      "sideObservations": 204,
+      "pooledMean": 55.88,
+      "pooledSD": 19.0,
+      "sexMean": [
+        70.03,
+        42.8
+      ],
+      "sexSD": [
+        16.62,
+        9.11
+      ],
+      "slope": [
+        0.11,
+        0.08
+      ],
+      "intercept": [
+        6.21,
+        6.48
+      ],
+      "r2Bone": 0.68,
+      "r2HeightMass": 0.64,
+      "impliedBoneMean": [
+        580.1818181818181,
+        453.9999999999999
+      ],
+      "groupMeanPredictionMl": [
+        67.26401871980677,
+        41.67857142857143
+      ],
+      "groupMeanErrorMl": [
+        -2.7659812801932304,
+        -1.1214285714285666
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Tensor fasciae latae",
+      "bone": "Pelvis",
+      "group": "Hip",
+      "sideObservations": 204,
+      "pooledMean": 68.91,
+      "pooledSD": 25.29,
+      "sexMean": [
+        85.0,
+        54.04
+      ],
+      "sexSD": [
+        24.37,
+        14.92
+      ],
+      "slope": [
+        0.14,
+        0.04
+      ],
+      "intercept": [
+        9.42,
+        36.29
+      ],
+      "r2Bone": 0.47,
+      "r2HeightMass": 0.46,
+      "impliedBoneMean": [
+        539.8571428571428,
+        443.75
+      ],
+      "groupMeanPredictionMl": [
+        87.12511473429953,
+        53.88928571428572
+      ],
+      "groupMeanErrorMl": [
+        2.1251147342995296,
+        -0.15071428571427958
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Rectus femoris",
+      "bone": "Femur",
+      "group": "Hip",
+      "sideObservations": 204,
+      "pooledMean": 243.26,
+      "pooledSD": 79.76,
+      "sexMean": [
+        300.16,
+        190.67
+      ],
+      "sexSD": [
+        69.32,
+        45.23
+      ],
+      "slope": [
+        0.19,
+        0.2
+      ],
+      "intercept": [
+        9.2,
+        0.49
+      ],
+      "r2Bone": 0.66,
+      "r2HeightMass": 0.56,
+      "impliedBoneMean": [
+        1531.3684210526317,
+        950.8999999999999
+      ],
+      "groupMeanPredictionMl": [
+        108.60410256410258,
+        75.19416666666667
+      ],
+      "groupMeanErrorMl": [
+        -191.55589743589746,
+        -115.47583333333331
+      ],
+      "equationAccepted": false,
+      "fallback": "Table 3 sex mean; local bone-relative volume factor (prior); DTI independent sensitivity check where available"
+    },
+    {
+      "name": "Vastus lateralis",
+      "bone": "Femur",
+      "group": "Hip",
+      "sideObservations": 204,
+      "pooledMean": 871.5,
+      "pooledSD": 254.61,
+      "sexMean": [
+        1070.58,
+        687.45
+      ],
+      "sexSD": [
+        202.07,
+        128.15
+      ],
+      "slope": [
+        1.28,
+        1.35
+      ],
+      "intercept": [
+        -1.68,
+        -39.23
+      ],
+      "r2Bone": 0.58,
+      "r2HeightMass": 0.51,
+      "impliedBoneMean": [
+        837.703125,
+        538.2814814814815
+      ],
+      "groupMeanPredictionMl": [
+        667.9897435897436,
+        465.02312500000005
+      ],
+      "groupMeanErrorMl": [
+        -402.5902564102563,
+        -222.426875
+      ],
+      "equationAccepted": false,
+      "fallback": "Table 3 sex mean; local bone-relative volume factor (prior); DTI independent sensitivity check where available"
+    },
+    {
+      "name": "Vastus intermedius",
+      "bone": "Femur",
+      "group": "Hip",
+      "sideObservations": 204,
+      "pooledMean": 236.65,
+      "pooledSD": 82.64,
+      "sexMean": [
+        293.76,
+        183.84
+      ],
+      "sexSD": [
+        71.82,
+        50.79
+      ],
+      "slope": [
+        0.27,
+        0.28
+      ],
+      "intercept": [
+        52.44,
+        16.01
+      ],
+      "r2Bone": 0.66,
+      "r2HeightMass": 0.6,
+      "impliedBoneMean": [
+        893.7777777777777,
+        599.3928571428571
+      ],
+      "groupMeanPredictionMl": [
+        193.69846153846154,
+        120.59583333333336
+      ],
+      "groupMeanErrorMl": [
+        -100.06153846153845,
+        -63.24416666666664
+      ],
+      "equationAccepted": false,
+      "fallback": "Table 3 sex mean; local bone-relative volume factor (prior); DTI independent sensitivity check where available"
+    },
+    {
+      "name": "Vastus medialis",
+      "bone": "Femur",
+      "group": "Hip",
+      "sideObservations": 202,
+      "pooledMean": 446.61,
+      "pooledSD": 137.22,
+      "sexMean": [
+        549.26,
+        351.71
+      ],
+      "sexSD": [
+        117.07,
+        69.43
+      ],
+      "slope": [
+        0.21,
+        0.22
+      ],
+      "intercept": [
+        7.26,
+        -9.53
+      ],
+      "r2Bone": 0.62,
+      "r2HeightMass": 0.57,
+      "impliedBoneMean": [
+        2580.952380952381,
+        1641.9999999999998
+      ],
+      "groupMeanPredictionMl": [
+        117.12769230769231,
+        72.64458333333334
+      ],
+      "groupMeanErrorMl": [
+        -432.1323076923077,
+        -279.06541666666664
+      ],
+      "equationAccepted": false,
+      "fallback": "Table 3 sex mean; local bone-relative volume factor (prior); DTI independent sensitivity check where available"
+    },
+    {
+      "name": "Sartorius",
+      "bone": "Femur",
+      "group": "Knee",
+      "sideObservations": 204,
+      "pooledMean": 148.21,
+      "pooledSD": 45.2,
+      "sexMean": [
+        180.24,
+        118.6
+      ],
+      "sexSD": [
+        35.87,
+        30.29
+      ],
+      "slope": [
+        0.56,
+        0.56
+      ],
+      "intercept": [
+        7.88,
+        -19.04
+      ],
+      "r2Bone": 0.69,
+      "r2HeightMass": 0.62,
+      "impliedBoneMean": [
+        307.7857142857143,
+        245.78571428571425
+      ],
+      "groupMeanPredictionMl": [
+        300.86051282051284,
+        190.13166666666672
+      ],
+      "groupMeanErrorMl": [
+        120.62051282051283,
+        71.53166666666672
+      ],
+      "equationAccepted": false,
+      "fallback": "Table 3 sex mean; local bone-relative volume factor (prior); DTI independent sensitivity check where available"
+    },
+    {
+      "name": "Adductor brevis",
+      "bone": "Femur",
+      "group": "Knee",
+      "sideObservations": 204,
+      "pooledMean": 93.06,
+      "pooledSD": 26.12,
+      "sexMean": [
+        110.43,
+        77.0
+      ],
+      "sexSD": [
+        22.75,
+        17.3
+      ],
+      "slope": [
+        1.66,
+        1.54
+      ],
+      "intercept": [
+        209.48,
+        113.06
+      ],
+      "r2Bone": 0.75,
+      "r2HeightMass": 0.67,
+      "impliedBoneMean": [
+        -59.66867469879517,
+        -23.415584415584416
+      ],
+      "groupMeanPredictionMl": [
+        1077.9579487179487,
+        688.2820833333335
+      ],
+      "groupMeanErrorMl": [
+        967.5279487179487,
+        611.2820833333335
+      ],
+      "equationAccepted": false,
+      "fallback": "Table 3 sex mean; local bone-relative volume factor (prior); DTI independent sensitivity check where available"
+    },
+    {
+      "name": "Adductor magnus",
+      "bone": "Femur",
+      "group": "Knee",
+      "sideObservations": 204,
+      "pooledMean": 561.5,
+      "pooledSD": 171.76,
+      "sexMean": [
+        663.34,
+        467.34
+      ],
+      "sexSD": [
+        161.95,
+        119.05
+      ],
+      "slope": [
+        0.52,
+        0.63
+      ],
+      "intercept": [
+        25.32,
+        -52.11
+      ],
+      "r2Bone": 0.64,
+      "r2HeightMass": 0.6,
+      "impliedBoneMean": [
+        1226.9615384615383,
+        824.5238095238094
+      ],
+      "groupMeanPredictionMl": [
+        297.37333333333333,
+        183.20812500000005
+      ],
+      "groupMeanErrorMl": [
+        -365.9666666666667,
+        -284.1318749999999
+      ],
+      "equationAccepted": false,
+      "fallback": "Table 3 sex mean; local bone-relative volume factor (prior); DTI independent sensitivity check where available"
+    },
+    {
+      "name": "Adductor longus",
+      "bone": "Femur",
+      "group": "Knee",
+      "sideObservations": 204,
+      "pooledMean": 155.66,
+      "pooledSD": 48.24,
+      "sexMean": [
+        191.86,
+        122.18
+      ],
+      "sexSD": [
+        37.43,
+        29.16
+      ],
+      "slope": [
+        0.93,
+        0.82
+      ],
+      "intercept": [
+        65.94,
+        45.13
+      ],
+      "r2Bone": 0.71,
+      "r2HeightMass": 0.63,
+      "impliedBoneMean": [
+        135.3978494623656,
+        93.96341463414636
+      ],
+      "groupMeanPredictionMl": [
+        552.4969230769232,
+        351.4170833333333
+      ],
+      "groupMeanErrorMl": [
+        360.63692307692315,
+        229.23708333333332
+      ],
+      "equationAccepted": false,
+      "fallback": "Table 3 sex mean; local bone-relative volume factor (prior); DTI independent sensitivity check where available"
+    },
+    {
+      "name": "Gracilis",
+      "bone": "Femur",
+      "group": "Knee",
+      "sideObservations": 204,
+      "pooledMean": 93.78,
+      "pooledSD": 34.35,
+      "sexMean": [
+        117.85,
+        71.98
+      ],
+      "sexSD": [
+        31.22,
+        19.18
+      ],
+      "slope": [
+        0.21,
+        0.28
+      ],
+      "intercept": [
+        73.44,
+        12.2
+      ],
+      "r2Bone": 0.58,
+      "r2HeightMass": 0.66,
+      "impliedBoneMean": [
+        211.47619047619048,
+        213.49999999999997
+      ],
+      "groupMeanPredictionMl": [
+        183.30769230769232,
+        116.78583333333336
+      ],
+      "groupMeanErrorMl": [
+        65.45769230769233,
+        44.805833333333354
+      ],
+      "equationAccepted": false,
+      "fallback": "Table 3 sex mean; local bone-relative volume factor (prior); DTI independent sensitivity check where available"
+    },
+    {
+      "name": "Semitendinosus",
+      "bone": "Femur",
+      "group": "Knee",
+      "sideObservations": 202,
+      "pooledMean": 174.86,
+      "pooledSD": 56.55,
+      "sexMean": [
+        213.84,
+        139.55
+      ],
+      "sexSD": [
+        50.02,
+        34.77
+      ],
+      "slope": [
+        0.41,
+        0.44
+      ],
+      "intercept": [
+        2.29,
+        -23.4
+      ],
+      "r2Bone": 0.67,
+      "r2HeightMass": 0.53,
+      "impliedBoneMean": [
+        515.9756097560976,
+        370.3409090909091
+      ],
+      "groupMeanPredictionMl": [
+        216.79358974358973,
+        140.94916666666668
+      ],
+      "groupMeanErrorMl": [
+        2.953589743589731,
+        1.399166666666673
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Semimembranosus",
+      "bone": "Femur",
+      "group": "Knee",
+      "sideObservations": 204,
+      "pooledMean": 228.53,
+      "pooledSD": 62.28,
+      "sexMean": [
+        266.87,
+        193.08
+      ],
+      "sexSD": [
+        55.72,
+        44.61
+      ],
+      "slope": [
+        0.39,
+        0.48
+      ],
+      "intercept": [
+        62.83,
+        15.25
+      ],
+      "r2Bone": 0.55,
+      "r2HeightMass": 0.52,
+      "impliedBoneMean": [
+        523.1794871794872,
+        370.4791666666667
+      ],
+      "groupMeanPredictionMl": [
+        266.87,
+        194.54000000000002
+      ],
+      "groupMeanErrorMl": [
+        0.0,
+        1.460000000000008
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Biceps femoris long head",
+      "bone": "Femur",
+      "group": "Knee",
+      "sideObservations": 204,
+      "pooledMean": 188.68,
+      "pooledSD": 54.32,
+      "sexMean": [
+        225.45,
+        154.68
+      ],
+      "sexSD": [
+        42.86,
+        39.73
+      ],
+      "slope": [
+        0.32,
+        0.48
+      ],
+      "intercept": [
+        61.22,
+        -24.61
+      ],
+      "r2Bone": 0.63,
+      "r2HeightMass": 0.53,
+      "impliedBoneMean": [
+        513.21875,
+        373.52083333333337
+      ],
+      "groupMeanPredictionMl": [
+        228.6374358974359,
+        154.68
+      ],
+      "groupMeanErrorMl": [
+        3.187435897435904,
+        0.0
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Biceps femoris short head",
+      "bone": "Femur",
+      "group": "Knee",
+      "sideObservations": 204,
+      "pooledMean": 90.17,
+      "pooledSD": 31.86,
+      "sexMean": [
+        113.77,
+        68.34
+      ],
+      "sexSD": [
+        28.11,
+        15.23
+      ],
+      "slope": [
+        0.19,
+        0.15
+      ],
+      "intercept": [
+        12.54,
+        10.67
+      ],
+      "r2Bone": 0.65,
+      "r2HeightMass": 0.57,
+      "impliedBoneMean": [
+        532.7894736842105,
+        384.4666666666667
+      ],
+      "groupMeanPredictionMl": [
+        111.94410256410256,
+        66.698125
+      ],
+      "groupMeanErrorMl": [
+        -1.8258974358974314,
+        -1.6418749999999989
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Popliteus",
+      "bone": "Femur",
+      "group": "Knee",
+      "sideObservations": 203,
+      "pooledMean": 17.49,
+      "pooledSD": 4.66,
+      "sexMean": [
+        21.01,
+        14.21
+      ],
+      "sexSD": [
+        3.6,
+        2.76
+      ],
+      "slope": [
+        0.02,
+        0.03
+      ],
+      "intercept": [
+        10.18,
+        2.22
+      ],
+      "r2Bone": 0.66,
+      "r2HeightMass": 0.61,
+      "impliedBoneMean": [
+        541.5000000000001,
+        399.6666666666667
+      ],
+      "groupMeanPredictionMl": [
+        20.643589743589743,
+        13.425625000000002
+      ],
+      "groupMeanErrorMl": [
+        -0.3664102564102585,
+        -0.7843749999999989
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Gastrocnemius medial head",
+      "bone": "Tibia",
+      "group": "Ankle",
+      "sideObservations": 204,
+      "pooledMean": 236.22,
+      "pooledSD": 59.76,
+      "sexMean": [
+        266.93,
+        207.83
+      ],
+      "sexSD": [
+        56.44,
+        47.64
+      ],
+      "slope": [
+        0.56,
+        0.57
+      ],
+      "intercept": [
+        87.37,
+        79.94
+      ],
+      "r2Bone": 0.42,
+      "r2HeightMass": 0.36,
+      "impliedBoneMean": [
+        320.6428571428571,
+        224.36842105263162
+      ],
+      "groupMeanPredictionMl": [
+        266.44289473684216,
+        208.27464285714285
+      ],
+      "groupMeanErrorMl": [
+        -0.48710526315784364,
+        0.44464285714283847
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Gastrocnemius lateral head",
+      "bone": "Tibia",
+      "group": "Ankle",
+      "sideObservations": 204,
+      "pooledMean": 137.29,
+      "pooledSD": 32.04,
+      "sexMean": [
+        157.11,
+        118.98
+      ],
+      "sexSD": [
+        28.14,
+        23.4
+      ],
+      "slope": [
+        0.28,
+        0.28
+      ],
+      "intercept": [
+        66.82,
+        55.69
+      ],
+      "r2Bone": 0.51,
+      "r2HeightMass": 0.45,
+      "impliedBoneMean": [
+        322.4642857142858,
+        226.03571428571428
+      ],
+      "groupMeanPredictionMl": [
+        156.35644736842107,
+        118.73157894736843
+      ],
+      "groupMeanErrorMl": [
+        -0.7535526315789411,
+        -0.24842105263157066
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Soleus",
+      "bone": "Tibia",
+      "group": "Ankle",
+      "sideObservations": 204,
+      "pooledMean": 416.76,
+      "pooledSD": 84.85,
+      "sexMean": [
+        463.35,
+        373.69
+      ],
+      "sexSD": [
+        82.97,
+        60.51
+      ],
+      "slope": [
+        0.76,
+        0.94
+      ],
+      "intercept": [
+        222.56,
+        163.73
+      ],
+      "r2Bone": 0.47,
+      "r2HeightMass": 0.5,
+      "impliedBoneMean": [
+        316.8289473684211,
+        223.36170212765958
+      ],
+      "groupMeanPredictionMl": [
+        465.5875,
+        375.3695864661654
+      ],
+      "groupMeanErrorMl": [
+        2.2374999999999545,
+        1.6795864661654036
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Tibialis anterior",
+      "bone": "Tibia",
+      "group": "Ankle",
+      "sideObservations": 204,
+      "pooledMean": 109.23,
+      "pooledSD": 24.74,
+      "sexMean": [
+        125.28,
+        94.39
+      ],
+      "sexSD": [
+        23.09,
+        15.07
+      ],
+      "slope": [
+        0.28,
+        0.22
+      ],
+      "intercept": [
+        37.39,
+        45.92
+      ],
+      "r2Bone": 0.6,
+      "r2HeightMass": 0.6,
+      "impliedBoneMean": [
+        313.8928571428571,
+        220.3181818181818
+      ],
+      "groupMeanPredictionMl": [
+        126.92644736842107,
+        95.45266917293233
+      ],
+      "groupMeanErrorMl": [
+        1.6464473684210645,
+        1.0626691729323312
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Phalangeal extensors",
+      "bone": "Tibia",
+      "group": "Ankle",
+      "sideObservations": 204,
+      "pooledMean": 82.5,
+      "pooledSD": 19.05,
+      "sexMean": [
+        94.97,
+        70.97
+      ],
+      "sexSD": [
+        15.45,
+        14.21
+      ],
+      "slope": [
+        0.19,
+        0.23
+      ],
+      "intercept": [
+        34.09,
+        19.71
+      ],
+      "r2Bone": 0.63,
+      "r2HeightMass": 0.55,
+      "impliedBoneMean": [
+        320.4210526315789,
+        222.86956521739128
+      ],
+      "groupMeanPredictionMl": [
+        94.84687500000001,
+        71.49415413533835
+      ],
+      "groupMeanErrorMl": [
+        -0.1231249999999875,
+        0.5241541353383496
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Fibularis",
+      "bone": "Tibia",
+      "group": "Ankle",
+      "sideObservations": 204,
+      "pooledMean": 116.69,
+      "pooledSD": 29.52,
+      "sexMean": [
+        134.43,
+        100.28
+      ],
+      "sexSD": [
+        26.41,
+        21.78
+      ],
+      "slope": [
+        0.24,
+        0.31
+      ],
+      "intercept": [
+        58.6,
+        30.14
+      ],
+      "r2Bone": 0.5,
+      "r2HeightMass": 0.49,
+      "impliedBoneMean": [
+        315.95833333333337,
+        226.25806451612902
+      ],
+      "groupMeanPredictionMl": [
+        135.34552631578947,
+        99.93603383458647
+      ],
+      "groupMeanErrorMl": [
+        0.9155263157894638,
+        -0.34396616541353353
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Tibialis posterior",
+      "bone": "Tibia",
+      "group": "Ankle",
+      "sideObservations": 204,
+      "pooledMean": 89.82,
+      "pooledSD": 22.99,
+      "sexMean": [
+        102.9,
+        77.74
+      ],
+      "sexSD": [
+        22.98,
+        15.06
+      ],
+      "slope": [
+        0.08,
+        0.14
+      ],
+      "intercept": [
+        77.37,
+        46.11
+      ],
+      "r2Bone": 0.34,
+      "r2HeightMass": 0.44,
+      "impliedBoneMean": [
+        319.125,
+        225.9285714285714
+      ],
+      "groupMeanPredictionMl": [
+        102.95184210526317,
+        77.63078947368422
+      ],
+      "groupMeanErrorMl": [
+        0.05184210526316235,
+        -0.10921052631577766
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Flexor digitorum longus",
+      "bone": "Tibia",
+      "group": "Ankle",
+      "sideObservations": 204,
+      "pooledMean": 21.98,
+      "pooledSD": 6.68,
+      "sexMean": [
+        26.34,
+        17.95
+      ],
+      "sexSD": [
+        6.15,
+        4.15
+      ],
+      "slope": [
+        0.05,
+        0.03
+      ],
+      "intercept": [
+        10.04,
+        12.18
+      ],
+      "r2Bone": 0.48,
+      "r2HeightMass": 0.53,
+      "impliedBoneMean": [
+        326.0,
+        192.33333333333331
+      ],
+      "groupMeanPredictionMl": [
+        26.028651315789475,
+        18.934454887218045
+      ],
+      "groupMeanErrorMl": [
+        -0.3113486842105253,
+        0.9844548872180461
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    },
+    {
+      "name": "Flexor hallucis longus",
+      "bone": "Tibia",
+      "group": "Ankle",
+      "sideObservations": 204,
+      "pooledMean": 65.27,
+      "pooledSD": 17.62,
+      "sexMean": [
+        77.76,
+        53.72
+      ],
+      "sexSD": [
+        14.45,
+        11.27
+      ],
+      "slope": [
+        0.16,
+        0.15
+      ],
+      "intercept": [
+        25.93,
+        19.26
+      ],
+      "r2Bone": 0.63,
+      "r2HeightMass": 0.59,
+      "impliedBoneMean": [
+        323.9375,
+        229.7333333333333
+      ],
+      "groupMeanPredictionMl": [
+        77.09368421052632,
+        53.03227443609022
+      ],
+      "groupMeanErrorMl": [
+        -0.6663157894736855,
+        -0.6877255639097797
+      ],
+      "equationAccepted": true,
+      "fallback": "None"
+    }
+  ]
+}
