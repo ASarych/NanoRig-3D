@@ -2,6 +2,7 @@
 import { BODY_PROFILES, BODY_FITS } from './postcranialFit.ts';
 import { SHAFT_PROFILES, ULNA_SECTIONS, FIBULA_MIDSHAFT_DMAX } from './diaphysisFit.ts';
 import type { SexProfile, Vec3 } from './anatomy.ts';
+import {elbowTargets,elbowCenters,distalHumerusPatch,proximalUlnaPatch,type UlnaElbowSpec,type ElbowTargets} from './elbow.ts';
 import {hipTargets,hipLandmarks,shaftCenterAt,proximalFemurPatch,type HipTargets} from './hip.ts';
 
 type BodyAxis = 'FBL'|'HML'|'BIB';
@@ -25,6 +26,9 @@ export interface LongBoneSpec {
   distalDiameters: [number,number];
   shaftProfile?:ShaftSection[];
   hip?:HipTargets;
+  elbowHumerus?:ElbowTargets;
+  elbowRadius?:ElbowTargets;
+  elbowUlna?:UlnaElbowSpec;
   knee?:{condyleAP:number;condyleHeight:number;notchWidth:number;notchDepth:number;trochlearGrooveDepth:number;side?:1|-1};
 }
 type BoneDimensions=Omit<LongBoneSpec,'id'|'name'|'proximal'|'distal'>;
@@ -64,10 +68,11 @@ export function longBoneDimensions(m: PostcranialMeasurements,profile:SexProfile
   const knee={condyleAP,condyleHeight,notchWidth:m.FEB*(male?.28:.29),notchDepth:(male?31.1:28)*k,
     trochlearGrooveDepth:(male?4.24:3.17)*k}; // explicitly unmeasured groove-depth shape prior
   const plateauAP=(male?44.44:39.86)*kt; // 3D-CT central AP / ML transfer
+  const elbow=elbowTargets(profile,m.HEB,ref.HEB);
   const result:Record<PrimaryLongBoneName,BoneDimensions>={
     femur:{...dims(m.FML,m.FHD/2,condyleHeight/2,[m.FHD,m.FHD],[m.FMLD,m.FAPD],[m.FEB,condyleAP]),knee,hip:hipTargets(profile,m.FML,m.FHD)},
-    humerus:dims(m.HML,m.HHD/2,m.HAPD/2,[m.HHD,m.HHD],[m.HMLD,m.HAPD],[m.HEB,m.HAPD]),
-    radius:dims(m.RML,m.RAPD/2,m.RAPD/2,[m.RMLD,m.RAPD],[m.RMLD,m.RAPD],[m.RMLD,m.RAPD]),
+    humerus:{...dims(m.HML,m.HHD/2,elbow.distalOffset,[m.HHD,m.HHD],[m.HMLD,m.HAPD],[m.HEB,elbow.capDepth*2]),elbowHumerus:elbow},
+    radius:{...dims(m.RML,elbow.radialHeight/2,m.RAPD/2,[elbow.radialMinor,elbow.radialMajor],[m.RMLD,m.RAPD],[m.RMLD,m.RAPD]),elbowRadius:elbow},
     tibia:dims(m.TML,m.TAPD/2,m.TAPD/2,[m.TPB,plateauAP],[m.TMLD,m.TAPD],[m.TMLD,m.TAPD]),
   };
   for(const bone of ['femur','humerus','tibia'] as const){
@@ -126,7 +131,18 @@ export function longBoneMesh(b:LongBoneSpec,steps=20,proximalDetail=true) {
       {s:b.proximalOffset*1.5,d:b.proximalDiameters.map((d,i)=>d*(i===0?.78:.87)) as [number,number]});
   }
   if(rings.some((ring,i)=>ring.s<=0||ring.s>=L||(i>0&&ring.s<=rings[i-1].s)))throw new Error('Invalid shaft stations '+b.id);
-  const vertices:number[]=[...start],indices:number[]=[];
+  // The radial articular dish is a genuine concavity, followed by an
+  // independently measured cylindrical head and narrower neck.
+  if(b.elbowRadius){
+    const t=b.elbowRadius,head=t.radialHeight;
+    rings.splice(0,1,...[.20,.40,.60,.80,1].map(r=>({s:t.radialDishDepth*(1-r*r),d:[t.radialDishMinor*r,t.radialDishMajor*r] as [number,number]})),
+      {s:0,d:b.proximalDiameters.map(v=>v*.965) as [number,number]},
+      {s:head*.08,d:b.proximalDiameters},{s:head*.22,d:b.proximalDiameters},{s:head*.76,d:b.proximalDiameters.map(v=>v*.98) as [number,number]},
+      {s:head*.90,d:b.proximalDiameters.map(v=>v*.91) as [number,number]},
+      {s:head,d:[t.radialNeck*1.08,t.radialNeck*1.08]},{s:head+t.radialNeckLength*.14,d:[t.radialNeck,t.radialNeck]},
+      {s:head+t.radialNeckLength*.85,d:[t.radialNeck,t.radialNeck]});
+  }
+  const vertices:number[]=[...move(start,axis,b.elbowRadius?.radialDishDepth??0)],indices:number[]=[];
   // A posterior recess and anterior trochlear sulcus in the actual distal
   // epiphysis. The silhouette is a procedural section, not a clinical fit.
   let distalRim:[number,number][]|undefined;
@@ -201,18 +217,18 @@ export function longBoneMesh(b:LongBoneSpec,steps=20,proximalDetail=true) {
   const midshaftVertex=1+steps*rings.findIndex(r=>Math.abs(r.s-L/2)<1e-6);
   const shaftVertices=(b.shaftProfile??[{fraction:.5}]).map(r=>1+steps*rings.findIndex(s=>Math.abs(s.s-r.fraction*L)<1e-6));
   const distalRimVertex=1+steps*(b.knee?rings.findIndex(r=>r.s===L-b.distalOffset):rings.length-1);
-  if(hip&&proximalDetail){
-    const first=shaftVertices[0],cutY=(b.shaftProfile?.[0].fraction??.5)*L-b.proximalOffset-1;
+  if((hip||b.elbowUlna)&&proximalDetail){
+    const first=shaftVertices[0],cutY=(b.shaftProfile?.[0].fraction??.5)*L-(hip?b.proximalOffset:0)-1;
     const dims=b.shaftProfile?.[0].diameters??b.midshaftDiameters;
-    const patch=proximalFemurPatch(hip,jointSpan(b),cutY,dims);
+    const patch=hip?proximalFemurPatch(hip,jointSpan(b),cutY,dims):proximalUlnaPatch(b.elbowUlna!,cutY,dims);
     const pc=patch.positions.length/3,merged:number[]=[],tris:number[]=[];
-    const localCenter=shaftCenterAt(hip,jointSpan(b),cutY);
+    const localCenter:Vec3=hip?shaftCenterAt(hip,jointSpan(b),cutY):[b.elbowUlna!.cutX*hipSide,cutY,0];
     const angle=(v:number)=>{
-      const x=(patch.positions[3*v]-localCenter[0])*hipSide/dims[0],z=(patch.positions[3*v+2]-localCenter[2])/dims[1];
+      const x=(patch.positions[3*v]-(hip?localCenter[0]:b.elbowUlna!.cutX))*hipSide/dims[0],z=(patch.positions[3*v+2]-localCenter[2])/dims[1];
       return (Math.atan2(z,x)+Math.PI*2)%(Math.PI*2);
     };
     for(let i=0;i<patch.positions.length;i+=3){
-      const p=move(move(move(b.proximal,ml,patch.positions[i]*hipSide),axis,patch.positions[i+1]),ap,patch.positions[i+2]);merged.push(...p);
+      const p=move(move(move(hip?b.proximal:start,ml,patch.positions[i]*hipSide),axis,patch.positions[i+1]),ap,patch.positions[i+2]);merged.push(...p);
     }
     for(let i=0;i<patch.indices.length;i+=3){
       const a=patch.indices[i],c=patch.indices[i+1],d=patch.indices[i+2];
@@ -236,9 +252,43 @@ export function longBoneMesh(b:LongBoneSpec,steps=20,proximalDetail=true) {
     return {positions:new Float32Array(merged),indices:new Uint32Array(tris),axis,ml,ap,start,midshaftVertex:adjust(midshaftVertex),
       shaftVertices:shaftVertices.map(adjust),distalRimVertex:adjust(distalRimVertex)};
   }
-  return {positions:new Float32Array(vertices),indices:new Uint32Array(indices),axis,ml,ap,start,midshaftVertex,shaftVertices,distalRimVertex};
+  if(b.elbowHumerus){
+    const last=shaftVertices.at(-1)!,pc=last+steps,cutY=L-b.distalOffset-(b.shaftProfile!.at(-1)!.fraction*L)-1,dims=b.shaftProfile!.at(-1)!.diameters;
+    // Distal surface patch is canonical lateral/proximal/anterior. Join
+    // it to the 80% shaft ring; preserve all five measured stations.
+    const patch=distalHumerusPatch(b.elbowHumerus,cutY,dims),side=b.id.startsWith('right.')?-1:1;
+    const merged=vertices.slice(0,pc*3),tris:number[]=[];
+    for(let i=0;i<indices.length;i+=3)if(indices[i]<pc&&indices[i+1]<pc&&indices[i+2]<pc)tris.push(indices[i],indices[i+1],indices[i+2]);
+    for(let i=0;i<patch.positions.length;i+=3){
+      merged.push(...move(move(move(b.distal,ml,patch.positions[i]*side),axis,-patch.positions[i+1]),ap,patch.positions[i+2]));
+    }
+    for(let i=0;i<patch.indices.length;i+=3){
+      const a=pc+patch.indices[i],c=pc+patch.indices[i+1],d=pc+patch.indices[i+2];
+      if(side===1)tris.push(a,c,d);else tris.push(a,d,c);
+    }
+    const angle=(v:number)=>(Math.atan2(patch.positions[3*v+2]/dims[1],side*patch.positions[3*v]/dims[0])+2*Math.PI)%(2*Math.PI);
+    const rim=[...patch.boundary].sort((a,b)=>angle(a)-angle(b)),n=rim.length;
+    let i=0,j=0;
+    while(i<n||j<steps){
+      const nextB=i<n?angle(rim[(i+1)%n])+(i+1===n?2*Math.PI:0):Infinity,nextS=j<steps?2*Math.PI*(j+1)/steps:Infinity;
+      const v=pc+rim[i%n],w=last+j%steps;
+      if(nextB<=nextS){tris.push(v,w,pc+rim[(i+1)%n]);i++;}
+      else{tris.push(v,w,last+(j+1)%steps);j++;}
+    }
+    return {positions:new Float32Array(merged),indices:new Uint32Array(tris),axis,ml,ap,start,midshaftVertex,shaftVertices,distalRimVertex:pc};
+  }
+    return {positions:new Float32Array(vertices),indices:new Uint32Array(indices),axis,ml,ap,start,midshaftVertex,shaftVertices,distalRimVertex};
 }
 
+/** Register actual radial proximal pole to the lateral capitellum.
+ * Forearm mean joint centre remains distinct from the hinge centre. */
+export function radialRegistration(humerus:LongBoneSpec,foreAxis:Vec3,radialOffset:number){
+  const t=humerus.elbowHumerus!,f=boneFrame(humerus),side=humerus.id.startsWith('left.')?1:-1,c=elbowCenters(t).capitellum;
+  const center=move(move(move(humerus.distal,f.ml,c[0]*side),f.axis,-c[1]),f.ap,c[2]);
+  const support=Math.hypot(t.capWidth/2*dot(foreAxis,f.ml),t.capHeight/2*dot(foreAxis,f.axis),t.capDepth*dot(foreAxis,f.ap));
+  const head=move(center,foreAxis,support+t.radialGap+radialOffset-t.radialDishDepth);
+  return {center,head,support};
+}
 /** Convert canonical left hip landmarks into native rest coordinates. */
 export function femurHipWorld(b:LongBoneSpec,p:Vec3):Vec3{
   const {axis,ml,ap}=boneFrame(b),side=b.id.startsWith('right.')?-1:1;
@@ -333,6 +383,21 @@ export function companionLongBones(bones:LongBoneSpec[],profile:SexProfile):Long
       const target=lateral*(primaryWidth/2+section.diameters[0]/2+2);
       const current=x0+(x1-x0)*f;
       section.offsetMl=(target-current)/dot(ownMl,ml);
+    }
+    if(isUlna&&b.elbowRadius){
+      const hum=bones.find(h=>h.id===b.id.replace('radius','humerus'))!,hf=boneFrame(hum),uf=boneFrame(spec),tf=elbowCenters(hum.elbowHumerus!);
+      const sourceAxes:[Vec3,Vec3,Vec3]=[move([0,0,0],uf.ml,side),uf.axis,uf.ap];
+      const humAxes:[Vec3,Vec3,Vec3]=[move([0,0,0],hf.ml,side),move([0,0,0],hf.axis,-1),hf.ap];
+      const radAxes:[Vec3,Vec3,Vec3]=[move([0,0,0],ml,side),axis,ap];
+      const transform=(origin:Vec3,axes:[Vec3,Vec3,Vec3])=>({
+        offset:axes.map(a=>dot(difference(start,origin),a)) as Vec3,
+        axes:sourceAxes.map(a=>axes.map(c=>dot(a,c)) as Vec3) as [Vec3,Vec3,Vec3]
+      });
+      const grooveWorld=move(move(hum.distal,hf.ml,tf.groove*side),hf.ap,hum.elbowHumerus!.anteriorOffset);
+      const hCut=hum.lengthMm-hum.distalOffset-hum.shaftProfile!.at(-1)!.fraction*hum.lengthMm-1;
+      spec.elbowUlna={t:hum.elbowHumerus!,length:L,hTransform:transform(hum.distal,humAxes),
+        rTransform:transform(primaryStart,radAxes),groove:sourceAxes.map(a=>dot(difference(grooveWorld,start),a)) as Vec3,
+        hCut,hDims:hum.shaftProfile!.at(-1)!.diameters,cutX:(shaftProfile[0].offsetMl??0)*side};
     }
     return spec;
   });

@@ -856,3 +856,69 @@ test('forward hip relationships generate one connected proximal femur with exact
   }
   console.log(`Hip: ${count} stitched full femora; nearest GT/LT/DF <= ${maxLandmarkError.toFixed(3)} mm, fovea base <= ${maxFoveaError.toFixed(3)}, untouched head radius error <= ${maxSphereError.toFixed(3)}, analytic neck diameter residual <= ${maxNeckError.toFixed(3)}, axial LT source discrepancy <= ${maxLTResidual.toFixed(3)} mm, min doubled triangle area ${minTriangleArea.toExponential(3)} mm²`);
 });
+
+test('measured elbow spool, three humeral fossae, radial dish and real ulnar notches form independent solids',async()=>{
+  const {elbowTargets,elbowCenters,distalHumerusField,proximalUlnaField}=await import('../src/elbow.ts');
+  const {boneFrame,dot,cross,move,postcranialReference,radialRegistration,vectorUnit}=await import('../src/postcranial.ts');
+  const close=(a:number,b:number,e=1e-5)=>assert.ok(Math.abs(a-b)<e,`${a} != ${b}`);
+  let surfaces=0,nearestFossa=0,sourceError=0,minArea=Infinity;
+  for(const sexProfile of ['male','female'] as const)for(const humerusLength of [-1,0,1]){
+    const r=solveAnatomyRig({sexProfile,humerusLength}),t=elbowTargets(sexProfile,r.postcranial.HEB,postcranialReference(sexProfile).HEB);
+    close(t.articularWidth,t.trochWidth+t.capWidth);
+    close(t.radialMajor,24.7+.90*2.3/2.1*(t.ridgeDistance-23));close(t.radialMajor-t.radialMinor,1.2);
+    close(t.radialDishMajor/t.radialMajor,18.2/24.7);close(t.radialDishMinor/t.radialMinor,16.8/23.5);
+    close(Math.tan(t.bendAngle*Math.PI/180)*(t.bendLength-t.distalOffset),t.anteriorOffset);
+    assert.ok(t.trochMedialHeight>t.trochGrooveHeight&&t.trochLateralHeight>t.trochGrooveHeight);
+    for(const side of ['left','right'] as const){
+      const sign=side==='left'?1:-1;
+      const h=r.longBones.find(b=>b.id===side+'.humerus')!,rad=r.longBones.find(b=>b.id===side+'.radius')!,u=r.pairedBones.find(b=>b.id===side+'.ulna')!;
+      const hf=boneFrame(h),rf=boneFrame(rad),us=u.elbowUlna!;
+      const a=radialRegistration(h,rf.axis,rad.proximalOffset);
+      close(Math.hypot(...difference(a.head,rad.proximal)),0);
+      close(dot(difference(rad.proximal,a.center),rf.axis)-a.support-rad.proximalOffset+t.radialDishDepth,t.radialGap);
+      const fieldWitness:{name:string;rim:Vec3;floor:Vec3}[]=[];
+      const hField=distalHumerusField(t,us.hCut,us.hDims,fieldWitness);
+      assert.equal(fieldWitness.length,3);
+      const d=[t.olecranonFossa,t.coronoidFossa,t.radialFossa];
+      for(let j=0;j<fieldWitness.length;j++){
+        const w=fieldWitness[j];
+        close(Math.hypot(...difference(w.floor,w.rim)),d[j][2]);
+        close(hField(...w.floor),0,.001);assert.ok(hField(...w.rim)>1);
+      }
+      const field=proximalUlnaField(us,.2*u.lengthMm-1,u.shaftProfile![0].diameters);
+      assert.ok(field(...us.groove)>0,'trochlear notch is physically empty');
+      assert.ok(field(us.groove[0],us.groove[1]+2,us.groove[2]-t.trochDepth/2-6)<0,'posterior olecranon wall remains');
+      for(const b of [h,rad,u]){
+        const m=longBoneMesh(b),n=m.positions.length/3;
+        const p=(i:number):Vec3=>Array.from(m.positions.slice(3*i,3*i+3)) as Vec3;
+        const parent=Array.from({length:n},(_,i)=>i),root=(i:number)=>{while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i]}return i;};
+        const e=new Map<number,[number,number]>();let volume=0;
+        for(let i=0;i<m.indices.length;i+=3){
+          const [v,w,x]=Array.from(m.indices.slice(i,i+3)),a=p(v),bb=p(w),c=p(x),normal=cross(difference(bb,a),difference(c,a));
+          const area=Math.hypot(...normal);assert.ok(area>1e-7,'nondegenerate elbow face');minArea=Math.min(minArea,area);
+          volume+=dot(difference(a,m.start),cross(difference(bb,m.start),difference(c,m.start)))/6;
+          for(const [k,l] of [[v,w],[w,x],[x,v]]){parent[root(k)]=root(l);const key=Math.min(k,l)*n+Math.max(k,l),old=e.get(key)??[0,0];old[0]++;old[1]+=k<l?1:-1;e.set(key,old);}
+        }
+        assert.ok(volume>0);assert.ok([...e.values()].every(v=>v[0]===2&&v[1]===0));
+        assert.equal(n-e.size+m.indices.length/3,2);assert.equal(new Set(parent.map((_,i)=>root(i))).size,1);surfaces++;
+        if(b.name==='humerus'){
+          const x=Array.from({length:n},(_,i)=>dot(difference(p(i),h.distal),hf.ml));
+          const err=Math.abs(Math.max(...x)-Math.min(...x)-r.postcranial.HEB);
+          sourceError=Math.max(sourceError,err);assert.ok(err<.001);
+          for(const w of fieldWitness){
+            const q=move(move(move(h.distal,hf.ml,w.floor[0]*sign),hf.axis,-w.floor[1]),hf.ap,w.floor[2]);
+            let closest=Infinity;for(let i=0;i<n;i++)closest=Math.min(closest,Math.hypot(...difference(p(i),q)));
+            nearestFossa=Math.max(nearestFossa,closest);assert.ok(closest<1.8);
+          }
+        }else if(b.name==='radius'){
+          close(dot(difference(p(0),m.start),rf.axis),t.radialDishDepth,.001);
+          // The actual max head-diameter ring is independent of dish rim.
+          const top=1+6*20;
+          close(Math.abs(dot(difference(p(top),p(top+10)),rf.ml)),t.radialMinor,.001);
+          close(Math.abs(dot(difference(p(top+5),p(top+15)),rf.ap)),t.radialMajor,.001);
+        }
+      }
+    }
+  }
+  console.log(`Elbow: ${surfaces} closed full surfaces; HEB residual <= ${sourceError.toFixed(3)} mm, fossa floor nearest vertex <= ${nearestFossa.toFixed(3)} mm, min doubled triangle area ${minArea.toExponential(3)} mm²`);
+});

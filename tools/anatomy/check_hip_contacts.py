@@ -21,12 +21,13 @@ def closest_triangle_distance(origin,vertices,faces):
         dist=np.minimum(dist,np.linalg.norm(x+t[:,None]*v,axis=1))
     return float(dist.min())
 
-total=0
-for case in json.load(sys.stdin):
-    f,p=[(np.array(b['p']).reshape(-1,3),np.array(b['i']).reshape(-1,3)) for b in case['bones']]
-    a,x=f;b,y=p;count=len(a)+len(b);total+=count
-    gap=closest_triangle_distance(np.array(case['hip']),b,y)-case['headRadius']
-    hits=inside_vertices(a,b,y)+inside_vertices(b,a,x)
-    print(case['case'],count,'vertices; closest pelvic triangle minus sphere radius',round(gap,4),'mm; penetrations',hits,flush=True)
-    assert hits==0 and gap>2.0
-print('Total sampled vertices:',total)
+if __name__=="__main__":
+    total=0
+    for case in json.load(sys.stdin):
+        f,p=[(np.array(b['p']).reshape(-1,3),np.array(b['i']).reshape(-1,3)) for b in case['bones']]
+        a,x=f;b,y=p;count=len(a)+len(b);total+=count
+        gap=closest_triangle_distance(np.array(case['hip']),b,y)-case['headRadius']
+        hits=inside_vertices(a,b,y)+inside_vertices(b,a,x)
+        print(case['case'],count,'vertices; closest pelvic triangle minus sphere radius',round(gap,4),'mm; penetrations',hits,flush=True)
+        assert hits==0 and gap>2.0
+    print('Total sampled vertices:',total)

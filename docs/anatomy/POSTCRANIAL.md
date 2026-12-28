@@ -100,3 +100,8 @@ Package 8 now generates a pectoral girdle, using 29 source landmarks in
 each scapula and a separately measured clavicle S-curve. Shoulder
 registration replaces the former fixed shoulder breadth proxy; see
 [SHOULDER.md](SHOULDER.md) for the fit and remaining cross-source posture error.
+
+Package 14 replaces the original humeral distal/radial proximal caps and
+ulnar proximal cap with source-conditioned articular surfaces and their
+neutral registration; see [ELBOW.md](ELBOW.md). Earlier shaft calipers
+and separately fitted length targets remain intact.

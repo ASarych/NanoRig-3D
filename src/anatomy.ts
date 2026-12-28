@@ -8,7 +8,7 @@ import { buildSternum,type SternumSpec } from './sternum.ts';
 import { buildRibs,ribDemographics,type RibDemographics,type RibSpec } from './ribs.ts';
 import { vertebralChain, type VertebraSpec } from './spine.ts';
 import { pelvisAnchors, type PelvisAnchors } from './pelvis.ts';
-import { postcranialTargets, postcranialReference, longBoneDimensions, companionLongBones, jointSpan, vectorUnit, move, tibialRegistration, femurHipWorld, type PostcranialMeasurements, type LongBoneSpec } from './postcranial.ts';
+import { postcranialTargets, postcranialReference, longBoneDimensions, companionLongBones, jointSpan, vectorUnit, move, tibialRegistration, radialRegistration, femurHipWorld, type PostcranialMeasurements, type LongBoneSpec } from './postcranial.ts';
 import { mandibleTargets, placeMandible, type MandibleTargets } from './mandible.ts';
 import { cranialTargets, cranialResidual, maxillaryLandmarks, type CranialMeasurements } from './cranial.ts';
 
@@ -550,7 +550,10 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
     const g=side===1?shoulderGirdle.left:shoulderGirdle.right;
     const shoulder=g.humeralCenter;
     const elbow=move(shoulder,vectorUnit([side*78,-310,2]),jointSpan(long.humerus));
-    const wrist=move(elbow,vectorUnit([side*52,-250,22]),jointSpan(long.radius));
+    const foreAxis=vectorUnit([side*52,-250,22]);
+    const humerus:LongBoneSpec={id:side===1?'left.humerus':'right.humerus',name:'humerus',proximal:shoulder,distal:elbow,...long.humerus};
+    const radialHead=radialRegistration(humerus,foreAxis,long.radius.proximalOffset).head;
+    const wrist=move(radialHead,foreAxis,jointSpan(long.radius));
     return {
       clavicleEnd:g.clavicle.ac,
       shoulder,elbow,wrist,hand:move(wrist,[side*20,-110,8],hScale),
@@ -581,7 +584,7 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
       {id:side+'.femur',name:'femur',proximal:j.hip,distal:j.knee,...long.femur,knee:{...long.femur.knee!,side:side==='left'?1:-1}},
       {id:side+'.tibia',name:'tibia',proximal:move(j.knee,vectorUnit(j.ankle.map((p,i)=>p-j.knee[i]) as Vec3),tibiaRegistrationOffset),distal:j.ankle,...long.tibia},
       {id:side+'.humerus',name:'humerus',proximal:j.shoulder,distal:j.elbow,...long.humerus},
-      {id:side+'.radius',name:'radius',proximal:j.elbow,distal:j.wrist,...long.radius},
+      {id:side+'.radius',name:'radius',proximal:move(j.wrist,vectorUnit([side==='left'?52:-52,-250,22]),-jointSpan(long.radius)),distal:j.wrist,...long.radius},
     );
   }
 
@@ -594,7 +597,7 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
   const kneeSide=(side:'left'|'right')=>buildPatella(params.sexProfile,side==='left'?1:-1,longBones.find(b=>b.id===side+'.femur')!,longBones.find(b=>b.id===side+'.tibia')!,reference.FEB);
   const patellae={left:kneeSide('left'),right:kneeSide('right')};
   const hyoid=buildHyoid(params.sexProfile,vertebrae.find(v=>v.id==='C3')!);
-  const hands={left:buildHand(params.sexProfile,1,statureReferenceMm,body.left.elbow,body.left.wrist,long.radius.distalOffset),right:buildHand(params.sexProfile,-1,statureReferenceMm,body.right.elbow,body.right.wrist,long.radius.distalOffset)};
+  const hands={left:buildHand(params.sexProfile,1,statureReferenceMm,longBones.find(b=>b.id==='left.radius')!.proximal,body.left.wrist,long.radius.distalOffset),right:buildHand(params.sexProfile,-1,statureReferenceMm,longBones.find(b=>b.id==='right.radius')!.proximal,body.right.wrist,long.radius.distalOffset)};
   body.left.hand=hands.left.registration.mcp[2];body.right.hand=hands.right.registration.mcp[2];
   const feet={left:buildFoot(params.sexProfile,1,footDimensions,body.left.ankle),right:buildFoot(params.sexProfile,-1,footDimensions,body.right.ankle)};
   for(const side of ['left','right'] as const){
