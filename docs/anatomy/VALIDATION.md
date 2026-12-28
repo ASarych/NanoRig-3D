@@ -18,3 +18,10 @@ Tibial plateau: actual intercondylar peaks, articular saddle, independent
 AP dimensions and medial bowl; complete TML source endpoint definition.
 450,018 sampled knee-region vertices without penetration; projected and
 actual joint gaps remain separately reported in [TIBIAL_PLATEAU.md](TIBIAL_PLATEAU.md).
+
+Wrist and distal forearm: independent radius/ulna articular surfaces,
+styloid and volar/dorsal rim, true differential distal length and
+registered proximal carpal row. The measured cross-protocol residuals
+and independent contact witness are in [WRIST.md](WRIST.md).
+After the plateau registration update, an independent repeated ankle
+witness also checked 339,514 sampled vertices without penetration.

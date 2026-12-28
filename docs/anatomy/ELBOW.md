@@ -229,3 +229,8 @@ head-height asymmetry, radioulnar pronation/supination, native
 articular cartilage, forearm radius shaft bow, distal radius and
 ulna surfaces, shoulder head/neck/tuberosities, deforming soft
 tissue. No claim of medical validity or unrestricted motion.
+
+The independent wrist ulnar-variance constraint required a continuous
+posterior proximal ulnar cortical wall, preserving the actual elbow
+articular cavities. See [WRIST.md](WRIST.md) for the later coupled
+elbow/wrist witness.

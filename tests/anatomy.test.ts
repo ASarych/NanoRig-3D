@@ -1055,3 +1055,70 @@ test('ankle source two-sphere trochlea, tibial plafond and malleoli are actual c
  }
  console.log(`Ankle: ${count} closed surfaces, max true dome landmark ${maxLandmark.toFixed(4)} mm, intertip residual ${maxTipResidual.toFixed(3)} mm, malleolar span residual ${maxSpanResidual.toFixed(3)} mm; stature residual ${minStature.toFixed(2)}…${maxStature.toFixed(2)} mm`);
 });
+
+test('source-conditioned wrist has three real rim landmarks, separate fossae, true distal radioulnar relation and registered carpals',async()=>{
+ const {distalRadiusBreadth,radiusArticularY,ulnaStyloid}=await import('../src/wrist.ts');
+ const {boneFrame,difference,dot}=await import('../src/postcranial.ts');
+ const close=(a:number,b:number,e=.002)=>assert.ok(Math.abs(a-b)<e,`${a} != ${b}`);
+ close(distalRadiusBreadth('male',245.7),36.28);
+ close(distalRadiusBreadth('female',220.4),32.11);
+ close(distalRadiusBreadth('male',260.4,'radiographic'),33.44);
+ // Reconstruct the forward slope from independent published sufficient
+ // statistics, not the reciprocal of the length-prediction slope.
+ const beta=1.3404*(58*3.56**2+75*2.25**2)/(58*12.6**2+75*10.4**2);
+ close(distalRadiusBreadth('male',255.7)-36.28,10*beta);
+ function section(p:Vec3[],ix:Uint32Array,y:number){
+  let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;
+  for(let i=0;i<ix.length;i+=3)for(let j=0;j<3;j++){
+   const a=p[ix[i+j]],b=p[ix[i+(j+1)%3]],u=(y-a[1])/(b[1]-a[1]);
+   if(!(u>=0&&u<=1))continue;
+   const x=a[0]+u*(b[0]-a[0]),z=a[2]+u*(b[2]-a[2]);
+   x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z);
+  }
+  return [x1-x0,z1-z0];
+ }
+ let maxRim=0,maxGross=0,maxCutML=0,maxCutAP=0,maxHead=0,maxUV=0,maxNotch=0,maxFossa=0,maxLister=0,maxGroove=0;
+ for(const sexProfile of ['male','female'] as const)for(const humerusLength of [-1,0,1]){
+  const r=solveAnatomyRig({sexProfile,humerusLength,femurLength:-humerusLength});
+  for(const side of ['left','right'] as const){
+   const sign=side==='left'?1:-1,rad=r.longBones.find(b=>b.id===side+'.radius')!,ul=r.pairedBones.find(b=>b.id===side+'.ulna')!,t=rad.wrist!.t;
+   const rm=longBoneMesh(rad),um=longBoneMesh(ul),rf=boneFrame(rad),uf=boneFrame(ul);
+   const local=(p:Vec3,b:typeof rad,f:ReturnType<typeof boneFrame>):Vec3=>{
+    const q=difference(p,b.distal);return [sign*dot(q,f.ml),-dot(q,f.axis),dot(q,f.ap)];
+   };
+   const points=(m:typeof rm,b:typeof rad,f:ReturnType<typeof boneFrame>)=>Array.from({length:m.positions.length/3},(_,i)=>local(Array.from(m.positions.slice(i*3,i*3+3)) as Vec3,b,f));
+   const a=points(rm,rad,rf),b=points(um,ul,uf);
+   const nearest=(p:Vec3[],q:Vec3)=>{
+    let at=0,err=Infinity;for(let i=0;i<p.length;i++){const d=Math.hypot(...difference(p[i],q));if(d<err){err=d;at=i;}}return {p:p[at],err};
+   };
+   const rim=[t.styloid,t.volar,t.dorsal].map(q=>{const w=nearest(a,q);maxRim=Math.max(maxRim,w.err);assert.ok(w.err<.005);return w.p;});
+   close(rim[0][0]-rim[1][0],t.artWidth);close(rim[1][2]-rim[2][2],t.apChord);
+   close(Math.atan2(rim[1][1]-rim[0][1],rim[0][0]-rim[1][0])*180/Math.PI,t.radialInclination,.01);
+   close(Math.atan2(rim[2][1]-rim[1][1],rim[1][2]-rim[2][2])*180/Math.PI,t.palmarTilt,.01);
+   close(Math.min(...a.map(p=>p[1])),-rad.distalOffset);
+   close(Math.min(...b.map(p=>p[1])),-ul.distalOffset);
+   const x=a.filter(p=>p[1]<35).map(p=>p[0]),gross=Math.max(...x)-Math.min(...x);
+   maxGross=Math.max(maxGross,Math.abs(gross-t.grossWidth));assert.ok(Math.abs(gross-t.grossWidth)<5);
+   for(let i=0;i<3;i++){
+    const [w,d]=section(a,rm.indices,t.listerY+3.5*i);
+    maxCutML=Math.max(maxCutML,Math.abs(w-t.cut[i][0]));maxCutAP=Math.max(maxCutAP,Math.abs(d-t.cut[i][1]));
+    assert.ok(Math.abs(w-t.cut[i][0])<2&&Math.abs(d-t.cut[i][1])<.6);
+   }
+   const [hw,hd]=section(b,um.indices,0);maxHead=Math.max(maxHead,Math.abs(hw-t.ulnaML),Math.abs(hd-t.ulnaAP));
+   assert.ok(Math.abs(hw-t.ulnaML)<.5&&Math.abs(hd-t.ulnaAP)<.5);
+   const sty=nearest(b,ulnaStyloid(t));assert.ok(sty.err<.005);
+   const pole=nearest(b,[t.headX,-t.seatHeight/2,t.headZ]),poleWorld=ul.distal.map((v,i)=>v+sign*pole.p[0]*uf.ml[i]-pole.p[1]*uf.axis[i]+pole.p[2]*uf.ap[i]) as Vec3;
+   const uv=rim[1][1]-local(poleWorld,rad,rf)[1];maxUV=Math.max(maxUV,Math.abs(uv-t.uvReference));assert.ok(Math.abs(uv-t.uvReference)<.15);
+   const notch:Vec3=[t.volar[0]+t.notchDepth,(t.volar[1]+t.dorsal[1])/2+t.notchHeight*.45,0];
+   const n=nearest(a,notch);maxNotch=Math.max(maxNotch,n.err);assert.ok(n.err<1.5);
+   for(const x of [t.scaphX,t.lunateX]){
+    const q=nearest(a,[x,radiusArticularY(t,x,0),0]);maxFossa=Math.max(maxFossa,q.err);assert.ok(q.err<1.5);
+   }
+   const listerX=-.04*t.cut[0][0],l=nearest(a,[listerX,t.listerY,-t.cut[0][1]/2]);maxLister=Math.max(maxLister,l.err);assert.ok(l.err<1.5);
+   const gx=listerX-.8*t.listerWidth,loss=t.listerHeight*Math.exp(-((.8/3)**2))*(1-Math.exp(-((.8/.5)**2)));
+   const gr=nearest(a,[gx,t.listerY,-t.cut[0][1]/2+loss+t.eplDepth]);maxGroove=Math.max(maxGroove,gr.err);assert.ok(gr.err<1.5);
+   const p=r.hands[side].registration.wristPlacement!;assert.ok(p.mlShift>0&&p.mlShift<12&&p.carpalShift.every(x=>Math.abs(x)<=3));
+  }
+ }
+ console.log(`Wrist: actual rim <= ${maxRim.toFixed(4)} mm; dry gross width residual <= ${maxGross.toFixed(3)}, CT section ML/AP <= ${maxCutML.toFixed(3)}/${maxCutAP.toFixed(3)}, ulnar head <= ${maxHead.toFixed(3)}, UV-like projection <= ${maxUV.toFixed(3)}, notch/fossae/Lister/groove nearest <= ${maxNotch.toFixed(3)}/${maxFossa.toFixed(3)}/${maxLister.toFixed(3)}/${maxGroove.toFixed(3)} mm`);
+});

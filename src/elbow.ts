@@ -136,7 +136,15 @@ export function proximalUlnaField(s:UlnaElbowSpec,cutY:number,dims:[number,numbe
     const olec=ell(x-g[0],y-olecranonY,z-olecranonZ,notchWidth*.43,olecranonY,u.olecranonThickness/2);
     const coroY=g[1]+u.notchLength*.60,coro=ell(x-g[0],y-coroY,z-g[2]+u.coronoidAP*.06,
       notchWidth*.53,u.coronoidHeight*.88,u.coronoidAP/2);
-    let f=smoothMin(olec,coro,3);
+    // The independent distal ulnar-variance registration can move the
+    // olecranon tip proximally. Generate its continuous posterior cortex
+    // around the trochlear notch rather than detaching the olecranon.
+    // Wall placement/section ratios are local shape priors; the actual
+    // humeral and radial cavities are still subtracted below.
+    const wallY=(olecranonY+coroY)/2;
+    const wall=ell(x-g[0],y-wallY,z-(olecranonZ-u.olecranonThickness*.20),
+      notchWidth*.40,(coroY-olecranonY)/2+3,u.olecranonThickness*.30);
+    let f=smoothMin(smoothMin(olec,coro,3),wall,2);
     const p=smooth(clamp((y-coroY)/(cutY-coroY),0,1)),rx=lerp(notchWidth*.45,dims[0]/2,p),rz=lerp(u.coronoidAP*.30,dims[1]/2,p);
     const sh=(Math.hypot((x-lerp(g[0],s.cutX,p))/rx,(z-lerp(g[2]-4,0,p))/rz)-1)*Math.min(rx,rz);
     f=smoothMin(f,Math.max(sh,coroY-y),3);

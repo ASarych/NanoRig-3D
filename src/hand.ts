@@ -1,7 +1,8 @@
 import type {SexProfile,Vec3} from './anatomy.ts';
 import {DISTAL_FIT} from './distalFit.ts';
 import {OPENHANDS_SECTIONS} from './handSectionReference.ts';
-import {cross,difference,dot,move,vectorUnit} from './postcranial.ts';
+import {cross,difference,dot,move,vectorUnit,boneFrame,type LongBoneSpec} from './postcranial.ts';
+import {radiusArticularY,distalRadiusField,distalUlnaField,WRIST_GAPS} from './wrist.ts';
 
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
 const scale=(p:Vec3,k:number):Vec3=>[p[0]*k,p[1]*k,p[2]*k];
@@ -65,7 +66,7 @@ export interface HandBone {
 export interface HandSpec {
  side:Side;origin:Vec3;frame:Frame;targets:ReturnType<typeof distalAnthropometry>;
  links:ReturnType<typeof handLinkage>;bones:HandBone[];
- registration:{cmc:Vec3[];mcp:Vec3[];tip:Vec3[];maxBoneVsLinkResidualMm:number};
+ registration:{cmc:Vec3[];mcp:Vec3[];tip:Vec3[];maxBoneVsLinkResidualMm:number;wristPlacement?:{mlShift:number;axialShift:number;carpalShift:[number,number]}};
 }
 export function handWorld(h:Pick<HandSpec,'origin'|'frame'>,p:Vec3):Vec3{
  return add(h.origin,add(add(scale(h.frame[0],p[0]),scale(h.frame[1],p[1])),scale(h.frame[2],p[2])));
@@ -77,7 +78,7 @@ function frameFor(side:Side,elbow:Vec3,wrist:Vec3):Frame {
  let ap=vectorUnit(cross(ml,axis));if(dot(ap,dorsal)<0)ap=scale(ap,-1);
  return [ml,axis,ap];
 }
-export function buildHand(sex:SexProfile,side:Side,stature:number,elbow:Vec3,wrist:Vec3,radiusDistalOffset:number):HandSpec{
+export function buildHand(sex:SexProfile,side:Side,stature:number,elbow:Vec3,wrist:Vec3,radiusDistalOffset:number,placement?:{mlShift:number;carpalShift:[number,number]}):HandSpec{
  const frame=frameFor(side,elbow,wrist);
  const targets=distalAnthropometry(sex,stature),HL=targets.handlength,HB=targets.handbreadth;
  // Cross-cohort size transfer, not fitted individual osteometry: explicitly
@@ -90,7 +91,7 @@ export function buildHand(sex:SexProfile,side:Side,stature:number,elbow:Vec3,wri
  const rowRef=sex==='male'?[[25.75,44.64,25.01],[29.61,43.22,28.28]]:[[23.19,39.09,22.20],[27.01,38.18,24.83]];
  const rows=rowRef.map(p=>p.map(x=>x*breadthScale));
  const creaseOffset=rows[0][0]*.90;
- const origin=move(wrist,frame[1],radiusDistalOffset+1+creaseOffset),transform={origin,frame};
+ const origin=move(move(wrist,frame[1],radiusDistalOffset+1+creaseOffset),frame[0],placement?.mlShift??0),transform={origin,frame};
  const l=handLinkage(HL,HB),bones:HandBone[]=[],cmc:Vec3[]=[],mcp:Vec3[]=[],tip:Vec3[]=[];
  let maxBoneVsLinkResidualMm=0;
  const id=side===1?'left.hand.':'right.hand.';
@@ -150,6 +151,7 @@ export function buildHand(sex:SexProfile,side:Side,stature:number,elbow:Vec3,wri
  centers[1]=[0,radialPlane+.5+dims[1][0]/2,rowZ(0,1,pr)];
  centers[2]=[(pr[1]-dims[2][1])/2,radialPlane+pr[0]*.62,rowZ(-2,2,pr)];
  centers[3]=[centers[2][0],centers[2][1]+1,centers[2][2]-dims[2][2]/2-dims[3][2]/2-.5];
+ if(placement){centers[0][1]+=placement.carpalShift[0];for(const k of [1,2,3])centers[k][1]+=placement.carpalShift[1];}
  for(let k=0;k<8;k++){
    const [L,W,H]=dims[k],q=centers[k],start=move(q,[0,1,0],-L/2),end=move(q,[0,1,0],L/2);
    bones.push({id:id+carpalNames[k],kind:'carpal',start:handWorld(transform,start),end:handWorld(transform,end),
@@ -210,4 +212,42 @@ export function handBoneMesh(b:HandBone,sides=20){
  }
  if(vol<0)for(let i=0;i<ix.length;i+=3)[ix[i+1],ix[i+2]]=[ix[i+2],ix[i+1]];
  return {positions:Float32Array.from(p),indices:Uint32Array.from(ix),ringFractions:ts,sides};
+}
+
+/** Register the existing dimensioned hand to the actual radius/ulna
+ * surfaces. Bone dimensions and metacarpal links are not rescaled.
+ * Axial carve/clearance is a neutral construction, not a kinematic law. */
+export function registerHand(sex:SexProfile,side:Side,stature:number,radius:LongBoneSpec,ulna:LongBoneSpec):HandSpec{
+ const t=radius.wrist!.t,rf=boneFrame(radius),uf=boneFrame(ulna);
+ const local=(p:Vec3,b:LongBoneSpec,f:ReturnType<typeof boneFrame>):Vec3=>{
+  const q=difference(p,b.distal);return [side*dot(q,f.ml),-dot(q,f.axis),dot(q,f.ap)];
+ };
+ const base=buildHand(sex,side,stature,radius.proximal,radius.distal,0),carpal=(h:HandSpec,name:string)=>h.bones.find(b=>b.id.endsWith('.'+name))!;
+ const x=(b:HandBone)=>local(avg(b.start,b.end),radius,rf)[0];
+ const mlShift=(x(carpal(base,'scaphoid'))+x(carpal(base,'lunate'))-t.scaphX-t.lunateX)/2;
+ const shifted=buildHand(sex,side,stature,radius.proximal,radius.distal,0,{mlShift,carpalShift:[0,0]});
+ const proximal=(b:HandBone)=>{const m=handBoneMesh(b);let v=-Infinity;
+  for(let i=0;i<m.positions.length;i+=3)v=Math.max(v,local([m.positions[i],m.positions[i+1],m.positions[i+2]],radius,rf)[1]);return v;};
+ const raw=[proximal(carpal(shifted,'scaphoid'))-(radiusArticularY(t,t.scaphX,0)-WRIST_GAPS.scaphoid),
+   proximal(carpal(shifted,'lunate'))-(radiusArticularY(t,t.lunateX,0)-WRIST_GAPS.lunate)];
+ const mean=(raw[0]+raw[1])/2,carpalShift:[number,number]=[clamp(raw[0]-mean,-3,3),clamp(raw[1]-mean,-3,3)];
+ const axial=clamp(mean,-10,10),packed=buildHand(sex,side,stature,radius.proximal,radius.distal,axial,{mlShift,carpalShift});
+ const rfield=distalRadiusField(t,radius.lengthMm/2-radius.distalOffset-1,radius.midshaftDiameters),
+  last=ulna.shaftProfile!.at(-1)!,ufield=distalUlnaField(ulna.wrist!,ulna.lengthMm-ulna.distalOffset-last.fraction*ulna.lengthMm-1,last.diameters,(last.offsetMl??0)*side);
+ const direction=packed.frame[1],uDir:Vec3=[side*dot(direction,uf.ml),-dot(direction,uf.axis),dot(direction,uf.ap)];
+ const samples:{r:Vec3;u:Vec3;gap:number}[]=[];
+ for(const name of ['scaphoid','lunate','triquetrum','pisiform']){
+  const m=handBoneMesh(carpal(packed,name)),gap=name==='scaphoid'?WRIST_GAPS.scaphoid:name==='lunate'?WRIST_GAPS.lunate:.5;
+  for(let i=0;i<m.positions.length;i+=3){
+   const p:Vec3=[m.positions[i],m.positions[i+1],m.positions[i+2]];
+   samples.push({r:local(p,radius,rf),u:local(p,ulna,uf),gap});
+  }
+ }
+ const feasible=(delta:number)=>samples.every(({r,u,gap})=>rfield(r[0],r[1]-delta,r[2])>=gap&&ufield(...move(u,uDir,delta))>=.5);
+ let lo=-5,hi=20;
+ if(!feasible(hi))throw new Error('Unable to register wrist without bone overlap');
+ if(feasible(lo))hi=lo;else for(let i=0;i<24;i++){const m=(lo+hi)/2;if(feasible(m))hi=m;else lo=m;}
+ const axialShift=axial+hi+.15;
+ const out=buildHand(sex,side,stature,radius.proximal,radius.distal,axialShift,{mlShift,carpalShift});
+ out.registration.wristPlacement={mlShift,axialShift,carpalShift};return out;
 }

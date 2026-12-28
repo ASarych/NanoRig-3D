@@ -168,3 +168,6 @@ Independent CT link formulas tested at held-out source dimensions.
 Left/right bone starts mirror in the existing pose. More
 accurate wrist articular geometry and clinical kinematic rig are
 open work.
+
+Actual distal forearm epiphyses and source-conditioned hand placement
+were subsequently implemented in [WRIST.md](WRIST.md).

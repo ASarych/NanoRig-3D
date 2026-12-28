@@ -1,8 +1,9 @@
 import {hipLandmarks,type HipLandmarks} from './hip.ts';
 import {buildPatella,buildHyoid,type PatellaSpec,type HyoidSpec} from './kneeHyoid.ts';
 import {ankleTargets,talarEnvelope} from './ankle.ts';
+import {wristTargets} from './wrist.ts';
 import { footTargets, buildFoot, ankleHeight, footBoneMesh, type FootSpec } from './foot.ts';
-import { buildHand, type HandSpec } from './hand.ts';
+import { registerHand, type HandSpec } from './hand.ts';
 import { buildCraniovertebral, condyleField, foramenMagnumField, type CraniovertebralSpec } from './upperCervical.ts';
 import { buildShoulder, type ShoulderGirdle } from './shoulder.ts';
 import { buildSternum,type SternumSpec } from './sternum.ts';
@@ -515,6 +516,8 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
   // is Ruff 2012 European Holocene femur maximum length RMA, not geometry
   // and not a measurement of this generated character's external height.
   const statureReferenceMm=(params.sexProfile==='male'?428.5:435.6)+2.72*postcranial.FML;
+  const wristT=wristTargets(params.sexProfile,postcranial.RML,reference.RML,statureReferenceMm);
+  long.radius.wrist={t:wristT};long.radius.distalOffset=wristT.radiusOffset;long.radius.distalDiameters=[wristT.grossWidth,wristT.cut[0][1]];
   const footDimensions=footTargets(params.sexProfile,statureReferenceMm,postcranial.FML,postcranial.TML);
   const ankleT=ankleTargets(params.sexProfile,postcranial.TML,reference.TML,footDimensions.talus[1]);
   long.tibia.ankle={t:ankleT};long.tibia.distalOffset=ankleT.medialTip;
@@ -601,7 +604,8 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
   const kneeSide=(side:'left'|'right')=>buildPatella(params.sexProfile,side==='left'?1:-1,longBones.find(b=>b.id===side+'.femur')!,longBones.find(b=>b.id===side+'.tibia')!,reference.FEB);
   const patellae={left:kneeSide('left'),right:kneeSide('right')};
   const hyoid=buildHyoid(params.sexProfile,vertebrae.find(v=>v.id==='C3')!);
-  const hands={left:buildHand(params.sexProfile,1,statureReferenceMm,longBones.find(b=>b.id==='left.radius')!.proximal,body.left.wrist,long.radius.distalOffset),right:buildHand(params.sexProfile,-1,statureReferenceMm,longBones.find(b=>b.id==='right.radius')!.proximal,body.right.wrist,long.radius.distalOffset)};
+  const handSide=(side:'left'|'right')=>registerHand(params.sexProfile,side==='left'?1:-1,statureReferenceMm,longBones.find(b=>b.id===side+'.radius')!,pairedBones.find(b=>b.id===side+'.ulna')!);
+  const hands={left:handSide('left'),right:handSide('right')};
   body.left.hand=hands.left.registration.mcp[2];body.right.hand=hands.right.registration.mcp[2];
   const feet={left:buildFoot(params.sexProfile,1,footDimensions,body.left.ankle),right:buildFoot(params.sexProfile,-1,footDimensions,body.right.ankle)};
   for(const side of ['left','right'] as const){

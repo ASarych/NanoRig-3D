@@ -93,6 +93,7 @@ export function AnatomyPanel({
   const m=bodyRig.postcranial;
   const hip=bodyRig.body.left.hip,knee=bodyRig.body.left.knee;
   const humerus=bodyRig.longBones.find(b=>b.id==='left.humerus')!,elbow=humerus.elbowHumerus!,head=humerus.humeralHead!;
+  const wrist=bodyRig.longBones.find(b=>b.id==='left.radius')!.wrist!.t;
   const inclination=Math.atan2(Math.abs(hip[0]-knee[0]),hip[1]-knee[1])*180/Math.PI;
 
   const selectTab = (next: HumanTab) => {
@@ -161,6 +162,7 @@ export function AnatomyPanel({
         <div className="text-[10px] text-slate-400 text-center">Таранная кость · радиусы блока {bodyRig.feet.left.bones.find(b=>b.id.endsWith(".talus"))!.trochlea!.t.rm.toFixed(1)} / {bodyRig.feet.left.bones.find(b=>b.id.endsWith(".talus"))!.trochlea!.t.rl.toFixed(1)} мм*</div>
         <div className="text-[10px] text-slate-400 text-center">Надколенник · {bodyRig.patellae.left.width.toFixed(1)} × {bodyRig.patellae.left.height.toFixed(1)} мм · просвет {bodyRig.patellae.left.gap.toFixed(2)} мм*</div>
         <div className="text-[10px] text-slate-400 text-center">Головка плеча · {head.siDiameter.toFixed(1)} × {head.apDiameter.toFixed(1)} мм · толщина {head.thickness.toFixed(1)} мм*</div>
+        <div className="text-[10px] text-slate-400 text-center">Запястье · лучевой/ладонный наклон {wrist.radialInclination.toFixed(1)} / {wrist.palmarTilt.toFixed(1)}° · UV референс {wrist.uvReference.toFixed(1)} мм*</div>
         <div className="text-[10px] text-slate-400 text-center">Локоть · суставная ширина {elbow.articularWidth.toFixed(1)} мм · головка лучевой {elbow.radialMajor.toFixed(1)} × {elbow.radialMinor.toFixed(1)} мм*</div>
         <div className="text-[10px] text-slate-400 text-center">Шейка бедра · угол {bodyRig.hips.left.targets.neckShaftAngle.toFixed(1)}° · антеверсия {bodyRig.hips.left.targets.anteversion.toFixed(1)}° · offset {bodyRig.hips.left.targets.offset.toFixed(1)} мм*</div>
         <div className="grid grid-cols-2 gap-1 text-center rounded-lg bg-white/4 px-2 py-1.5">
