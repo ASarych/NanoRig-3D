@@ -4,18 +4,20 @@ import {extractAnatomyLayer,type AnatomyVolume,type AnatomyRig,type Vec3} from '
 import {vectorUnit,difference,dot,cross,move} from './postcranial.ts';
 import {handWorld} from './hand.ts';
 import {hyoidMesh} from './kneeHyoid.ts';
-import {ringConstraint,solveSkinRings,navelLandmark,axillaLandmark,axillaSeparationReference,mammaryTargets,mammaryProjection,mammarySkinTargets,surfaceLandmarks,sagittalProfile,limbCenterOffset,type RingConstraint} from './skinSurfaceFit.ts';
+import {ringConstraint,solveSkinRings,navelLandmark,axillaLandmark,axillaSeparationReference,mammaryTargets,mammaryProjection,mammarySkinTargets,surfaceLandmarks,sagittalProfile,limbCenterOffset,hipLateralReference,type RingConstraint} from './skinSurfaceFit.ts';
 import {buildBodySoftTissue,type BodySoftTissue,type TissueMesh,type BodyRegion} from './bodySoftTissue.ts';
 import {LIMB_CENTER_FIT} from './skinFit.ts';
 import {solveAbsoluteSkinMembrane} from './absoluteSkinMembrane.ts';
 import {buildMammarySkinDetails,mammaryLocalHeight,type MammarySkinDetail} from './mammarySkin.ts';
+import {superiorIliacCrestY} from './bodyInverse.ts';
+import {fitDirectGirths,type DirectGirthWitness} from './bodyGirthFit.ts';
 
 type Side='left'|'right';
 export type EnvelopeRegion=BodyRegion|'hand'|'foot';
 type Pt=[number,number];
 export interface EnvelopeRing {p:Vec3;u:Vec3;v:Vec3;axis:Vec3;inner:number[];fat:number[];skin:number[];fatMm:number;skinMm:number;target:number[];support:number[];nominalSAT:number[];skinNormal:number[];navelTarget:number;maxSupportResidualMm:number;maxMidlineConflictMm:number;maxAxillaConflictMm:number;tag?:string;}
-export interface EnvelopePart {id:string;region:EnvelopeRegion;side?:Side;rings:EnvelopeRing[];skinMesh:TissueMesh;fatMesh:TissueMesh;mammaryMeshes?:TissueMesh[];}
-export interface BodyEnvelope {parts:EnvelopePart[];girths:Record<string,number>;sourceTargets:BodySoftTissue['externalTargets'];landmarks:ReturnType<typeof surfaceLandmarks>;axilla:ReturnType<typeof axillaLandmark>;mammary:ReturnType<typeof mammaryTargets>;}
+export interface EnvelopePart {id:string;region:EnvelopeRegion;side?:Side;rings:EnvelopeRing[];skinMesh:TissueMesh;fatMesh:TissueMesh;mammaryMeshes?:TissueMesh[];girthFit?:DirectGirthWitness[];}
+export interface BodyEnvelope {parts:EnvelopePart[];girths:Record<string,number>;sourceTargets:BodySoftTissue['externalTargets'];landmarks:ReturnType<typeof surfaceLandmarks>;axilla:ReturnType<typeof axillaLandmark>;mammary:ReturnType<typeof mammaryTargets>;directGirthFit:DirectGirthWitness[];}
 interface Station {p:Vec3;a:number;b:number;region:EnvelopeRegion;tag?:string;fatScale?:number;}
 const N=64;
 const mul=(a:Vec3,t:number)=>move([0,0,0],a,t),add=(a:Vec3,b:Vec3)=>move(a,b,1);
@@ -149,14 +151,28 @@ function makePart(r:AnatomyRig,soft:BodySoftTissue,id:string,region:EnvelopeRegi
     constraint.upper=Array.from({length:N},(_,j)=>{const a=2*Math.PI*j/N,c=sign*(u[0]*Math.cos(a)+v[0]*Math.sin(a));return c<-.00001?Math.max(1,(sign*st.p[0]-2)/(-c)):Infinity;});
    }
   }
+  if(torso||id.endsWith('.leg')){
+   const reference=hipLateralReference(r,soft.externalTargets.hipbreadth,st.p[1]);
+   if(reference&&reference.weight>.001){
+    constraint.upper=Array.from({length:N},(_,j)=>{
+     const angle=2*Math.PI*j/N,d=u[0]*Math.cos(angle)+v[0]*Math.sin(angle),sign=side?qside(side):Math.sign(d),outward=sign*d,previous=constraint.upper?.[j]??Infinity;
+     if(outward<.001)return previous;
+     const ref=reference.halfBreadthMm,prior=sign*st.p[0]+constraint.target[j]*outward,
+      cap=ref+(1-reference.weight)*Math.max(0,prior-ref),limit=Math.max(1,(cap-sign*st.p[0])/outward);
+     return Math.min(previous,limit);
+    });
+   }
+  }
   return {st,axis,u,v,constraint};
  });
  const constraints=frames.map(f=>f.constraint),physicalFrames=frames.map(f=>({p:f.st.p,u:f.u,v:f.v,axis:f.axis})),
   initial=solveSkinRings(constraints,physicalFrames.map(f=>f.p),N),
-  solved=torso||id.endsWith('.arm')||id.endsWith('.leg')?solveAbsoluteSkinMembrane(constraints,physicalFrames,initial):initial,
+  rawSolved=torso||id.endsWith('.arm')||id.endsWith('.leg')?solveAbsoluteSkinMembrane(constraints,physicalFrames,initial,{direct:torso&&!!(r.params.waistCircumferenceMm||r.params.chestCircumferenceMm||r.params.hipCircumferenceMm)}):initial,
+  fit=torso?fitDirectGirths(r,constraints,physicalFrames,frames.map(f=>r.params.sexProfile==='female'&&!featureMeshes.length&&f.st.tag==='chestcircumference'?undefined:f.st.tag),rawSolved):{solved:rawSolved,witness:[]},
+  solved=fit.solved,
   rings:EnvelopeRing[]=frames.map((f,i)=>({...solved[i],p:f.st.p,u:f.u,v:f.v,axis:f.axis,fatMm:solved[i].fatMeanMm,skinMm:solved[i].skinMeanMm,
   target:f.constraint.target,support:f.constraint.support,nominalSAT:f.constraint.nominalSAT,skinNormal:f.constraint.skinNormal,navelTarget:f.constraint.navelTarget,maxMidlineConflictMm:id.endsWith('.leg')&&f.constraint.upper?Math.max(0,...solved[i].skin.map((z,j)=>z-f.constraint.upper![j])):0,maxAxillaConflictMm:(id==='torso'||id.endsWith('.arm'))&&f.constraint.upper?Math.max(0,...solved[i].skin.map((z,j)=>z-f.constraint.upper![j])):0,tag:f.st.tag}));
- return {id,region,side,rings,skinMesh:surfaceMesh(rings,'skin'),fatMesh:surfaceMesh(rings,'fat')};
+ return {id,region,side,rings,skinMesh:surfaceMesh(rings,'skin'),fatMesh:surfaceMesh(rings,'fat'),girthFit:fit.witness};
 }
 function circumference(r:EnvelopeRing){
  let c=0;
@@ -233,12 +249,14 @@ function torsoPart(r:AnatomyRig,soft:BodySoftTissue){
  }
  const neckY=b.headOrigin[1]-122*r.sy,neckZ=b.headOrigin[2]-18*r.sz;
  const shoulderX=Math.abs(b.left.shoulder[0]);
+ const crestY=r.bodyInverse?superiorIliacCrestY(r):(b.left.iliacCrest[1]+b.right.iliacCrest[1])/2,
+  waistY=r.params.waistCircumferenceMm>0?clamp(b.lumbar[1],crestY+12,b.thoraxLow[1]-25):navelLandmark(r).y;
  const specs:[number,number,number,EnvelopeRegion,string?,number?][]=[
   [l.crotchY+8,hipX*.23,hipZ*.34,'hip',undefined,.65],
   [(l.crotchY+8+b.pelvis[1]-22)/2,hipX*.76,hipZ*.73,'hip',undefined,.85],
   [b.pelvis[1]-22,hipX,hipZ,'hip','buttockcircumference'],
   [b.pelvis[1]+42,hipX*.93,hipZ*.86,'hip'],
-  [navelLandmark(r).y,waistX,waistZ,'torso','waistcircumference'],
+  [waistY,waistX,waistZ,'torso','waistcircumference'],
   [b.thoraxLow[1],waistX*.7+chestX*.3,waistZ*.7+chestZ*.3,'torso'],
   [mammary?.y??b.thoraxMid[1]+5,chestX,chestZ,'torso','chestcircumference'],
   [b.thoraxTop[1]-22,Math.max(chestX*.93,shoulderX*.81),chestZ*.79,'shoulder'],
@@ -252,7 +270,8 @@ function torsoPart(r:AnatomyRig,soft:BodySoftTissue){
  // Explicit landmark stations prevent a narrow navel from falling
  // between numerical slices. No additional imported geometry.
  const navel=navelLandmark(r);
- for(const y of [navel.y-navel.height/2,navel.y+navel.height/2]){
+ for(const y of [navel.y-navel.height/2,navel.y,navel.y+navel.height/2]){
+  if(stations.some(q=>Math.abs(q.p[1]-y)<.01))continue;
   const i=stations.findIndex(p=>p.p[1]>y);if(i<=0)continue;const a=stations[i-1],b=stations[i],t=(y-a.p[1])/(b.p[1]-a.p[1]);
   stations.splice(i,0,{p:lerp(a.p,b.p,t),a:a.a+(b.a-a.a)*t,b:a.b+(b.b-a.b)*t,region:'torso'});
  }
@@ -275,7 +294,7 @@ function torsoPart(r:AnatomyRig,soft:BodySoftTissue){
  const foldY=axillaLandmark(r,e.chestbreadth).y;
  const torsoMuscles=muscles.filter(m=>m.name!=='Deltoid').map(m=>subset(m,p=>
   m.region==='torso'&&p[1]<foldY-5||Math.abs(p[0])<=torsoLimit(p[1])));
- const girdle=[...soft.boneMeshes.entries()].filter(([id])=>id.endsWith('clavicle')||id.endsWith('scapula')||id.endsWith('osCoxae')||id==='sacrum').map(([,m])=>subset(m,p=>Math.abs(p[0])<=torsoLimit(p[1])));
+ const girdle=[...soft.boneMeshes.entries()].filter(([id])=>id.endsWith('clavicle')||id.endsWith('scapula')||id.endsWith('osCoxae')||id==='sacrum').map(([id,m])=>id.endsWith('scapula')?m:subset(m,p=>Math.abs(p[0])<=torsoLimit(p[1])));
  const support=[...meshes,...girdle,...torsoMuscles],basePart=makePart(r,soft,'torso','torso',undefined,stations,support,true);
  if(!mammary){basePart.mammaryMeshes=[];return basePart;}
  const mammaryMesh=mammaryMeshes(r,basePart),part=makePart(r,soft,'torso','torso',undefined,stations,support,true,mammaryMesh,basePart);
@@ -360,7 +379,10 @@ function extremityParts(r:AnatomyRig,soft:BodySoftTissue,s:Side){
  const heelY=foot.targets.heelPad+foot.targets.calcaneus[4]*.45,headY=Math.max(...foot.head.map(p=>p[1]));
  const fmesh=foot.bones.filter(x=>x.kind==='tarsal'||x.kind==='metatarsal').map(x=>soft.boneMeshes.get(x.id)!);
  fmesh.push(...soft.cartilageMeshes.filter(q=>q.side===s&&q.id.includes('.ankle.')));
+ const calc=soft.boneMeshes.get(s+'.foot.calcaneus'),rear=calc?Math.min(...Array.from(calc.positions).filter((_,i)=>i%3===2)):heel[2],
+  rearZ=Math.min(heel[2]+ext.heelbreadth*.12,rear-2);
  const fs:Station[]=[
+  {p:[heel[0],heelY*.86,rearZ],a:ext.heelbreadth*.38,b:heelY*.72,region:'foot'},
   {p:[heel[0],heelY,heel[2]+ext.heelbreadth*.28],a:ext.heelbreadth*.5,b:heelY,region:'foot'},
   {p:[j.ankle[0],Math.max(heelY,j.ankle[1]*.53),j.ankle[2]],a:Math.max(ext.heelbreadth*.49,ext.footbreadthhorizontal*.34),b:Math.max(heelY,j.ankle[1]*.53),region:'foot'},
   {p:[(heel[0]+mid)/2,heelY*.9,heel[2]+ext.footlength*.49],a:ext.footbreadthhorizontal*.36,b:heelY*.9,region:'foot'},
@@ -386,7 +408,7 @@ export function buildBodyEnvelope(r:AnatomyRig,soft=buildBodySoftTissue(r)):Body
  const parts=[torsoPart(r,soft),...(['left','right'] as const).flatMap(s=>[limbPart(r,soft,s,true),limbPart(r,soft,s,false),...extremityParts(r,soft,s)])];
  const girths:Record<string,number>={};
  for(const p of parts)for(const q of p.rings)if(q.tag&&(!p.side||p.side==='left'))girths[q.tag]=circumference(q);
- return {parts,girths,sourceTargets:soft.externalTargets,landmarks:surfaceLandmarks(r,soft.externalTargets.hipbreadth),axilla:axillaLandmark(r,soft.externalTargets.chestbreadth),mammary:mammaryTargets(r)};
+ return {parts,girths,sourceTargets:soft.externalTargets,landmarks:surfaceLandmarks(r,soft.externalTargets.hipbreadth),axilla:axillaLandmark(r,soft.externalTargets.chestbreadth),mammary:mammaryTargets(r),directGirthFit:parts[0].girthFit??[]};
 }
 
 /** Rest-coordinate bindings to the existing 18-bone animation hierarchy.

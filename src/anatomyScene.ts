@@ -1,6 +1,6 @@
 import {buildHeadCartilage} from './headCartilage.ts';
 import {buildBodySoftTissue,type TissueMesh} from './bodySoftTissue.ts';
-import {buildModestyGarments} from './bodyGarment.ts';
+import {bodyColorMask} from './bodyGarment.ts';
 import {buildBodyEnvelope,buildUnifiedBodyEnvelope,bodyBindingWeights,type EnvelopeRegion} from './bodyEnvelope.ts';
 import {patellaMesh,hyoidMesh} from './kneeHyoid.ts';
 import {footBoneMesh,type FootSpec} from './foot.ts';
@@ -577,7 +577,7 @@ export class SkinnedAnatomyHuman {
     const fatMat=new THREE.MeshStandardMaterial({color:'#d9aa50',roughness:.78,wireframe:this.wireframe});
     const cartilageMat=new THREE.MeshStandardMaterial({color:'#82bac9',roughness:.69,wireframe:this.wireframe});
     this.disposables.push(muscleMat,tendonMat,fatMat,cartilageMat);
-    const addTissue=(id:string,mesh:TissueMesh,material:THREE.Material,region:EnvelopeRegion,side:'left'|'right'|undefined,objects:THREE.Object3D[],unifiedWeights=false,regions?:Uint8Array)=>{
+    const addTissue=(id:string,mesh:TissueMesh,material:THREE.Material|THREE.Material[],region:EnvelopeRegion,side:'left'|'right'|undefined,objects:THREE.Object3D[],unifiedWeights=false,regions?:Uint8Array,mask?:Uint8Array)=>{
       const geo=new THREE.BufferGeometry(),positions=mesh.positions.map(v=>v*.001);
       const n=positions.length/3,si=new Uint16Array(n*4),sw=new Float32Array(n*4);
       for(let i=0;i<n;i++){
@@ -587,13 +587,13 @@ export class SkinnedAnatomyHuman {
       geo.setAttribute('position',new THREE.BufferAttribute(positions,3));
       if(regions){const color=new Float32Array(n*3);for(let i=0;i<n;i++)color.set(regions[i]===2?[.68,.55,.51]:regions[i]===1?[.73,.64,.61]:[1,1,1],i*3);geo.setAttribute('color',new THREE.BufferAttribute(color,3));}
       geo.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(si,4));geo.setAttribute('skinWeight',new THREE.Float32BufferAttribute(sw,4));
-      geo.setIndex(new THREE.BufferAttribute(mesh.indices,1));geo.computeVertexNormals();
+      if(mask){const ordered=new Uint32Array(mesh.indices.length);let k=0;for(const color of [0,1]){const start=k;for(let i=0;i<mask.length;i++)if(mask[i]===color){ordered[k++]=mesh.indices[3*i];ordered[k++]=mesh.indices[3*i+1];ordered[k++]=mesh.indices[3*i+2];}geo.addGroup(start,k-start,color);}geo.setIndex(new THREE.BufferAttribute(ordered,1));}
+      else geo.setIndex(new THREE.BufferAttribute(mesh.indices,1));geo.computeVertexNormals();
       const m=new THREE.SkinnedMesh(geo,material);m.name=id;m.castShadow=m.receiveShadow=true;m.frustumCulled=false;
       this.group.add(m);m.bind(skeleton);objects.push(m);this.disposables.push(geo);
     };
-    addTissue('body.skin',unified.skin,bodySkinMat,'torso',undefined,this.skinObjects,true,unified.skinRegions);
-    const garmentMat=new THREE.MeshStandardMaterial({color:0x385268,roughness:.83});this.disposables.push(garmentMat);
-    for(const g of buildModestyGarments(rig,envelope,unified))addTissue(g.id,g,garmentMat,'torso',undefined,this.skinObjects,true);
+    const garmentMat=new THREE.MeshStandardMaterial({color:0x385268,roughness:.83,wireframe:this.wireframe});this.disposables.push(garmentMat);
+    addTissue('body.skin',unified.skin,[bodySkinMat,garmentMat],'torso',undefined,this.skinObjects,true,unified.skinRegions,bodyColorMask(rig,envelope,unified));
     addTissue('body.fat.outer',unified.fat,fatMat,'torso',undefined,this.fatObjects,true);
     for(const p of envelope.parts)for(const [i,m] of (p.mammaryMeshes??[]).entries())addTissue('mammary.support.'+i,m,fatMat,'torso',undefined,this.fatObjects,true);
     for(const m of soft.cartilageMeshes){
@@ -911,10 +911,10 @@ export class SkinnedAnatomyHuman {
     this.wireframe = v;
     this.group.traverse((obj) => {
       if (obj instanceof THREE.Mesh) {
-        const m = obj.material as THREE.MeshStandardMaterial;
-        if ('wireframe' in m) {
-          m.wireframe = v;
-          m.needsUpdate = true;
+        const materials=Array.isArray(obj.material)?obj.material:[obj.material];
+        for(const m of materials)if('wireframe' in m){
+          (m as THREE.MeshStandardMaterial).wireframe=v;
+          m.needsUpdate=true;
         }
       }
     });

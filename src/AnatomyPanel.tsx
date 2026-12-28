@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrowUpRight, Download, RotateCcw, RotateCw } from 'lucide-react';
 import {
   DEFAULT_ANATOMY_PARAMS,
+  FEMALE_90_60_90_PARAMS,
   SEX_PROFILES,
   solveAnatomyRig,
   type AnatomyMorphKey,
@@ -127,7 +128,7 @@ export function AnatomyPanel({
             <button
               key={sex}
               type="button"
-              onClick={() => onPatch({ sexProfile: sex })}
+              onClick={() => onPatch(params.chestCircumferenceMm||params.waistCircumferenceMm||params.hipCircumferenceMm||params.bodyStatureMm||params.bodyWeightKg||params.bodyAgeYears?{...DEFAULT_ANATOMY_PARAMS,sexProfile:sex}:{sexProfile:sex})}
               className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                 params.sexProfile === sex
                   ? 'bg-amber-500 text-[#0c0e12] font-semibold'
@@ -138,6 +139,20 @@ export function AnatomyPanel({
             </button>
           ))}
         </div>
+
+        <button type="button" className="w-full px-2 py-1.5 rounded-md text-xs border border-amber-400/40 text-amber-200"
+          onClick={()=>onPatch({...DEFAULT_ANATOMY_PARAMS,...FEMALE_90_60_90_PARAMS})}>Женский профиль · 90 / 60 / 90 см</button>
+        <div className="text-[10px] text-slate-400">Связанные параметры: наружные обхваты и выбранные исходные характеристики автоматически определяют допустимые положения, кости и ткани. 0 означает автоматическую оценку.</div>
+        <div className="grid grid-cols-3 gap-1.5 mt-1">
+          {([['chestCircumferenceMm','Грудь, мм',500,1500],['waistCircumferenceMm','Талия, мм',500,1500],['hipCircumferenceMm','Бёдра, мм',500,1500],['bodyStatureMm','Рост, мм',1350,2000],['bodyWeightKg','Масса, кг',35,180],['bodyAgeYears','Возраст, лет',18,83]] as const).map(([key,label,min,max])=><label key={key} className="text-[10px] text-slate-400">
+            {label}<input key={params[key]} type="number" defaultValue={params[key]} className="block w-full rounded bg-white/5 border border-white/10 px-1 py-1 text-slate-100" onBlur={e=>{const v=Number(e.currentTarget.value);if(Number.isFinite(v)&&(v===0||v>=min&&v<=max))onPatch({[key]:v});else e.currentTarget.value=String(params[key]);}} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();}}/>
+          </label>)}
+        </div>
+        {bodyRig.bodyInverse&&<div className="text-[10px] text-slate-400 space-y-1">
+          <div>Оценка источника: {bodyRig.bodyInverse.predicted.stature.toFixed(0)} мм / {bodyRig.bodyInverse.predicted.weightkg.toFixed(1)} кг; рост собранной модели: {bodyRig.statureProxyMm.toFixed(0)} мм.</div>
+          {bodyRig.bodyInverse.extrapolated&&<div className="text-amber-300">Комбинация вне надёжного диапазона ANSUR; анатомическая оценка и фактические обхваты могут отличаться от цели.</div>}
+          {bodyRig.bodyInverse.skeletalCalibration?.bounded.length? <div>Сработали измеренные границы пропорций костей. Цели не гарантируются автоматически.</div>:null}
+        </div>}
 
         {/* Driving Skeletal Proportions Summary */}
         <div className="grid grid-cols-4 gap-1 text-center rounded-lg bg-white/4 px-2 py-1.5">
@@ -326,9 +341,10 @@ export function AnatomyPanel({
             <div className="space-y-1 pt-3 border-t border-white/8">
               <div className="flex justify-between items-center text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                 Геометрия груди · мм / мл
-                <button className="text-[10px] normal-case text-amber-300" onClick={()=>onPatch({breastVolumeMl:0,areolaDiameterMm:0,nippleDiameterMm:0,nippleProjectionMm:0})}>Авто</button>
+                <button className="text-[10px] normal-case text-amber-300" onClick={()=>onPatch({breastVolumeMl:0,breastProjectionMm:0,areolaDiameterMm:0,nippleDiameterMm:0,nippleProjectionMm:0})}>Авто</button>
               </div>
               {female&&mammary&&<StudioSlider label={`Объём одной груди · ${mammary.volumeMl.toFixed(0)} мл`} value={mammary.volumeMl} min={148} max={500} step={1} defaultValue={325.36} onChange={v=>onPatch({breastVolumeMl:v})}/>}
+              {female&&mammary&&<StudioSlider label={`Проекция груди · ${mammary.projectionMm.toFixed(1)} мм`} value={mammary.projectionMm} min={20} max={60} step={.5} defaultValue={35} onChange={v=>onPatch({breastProjectionMm:v})}/>}
               <StudioSlider label={`Ареола · ${areola.toFixed(1)} мм`} value={areola} min={Math.max(10,nipple+1)} max={60} step={.5} defaultValue={female?40:24.7} onChange={v=>onPatch({areolaDiameterMm:v})}/>
               <StudioSlider label={`Сосок: диаметр · ${nipple.toFixed(1)} мм`} value={nipple} min={2} max={Math.min(20,areola-1)} step={.5} defaultValue={female?13:5} onChange={v=>onPatch({nippleDiameterMm:v})}/>
               <StudioSlider label={`Сосок: высота · ${projection.toFixed(1)} мм`} value={projection} min={.1} max={20} step={.1} defaultValue={female?9:1.8} onChange={v=>onPatch({nippleProjectionMm:v})}/>

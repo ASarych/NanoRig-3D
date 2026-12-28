@@ -12,6 +12,7 @@ import {
   extractAnatomyLayer,
   sampleAnatomyVolume,
   SEX_PROFILES,
+  FEMALE_90_60_90_PARAMS,
   solveAnatomyRig,
   solveHeadSkinReference,
   validateAnatomyMesh,
@@ -1337,6 +1338,9 @@ test('bone-conditioned muscle attachments and volume respond to anatomy; unified
   }
  }
  const envelope=buildBodyEnvelope(r,s),u=buildUnifiedBodyEnvelope(r,envelope);
+ const {bodyColorMask}=await import('../src/bodyGarment.ts'),mask=bodyColorMask(r,envelope,u);
+ assert.equal(mask.length,u.skin.indices.length/3);assert.ok(mask.some(x=>x===1)&&mask.some(x=>x===0));
+ assert.ok(mask.every(x=>x===0||x===1));
  assert.equal(u.mammarySkinFailures.length,0);
  assert.equal(u.mammarySkin.length,2);
  assert.equal(u.skinRegions.length,u.skin.positions.length/3);
@@ -1534,4 +1538,18 @@ test('independent measured acetabular APP angle controls rotate the actual rim, 
   assert.ok(m0.acetabularWitness.rimPoints.some((p,i)=>Math.hypot(...difference(p,m1.acetabularWitness.rimPoints[i]))>1));
   assert.ok(m0.acetabularWitness.rimPoints.length===m1.acetabularWitness.rimPoints.length);
  }
+});
+
+
+test('direct exterior dimensions condition real skeletal and tissue inputs with measured feasibility receipts',()=>{
+ const normal=solveAnatomyRig({sexProfile:'female'}),a=solveAnatomyRig(FEMALE_90_60_90_PARAMS),b=solveAnatomyRig({...FEMALE_90_60_90_PARAMS,chestCircumferenceMm:980,waistCircumferenceMm:780,hipCircumferenceMm:1020});
+ assert.equal(normal.bodyInverse,undefined);assert.equal(normal.params.waistCircumferenceMm,0);
+ assert.deepEqual([a.params.chestCircumferenceMm,a.params.waistCircumferenceMm,a.params.hipCircumferenceMm],[900,600,900]);
+ assert.equal(a.params.breastProjectionMm,40);assert.equal(normal.params.breastProjectionMm,0);
+ assert.ok(a.postcranial.BIB<normal.postcranial.BIB&&a.postcranial.BIB<b.postcranial.BIB);
+ assert.ok(a.postcranial.FBL!==b.postcranial.FBL&&a.postcranial.TML!==b.postcranial.TML&&a.postcranial.HML!==b.postcranial.HML&&a.postcranial.RML!==b.postcranial.RML);
+ assert.notDeepEqual(a.body,b.body);assert.notEqual(a.ribs[5].targets.Sx,b.ribs[5].targets.Sx);
+ assert.ok(a.ribDemographics.weightKg<b.ribDemographics.weightKg&&a.params.adiposity<b.params.adiposity&&a.params.muscleMass<b.params.muscleMass);
+ assert.ok(a.bodyInverse!.extrapolated);assert.ok(a.bodyInverse!.outsideMarginal.includes('waistcircumference'));assert.ok(!b.bodyInverse!.extrapolated);
+ for(const r of [a,b]){const q=r.bodyInverse!.skeletalCalibration!;assert.ok(q.finalLandmarkResidualMm.femurLandmarkLength!==q.initialLandmarkResidualMm.femurLandmarkLength);assert.ok(Math.abs(q.finalLandmarkResidualMm.femurLandmarkLength)<3);assert.ok(Math.abs(q.finalLandmarkResidualMm.tibialLandmarkLength)<5);assert.ok(Math.abs(q.finalLandmarkResidualMm.humerusLandmarkLength)<3);assert.ok(Math.abs(q.finalLandmarkResidualMm.radialestylionlength)<3);}
 });

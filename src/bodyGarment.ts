@@ -51,3 +51,17 @@ export function buildModestyGarments(r:AnatomyRig,e:BodyEnvelope,u:UnifiedBodyEn
   out.push(make('garment.neutralTop',q=>q[1]>=low&&q[1]<=high&&Math.abs(q[0])<e.sourceTargets.chestbreadth*.65+14,()=>0));}
  return out;
 }
+
+/** Cosmetic coverage on the original triangles only. No displaced
+ * vertices, fabric thickness, crease, or supplementary mesh.
+ */
+export function bodyColorMask(r:AnatomyRig,e:BodyEnvelope,u:UnifiedBodyEnvelope){
+ const m=u.skin,out=new Uint8Array(m.indices.length/3),navel=navelLandmark(r),crotch=e.landmarks.crotchY;
+ const shortLow=crotch-93,shortHigh=navel.y-24,topLow=e.mammary?e.mammary.y-e.mammary.radiusMm-10:Infinity,topHigh=r.body.thoraxTop[1]-25;
+ for(let i=0;i<m.indices.length;i+=3){const vs=[p(m,m.indices[i]),p(m,m.indices[i+1]),p(m,m.indices[i+2])],q=vs[0].map((x,j)=>(x+vs[1][j]+vs[2][j])/3) as Vec3;
+  const shorts=q[1]>=shortLow&&q[1]<=shortHigh&&Math.abs(q[0])<e.sourceTargets.hipbreadth*.65+18,
+   top=q[1]>=topLow&&q[1]<=topHigh&&Math.abs(q[0])<e.sourceTargets.chestbreadth*.65+14;
+  if((shorts||top)&&u.binding(q).filter(x=>/Arm|forearm|hand|shoulder/.test(x[0])).reduce((n,x)=>n+x[1],0)<.40)out[i/3]=1;
+ }
+ return out;
+}

@@ -11,7 +11,7 @@ const lerp=(a:number,b:number,t:number)=>a+(b-a)*t;
 const norm=(x:Vec3)=>Math.hypot(...x);
 const add=(a:Vec3,b:Vec3)=>move(a,b,1);
 const mul=(a:Vec3,t:number)=>move([0,0,0],a,t);
-export function solveAbsoluteSkinMembrane(constraints:RingConstraint[],frames:SkinMembraneFrame[],initial:SurfaceRingResult[]):SurfaceRingResult[]{
+export function solveAbsoluteSkinMembrane(constraints:RingConstraint[],frames:SkinMembraneFrame[],initial:SurfaceRingResult[],options:{direct?:boolean}={}):SurfaceRingResult[]{
  const count=frames.length,N=constraints[0].target.length;if(count<3)return initial;
  const radial=frames.map(f=>Array.from({length:N},(_,j)=>{const a=2*Math.PI*j/N;return add(mul(f.u,Math.cos(a)),mul(f.v,Math.sin(a)));}));
  const feat=constraints.map(q=>q.anatomicalFeature??Array(N).fill(0)),
@@ -52,6 +52,29 @@ export function solveAbsoluteSkinMembrane(constraints:RingConstraint[],frames:Sk
  const reference=radii.map(q=>q.slice());
  for(let i=0;i<count;i++)for(let j=0;j<N;j++){lo[i][j]=originalLower[i][j];hi[i][j]=originalUpper[i][j];}
  const spreadSupport=()=>{
+  if(options.direct){
+   // A strongly undersized requested circumference must not create
+   // a larger membrane merely by enlarging residuals relative to an
+   // impossible source reference. In direct mode propagate the real
+   // Cartesian lower support itself, with source intended slopes.
+   const support=lo.map(q=>q.slice());
+   const apply=(i:number,j:number,k:number)=>{
+    const length=spacing(i,k),d=radial[i][j],project=(values:number[][])=>dot(difference(at(values,k,j),frames[i].p),d),
+     sourceSlope=Math.abs(project(reference)-reference[i][j])/length,
+     slope=Math.max(constraints[i].slopeLimit??.27,constraints[k].slopeLimit??.27,sourceSlope+.10);
+    lo[i][j]=Math.max(lo[i][j],Math.min(hi[i][j],project(support)-slope*length));
+   };
+   // Only adjacent measured physical support can become a hard bound.
+   // A distant rigid rib or iliac crest must not propagate as a chain
+   // of artificial hard obstacles through a freely curving abdomen.
+   // Longer distance transitions arise from the membrane energy below.
+   for(let j=0;j<N;j++){
+    for(let i=1;i<count;i++)apply(i,j,i-1);
+    for(let i=count-2;i>=0;i--)apply(i,j,i+1);
+   }
+   for(let i=0;i<count;i++)for(let j=0;j<N;j++)radii[i][j]=clamp(radii[i][j],lo[i][j],hi[i][j]);
+   return;
+  }
   const residual=lo.map((q,i)=>q.map((x,j)=>Math.max(0,x-reference[i][j])));
   const limit=(i:number,j:number,x:number)=>Math.min(Math.max(0,hi[i][j]-reference[i][j]),x);
   for(let pass=0;pass<3;pass++){

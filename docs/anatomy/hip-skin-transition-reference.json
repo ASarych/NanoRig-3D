@@ -1,0 +1,1262 @@
+{
+  "source": "BodyParts3D 4.0 PART-OF 99%, FJ2810 (CC BY 4.0)",
+  "archiveSHA256": "1fba9424c85fafa28ccebf939fd4a6b36cce216f51ae5936f790b0419cccee11",
+  "skinEntryCRC32": "b8df6954",
+  "sourceHipY": 814.77192,
+  "sourceCrestY": 958.09,
+  "sourceKneeYProxy": 387.33444000000003,
+  "sourceReferenceHalfBreadthMm": 165.6221213496313,
+  "sourceReferenceHalfDepthMm": 106.0775614514093,
+  "sourceReferenceRelativeY": -20.0,
+  "rows": [
+    {
+      "sourceRelativeHipY": -250.0,
+      "sourceTopologicalLoops": 2,
+      "sourceHalfBreadthMm": 157.57612962575746,
+      "sourceCenterAnteriorMm": -10.967050334185274,
+      "sourceHalfDepthMm": 81.45906786085843,
+      "sourceAreaMm2": 35716.20684054571
+    },
+    {
+      "sourceRelativeHipY": -245.0,
+      "sourceTopologicalLoops": 2,
+      "sourceHalfBreadthMm": 158.0722554179701,
+      "sourceCenterAnteriorMm": -10.960902523179229,
+      "sourceHalfDepthMm": 82.2047463793947,
+      "sourceAreaMm2": 36282.85445534656
+    },
+    {
+      "sourceRelativeHipY": -240.0,
+      "sourceTopologicalLoops": 2,
+      "sourceHalfBreadthMm": 158.6257351689447,
+      "sourceCenterAnteriorMm": -10.995913492679243,
+      "sourceHalfDepthMm": 82.90926611742492,
+      "sourceAreaMm2": 36847.9898530443
+    },
+    {
+      "sourceRelativeHipY": -235.0,
+      "sourceTopologicalLoops": 2,
+      "sourceHalfBreadthMm": 159.23993542373455,
+      "sourceCenterAnteriorMm": -10.996608453772303,
+      "sourceHalfDepthMm": 83.57946984704816,
+      "sourceAreaMm2": 37398.63386279663
+    },
+    {
+      "sourceRelativeHipY": -230.0,
+      "sourceTopologicalLoops": 2,
+      "sourceHalfBreadthMm": 159.86203267488514,
+      "sourceCenterAnteriorMm": -11.028198643717737,
+      "sourceHalfDepthMm": 84.16910646570727,
+      "sourceAreaMm2": 37919.50114694721
+    },
+    {
+      "sourceRelativeHipY": -225.0,
+      "sourceTopologicalLoops": 2,
+      "sourceHalfBreadthMm": 160.48412992603573,
+      "sourceCenterAnteriorMm": -10.98660365566402,
+      "sourceHalfDepthMm": 84.6803037987705,
+      "sourceAreaMm2": 38413.5023895467
+    },
+    {
+      "sourceRelativeHipY": -220.0,
+      "sourceTopologicalLoops": 2,
+      "sourceHalfBreadthMm": 161.09839685260926,
+      "sourceCenterAnteriorMm": -10.938908691372653,
+      "sourceHalfDepthMm": 85.11152353508359,
+      "sourceAreaMm2": 38885.831254659424
+    },
+    {
+      "sourceRelativeHipY": -215.0,
+      "sourceTopologicalLoops": 2,
+      "sourceHalfBreadthMm": 161.69131944988277,
+      "sourceCenterAnteriorMm": -10.869631771971662,
+      "sourceHalfDepthMm": 85.48448213187305,
+      "sourceAreaMm2": 39342.339846362804
+    },
+    {
+      "sourceRelativeHipY": -210.0,
+      "sourceTopologicalLoops": 2,
+      "sourceHalfBreadthMm": 162.23054084665011,
+      "sourceCenterAnteriorMm": -10.74467924593069,
+      "sourceHalfDepthMm": 85.77826370603228,
+      "sourceAreaMm2": 39787.52104997696
+    },
+    {
+      "sourceRelativeHipY": -205.0,
+      "sourceTopologicalLoops": 2,
+      "sourceHalfBreadthMm": 162.6619384006883,
+      "sourceCenterAnteriorMm": -10.64265788589563,
+      "sourceHalfDepthMm": 86.03881394935354,
+      "sourceAreaMm2": 40219.99329679956
+    },
+    {
+      "sourceRelativeHipY": -200.0,
+      "sourceTopologicalLoops": 2,
+      "sourceHalfBreadthMm": 163.08951017494667,
+      "sourceCenterAnteriorMm": -10.617648799646759,
+      "sourceHalfDepthMm": 86.2800481186589,
+      "sourceAreaMm2": 40638.2261529978
+    },
+    {
+      "sourceRelativeHipY": -195.0,
+      "sourceTopologicalLoops": 2,
+      "sourceHalfBreadthMm": 163.5152464825217,
+      "sourceCenterAnteriorMm": -10.58961748551831,
+      "sourceHalfDepthMm": 86.52565409811513,
+      "sourceAreaMm2": 41035.90190346286
+    },
+    {
+      "sourceRelativeHipY": -190.0,
+      "sourceTopologicalLoops": 2,
+      "sourceHalfBreadthMm": 163.9409827900967,
+      "sourceCenterAnteriorMm": -10.566068769211974,
+      "sourceHalfDepthMm": 86.76054417015055,
+      "sourceAreaMm2": 41414.217106125456
+    },
+    {
+      "sourceRelativeHipY": -185.0,
+      "sourceTopologicalLoops": 2,
+      "sourceHalfBreadthMm": 164.41742719949985,
+      "sourceCenterAnteriorMm": -10.560981223377794,
+      "sourceHalfDepthMm": 86.97939051535901,
+      "sourceAreaMm2": 41789.150887194
+    },
+    {
+      "sourceRelativeHipY": -180.0,
+      "sourceTopologicalLoops": 2,
+      "sourceHalfBreadthMm": 164.9455537210091,
+      "sourceCenterAnteriorMm": -10.586106885382065,
+      "sourceHalfDepthMm": 87.168023652729,
+      "sourceAreaMm2": 42163.9242093675
+    },
+    {
+      "sourceRelativeHipY": -175.0,
+      "sourceTopologicalLoops": 2,
+      "sourceHalfBreadthMm": 165.5111962619831,
+      "sourceCenterAnteriorMm": -10.628705200517246,
+      "sourceHalfDepthMm": 87.33613294074645,
+      "sourceAreaMm2": 42525.78737294693
+    },
+    {
+      "sourceRelativeHipY": -170.0,
+      "sourceTopologicalLoops": 2,
+      "sourceHalfBreadthMm": 166.07683880295707,
+      "sourceCenterAnteriorMm": -10.732078698880876,
+      "sourceHalfDepthMm": 87.47134109480604,
+      "sourceAreaMm2": 42875.7408470642
+    },
+    {
+      "sourceRelativeHipY": -165.0,
+      "sourceTopologicalLoops": 2,
+      "sourceHalfBreadthMm": 166.64248134393108,
+      "sourceCenterAnteriorMm": -10.851485668214835,
+      "sourceHalfDepthMm": 87.61488184904103,
+      "sourceAreaMm2": 43217.391894006505
+    },
+    {
+      "sourceRelativeHipY": -160.0,
+      "sourceTopologicalLoops": 2,
+      "sourceHalfBreadthMm": 167.19966361446308,
+      "sourceCenterAnteriorMm": -10.978088134831744,
+      "sourceHalfDepthMm": 87.75122710599308,
+      "sourceAreaMm2": 43558.14742983537
+    },
+    {
+      "sourceRelativeHipY": -155.0,
+      "sourceTopologicalLoops": 2,
+      "sourceHalfBreadthMm": 167.6670087895543,
+      "sourceCenterAnteriorMm": -11.104690601448638,
+      "sourceHalfDepthMm": 87.88757236294514,
+      "sourceAreaMm2": 43892.78494396145
+    },
+    {
+      "sourceRelativeHipY": -150.0,
+      "sourceTopologicalLoops": 2,
+      "sourceHalfBreadthMm": 168.11851796183626,
+      "sourceCenterAnteriorMm": -11.235507235806708,
+      "sourceHalfDepthMm": 88.01970345215601,
+      "sourceAreaMm2": 44202.5131498679
+    },
+    {
+      "sourceRelativeHipY": -145.0,
+      "sourceTopologicalLoops": 2,
+      "sourceHalfBreadthMm": 168.48757329416532,
+      "sourceCenterAnteriorMm": -11.39451478076493,
+      "sourceHalfDepthMm": 88.17594373314586,
+      "sourceAreaMm2": 44488.97932582864
+    },
+    {
+      "sourceRelativeHipY": -140.0,
+      "sourceTopologicalLoops": 2,
+      "sourceHalfBreadthMm": 168.79428965948495,
+      "sourceCenterAnteriorMm": -11.64537764312508,
+      "sourceHalfDepthMm": 88.43748046652422,
+      "sourceAreaMm2": 44750.03440186304
+    },
+    {
+      "sourceRelativeHipY": -135.0,
+      "sourceTopologicalLoops": 2,
+      "sourceHalfBreadthMm": 169.1010060248046,
+      "sourceCenterAnteriorMm": -11.980090484484563,
+      "sourceHalfDepthMm": 88.75835311596639,
+      "sourceAreaMm2": 44993.73094956669
+    },
+    {
+      "sourceRelativeHipY": -130.0,
+      "sourceTopologicalLoops": 2,
+      "sourceHalfBreadthMm": 169.36785192351425,
+      "sourceCenterAnteriorMm": -12.323130909208352,
+      "sourceHalfDepthMm": 89.07457160836799,
+      "sourceAreaMm2": 45236.10520393736
+    },
+    {
+      "sourceRelativeHipY": -125.0,
+      "sourceTopologicalLoops": 2,
+      "sourceHalfBreadthMm": 169.51842180966253,
+      "sourceCenterAnteriorMm": -12.723540950976897,
+      "sourceHalfDepthMm": 89.34725055769958,
+      "sourceAreaMm2": 45469.746988961095
+    },
+    {
+      "sourceRelativeHipY": -120.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 169.60770018616142,
+      "sourceCenterAnteriorMm": -13.287094260177973,
+      "sourceHalfDepthMm": 89.5822024289798,
+      "sourceAreaMm2": 47112.95349844276
+    },
+    {
+      "sourceRelativeHipY": -115.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 169.61657692507413,
+      "sourceCenterAnteriorMm": -13.895447760870631,
+      "sourceHalfDepthMm": 89.77235410876841,
+      "sourceAreaMm2": 47724.71571193327
+    },
+    {
+      "sourceRelativeHipY": -110.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 169.59183461009644,
+      "sourceCenterAnteriorMm": -14.555874205272175,
+      "sourceHalfDepthMm": 89.91043284484815,
+      "sourceAreaMm2": 49167.24866243324
+    },
+    {
+      "sourceRelativeHipY": -105.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 169.52118948362033,
+      "sourceCenterAnteriorMm": -15.235715078728639,
+      "sourceHalfDepthMm": 90.02909715187297,
+      "sourceAreaMm2": 49261.35116074483
+    },
+    {
+      "sourceRelativeHipY": -100.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 169.27695892064756,
+      "sourceCenterAnteriorMm": -15.93519911418754,
+      "sourceHalfDepthMm": 90.12811829689535,
+      "sourceAreaMm2": 49256.15499588471
+    },
+    {
+      "sourceRelativeHipY": -95.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 168.88119278977754,
+      "sourceCenterAnteriorMm": -16.696686633537972,
+      "sourceHalfDepthMm": 90.25165641266975,
+      "sourceAreaMm2": 49211.107294494635
+    },
+    {
+      "sourceRelativeHipY": -90.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 168.63283441880213,
+      "sourceCenterAnteriorMm": -17.516071065088965,
+      "sourceHalfDepthMm": 90.40129598511942,
+      "sourceAreaMm2": 49213.594746659015
+    },
+    {
+      "sourceRelativeHipY": -85.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 168.4916282844287,
+      "sourceCenterAnteriorMm": -18.397852325181418,
+      "sourceHalfDepthMm": 90.58677419901028,
+      "sourceAreaMm2": 49278.36717960919
+    },
+    {
+      "sourceRelativeHipY": -80.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 168.42189270320955,
+      "sourceCenterAnteriorMm": -19.354751204206153,
+      "sourceHalfDepthMm": 90.81808490397712,
+      "sourceAreaMm2": 49456.94245160562
+    },
+    {
+      "sourceRelativeHipY": -75.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 168.35327114233598,
+      "sourceCenterAnteriorMm": -20.38798134956238,
+      "sourceHalfDepthMm": 91.12572687527549,
+      "sourceAreaMm2": 49870.759057241885
+    },
+    {
+      "sourceRelativeHipY": -70.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 168.27263516063857,
+      "sourceCenterAnteriorMm": -21.480847025192332,
+      "sourceHalfDepthMm": 91.49905144706327,
+      "sourceAreaMm2": 50677.971586052256
+    },
+    {
+      "sourceRelativeHipY": -65.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 168.15343490743993,
+      "sourceCenterAnteriorMm": -22.687470515534436,
+      "sourceHalfDepthMm": 92.28515345163117,
+      "sourceAreaMm2": 51705.54425488906
+    },
+    {
+      "sourceRelativeHipY": -60.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 168.02476075918554,
+      "sourceCenterAnteriorMm": -24.134174909296632,
+      "sourceHalfDepthMm": 93.56069424492094,
+      "sourceAreaMm2": 52659.115758952285
+    },
+    {
+      "sourceRelativeHipY": -55.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 167.8960866109312,
+      "sourceCenterAnteriorMm": -13.122488936045244,
+      "sourceHalfDepthMm": 107.5158918220989,
+      "sourceAreaMm2": 54347.804523297
+    },
+    {
+      "sourceRelativeHipY": -50.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 167.75630721751958,
+      "sourceCenterAnteriorMm": -15.869188516596395,
+      "sourceHalfDepthMm": 107.81657624944508,
+      "sourceAreaMm2": 55183.30393025811
+    },
+    {
+      "sourceRelativeHipY": -45.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 167.44995082952934,
+      "sourceCenterAnteriorMm": -18.869739093204423,
+      "sourceHalfDepthMm": 107.86340968073438,
+      "sourceAreaMm2": 55920.40500673645
+    },
+    {
+      "sourceRelativeHipY": -40.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 167.07757623147833,
+      "sourceCenterAnteriorMm": -22.051020816417278,
+      "sourceHalfDepthMm": 107.59022688668885,
+      "sourceAreaMm2": 56539.70189143185
+    },
+    {
+      "sourceRelativeHipY": -35.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 166.70520163342735,
+      "sourceCenterAnteriorMm": -25.30612889022214,
+      "sourceHalfDepthMm": 106.83844296236467,
+      "sourceAreaMm2": 57033.38032633591
+    },
+    {
+      "sourceRelativeHipY": -30.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 166.33282703537634,
+      "sourceCenterAnteriorMm": -28.737866479732148,
+      "sourceHalfDepthMm": 105.67646904213815,
+      "sourceAreaMm2": 57486.882016378084
+    },
+    {
+      "sourceRelativeHipY": -25.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 165.96045243732533,
+      "sourceCenterAnteriorMm": -31.585788099478364,
+      "sourceHalfDepthMm": 104.92828347065738,
+      "sourceAreaMm2": 57996.162529686175
+    },
+    {
+      "sourceRelativeHipY": -20.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 165.6221213496313,
+      "sourceCenterAnteriorMm": -32.32923939915874,
+      "sourceHalfDepthMm": 106.0775614514093,
+      "sourceAreaMm2": 58520.14931781913
+    },
+    {
+      "sourceRelativeHipY": -15.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 165.29954409310375,
+      "sourceCenterAnteriorMm": -31.82661697630421,
+      "sourceHalfDepthMm": 108.04902753810198,
+      "sourceAreaMm2": 58972.63409469446
+    },
+    {
+      "sourceRelativeHipY": -10.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 164.9769668365762,
+      "sourceCenterAnteriorMm": -31.221589988024093,
+      "sourceHalfDepthMm": 109.72935124588575,
+      "sourceAreaMm2": 59305.611715548905
+    },
+    {
+      "sourceRelativeHipY": -5.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 164.65438958004864,
+      "sourceCenterAnteriorMm": -30.726300397418143,
+      "sourceHalfDepthMm": 110.97602738417312,
+      "sourceAreaMm2": 59546.13278865232
+    },
+    {
+      "sourceRelativeHipY": 0.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 164.576372479976,
+      "sourceCenterAnteriorMm": -29.970953768139154,
+      "sourceHalfDepthMm": 112.15526634939006,
+      "sourceAreaMm2": 59727.123664804676
+    },
+    {
+      "sourceRelativeHipY": 5.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 164.6063037772788,
+      "sourceCenterAnteriorMm": -28.97618724736118,
+      "sourceHalfDepthMm": 113.22470601126723,
+      "sourceAreaMm2": 59842.15015785054
+    },
+    {
+      "sourceRelativeHipY": 10.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 164.57938368838433,
+      "sourceCenterAnteriorMm": -28.08102866214061,
+      "sourceHalfDepthMm": 114.13235629490389,
+      "sourceAreaMm2": 59887.30847058021
+    },
+    {
+      "sourceRelativeHipY": 15.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 164.476693537537,
+      "sourceCenterAnteriorMm": -27.176581064230916,
+      "sourceHalfDepthMm": 114.91557746387089,
+      "sourceAreaMm2": 59882.12987155407
+    },
+    {
+      "sourceRelativeHipY": 20.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 164.24878172581708,
+      "sourceCenterAnteriorMm": -26.133416537407896,
+      "sourceHalfDepthMm": 115.4205607493054,
+      "sourceAreaMm2": 59845.97537075108
+    },
+    {
+      "sourceRelativeHipY": 25.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 163.95630579545133,
+      "sourceCenterAnteriorMm": -25.139512500084194,
+      "sourceHalfDepthMm": 115.63354656892797,
+      "sourceAreaMm2": 59752.897414947794
+    },
+    {
+      "sourceRelativeHipY": 30.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 163.5460377460752,
+      "sourceCenterAnteriorMm": -24.126911937423458,
+      "sourceHalfDepthMm": 115.75719402867823,
+      "sourceAreaMm2": 59618.7501279377
+    },
+    {
+      "sourceRelativeHipY": 35.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 163.0096342654005,
+      "sourceCenterAnteriorMm": -23.12357954762905,
+      "sourceHalfDepthMm": 115.77810118261004,
+      "sourceAreaMm2": 59429.32757535369
+    },
+    {
+      "sourceRelativeHipY": 40.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 162.2819729864223,
+      "sourceCenterAnteriorMm": -22.04601106493449,
+      "sourceHalfDepthMm": 115.72477224364171,
+      "sourceAreaMm2": 59182.22499360164
+    },
+    {
+      "sourceRelativeHipY": 45.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 161.55431170744407,
+      "sourceCenterAnteriorMm": -20.898637543816506,
+      "sourceHalfDepthMm": 115.60163826624998,
+      "sourceAreaMm2": 58894.90983916246
+    },
+    {
+      "sourceRelativeHipY": 50.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 160.98270665750448,
+      "sourceCenterAnteriorMm": -19.678782034828572,
+      "sourceHalfDepthMm": 115.20394675211452,
+      "sourceAreaMm2": 58555.23907217095
+    },
+    {
+      "sourceRelativeHipY": 55.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 160.5562892432277,
+      "sourceCenterAnteriorMm": -18.414607036314322,
+      "sourceHalfDepthMm": 114.41838055523985,
+      "sourceAreaMm2": 58143.02609130117
+    },
+    {
+      "sourceRelativeHipY": 60.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 160.0911522322047,
+      "sourceCenterAnteriorMm": -16.949751834111524,
+      "sourceHalfDepthMm": 113.49199052307033,
+      "sourceAreaMm2": 57646.78506436462
+    },
+    {
+      "sourceRelativeHipY": 65.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 159.42181039753098,
+      "sourceCenterAnteriorMm": -15.204484692765632,
+      "sourceHalfDepthMm": 112.63135505561546,
+      "sourceAreaMm2": 57079.29312382694
+    },
+    {
+      "sourceRelativeHipY": 70.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 158.5672054558476,
+      "sourceCenterAnteriorMm": -13.305285095077707,
+      "sourceHalfDepthMm": 111.82531011202688,
+      "sourceAreaMm2": 56466.88339851339
+    },
+    {
+      "sourceRelativeHipY": 75.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 157.50188982793767,
+      "sourceCenterAnteriorMm": -11.355048596440021,
+      "sourceHalfDepthMm": 111.00461984154575,
+      "sourceAreaMm2": 55781.82067605593
+    },
+    {
+      "sourceRelativeHipY": 80.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 156.27115088828623,
+      "sourceCenterAnteriorMm": -9.35188952072614,
+      "sourceHalfDepthMm": 110.02360724099202,
+      "sourceAreaMm2": 54992.5983200046
+    },
+    {
+      "sourceRelativeHipY": 85.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 154.96723483256704,
+      "sourceCenterAnteriorMm": -7.404924726508469,
+      "sourceHalfDepthMm": 108.96967468059479,
+      "sourceAreaMm2": 54112.29959645571
+    },
+    {
+      "sourceRelativeHipY": 90.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 153.74130241643843,
+      "sourceCenterAnteriorMm": -5.582292822604444,
+      "sourceHalfDepthMm": 107.68960693350311,
+      "sourceAreaMm2": 53188.849462051265
+    },
+    {
+      "sourceRelativeHipY": 95.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 152.70774486855163,
+      "sourceCenterAnteriorMm": -3.8941631173947258,
+      "sourceHalfDepthMm": 106.3663593187969,
+      "sourceAreaMm2": 52271.13008865384
+    },
+    {
+      "sourceRelativeHipY": 100.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 151.85954905690846,
+      "sourceCenterAnteriorMm": -2.5616207772839488,
+      "sourceHalfDepthMm": 105.3975916825248,
+      "sourceAreaMm2": 51409.05835265556
+    },
+    {
+      "sourceRelativeHipY": 105.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 151.1123390479181,
+      "sourceCenterAnteriorMm": -1.5193170556220537,
+      "sourceHalfDepthMm": 104.6786669432625,
+      "sourceAreaMm2": 50619.78518063373
+    },
+    {
+      "sourceRelativeHipY": 110.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 150.36512903892776,
+      "sourceCenterAnteriorMm": -0.7512370748862338,
+      "sourceHalfDepthMm": 104.16302343386843,
+      "sourceAreaMm2": 49904.371614254705
+    },
+    {
+      "sourceRelativeHipY": 115.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 149.60403155227854,
+      "sourceCenterAnteriorMm": -0.023603189529403323,
+      "sourceHalfDepthMm": 103.6069338290954,
+      "sourceAreaMm2": 49244.50967131693
+    },
+    {
+      "sourceRelativeHipY": 120.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 148.8228616789711,
+      "sourceCenterAnteriorMm": 0.6635237646645962,
+      "sourceHalfDepthMm": 103.11517804296571,
+      "sourceAreaMm2": 48654.75297005872
+    },
+    {
+      "sourceRelativeHipY": 125.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 147.95243259822612,
+      "sourceCenterAnteriorMm": 1.4036320915611284,
+      "sourceHalfDepthMm": 102.84981447695043,
+      "sourceAreaMm2": 48118.02950140528
+    },
+    {
+      "sourceRelativeHipY": 130.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 146.99333672818892,
+      "sourceCenterAnteriorMm": 2.143740418457668,
+      "sourceHalfDepthMm": 102.58445091093515,
+      "sourceAreaMm2": 47606.88320586857
+    },
+    {
+      "sourceRelativeHipY": 135.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 145.90932268410208,
+      "sourceCenterAnteriorMm": 2.888171223633144,
+      "sourceHalfDepthMm": 102.3234098231988,
+      "sourceAreaMm2": 47087.15895852728
+    },
+    {
+      "sourceRelativeHipY": 140.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 144.82393085040337,
+      "sourceCenterAnteriorMm": 3.537366310754088,
+      "sourceHalfDepthMm": 101.98575056617577,
+      "sourceAreaMm2": 46565.27867237144
+    },
+    {
+      "sourceRelativeHipY": 145.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 143.73853901670464,
+      "sourceCenterAnteriorMm": 4.0783354794624955,
+      "sourceHalfDepthMm": 101.65194570080315,
+      "sourceAreaMm2": 46095.658260611744
+    },
+    {
+      "sourceRelativeHipY": 150.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 142.79415913387726,
+      "sourceCenterAnteriorMm": 4.459176597195807,
+      "sourceHalfDepthMm": 101.39776492462582,
+      "sourceAreaMm2": 45721.0860705153
+    },
+    {
+      "sourceRelativeHipY": 155.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 141.91932717732925,
+      "sourceCenterAnteriorMm": 4.793670293438694,
+      "sourceHalfDepthMm": 101.42415266897477,
+      "sourceAreaMm2": 45417.259960303
+    },
+    {
+      "sourceRelativeHipY": 160.0,
+      "sourceTopologicalLoops": 1,
+      "sourceHalfBreadthMm": 141.21077618968866,
+      "sourceCenterAnteriorMm": 5.031950005087985,
+      "sourceHalfDepthMm": 101.73236796261583,
+      "sourceAreaMm2": 45243.179118869404
+    }
+  ],
+  "rejected": [],
+  "normalizedRows": [
+    [
+      -250.0,
+      0.951419582974133,
+      0.7679198762329411,
+      0.20138273139658092,
+      2
+    ],
+    [
+      -245.0,
+      0.9544151115192921,
+      0.774949435626403,
+      0.2014406872066686,
+      2
+    ],
+    [
+      -240.0,
+      0.9577569341361284,
+      0.7815909885466492,
+      0.20111063654354086,
+      2
+    ],
+    [
+      -235.0,
+      0.9614653774876857,
+      0.7879090422467264,
+      0.20110408510058203,
+      2
+    ],
+    [
+      -230.0,
+      0.9652215016459879,
+      0.7934675846056513,
+      0.20080628234651038,
+      2
+    ],
+    [
+      -225.0,
+      0.9689776258042899,
+      0.7982866747701379,
+      0.20119840097635625,
+      2
+    ],
+    [
+      -220.0,
+      0.9726864717094622,
+      0.8023518109819147,
+      0.20164802447484903,
+      2
+    ],
+    [
+      -215.0,
+      0.976266443952553,
+      0.8058677156811408,
+      0.20230110245338764,
+      2
+    ],
+    [
+      -210.0,
+      0.9795221768967595,
+      0.808637213491418,
+      0.20347903795955224,
+      2
+    ],
+    [
+      -205.0,
+      0.9821268866452085,
+      0.8110934374067897,
+      0.2044407998877032,
+      2
+    ],
+    [
+      -200.0,
+      0.9847084969444496,
+      0.8133675674490406,
+      0.20467656215360264,
+      2
+    ],
+    [
+      -195.0,
+      0.9872790249880814,
+      0.8156829108269965,
+      0.20494081515626325,
+      2
+    ],
+    [
+      -190.0,
+      0.9898495530317132,
+      0.817897234655915,
+      0.2051628104207106,
+      2
+    ],
+    [
+      -185.0,
+      0.9927262485209429,
+      0.8199603132393033,
+      0.20521077104277402,
+      2
+    ],
+    [
+      -180.0,
+      0.9959149923747568,
+      0.8217385699675785,
+      0.20497390980972446,
+      2
+    ],
+    [
+      -175.0,
+      0.9993302519811708,
+      0.8233233470468899,
+      0.20457233275089762,
+      2
+    ],
+    [
+      -170.0,
+      1.0027455115875847,
+      0.8245979630185394,
+      0.20359782412768626,
+      2
+    ],
+    [
+      -165.0,
+      1.0061607711939988,
+      0.8259511309484106,
+      0.20247216694156536,
+      2
+    ],
+    [
+      -160.0,
+      1.0095249490344442,
+      0.8272364664622224,
+      0.20127867733938498,
+      2
+    ],
+    [
+      -155.0,
+      1.0123467047955883,
+      0.8285218019760342,
+      0.2000851877372047,
+      2
+    ],
+    [
+      -150.0,
+      1.015072845293021,
+      0.8297674102592846,
+      0.19885197090446302,
+      2
+    ],
+    [
+      -145.0,
+      1.0173011426322998,
+      0.8312402974453406,
+      0.1973529965428488,
+      2
+    ],
+    [
+      -140.0,
+      1.0191530472137664,
+      0.8337058210659808,
+      0.19498809619137283,
+      2
+    ],
+    [
+      -135.0,
+      1.0210049517952333,
+      0.836730708186799,
+      0.19183273669045892,
+      2
+    ],
+    [
+      -130.0,
+      1.0226161248470889,
+      0.8397117202696083,
+      0.18859887252512433,
+      2
+    ],
+    [
+      -125.0,
+      1.0235252418474103,
+      0.8422822822772625,
+      0.18482418128703476,
+      2
+    ],
+    [
+      -120.0,
+      1.0240642904706945,
+      0.8444971886916397,
+      0.17951152796534972,
+      1
+    ],
+    [
+      -115.0,
+      1.0241178868069831,
+      0.8462897608170435,
+      0.17377654035469162,
+      1
+    ],
+    [
+      -110.0,
+      1.0239684966483735,
+      0.8475914379501759,
+      0.1675506577517618,
+      1
+    ],
+    [
+      -105.0,
+      1.023541952622126,
+      0.8487100940109035,
+      0.16114175407642728,
+      1
+    ],
+    [
+      -100.0,
+      1.0220673273668608,
+      0.8496435727190065,
+      0.1545476730484682,
+      1
+    ],
+    [
+      -95.0,
+      1.01967775447862,
+      0.8508081744885426,
+      0.14736908118670822,
+      1
+    ],
+    [
+      -90.0,
+      1.0181782061758233,
+      0.8522188363703037,
+      0.1396446914068175,
+      1
+    ],
+    [
+      -85.0,
+      1.0173256260179149,
+      0.8539673514318592,
+      0.13133208270779148,
+      1
+    ],
+    [
+      -80.0,
+      1.01690457368112,
+      0.8561479323370188,
+      0.12231133537978038,
+      1
+    ],
+    [
+      -75.0,
+      1.0164902476218087,
+      0.8590480930033185,
+      0.1125710082906295,
+      1
+    ],
+    [
+      -70.0,
+      1.0160033804023798,
+      0.8625674477724116,
+      0.10226849321885763,
+      1
+    ],
+    [
+      -65.0,
+      1.0152836682514468,
+      0.8699780819707477,
+      0.09089357590521992,
+      1
+    ],
+    [
+      -60.0,
+      1.0145067542305066,
+      0.8820026871354699,
+      0.07725540046106734,
+      1
+    ],
+    [
+      -55.0,
+      1.0137298402095667,
+      1.0135592329896126,
+      0.18106327295157032,
+      1
+    ],
+    [
+      -50.0,
+      1.012885874486434,
+      1.0163938044412189,
+      0.1551699592010527,
+      1
+    ],
+    [
+      -45.0,
+      1.01103614339077,
+      1.0168353062126445,
+      0.1268835757703544,
+      1
+    ],
+    [
+      -40.0,
+      1.0087878048535228,
+      1.0142599944284396,
+      0.0968934281869741,
+      1
+    ],
+    [
+      -35.0,
+      1.0065394663162757,
+      1.007172878981611,
+      0.06620731484437127,
+      1
+    ],
+    [
+      -30.0,
+      1.0042911277790285,
+      0.9962188760395395,
+      0.033856103687599205,
+      1
+    ],
+    [
+      -25.0,
+      1.0020427892417814,
+      0.9891656824965913,
+      0.0070085632579414475,
+      1
+    ],
+    [
+      -20.0,
+      1.0,
+      1.0,
+      0.0,
+      1
+    ],
+    [
+      -15.0,
+      0.9980523298826334,
+      1.018585137702244,
+      0.004738253933983616,
+      1
+    ],
+    [
+      -10.0,
+      0.9961046597652666,
+      1.03442565745772,
+      0.010441882298001574,
+      1
+    ],
+    [
+      -5.0,
+      0.9941569896479,
+      1.046178153661721,
+      0.015111009150364462,
+      1
+    ],
+    [
+      0.0,
+      0.9936859348187691,
+      1.0572949152942657,
+      0.02223171044613274,
+      1
+    ],
+    [
+      5.0,
+      0.9938666552265196,
+      1.067376591826461,
+      0.03160943847048634,
+      1
+    ],
+    [
+      10.0,
+      0.993704116015724,
+      1.0759330694756235,
+      0.040048156074591654,
+      1
+    ],
+    [
+      15.0,
+      0.9930840892342135,
+      1.083316545851311,
+      0.048574441799249767,
+      1
+    ],
+    [
+      20.0,
+      0.9917079940009036,
+      1.0880770557888044,
+      0.0584084209419628,
+      1
+    ],
+    [
+      25.0,
+      0.9899420708984676,
+      1.0900848868202533,
+      0.06777801827927507,
+      1
+    ],
+    [
+      30.0,
+      0.9874649377351383,
+      1.0912505193824884,
+      0.07732386896443223,
+      1
+    ],
+    [
+      35.0,
+      0.9842262189196588,
+      1.0914476124683943,
+      0.08678234798738754,
+      1
+    ],
+    [
+      40.0,
+      0.9798327159681894,
+      1.0909448771279635,
+      0.09694065543667935,
+      1
+    ],
+    [
+      45.0,
+      0.9754392130167201,
+      1.089784085196975,
+      0.10775701947652917,
+      1
+    ],
+    [
+      50.0,
+      0.9719879527304632,
+      1.0860350216938737,
+      0.11925667588168429,
+      1
+    ],
+    [
+      55.0,
+      0.9694133122730052,
+      1.0786294385891517,
+      0.13117413496744323,
+      1
+    ],
+    [
+      60.0,
+      0.9666048890549432,
+      1.069896300124295,
+      0.1449834192511303,
+      1
+    ],
+    [
+      65.0,
+      0.9625635096231417,
+      1.061783034173615,
+      0.16143616493519605,
+      1
+    ],
+    [
+      70.0,
+      0.9574035410469678,
+      1.054184396605407,
+      0.17934004179380847,
+      1
+    ],
+    [
+      75.0,
+      0.9509713348946204,
+      1.046447696597865,
+      0.19772504680291236,
+      1
+    ],
+    [
+      80.0,
+      0.9435403291230342,
+      1.0371996276648034,
+      0.21660895635273233,
+      1
+    ],
+    [
+      85.0,
+      0.9356674915751647,
+      1.0272641375764495,
+      0.2349631187936696,
+      1
+    ],
+    [
+      90.0,
+      0.9282655068273625,
+      1.0151968565268372,
+      0.25214518707432965,
+      1
+    ],
+    [
+      95.0,
+      0.9220250509059886,
+      1.0027225160857407,
+      0.268059294470011,
+      1
+    ],
+    [
+      100.0,
+      0.9169037796365994,
+      0.9935898812191685,
+      0.2806212568857965,
+      1
+    ],
+    [
+      105.0,
+      0.9123922445656715,
+      0.9868125314250593,
+      0.29044712116284566,
+      1
+    ],
+    [
+      110.0,
+      0.9078807094947434,
+      0.981951526870102,
+      0.2976878605824415,
+      1
+    ],
+    [
+      115.0,
+      0.9032853240447375,
+      0.9767092343704977,
+      0.3045473120573902,
+      1
+    ],
+    [
+      120.0,
+      0.8985687447198152,
+      0.972073420920403,
+      0.3110249020848415,
+      1
+    ],
+    [
+      125.0,
+      0.8933132325113495,
+      0.9695718215021619,
+      0.318001950923163,
+      1
+    ],
+    [
+      130.0,
+      0.8875223643457828,
+      0.9670702220839208,
+      0.3249789997614846,
+      1
+    ],
+    [
+      135.0,
+      0.8809772601335353,
+      0.9646093709466526,
+      0.331996796880779,
+      1
+    ],
+    [
+      140.0,
+      0.8744238370469692,
+      0.961426235395618,
+      0.3381168007556637,
+      1
+    ],
+    [
+      145.0,
+      0.8678704139604031,
+      0.9582794354427786,
+      0.3432165519311864,
+      1
+    ],
+    [
+      150.0,
+      0.862168398582676,
+      0.9558832569041744,
+      0.346806765662747,
+      1
+    ],
+    [
+      155.0,
+      0.8568863025110938,
+      0.9561320158687273,
+      0.3499600592685404,
+      1
+    ],
+    [
+      160.0,
+      0.8526081844561703,
+      0.9590375812816563,
+      0.35220633744828944,
+      1
+    ]
+  ],
+  "note": "One male atlas. Numeric external half-breadth at physical horizontal source sections. Different topology above/below groin retained. No source polygons emitted. Source absolute femoral landmark proxies from existing P25 protocol."
+}

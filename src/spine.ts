@@ -68,10 +68,12 @@ export function vertebralEndplates(b:VertebraSpec){
 /** Build independent measured lumbar wedges from the actual oriented
  * superior S1 body, not vertical body-center offsets. Upper spine keeps
  * its earlier local AP curve as a translated frame after L1. */
-export function vertebralChain(q:number,sacralSuperior:Vec3,sex:SexProfile='male',s1Anterior?:Vec3,s1Posterior?:Vec3):VertebraSpec[]{
+export function vertebralChain(q:number,sacralSuperior:Vec3,sex:SexProfile='male',s1Anterior?:Vec3,s1Posterior?:Vec3,axialScale=1):VertebraSpec[]{
   const targets=spineTargets(q),out:VertebraSpec[]=[];
+  if(!(axialScale>.7&&axialScale<1.3))throw new Error('Invalid anthropometric spine axial scale');
+  for(const d of Object.values(targets))for(const k of ['VBHa','VBHp','PDHl','PDHr'] as const)d[k]*=axialScale;
   let y=sacralSuperior[1];
-  const gap=(id:VertebralLevel,d:VertebralDimensions)=>id.startsWith('L')?lumbarDiscTargets(sex,Number(id.slice(1)))[1]:id.startsWith('T')&&Number(id.slice(1))>=10?thoracolumbarDiscTargets(sex,Number(id.slice(1)))[1]:gapBelow(id,d);
+  const gap=(id:VertebralLevel,d:VertebralDimensions)=>id.startsWith('L')?lumbarDiscTargets(sex,Number(id.slice(1)))[1]*axialScale:id.startsWith('T')&&Number(id.slice(1))>=10?thoracolumbarDiscTargets(sex,Number(id.slice(1)))[1]*axialScale:gapBelow(id,d);
   const total=SPINE_LEVELS.reduce((s,id)=>s+bodyHeight(targets[id])+gap(id,targets[id]),0);
   const anchors=[[0,sacralSuperior[2]],[.28,8],[.58,-25],[.82,-18],[1,0]];
   const zAt=(t:number)=>{
@@ -90,7 +92,7 @@ export function vertebralChain(q:number,sacralSuperior:Vec3,sex:SexProfile='male
   if(!s1Anterior||!s1Posterior)return out;
   let below=sacralSuperior,ap=unit(sub(s1Anterior,s1Posterior)),prevDepth=Math.hypot(...sub(s1Anterior,s1Posterior));
   for(let k=0;k<8;k++){
-    const b=out[k],d=b.dimensions,h=bodyHeight(d),dep=mean(d.EPDu,d.EPDl),level=Number(b.id.slice(1)),target=b.id.startsWith('L')?lumbarDiscTargets(sex,level):thoracolumbarDiscTargets(sex,level);
+    const b=out[k],d=b.dimensions,h=bodyHeight(d),dep=mean(d.EPDu,d.EPDl),level=Number(b.id.slice(1)),target=(b.id.startsWith('L')?lumbarDiscTargets(sex,level):thoracolumbarDiscTargets(sex,level)).map(x=>x*axialScale) as [number,number,number];
     const chord=mean(prevDepth,d.EPDl),wedge=Math.atan2(target[0]-target[2],chord),normal=up(ap);
     const upperAP=add(scale(ap,Math.cos(wedge)),scale(normal,Math.sin(wedge)));
     const localInferiorSlope=-(d.VBHa-d.VBHp)/(2*dep);

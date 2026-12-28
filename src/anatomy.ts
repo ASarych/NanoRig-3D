@@ -1,3 +1,4 @@
+import {solveBodyInverse,effectiveBodyParameters,inverseOsteometricTargets,refinePhysicalAxes,recordFinalSkeletalCalibration,type PhysicalAxes,type BodyInverseReceipt} from './bodyInverse.ts';
 import {faceMuscleField,faceMuscleSupportPoints} from './faceMuscles.ts';
 import {headCartilageFields,buildHeadCartilage} from './headCartilage.ts';
 import {headSkinReference,headMembraneFields,headMembraneSkinField} from './headSkin.ts';
@@ -87,7 +88,14 @@ export interface AnatomyParams {
   spineReference:number;
   ribAge:number;
   ribWeight:number;
+  chestCircumferenceMm:number; // 0 = source reference
+  waistCircumferenceMm:number;
+  hipCircumferenceMm:number;
+  bodyStatureMm:number; // 0 = conditional prior
+  bodyWeightKg:number; // 0 = conditional prior
+  bodyAgeYears:number; // 0 = adult source median in inverse mode
   breastVolumeMl:number; // 0 = source-conditioned adult profile
+  breastProjectionMm:number; // 0 = source-conditioned forward projection
   areolaDiameterMm:number; // 0 = source profile
   nippleDiameterMm:number; // 0 = source profile
   nippleProjectionMm:number; // 0 = source profile
@@ -124,13 +132,24 @@ export const DEFAULT_ANATOMY_PARAMS: AnatomyParams = {
   spineReference:0,
   ribAge:0,
   ribWeight:0,
+  chestCircumferenceMm:0,
+  waistCircumferenceMm:0,
+  hipCircumferenceMm:0,
+  bodyStatureMm:0,
+  bodyWeightKg:0,
+  bodyAgeYears:0,
   breastVolumeMl:0,
+  breastProjectionMm:0,
   areolaDiameterMm:0,
   nippleDiameterMm:0,
   nippleProjectionMm:0,
   blink: 0,
   jawOpen: 0,
 };
+
+/** Example adult exterior target. Skeleton/tissues are conditioned
+ * automatically from all paired anthropometry and the other controls. */
+export const FEMALE_90_60_90_PARAMS:Partial<AnatomyParams>={sexProfile:'female',chestCircumferenceMm:900,waistCircumferenceMm:600,hipCircumferenceMm:900,breastProjectionMm:40};
 
 export interface SexProfileSpec {
   id: SexProfile;
@@ -332,6 +351,8 @@ export interface AnatomyRig {
   hips:{left:HipLandmarks;right:HipLandmarks};
   statureReferenceMm:number;
   statureProxyMm:number;
+  anthropometryStatureMm:number;
+  bodyInverse?:BodyInverseReceipt;
 }
 
 export interface TissueSample {
@@ -380,7 +401,7 @@ export function validateAnatomyParams(input: Partial<AnatomyParams> = {}): Anato
   // Direct physical controls: zero selects a measured cohort reference.
   // The numerical control limits are operational geometry bounds, not
   // universal anatomical or clinical limits.
-  const direct={breastVolumeMl:[148,500],areolaDiameterMm:[10,60],nippleDiameterMm:[2,20],nippleProjectionMm:[.1,20]} as const;
+  const direct={chestCircumferenceMm:[500,1500],waistCircumferenceMm:[500,1500],hipCircumferenceMm:[500,1500],bodyStatureMm:[1350,2000],bodyWeightKg:[35,180],bodyAgeYears:[18,83],breastVolumeMl:[148,500],breastProjectionMm:[20,60],areolaDiameterMm:[10,60],nippleDiameterMm:[2,20],nippleProjectionMm:[.1,20]} as const;
   for(const key of Object.keys(direct) as (keyof typeof direct)[]){
     const v=merged[key],[lo,hi]=direct[key];if(typeof v!=='number'||!Number.isFinite(v)||v!==0&&(v<lo||v>hi))throw new Error(`Physical anatomy control "${key}" must be 0 (auto) or in [${lo},${hi}], got ${v}`);
   }
@@ -406,7 +427,13 @@ function rotateAroundCondyle(pt: Vec3, pivot: Vec3, angleRad: number): Vec3 {
 }
 
 export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig {
-  const params = validateAnatomyParams(input);
+  const requested=validateAnatomyParams(input),bodyInverse=solveBodyInverse(requested);
+  const base=assembleAnatomyRig(requested,bodyInverse);if(!bodyInverse)return base;
+  const physicalAxes=refinePhysicalAxes(requested,base,bodyInverse),next=assembleAnatomyRig(requested,bodyInverse,physicalAxes);
+  recordFinalSkeletalCalibration(next);return next;
+}
+function assembleAnatomyRig(requested:AnatomyParams,bodyInverse?:BodyInverseReceipt,physicalAxes?:PhysicalAxes):AnatomyRig{
+  const params=effectiveBodyParameters(requested,bodyInverse);
   const profile = SEX_PROFILES[params.sexProfile];
   const cs = profile.cranialScale;
 
@@ -528,7 +555,7 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
   const menton = gnathion;
 
   // Physical long-bone measurements; axial end-to-end extent is distinct from joint centers.
-  const postcranial=postcranialTargets(params.sexProfile,params);
+  const postcranial=physicalAxes?inverseOsteometricTargets(params,physicalAxes):postcranialTargets(params.sexProfile,params);
   const reference=postcranialReference(params.sexProfile);
   const long=longBoneDimensions(postcranial,params.sexProfile);
   const hScale=profile.statureMm/1755; // torso/head/foot sizing only, not limb lengths
@@ -543,9 +570,10 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
   // is Ruff 2012 European Holocene femur maximum length RMA, not geometry
   // and not a measurement of this generated character's external height.
   const statureReferenceMm=(params.sexProfile==='male'?428.5:435.6)+2.72*postcranial.FML;
-  const wristT=wristTargets(params.sexProfile,postcranial.RML,reference.RML,statureReferenceMm);
+  const anthropometryStatureMm=bodyInverse?.predicted.stature??statureReferenceMm;
+  const wristT=wristTargets(params.sexProfile,postcranial.RML,reference.RML,anthropometryStatureMm);
   long.radius.wrist={t:wristT};long.radius.distalOffset=wristT.radiusOffset;long.radius.distalDiameters=[wristT.grossWidth,wristT.cut[0][1]];
-  const footDimensions=footTargets(params.sexProfile,statureReferenceMm,postcranial.FML,postcranial.TML);
+  const footDimensions=footTargets(params.sexProfile,anthropometryStatureMm,postcranial.FML,postcranial.TML);
   const ankleT=ankleTargets(params.sexProfile,postcranial.TML,reference.TML,footDimensions.talus[1]);
   long.tibia.ankle={t:ankleT};long.tibia.distalOffset=ankleT.medialTip;
   long.tibia.distalDiameters=[ankleT.tibWidth,ankleT.tibDepth];
@@ -567,18 +595,18 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
 
   const pelvicWorld=(p:Vec3,side=1):Vec3=>[side*p[0],pelvisY+p[1],-6*hScale+p[2]];
   const sacrumTop:Vec3=pelvicWorld(pelvisAnatomy.points[177].map((v,i)=>(v+pelvisAnatomy.points[216][i])/2) as Vec3);
-  const vertebrae=vertebralChain(params.spineReference,sacrumTop,params.sexProfile,pelvicWorld(pelvisAnatomy.points[177]),pelvicWorld(pelvisAnatomy.points[216]));
+  const vertebrae=vertebralChain(params.spineReference,sacrumTop,params.sexProfile,pelvicWorld(pelvisAnatomy.points[177]),pelvicWorld(pelvisAnatomy.points[216]),bodyInverse?.spineAxialScale??1);
   const vc=(id:string)=>vertebrae.find(v=>v.id===id)!.center;
   const neckBaseY=vc('C7')[1];
   const craniovertebral=buildCraniovertebral(params.sexProfile,vertebrae.find(v=>v.id==='C3')!,basion);
   const headOrigin=craniovertebral.headOrigin;
   const statureProxyMm=profile.statureMm+(headOrigin[1]-profile.headOriginY);
-  const ribDemo=ribDemographics(params.sexProfile,params.ribAge,params.ribWeight,statureReferenceMm);
+  const ribDemo=ribDemographics(params.sexProfile,params.ribAge,params.ribWeight,anthropometryStatureMm);
   const ribs=buildRibs(vertebrae,ribDemo);
   const sternum=buildSternum(params.sexProfile,ribs);
   const shoulderGirdle={
-    left:buildShoulder(params.sexProfile,1,statureReferenceMm,sternum,postcranial.HHD),
-    right:buildShoulder(params.sexProfile,-1,statureReferenceMm,sternum,postcranial.HHD),
+    left:buildShoulder(params.sexProfile,1,anthropometryStatureMm,sternum,postcranial.HHD),
+    right:buildShoulder(params.sexProfile,-1,anthropometryStatureMm,sternum,postcranial.HHD),
   };
   const buildBodySide=(side:-1|1)=>{
     const g=side===1?shoulderGirdle.left:shoulderGirdle.right;
@@ -631,7 +659,7 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
   const kneeSide=(side:'left'|'right')=>buildPatella(params.sexProfile,side==='left'?1:-1,longBones.find(b=>b.id===side+'.femur')!,longBones.find(b=>b.id===side+'.tibia')!,reference.FEB);
   const patellae={left:kneeSide('left'),right:kneeSide('right')};
   const hyoid=buildHyoid(params.sexProfile,vertebrae.find(v=>v.id==='C3')!);
-  const handSide=(side:'left'|'right')=>registerHand(params.sexProfile,side==='left'?1:-1,statureReferenceMm,longBones.find(b=>b.id===side+'.radius')!,pairedBones.find(b=>b.id===side+'.ulna')!,params.age);
+  const handSide=(side:'left'|'right')=>registerHand(params.sexProfile,side==='left'?1:-1,anthropometryStatureMm,longBones.find(b=>b.id===side+'.radius')!,pairedBones.find(b=>b.id===side+'.ulna')!,params.age);
   const hands={left:handSide('left'),right:handSide('right')};
   body.left.hand=hands.left.registration.mcp[2];body.right.hand=hands.right.registration.mcp[2];
   const feet={left:buildFoot(params.sexProfile,1,footDimensions,body.left.ankle),right:buildFoot(params.sexProfile,-1,footDimensions,body.right.ankle)};
@@ -658,7 +686,7 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
     left,
     right,
     midline: { nasion, basion, prosthion, infradentale, gnathion, pogonion, symphysis, glabella, noseTip, subnasale, upperLip, lowerLip, menton },
-    body,postcranial,longBones,pairedBones,pelvisAnatomy,vertebrae,statureProxyMm,ribDemographics:ribDemo,ribs,sternum,shoulderGirdle,craniovertebral,statureReferenceMm,hands,feet,patellae,hyoid,hips,
+    body,postcranial,longBones,pairedBones,pelvisAnatomy,vertebrae,statureProxyMm,ribDemographics:ribDemo,ribs,sternum,shoulderGirdle,craniovertebral,statureReferenceMm,anthropometryStatureMm,bodyInverse,hands,feet,patellae,hyoid,hips,
   };
   orbit.depth=cranialCavities(rig).orbit.depth;
   if(orbit.depth<2*orbit.radius)throw new Error('Fitted orbital depth cannot contain the globe');

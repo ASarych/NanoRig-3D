@@ -17,7 +17,7 @@ import {buildGlutealLayers} from './glutealSheet.ts';
 import {localSAT,localSkin} from './skinFit.ts';
 import {LOWER_EXACT_SHAPES} from './lowerMuscleShape.ts';
 import {TRUNK_MUSCLE_FIT,TRUNK_SHEET_FIT,CUFF_SOURCE_VOLUME_SPLIT} from './trunkMuscleFit.ts';
-import {sagittalProfile,axillaSeparationReference} from './skinSurfaceFit.ts';
+import {sagittalProfile,directAbdominalPacking,axillaSeparationReference} from './skinSurfaceFit.ts';
 import {MUSCLE_BONE_REFERENCE,MUSCLE_VOLUME_FIT,LOWER_SHAPE_FIT,LOWER_DTI_FIT,BODY_EXTERNAL_FIT} from './bodySoftFit.ts';
 
 type Side='left'|'right';
@@ -476,6 +476,7 @@ function genericRings(path:Vec3[],ref:Vec3,aspect:number,wide?:number[]){
 function externalTargets(r:AnatomyRig){
  const f=BODY_EXTERNAL_FIT[r.params.sexProfile],h=clamp(r.statureReferenceMm,f.heightRange[0],f.heightRange[1]);
  const result={} as Record<keyof typeof f.targets,number>;
+ if(r.bodyInverse){for(const key of Object.keys(f.targets) as (keyof typeof f.targets)[])result[key]=r.bodyInverse.predicted[key];return result;}
  for(const key of Object.keys(f.targets) as (keyof typeof f.targets)[]){
   const [model,center,slope,proportional,residual,range]=f.targets[key];
   const modelName:string=model;
@@ -484,6 +485,15 @@ function externalTargets(r:AnatomyRig){
   // Soft-tissue controls determine separate fat/muscle fields below.
   result[key]=clamp(base,range[0],range[1]);
  }
+ // Direct measured external girths are independent of skeleton.
+ // Preserve the source cross-sectional aspect ratio as a numerical
+ // prior; actual muscle volumes and cortical surfaces remain hard
+ // constraints and may make a target infeasible.
+ for(const [value,girth,breadth,depth] of [
+  [r.params.chestCircumferenceMm,'chestcircumference','chestbreadth','chestdepth'],
+  [r.params.waistCircumferenceMm,'waistcircumference','waistbreadth','waistdepth'],
+  [r.params.hipCircumferenceMm,'buttockcircumference','hipbreadth','buttockdepth'],
+ ] as const)if(value>0){const ratio=value/result[girth];result[girth]=value;result[breadth]*=ratio;result[depth]*=ratio;}
  return result;
 }
 function fatThickness(r:AnatomyRig){
@@ -536,7 +546,7 @@ function trunkSheet(r:AnatomyRig,s:Side,name:keyof typeof TRUNK_SHEET_FIT,origin
    }return rr;
   };
   const section=radii.map(([inner,thickness],j)=>{
-   const th=theta0+(theta1-theta0)*j/(radii.length-1),x=Math.cos(th)*xScale,z=Math.sin(th)*zScale,scale=Math.hypot(x,z),angle=Math.atan2(z,x),prior=inner*scale;
+   const th=theta0+(theta1-theta0)*j/(radii.length-1),x=Math.cos(th)*xScale,z=Math.sin(th)*zScale,scale=Math.hypot(x,z),angle=Math.atan2(z,x),prior=inner*scale*directAbdominalPacking(r,y);
    const scye=axillaSeparationReference(r,ext,y),cos=Math.cos(angle),skinAllowance=localSkin(r.params.sexProfile,'chest')+.30*localSAT(r.params.sexProfile,'chest',0);
    const cap=scye&&cos>.001?(scye.x+scye.extraMm-scye.clearanceMm-skinAllowance)/cos:Infinity;
    // Preserve measured tissue volume while packing the sheet inside
@@ -647,6 +657,7 @@ function sourceUpper(r:AnatomyRig,s:Side,map:Map<string,TissueMesh>,volumes:Reco
  addMuscle('Multifidus','torso',l5,t6,[add(l5.point,[q*4,0,-2]),[q*19,body.thoraxLow[1],v('T12')[2]-42],add(t6.point,[q*4,0,-3])],X,1.2);
  {
   const t=targetVolume(r,'Rectus abdominis',volumes,len),rings=atlasUpperRings('Rectus abdominis',s,pub,sternumLow);
+  for(const ring of rings){const f=directAbdominalPacking(r,ring.p[1]);if(f!==1){const q=sagittalProfile(r,ring.p[1]);ring.p=[ring.p[0]*f,ring.p[1],q.skeletalZ+(ring.p[2]-q.skeletalZ)*f];}}
   out.push(makeMuscle('Rectus abdominis',s,'torso',rings,pub,sternumLow,t.volume,t.model+' + direct atlas sections',t.r2));
  }
  addMuscle('Quadratus lumborum','torso',crest,t12,[add(crest.point,[-q*15,0,-8]),[q*53,body.lumbar[1]+15,v('L3')[2]-22],t12.point],X,1.2);

@@ -5,6 +5,8 @@ import {SKIN_SHAPE,LIMB_CENTER_FIT,SURFACE_LANDMARK_FIT,localSAT,localSkin,type 
 import {difference,dot} from './postcranial.ts';
 import {BODY_EXTERNAL_FIT} from './bodySoftFit.ts';
 import {AXILLA_FIT} from './axillaFit.ts';
+import {HIP_SKIN_TRANSITION} from './hipSkinTransitionFit.ts';
+import {superiorIliacCrestY} from './bodyInverse.ts';
 type Side='left'|'right';
 export type Region='torso'|'shoulder'|'upperArm'|'forearm'|'thigh'|'calf'|'hip'|'hand'|'foot';
 export interface SkinStation {p:Vec3;a:number;b:number;region:Region;tag?:string;fatScale?:number;}
@@ -28,6 +30,36 @@ export function sagittalProfile(r:AnatomyRig,y:number){
  for(let i=1;i<anchors.length;i++){const a=anchors[i-1],b=anchors[i];if(y>a[0]&&y<=b[0]){const t=(y-a[0])/(b[0]-a[0]);sy=mix(a[1],b[1],t);z=mix(a[2],b[2],t);break;}if(y>b[0]){sy=b[1]+y-b[0];z=b[2];}}
  for(let i=1;i<rows.length;i++)if(sy<=rows[i][0]){const t=clamp((sy-rows[i-1][0])/(rows[i][0]-rows[i-1][0]),0,1);return {depth:mix(rows[i-1][1],rows[i][1],t),offset:mix(rows[i-1][2],rows[i][2],t),skeletalZ:z};}
  const a=rows.at(-1)!;return {depth:a[1],offset:a[2],skeletalZ:z};
+}
+/** External-waist conditioned abdominal wall registration only. The
+ * bony pelvis and rib origins are unchanged. The abdominal cavity
+ * geometry between them varies independently of skeletal dimensions.
+ * Actual local muscle thickness and volume are solved separately.
+ */
+export function directAbdominalPacking(r:AnatomyRig,y:number){
+ const requested=r.params.waistCircumferenceMm;if(!requested)return 1;
+ const b=r.body,crest=r.bodyInverse?superiorIliacCrestY(r):(b.left.iliacCrest[1]+b.right.iliacCrest[1])/2,top=b.thoraxLow[1],center=clamp(b.lumbar[1],crest+12,top-25);
+ if(y<=crest||y>=top)return 1;
+ const weight=y<=center?smooth((y-crest)/(center-crest)):smooth((top-y)/(top-center));
+ const f=BODY_EXTERNAL_FIT[r.params.sexProfile],h=clamp(r.anthropometryStatureMm,f.heightRange[0],f.heightRange[1]),g=f.targets.waistcircumference,
+  source=clamp(g[1]+g[2]*(h-f.heightMean),g[5][0],g[5][1]);
+ return 1+weight*(requested/source-1);
+}
+/** The atlas supplies dimensionless lateral continuity through the
+ * pelvis-to-thigh junction. Source absolute male breadth and anterior
+ * groin shape are not transferred to the adult female. Actual local
+ * cortical & tissue constraints always override this independent cap.
+ */
+export function hipLateralReference(r:AnatomyRig,hipBreadthMm:number,y:number){
+ if(!r.params.hipCircumferenceMm)return;
+ const f=HIP_SKIN_TRANSITION,b=r.body,hip=b.pelvis[1],crest=r.bodyInverse?superiorIliacCrestY(r):(b.left.iliacCrest[1]+b.right.iliacCrest[1])/2,crotch=surfaceLandmarks(r,hipBreadthMm).crotchY,knee=(b.left.knee[1]+b.right.knee[1])/2;
+ const src=y>=hip?(y-hip)/(crest-hip)*(f.crestY-f.hipY):y>=crotch?(hip-y)/(hip-crotch)*f.crotchRelativeY:
+  f.crotchRelativeY+(crotch-y)/(crotch-knee)*(f.kneeY-f.hipY-f.crotchRelativeY);
+ const rows=f.rows,first=rows[0][0],last=rows.at(-1)![0];if(src<=first||src>=last)return;
+ let i=1;while(i<rows.length-1&&src>rows[i][0])i++;
+ const [a,c]=[rows[i-1],rows[i]],w=mix(a[1],c[1],(src-a[0])/(c[0]-a[0]))*hipBreadthMm/2;
+ const weight=smooth((src-first)/(rows[12][0]-first))*smooth((last-src)/(last-(f.crestY-f.hipY)));
+ return {halfBreadthMm:w,weight,sourceRelativeY:src};
 }
 function torsoShape(r:AnatomyRig,y:number,angle:number){
  const b=r.body,t=SKIN_SHAPE.torso;
@@ -95,13 +127,15 @@ function layerValues(r:AnatomyRig,s:SkinStation,id:string,side:Side|undefined,an
  return blend(calf,thigh,smooth((s.p[1]-b.knee[1]+40)/80));
 }
 export function surfaceLandmarks(r:AnatomyRig,hipBreadthMm:number){
- const fit=SURFACE_LANDMARK_FIT[r.params.sexProfile],x=[r.statureReferenceMm,hipBreadthMm].map((v,i)=>clamp(v,fit.predictorRange[i][0],fit.predictorRange[i][1])-fit.predictorMean[i]);
+ if(r.bodyInverse){const p=r.bodyInverse.predicted,y=(r.body.left.trochanter[1]+r.body.right.trochanter[1])/2;return {trochanterProxyY:y,crotchY:y+p.crotchheight-p.trochanterionheight,navelReferenceY:y+p.waistheightomphalion-p.trochanterionheight,chestReferenceY:y+p.chestheight-p.trochanterionheight,frontCrotchArcMm:p.crotchlengthomphalion-p.crotchlengthposterioromphalion,backCrotchArcMm:p.crotchlengthposterioromphalion};}
+ const fit=SURFACE_LANDMARK_FIT[r.params.sexProfile],x=[r.anthropometryStatureMm,hipBreadthMm].map((v,i)=>clamp(v,fit.predictorRange[i][0],fit.predictorRange[i][1])-fit.predictorMean[i]);
  const value=(k:keyof typeof fit.targets)=>{const [a,b,range]=fit.targets[k];return clamp(a+b[0]*x[0]+b[1]*x[1],range[0],range[1]);};
  const y=(r.body.left.trochanter[1]+r.body.right.trochanter[1])/2;
  return {trochanterProxyY:y,crotchY:y-value('crotchBelowTrochanter'),navelReferenceY:y+value('waistAboveTrochanter'),chestReferenceY:y+value('chestAboveTrochanter'),frontCrotchArcMm:value('frontCrotchArc'),backCrotchArcMm:value('backCrotchArc')};
 }
 export function axillaLandmark(r:AnatomyRig,chestBreadth:number){
- const f=AXILLA_FIT[r.params.sexProfile],x=[r.statureReferenceMm,chestBreadth].map((a,j)=>clamp(a,f.predictorRange[j][0],f.predictorRange[j][1])-f.predictorMean[j]);
+ if(r.bodyInverse){const p=r.bodyInverse.predicted,acromionY=(r.shoulderGirdle.left.scapula.world[24][1]+r.shoulderGirdle.right.scapula.world[24][1])/2,drop=p.acromialheight-p.axillaheight;return {y:acromionY-drop,acromionY,acromionToAxillaMm:drop,independentAxillaAboveChestMm:p.axillaheight-p.chestheight};}
+ const f=AXILLA_FIT[r.params.sexProfile],x=[r.anthropometryStatureMm,chestBreadth].map((a,j)=>clamp(a,f.predictorRange[j][0],f.predictorRange[j][1])-f.predictorMean[j]);
  const value=(k:keyof typeof f.targets)=>{const [a,b,range]=f.targets[k];return clamp(a+b[0]*x[0]+b[1]*x[1],range[0],range[1]);};
  const acromionY=(r.shoulderGirdle.left.scapula.world[24][1]+r.shoulderGirdle.right.scapula.world[24][1])/2,drop=value('acromionAboveAxilla');
  return {y:acromionY-drop,acromionY,acromionToAxillaMm:drop,independentAxillaAboveChestMm:value('axillaAboveChest')};
@@ -133,14 +167,16 @@ export function mammaryTargets(r:AnatomyRig):MammaryTargets|undefined{
  // 30–40 mm, notch to projection point 190.5 mm and bilateral span
  // 200 mm. A surface measurement is not a world X coordinate.
  const q=clamp(r.params.adiposity,-1,1),volume=r.params.breastVolumeMl||mix(325.36,q<0?250:350,Math.abs(q)),
-  projection=clamp(35*Math.cbrt(volume/325.36),20,60),radius=Math.sqrt(volume*1000/(Math.PI*projection*CAP_INTEGRAL));
- const f=BODY_EXTERNAL_FIT.female,h=clamp(r.statureReferenceMm,f.heightRange[0],f.heightRange[1]),hb=f.targets.hipbreadth,hip=clamp(hb[1]+hb[2]*(h-f.heightMean),hb[5][0],hb[5][1]),landmark=surfaceLandmarks(r,hip);
- const external=(key:'chestbreadth'|'chestdepth')=>{const k=f.targets[key];return clamp(k[1]+k[2]*(h-f.heightMean),k[5][0],k[5][1]);};
+  projection=r.params.breastProjectionMm||clamp(35*Math.cbrt(volume/325.36),20,60),radius=Math.sqrt(volume*1000/(Math.PI*projection*CAP_INTEGRAL));
+ const f=BODY_EXTERNAL_FIT.female,h=clamp(r.anthropometryStatureMm,f.heightRange[0],f.heightRange[1]),hb=f.targets.hipbreadth,hip=clamp(hb[1]+hb[2]*(h-f.heightMean),hb[5][0],hb[5][1]),landmark=surfaceLandmarks(r,hip);
+ const external=(key:'chestbreadth'|'chestdepth')=>{if(r.bodyInverse)return r.bodyInverse.predicted[key];const k=f.targets[key];return clamp(k[1]+k[2]*(h-f.heightMean),k[5][0],k[5][1]);};
  // Interpret the anthropometric bilateral span as a front surface arc
  // on an independently fitted chest, rather than silently treating a
  // tape measurement as a chord. Qiao does not provide the full
  // protocol in the available abstract; report both on the actual mesh.
- const A=external('chestbreadth')/2,B=(external('chestdepth')-35)/2,target=200;
+ const chestSource=f.targets.chestcircumference,sourceGirth=clamp(chestSource[1]+chestSource[2]*(h-f.heightMean),chestSource[5][0],chestSource[5][1]),
+  chestScale=r.params.chestCircumferenceMm>0&&!r.bodyInverse?r.params.chestCircumferenceMm/sourceGirth:1,
+  A=external('chestbreadth')*chestScale/2,B=(external('chestdepth')*chestScale-35)/2,target=200;
  const arc=(cx:number)=>{
   const z=(x:number)=>B*Math.sqrt(Math.max(0,1-(x/A)**2))+projection*(mammaryCap(((x-cx)/radius)**2)+mammaryCap(((x+cx)/radius)**2));
   let last=-cx,depth=z(last),sum=0;for(let i=1;i<=128;i++){const x=-cx+2*cx*i/128,w=z(x);sum+=Math.hypot(x-last,w-depth);last=x;depth=w;}return sum;

@@ -4,7 +4,7 @@ import type {AnatomyRig,Vec3} from './anatomy.ts';
 import type {MuscleAttachment,MuscleGeometry,TissueMesh} from './bodySoftTissue.ts';
 import type {WallMuscle} from './bodyWall.ts';
 import {ABDOMINAL_WALL_FIT as FIT} from './abdominalWallFit.ts';
-import {sagittalProfile,axillaLandmark} from './skinSurfaceFit.ts';
+import {sagittalProfile,directAbdominalPacking,axillaLandmark} from './skinSurfaceFit.ts';
 import {dot,cross,difference} from './postcranial.ts';
 
 type Side='left'|'right';
@@ -204,7 +204,7 @@ export function buildAbdominalLayers(r:AnatomyRig,side:Side,bones:Map<string,Tis
  const build=(name:Layer,previous:(Node|undefined)[][][],factor:number)=>{
   const nodes=grid.map((row,i)=>row.map((c,j)=>{
    const v=sourceAt(name,c.sourceY,c.sourceAngle);if(!v)return undefined;
-   const th=Math.max(.12,v[1]*c.metric*factor),prior=v[0]*c.metric;
+   const th=Math.max(.12,v[1]*c.metric*factor),prior=v[0]*c.metric*directAbdominalPacking(r,c.y);
    let lower=.3;
    for(const x of previous){const q=x[i][j];if(q)lower=Math.max(lower,q.inner+q.thickness+.12);}
    const inner=pack(prior,th,lower,c.cortex,name);
