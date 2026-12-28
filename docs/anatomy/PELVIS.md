@@ -70,7 +70,9 @@ with internal diameter target from Goldman AcH and continuous medial wall.
 Real 3-D socket shape, cartilage, cup orientation and femoral contact are
 not calibrated; the single-sagittal-projection representation cannot capture
 all folds. Sacrum separate geometry is built by connecting measured anterior/
-posterior and alar points; neural foramina and coccyx remain absent.
+posterior and alar points; package 19 replaces this initial solid proxy
+with a branching neural canal, 16 foramina, hiatus and distinct coccyx.
+See [SACRUM_COCCYX.md](SACRUM_COCCYX.md).
 No part of a pre-existing triangulated model is stretched, copied or imported.
 
 Initial volumetric fan constructions produced unintended tunnels. Their geometry
@@ -83,9 +85,10 @@ coordinates, no detached island suppression.
 CPU validation: exact ASIS–PSIS distance and lateral crest breadth across 54
 combined body controls; 108 independent os coxae meshes all connected and
 closed with Euler characteristic 0 (one through-hole); generated outer breadth
-within 2 mm of target. Six separate sacrum meshes all connected and closed
-with Euler characteristic 2. These are geometry/topology checks, not anatomical
-surface accuracy or collision tests. Preview in studio shows these 3 bones
+within 2 mm of target. The original six sacrum proxies were connected with Euler 2; the
+current anatomical sacral regression instead requires Euler -32. These
+are geometry/topology checks, not anatomical surface accuracy or
+collision tests. Preview in studio shows the pelvis, sacrum and coccyx
 only when skeleton mode is requested; skin preview remains separate.
 
 Proximal-femur package update: [HIP.md](HIP.md) now distinguishes the

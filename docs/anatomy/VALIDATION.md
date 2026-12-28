@@ -25,3 +25,11 @@ registered proximal carpal row. The measured cross-protocol residuals
 and independent contact witness are in [WRIST.md](WRIST.md).
 After the plateau registration update, an independent repeated ankle
 witness also checked 339,514 sampled vertices without penetration.
+
+Sacrum and coccyx: [SACRUM_COCCYX.md](SACRUM_COCCYX.md).
+The actual sacral neural geometry is generated from a single connected
+envelope, with 16 foramina, canal and hiatus (Euler -32); the coccyx
+has separate Co1 and fused Co2–4 geometry. The whole-body
+[ASSEMBLY.md](ASSEMBLY.md) screen identifies still-unresolved
+articular overlap in 32 pairs of each neutral sex profile. Do not
+interpret the local manifold tests as completion of the global model.

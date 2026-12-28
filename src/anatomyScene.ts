@@ -14,7 +14,8 @@ import { sternumMeshes } from './sternum';
 import { ribMesh } from './ribs';
 import { sampleUpperCervical } from './upperCervical';
 import { sampleVertebra } from './spine';
-import { hemipelvisMesh, sampleSacrumField } from './pelvis';
+import { hemipelvisMesh, sacrumMesh } from './pelvis';
+import { coccyxGeometry } from './coccyx';
 import {
   extractAnatomyLayer,
   buildAnatomyHead,
@@ -878,11 +879,12 @@ export class SkinnedAnatomyHuman {
   private ensurePelvisPreview():void{
     const rig=this.lastRig,root=this.bones.root;
     if(!rig||!root||this.pelvicPreviewBuilt)return;
-    const sacrumField=sampleSacrumField(rig);
+    const sacrumField=sacrumMesh(rig);
     const meshes=[
       {id:'left.osCoxae',...hemipelvisMesh(rig.pelvisAnatomy,1)},
       {id:'right.osCoxae',...hemipelvisMesh(rig.pelvisAnatomy,-1)},
-      {id:'sacrum',...extractAnatomyLayer(sacrumField.volume,'bone','#ffffff',sacrumField.evaluate)},
+      {id:'sacrum',...sacrumField},
+      ...coccyxGeometry(rig.pelvisAnatomy,sacrumField.evaluate).meshes,
     ];
     const material=new THREE.MeshStandardMaterial({color:'#d8c8a0',roughness:.75});
     this.disposables.push(material);

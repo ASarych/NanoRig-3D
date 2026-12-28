@@ -1,8 +1,10 @@
 import { PELVIC_REFERENCE } from './pelvisFit.ts';
-import type { SexProfile, Vec3, AnatomyRig, GridSpec, AnatomyVolume, TissueLayer } from './anatomy.ts';
+import { sacralNeuralGeometry,sacralEnvelope } from './sacralNeural.ts';
+import { extractAnatomyLayer,type SexProfile,type Vec3,type AnatomyRig,type GridSpec,type AnatomyVolume,type TissueLayer } from './anatomy.ts';
 import type { PostcranialMeasurements } from './postcranial.ts';
 
 export interface PelvisAnchors {
+  sex:SexProfile;
   points: Record<number,Vec3>;
   asis:Vec3;
   psis:Vec3;
@@ -17,9 +19,6 @@ export interface PelvisAnchors {
 }
 type Field=(x:number,y:number,z:number)=>number;
 const d=(a:Vec3,b:Vec3)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
-const avg=(a:Vec3,b:Vec3):Vec3=>[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2];
-const sub=(a:Vec3,b:Vec3):Vec3=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
-const dot=(a:Vec3,b:Vec3)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 
 /** The reference is in ASIS-midpoint frame; map anatomical dimensions before generation.
  * Pelvis height remains a source-group reference, not a learned individual prediction. */
@@ -32,7 +31,7 @@ export function pelvisAnchors(profile:SexProfile,m:PostcranialMeasurements):Pelv
   const sz=Math.sqrt(dep2)/Math.abs(r.asis[2]-r.psis[2]);
   const local=(p:readonly number[]):Vec3=>[p[0]*sx,p[1]-r.hip[1],(p[2]-r.hip[2])*sz];
   const points=Object.fromEntries(Object.entries(r.points).map(([id,p])=>[id,local(p)]));
-  return {points,asis:local(r.asis),psis:local(r.psis),hip:local(r.hip),
+  return {sex:profile,points,asis:local(r.asis),psis:local(r.psis),hip:local(r.hip),
     crest:local(r.points[String(r.dimensionsMm.crestId) as keyof typeof r.points]),
     sacralBody:points[291],bib:m.BIB,ibl:m.IBL,socketHeight:m.AcH,headRadius:m.FHD/2,
     // 223 normal adult pelvis radiographs: apical JSW mean 4.19 mm.
@@ -41,17 +40,6 @@ export function pelvisAnchors(profile:SexProfile,m:PostcranialMeasurements):Pelv
     socketRadius:Math.max(m.AcH/2,m.FHD/2+4.19)};
 }
 
-function capsule(a:Vec3,b:Vec3,r0:number,r1:number):Field{
-  const v=sub(b,a),vl=dot(v,v);
-  return (x,y,z)=>{
-    const p:Vec3=[x-a[0],y-a[1],z-a[2]],t=vl>1e-9?Math.max(0,Math.min(1,dot(p,v)/vl)):0;
-    return Math.hypot(p[0]-t*v[0],p[1]-t*v[1],p[2]-t*v[2])-r0-t*(r1-r0);
-  };
-}
-function union(fields:Field[],k=0):Field{
-  return (x,y,z)=>{let f=1e6;for(const p of fields){const a=p(x,y,z),h=k>0?Math.max(0,1-Math.abs(f-a)/k):0;
-    f=Math.min(f,a)-k*h*h/4;}return f;};
-}
 // Signed sagittal contour, extruded only between measured medial/lateral surfaces.
 function sagittalContour(points:Vec3[]) {
   return (y:number,z:number)=>{
@@ -144,53 +132,31 @@ export function hemipelvisMesh(p:PelvisAnchors,side:1|-1=1,step=2.5){
   return {positions,indices:new Uint32Array(indices)};
 }
 
-/** Separate sacrum proxy from measured anterior/posterior profile and lateral ala.
- * Foramina and separate coccyx are deliberately not claimed. */
-export function sacrumField(p:PelvisAnchors):Field{
-  const q=p.points;
-  const stations=[
-    {front:q[177],back:q[216],wing:q[210]},
-    {front:q[294],back:q[240],wing:q[213]},
-    {front:q[297],back:q[243],wing:q[252]},
-    {front:q[300],back:q[246],wing:q[318]},
-    {front:q[306],back:q[255],wing:q[315]},
-    {front:q[312],back:q[249],wing:q[315]},
-  ];
-  const fields:Field[]=stations.map((s,i)=>{
-    const c=avg(s.front,s.back),rx=Math.abs(s.wing[0]),
-      rz=Math.max(3,Math.abs(s.front[2]-s.back[2])/2);
-    const prev=stations[Math.max(0,i-1)],next=stations[Math.min(stations.length-1,i+1)];
-    const ry=Math.max(rz,Math.abs(avg(prev.front,prev.back)[1]-avg(next.front,next.back)[1])/2);
-    return (x,y,z)=>(Math.hypot(x/rx,(y-c[1])/ry,(z-c[2])/rz)-1)*Math.min(rx,ry,rz);
-  });
-  for(let i=0;i<stations.length-1;i++){
-    const a=stations[i],b=stations[i+1];
-    fields.push(capsule(avg(a.front,a.back),avg(b.front,b.back),
-      Math.abs(a.front[2]-a.back[2])/2,Math.abs(b.front[2]-b.back[2])/2));
-  }
-  return union(fields,2);
-}
+/** Actual parametric sacral envelope and branched neural spaces. */
+export function sacrumOuterField(p:PelvisAnchors):Field{return sacralEnvelope(p).outer;}
+export function sacrumField(p:PelvisAnchors):Field{return sacralNeuralGeometry(p,p.sex).field;}
 
-export function sampleSacrumField(rig:AnatomyRig,step=3.0):{
-  volume:AnatomyVolume;evaluate:Field
-}{
-  const p=rig.pelvisAnatomy;
-  const all=Object.values(p.points),margin=35;
-  const bounds=(axis:number)=>{
-    const values=all.map(x=>x[axis]);
-    let a=Math.min(...values)-margin,b=Math.max(...values)+margin;
-    if(axis===0){a=-90;b=90;}
-    return [Math.floor(a/step)*step,Math.ceil(b/step)*step];
-  };
-  const [minX,maxX]=bounds(0),[minY,maxY]=bounds(1),[minZ,maxZ]=bounds(2);
+/** Sample in a rigid intrinsic frame aligned with the neural passage
+ * heights; this avoids oblique-grid aliasing of narrow cortical bridges.
+ * The emitted physical points are transformed by an orthonormal frame,
+ * not a mesh deformation. */
+export function sampleSacrumField(rig:AnatomyRig,step=1.05){
+  const p=rig.pelvisAnatomy,env=sacralEnvelope(p),g=sacralNeuralGeometry(p,p.sex);
+  const sacral=[177,210,213,216,234,240,243,246,249,252,255,291,294,297,300,303,306,309,312,315,318].map(i=>env.local(p.points[i]));
+  const margin=5,bounds=(a:number,b:number)=>[Math.floor((a-margin)/step)*step,Math.ceil((b+margin)/step)*step];
+  const w=Math.max(...sacral.map(v=>Math.abs(v[0])));
+  const [minX,maxX]=bounds(-w,w),[minY,maxY]=bounds(Math.min(...sacral.map(v=>v[1])),Math.max(...sacral.map(v=>v[1])));
+  const [minZ,maxZ]=bounds(Math.min(...sacral.map(v=>v[2])),Math.max(...sacral.map(v=>v[2]))+4);
   const grid:GridSpec={minX,maxX,minY,maxY,minZ,maxZ,step};
   const nx=Math.round((maxX-minX)/step)+1,ny=Math.round((maxY-minY)/step)+1,nz=Math.round((maxZ-minZ)/step)+1;
-  const field=new Float32Array(nx*ny*nz);
-  const evaluate=sacrumField(p);
-  let pos=0;
-  for(let x=0;x<nx;x++)for(let y=0;y<ny;y++)for(let z=0;z<nz;z++)
-    field[pos++]=evaluate(minX+x*step,minY+y*step,minZ+z*step);
-  // Extraction reads only the requested scalar layer; do not allocate unrelated fields.
+  const field=new Float32Array(nx*ny*nz);let pos=0;
+  for(let x=0;x<nx;x++)for(let y=0;y<ny;y++)for(let z=0;z<nz;z++)field[pos++]=g.localField(minX+x*step,minY+y*step,minZ+z*step);
   const fields={bone:field} as Record<TissueLayer,Float32Array>;
-  return {volume:{rig,grid,nx,ny,nz,fields},evaluate};
+  const volume:AnatomyVolume={rig,grid,nx,ny,nz,fields};
+  return {volume,evaluate:g.field,localEvaluate:g.localField,world:env.world};
+}
+export function sacrumMesh(rig:AnatomyRig,step=1.05){
+  const s=sampleSacrumField(rig,step),m=extractAnatomyLayer(s.volume,'bone','#ffffff',s.localEvaluate),positions=m.positions.slice();
+  for(let i=0;i<positions.length;i+=3)positions.set(s.world([positions[i],positions[i+1],positions[i+2]]),i);
+  return {positions,indices:m.indices,evaluate:s.evaluate};
 }

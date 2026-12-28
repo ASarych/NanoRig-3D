@@ -1,0 +1,49 @@
+// Reproduce the static anatomyScene.ts neutral preview at its exact rest coordinates.
+// JSON lines: generated triangle geometry, not external meshes. No WebGL needed.
+import { solveAnatomyRig,buildAnatomyHead,extractAnatomyLayer } from '../../src/anatomy.ts';
+import { longBoneMesh } from '../../src/postcranial.ts';
+import { hemipelvisMesh,sacrumMesh } from '../../src/pelvis.ts';
+import { coccyxGeometry } from '../../src/coccyx.ts';
+import { sampleUpperCervical } from '../../src/upperCervical.ts';
+import { sampleVertebra } from '../../src/spine.ts';
+import { ribMesh } from '../../src/ribs.ts';
+import { sternumMeshes } from '../../src/sternum.ts';
+import { clavicleMesh,sampleScapula,scapulaWorld } from '../../src/shoulder.ts';
+import { handBoneMesh } from '../../src/hand.ts';
+import { footBoneMesh } from '../../src/foot.ts';
+import { patellaMesh,hyoidMesh } from '../../src/kneeHyoid.ts';
+const translate=(p,c)=>Array.from(p,(v,i)=>v+c[i%3]);
+const scalar=s=>extractAnatomyLayer(s.volume,'bone','#ffffff',s.evaluate);
+for(const sexProfile of process.argv.slice(2).length?process.argv.slice(2):['male','female']){
+ const r=solveAnatomyRig({sexProfile}),bones=[];
+ const add=(id,b,offset=[0,0,0])=>bones.push({id,p:translate(b.positions,offset),i:Array.from(b.indices)});
+ const head=buildAnatomyHead(r);
+ add('craniofacial',extractAnatomyLayer(head.volume,'bone'),r.body.headOrigin);
+ for(const b of [...r.longBones,...r.pairedBones])add(b.id,longBoneMesh(b));
+ for(const side of ['left','right']){
+  add(r.patellae[side].id,patellaMesh(r.patellae[side]));
+  for(const b of r.hands[side].bones)add(b.id,handBoneMesh(b));
+  for(const b of r.feet[side].bones)add(b.id,footBoneMesh(b));
+ }
+ add('hyoid',hyoidMesh(r.hyoid));
+ const pelvis=[r.body.pelvis[0],r.body.pelvis[1],r.body.left.hip[2]];
+ add('left.osCoxae',hemipelvisMesh(r.pelvisAnatomy,1),pelvis);
+ add('right.osCoxae',hemipelvisMesh(r.pelvisAnatomy,-1),pelvis);
+ const sacrum=sacrumMesh(r);
+ add('sacrum',sacrum,pelvis);
+ for(const b of coccyxGeometry(r.pelvisAnatomy,sacrum.evaluate).meshes)add(b.id,b,pelvis);
+ for(const b of r.vertebrae)add(b.id,scalar(sampleVertebra(r,b)),b.center);
+ for(const b of [r.craniovertebral.atlas,r.craniovertebral.axis])add(b.id,scalar(sampleUpperCervical(r,b)),b.center);
+ for(const b of r.ribs)add(b.id,ribMesh(b));
+ for(const b of sternumMeshes(r.sternum))add(b.id,b);
+ const scapula=scalar(sampleScapula(r,r.shoulderGirdle.left.scapula));
+ for(const side of ['left','right']){
+  const g=r.shoulderGirdle[side];
+  add(g.clavicle.id,clavicleMesh(g.clavicle));
+  const p=[],i=Array.from(scapula.indices);
+  for(let j=0;j<scapula.positions.length;j+=3)p.push(...scapulaWorld(g.scapula,Array.from(scapula.positions.slice(j,j+3))));
+  if(side==='right')for(let j=0;j<i.length;j+=3)[i[j+1],i[j+2]]=[i[j+2],i[j+1]];
+  bones.push({id:g.scapula.id,p,i});
+ }
+ console.log(JSON.stringify({case:sexProfile,bones}));
+}

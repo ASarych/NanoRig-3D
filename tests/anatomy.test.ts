@@ -14,7 +14,9 @@ import {
   type Vec3,
 } from '../src/anatomy.ts';
 import { atlasField,axisField,condyleField,foramenMagnumField,sampleUpperCervical } from '../src/upperCervical.ts';
-import { hemipelvisMesh, sampleSacrumField } from '../src/pelvis.ts';
+import { hemipelvisMesh, sacrumMesh } from '../src/pelvis.ts';
+import { sacralEnvelope,sacralNeuralGeometry } from '../src/sacralNeural.ts';
+import { coccyxGeometry } from '../src/coccyx.ts';
 import { spineTargets, bodyHeight, sampleVertebra } from '../src/spine.ts';
 import { ribDemographics,ribTargets,ribCurve,ribBasis,ribMesh } from '../src/ribs.ts';
 import { clavicleMesh, clavicleCenterline, sampleScapula, scapulaWorld, scapulaField } from '../src/shoulder.ts';
@@ -247,7 +249,8 @@ test('postcranial physical bone dimensions and individual meshes survive extreme
 });
 
 
-test('pelvic reference dimensions, measured hip registration and single true obturator opening',()=>{
+test('pelvic reference dimensions, measured hip registration, obturator and sacral neural openings, and coccyx',()=>{
+  let largestWidth=0,largestHeight=0,nearestRim=0;
   const dist=(a:number[],b:number[])=>Math.hypot(...a.map((x,i)=>x-b[i]));
   const close=(a:number,b:number,e=1e-7)=>assert.ok(Math.abs(a-b)<e,`${a} != ${b}`);
   function topology(mesh:{positions:Float32Array;indices:Uint32Array},expectedEuler:number){
@@ -280,11 +283,64 @@ test('pelvic reference dimensions, measured hip registration and single true obt
     }
     for(const pelvicBreadth of [-1,0,1]){
       const rig=solveAnatomyRig({sexProfile,pelvicBreadth});
-      const {volume,evaluate}=sampleSacrumField(rig);
-      const mesh=extractAnatomyLayer(volume,'bone','#ffffff',evaluate);
-      topology(mesh,2); // continuous sacrum proxy; anatomical foramina not modeled
+      const mesh=sacrumMesh(rig);
+      topology(mesh,-32); // 16 foramina + superior canal + hiatus on one communicating lumen
+      const p=rig.pelvisAnatomy,g=sacralNeuralGeometry(p,sexProfile),env=sacralEnvelope(p);
+      assert.equal(g.openings.length,16);
+      for(const o of g.openings){
+        assert.ok(g.outer(...o.center)<.001&&g.outer(...o.center)>-.001);
+        assert.ok(g.void(...o.center)<-1);
+        const localCenter=env.local(o.center),sign=o.surface==='anterior'?-1:1;
+        // Actual projected outer-rim intersection in the physical field,
+        // then proximity to an emitted triangle vertex, not input equality.
+        const surface=(x:number,s:number)=>{
+          const mid=(env.front(s)+env.back(s))/2;let lo=mid,hi=mid+sign*(env.back(s)-env.front(s)+12);
+          if(env.fieldLocal(x,s,mid)>0)return undefined;
+          for(let j=0;j<26;j++){const v=(lo+hi)/2;if(env.fieldLocal(x,s,v)<0)lo=v;else hi=v;}
+          return env.world([x,s,(lo+hi)/2]);
+        };
+        for(let axis=0;axis<2;axis++){
+          let span=0;const target=axis?o.height:o.width;
+          for(const direction of [-1,1]){
+            let lo=0,hi=target*1.5;
+            for(let j=0;j<25;j++){
+              const d=(lo+hi)/2,q=surface(localCenter[0]+(axis?0:direction*d),localCenter[1]+(axis?direction*d:0));
+              if(q&&g.void(...q)<0)lo=d;else hi=d;
+            }
+            const d=(lo+hi)/2;span+=d;
+            const rim=surface(localCenter[0]+(axis?0:direction*d),localCenter[1]+(axis?direction*d:0))!;
+            let nearest=Infinity;
+            for(let i=0;i<mesh.positions.length;i+=3)nearest=Math.min(nearest,Math.hypot(mesh.positions[i]-rim[0],mesh.positions[i+1]-rim[1],mesh.positions[i+2]-rim[2]));
+            nearestRim=Math.max(nearestRim,nearest);assert.ok(nearest<1.7,'physical aperture rim exists in the emitted mesh');
+          }
+          if(axis)largestHeight=Math.max(largestHeight,Math.abs(span-target));else largestWidth=Math.max(largestWidth,Math.abs(span-target));
+          assert.ok(Math.abs(span-target)<1.1,'projected aperture dimensions');
+        }
+        for(let j=1;j<o.path.length;j++)for(let k=0;k<=8;k++){
+          const a=o.path[j-1],b=o.path[j],v=a.map((x,i)=>x+(b[i]-x)*k/8) as Vec3;
+          assert.ok(g.field(...v)>0,'all 16 anatomical paths are genuinely patent');
+        }
+      }
+      for(const x of g.canal)assert.ok(g.field(...x)>0,'continuous central canal');
+      for(const x of g.hiatus)assert.ok(g.field(...x)>=0,'open sacral hiatus');
+      const c=coccyxGeometry(p,mesh.evaluate);
+      assert.equal(c.targets.segmentCount,4);assert.equal(c.meshes.length,2);
+      for(const m of c.meshes)topology(m,2);
+      close(c.straightLength,c.targets.length,.002);close(c.profileThickness,c.targets.thickness,.005);
+      assert.ok(Math.abs(c.surfaceCurvedLength-c.targets.curved)<3,'independent curved contour residual');
+      assert.ok(c.sacralClearanceField>.79,'sacral-co1 field clearance');
+      const angle=(a:Vec3,b:Vec3)=>Math.acos(Math.max(-1,Math.min(1,a.reduce((s,x,i)=>s+x*b[i],0))))*180/Math.PI;
+      close(angle(c.axes[0],c.axes[1]),180-c.targets.firstAngle,.001);
+      close(angle(c.axes[0],c.axes[3]),180-c.targets.totalAngle,.001);
+      // The source coccygeal width and actual tip endpoints are real mesh extrema.
+      let width=0;for(let i=0;i<c.meshes[0].positions.length;i+=3)width=Math.max(width,Math.abs(c.meshes[0].positions[i]));
+      close(width*2,c.targets.widths[0],.002);
+      const tip=Array.from(c.meshes[1].positions.slice(-3)) as Vec3;
+      close(dist(tip,c.ends[3]),0,.002);
+      const local=env.local(c.actualSacralEndpoint);assert.ok(local[1]>env.L(306)[1]);
     }
   }
+  console.log(`Sacrum: 6 connected 18-opening solids, 96 actual projected neural apertures; max width/height residual ${largestWidth.toFixed(3)}/${largestHeight.toFixed(3)} mm, rim nearest vertex <= ${nearestRim.toFixed(3)} mm; 12 coccygeal solids`);
 });
 
 test('named vertebral bodies preserve measured profile, axial spacing and one open central canal',()=>{
