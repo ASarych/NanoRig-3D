@@ -37,3 +37,5 @@ Units: millimetres (`mm`), `Y` up (floor `Y = 0`, head origin `Y_head` derived f
 
 ## Active calibrated implementation
 The above V18 engineering baselines are historical. The current feature branch uses the [cranial calibration](CALIBRATION.md), [mandibular model](MANDIBLE.md), [postcranial fits](POSTCRANIAL.md), [pelvic reference](PELVIS.md), and [22-level vertebral model](SPINE.md). In particular the displayed pelvic width is skeletal BIB, not a sex stereotype; the displayed inclination is not a clinical Q-angle. The physical spinal chain sets neck and torso heights; the old profile stature is an envelope prior.
+
+The [thoracic cage](THORAX.md) now comprises 24 independently generated rib surfaces and three sternum components; actual cartilage and subject-specific contact remain unmodeled.

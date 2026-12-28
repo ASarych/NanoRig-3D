@@ -1,3 +1,5 @@
+import { buildSternum,type SternumSpec } from './sternum.ts';
+import { buildRibs,ribDemographics,type RibDemographics,type RibSpec } from './ribs.ts';
 import { vertebralChain, type VertebraSpec } from './spine.ts';
 import { pelvisAnchors, type PelvisAnchors } from './pelvis.ts';
 import { postcranialTargets, postcranialReference, longBoneDimensions, jointSpan, vectorUnit, move, type PostcranialMeasurements, type LongBoneSpec } from './postcranial.ts';
@@ -36,6 +38,8 @@ export const ANATOMY_MORPH_KEYS = [
   'humerusLength',
   'pelvicBreadth',
   'spineReference',
+  'ribAge',
+  'ribWeight',
 ] as const;
 
 export type AnatomyMorphKey = (typeof ANATOMY_MORPH_KEYS)[number];
@@ -65,6 +69,8 @@ export interface AnatomyParams {
   humerusLength:number;
   pelvicBreadth:number;
   spineReference:number;
+  ribAge:number;
+  ribWeight:number;
   blink: number; // [0, 1]
   jawOpen: number; // [0, 1]
 }
@@ -94,6 +100,8 @@ export const DEFAULT_ANATOMY_PARAMS: AnatomyParams = {
   humerusLength:0,
   pelvicBreadth:0,
   spineReference:0,
+  ribAge:0,
+  ribWeight:0,
   blink: 0,
   jawOpen: 0,
 };
@@ -285,6 +293,9 @@ export interface AnatomyRig {
   longBones:LongBoneSpec[];
   pelvisAnatomy:PelvisAnchors;
   vertebrae:VertebraSpec[];
+  ribDemographics:RibDemographics;
+  ribs:RibSpec[];
+  sternum:SternumSpec;
   statureProxyMm:number;
 }
 
@@ -536,6 +547,11 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
     );
   }
 
+  const statureProxyMm=profile.statureMm+(headOriginY-profile.headOriginY);
+  const ribDemo=ribDemographics(params.sexProfile,params.ribAge,params.ribWeight,statureProxyMm);
+  const ribs=buildRibs(vertebrae,ribDemo);
+  const sternum=buildSternum(params.sexProfile,ribs);
+
   return {
     params,
     profile,
@@ -550,7 +566,7 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
     left,
     right,
     midline: { nasion, basion, prosthion, infradentale, gnathion, pogonion, symphysis, glabella, noseTip, subnasale, upperLip, lowerLip, menton },
-    body,postcranial,longBones,pelvisAnatomy,vertebrae,statureProxyMm:profile.statureMm+(headOriginY-profile.headOriginY),
+    body,postcranial,longBones,pelvisAnatomy,vertebrae,statureProxyMm,ribDemographics:ribDemo,ribs,sternum,
   };
 }
 

@@ -14,6 +14,8 @@ import {
 } from '../src/anatomy.ts';
 import { hemipelvisMesh, sampleSacrumField } from '../src/pelvis.ts';
 import { spineTargets, bodyHeight, sampleVertebra } from '../src/spine.ts';
+import { ribDemographics,ribTargets,ribCurve,ribBasis,ribMesh } from '../src/ribs.ts';
+import { sternumMeshes } from '../src/sternum.ts';
 import { longBoneMesh, jointSpan } from '../src/postcranial.ts';
 import { cleanMesh } from '../src/mesh.ts';
 
@@ -305,4 +307,76 @@ test('named vertebral bodies preserve measured profile, axial spacing and one op
   const a=solveAnatomyRig({spineReference:-1}),b=solveAnatomyRig({spineReference:1});
   assert.notEqual(a.body.headOrigin[1],b.body.headOrigin[1]);
   assert.deepEqual(a.postcranial,b.postcranial);
+});
+
+test('published demographic ribs preserve intrinsic spiral geometry and articulated landmarks',()=>{
+  const close=(a:number,b:number,e=1e-6)=>assert.ok(Math.abs(a-b)<e,`${a} != ${b}`);
+  const dist=(a:number[],b:number[])=>Math.hypot(...a.map((x,i)=>x-b[i]));
+  const dot=(a:number[],b:number[])=>a.reduce((s,v,i)=>s+v*b[i],0);
+  let corrected=0,maxCorrection=0;
+  for(const sex of ['male','female'] as const)for(const age of [-1,0,1])for(const mass of [-1,0,1])
+    for(const h of [1450,1700,1950])for(let level=1;level<=12;level++){
+      const demo=ribDemographics(sex,age,mass,h),p=ribTargets(level,demo),c=ribCurve(p,160);
+      const peak=c.local[c.peakIndex],last=c.local.at(-1)!;
+      close(last[0],p.Sx);close(last[1],0);close(peak[0],p.Xp*p.Sx);close(peak[1],p.Yp*p.Sx);
+      close(Math.max(...c.local.map(v=>v[1])),peak[1]);
+      const angle=(a:number[],b:number[])=>Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;
+      close(angle(c.local[0],c.local[1]),c.proximalAngleUsed,1);
+      close(angle(c.local[c.peakIndex-1],peak),0,1);
+      close(angle(peak,c.local[c.peakIndex+1]),0,1);
+      assert.ok(c.proximalTangentLengthMm>=0&&c.local.every(v=>v.every(Number.isFinite)));
+      const correction=Math.abs(c.proximalAngleUsed-p.phi);
+      if(correction>1e-7)corrected++;
+      maxCorrection=Math.max(maxCorrection,correction);
+      for(const side of [-1,1] as const){
+        const b=ribBasis(p,side);close(Math.hypot(...b.x),1);close(Math.hypot(...b.y),1);
+        close(dot(b.x,b.y),0);close(dot(b.x,b.normal),0);close(dot(b.y,b.normal),0);
+      }
+    }
+  assert.ok(corrected>0&&maxCorrection<1.2,'feasibility correction is bounded');
+  // Independent numeric example quoted in the study: 6th rib span of an F50
+  // at ages 20 and 90 is approximately 179–197 mm (rounded coefficients).
+  const female20={sexFemale01:1 as const,ageYears:20,heightM:1.621,unclampedHeightM:1.621,weightKg:71.3};
+  close(ribTargets(6,female20).Sx,179.6,.5);
+  close(ribTargets(6,{...female20,ageYears:90}).Sx,197,1.5);
+  function closed(mesh:{positions:Float32Array;indices:Uint32Array}){
+    const n=mesh.positions.length/3,edges=new Map<number,number>();
+    const parent=Array.from({length:n},(_,i)=>i);
+    const find=(i:number)=>{while(i!==parent[i]){parent[i]=parent[parent[i]];i=parent[i]}return i};
+    let vol=0;
+    for(let i=0;i<mesh.indices.length;i+=3){
+      const ps=Array.from(mesh.indices.slice(i,i+3),x=>Array.from(mesh.positions.slice(x*3,x*3+3)));
+      const [a,b,c]=ps;vol+=a[0]*(b[1]*c[2]-b[2]*c[1])+a[1]*(b[2]*c[0]-b[0]*c[2])+a[2]*(b[0]*c[1]-b[1]*c[0]);
+      for(let j=0;j<3;j++){
+        const a=mesh.indices[i+j],b=mesh.indices[i+(j+1)%3],k=Math.min(a,b)*n+Math.max(a,b);
+        assert.ok(a!==b&&a<n&&b<n);parent[find(a)]=find(b);edges.set(k,(edges.get(k)||0)+1);
+      }
+    }
+    assert.ok(mesh.positions.every(Number.isFinite)&&vol>0);
+    assert.ok([...edges.values()].every(x=>x===2));
+    assert.equal(new Set(parent.map((_,i)=>find(i))).size,1);
+    assert.equal(n-edges.size+mesh.indices.length/3,2);
+  }
+  for(const sexProfile of ['male','female'] as const){
+    for(const ribAge of [-1,0,1]) for(const ribWeight of [-1,0,1]){
+      const r=solveAnatomyRig({sexProfile,ribAge,ribWeight});
+      assert.equal(r.ribs.length,24);
+      for(let i=0;i<24;i+=2){
+        const [a,b]=r.ribs.slice(i,i+2);
+        close(dist(a.centers[0],a.centers.at(-1)!),a.targets.Sx);
+        close(dist(b.centers[0],b.centers.at(-1)!),b.targets.Sx);
+        for(let j=0;j<a.centers.length;j++){
+          close(a.centers[j][0],-b.centers[j][0]);close(a.centers[j][1],b.centers[j][1]);close(a.centers[j][2],b.centers[j][2]);
+        }
+        if(ribAge===0||ribWeight===0){closed(ribMesh(a));closed(ribMesh(b));}
+      }
+      const s=r.sternum,d=s.dimensions;
+      close(dist(s.top,s.joint),d.manubriumLength);
+      close(dist(s.joint,s.lowerJoint),d.bodyLength);
+      close(dist(s.lowerJoint,s.tip),d.xiphoidLength);
+      const a=s.top.map((x,i)=>x-s.joint[i]),b=s.lowerJoint.map((x,i)=>x-s.joint[i]);
+      close(Math.acos(dot(a,b)/(Math.hypot(...a)*Math.hypot(...b)))*180/Math.PI,d.angleDeg);
+      for(const m of sternumMeshes(s))closed(m);
+    }
+  }
 });

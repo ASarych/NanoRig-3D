@@ -6,6 +6,8 @@
 
 import * as THREE from 'three';
 import { longBoneMesh, postcranialReference } from './postcranial';
+import { sternumMeshes } from './sternum';
+import { ribMesh } from './ribs';
 import { sampleVertebra } from './spine';
 import { hemipelvisMesh, sampleSacrumField } from './pelvis';
 import {
@@ -837,6 +839,23 @@ export class SkinnedAnatomyHuman {
       geo.setIndex(new THREE.BufferAttribute(source.indices,1));geo.computeVertexNormals();
       const obj=new THREE.Mesh(geo,material);obj.name=spec.id;obj.castShadow=true;
       parent.add(obj);this.boneObjects.push(obj);this.disposables.push(geo);
+    }
+    for(const spec of rig.ribs){
+      const binding=spec.level>=7?'spine2':'chest';
+      const base=binding==='spine2'?rig.body.thoraxLow:rig.body.thoraxTop;
+      const source=ribMesh(spec);
+      const geo=new THREE.BufferGeometry();
+      geo.setAttribute('position',new THREE.BufferAttribute(source.positions.map((v,i)=>(v-base[i%3])*.001),3));
+      geo.setIndex(new THREE.BufferAttribute(source.indices,1));geo.computeVertexNormals();
+      const obj=new THREE.Mesh(geo,material);obj.name=spec.id;obj.castShadow=true;
+      this.bones[binding].add(obj);this.boneObjects.push(obj);this.disposables.push(geo);
+    }
+    for(const spec of sternumMeshes(rig.sternum)){
+      const base=rig.body.thoraxTop,geo=new THREE.BufferGeometry();
+      geo.setAttribute('position',new THREE.BufferAttribute(spec.positions.map((v,i)=>(v-base[i%3])*.001),3));
+      geo.setIndex(new THREE.BufferAttribute(spec.indices,1));geo.computeVertexNormals();
+      const obj=new THREE.Mesh(geo,material);obj.name=spec.id;obj.castShadow=true;
+      this.bones.chest.add(obj);this.boneObjects.push(obj);this.disposables.push(geo);
     }
     this.spinePreviewBuilt=true;
   }

@@ -9,3 +9,5 @@ Verified Goldman osteometric source (1538 human skeletons), measurement dictiona
 Pelvis: original FAA-AM-82-9 named coordinate means and UMTRI transcription; individual-level source access limitations and group hold-out checks in [PELVIS.md](PELVIS.md).
 
 Axial skeleton: measured C3–L5 reference geometry, failed independent published polynomial transfer, measured level-specific disc intervals, and explicit unresolved parts: [SPINE.md](SPINE.md).
+
+Thorax: original demographic rib regression and logarithmic spiral derivation, measured sternum targets and remaining sectional-data access limitation: [THORAX.md](THORAX.md).

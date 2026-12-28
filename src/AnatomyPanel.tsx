@@ -254,12 +254,14 @@ export function AnatomyPanel({
                 ['humerusLength', `Плечевая HML · ${m.HML.toFixed(0)}`],
                 ['pelvicBreadth', `Таз BIB · ${m.BIB.toFixed(0)}`],
                 ['spineReference','Позвоночник: между средними групп'],
+                ['ribAge', `Рёбра: возраст · ${bodyRig.ribDemographics.ageYears.toFixed(0)} лет`],
+                ['ribWeight', `Рёбра: масса · ${bodyRig.ribDemographics.weightKg.toFixed(1)} кг`],
               ] as const).map(([key,label])=>(
                 <StudioSlider key={key} label={label} value={params[key]} min={-1} max={1} step={0.02}
                   defaultValue={0} onChange={(value)=>onPatch({[key]:value})}/>
               ))}
               <div className="text-[10px] text-slate-400">
-                *Наклон оси модели, не Q-угол. Режим скелета показывает готовые кости и оставшиеся оси.
+                *Наклон оси модели, не Q-угол. Режим скелета показывает кости и оставшиеся оси. Рост для модели рёбер: {Math.round(bodyRig.ribDemographics.heightM*100)} см {bodyRig.ribDemographics.heightM!==bodyRig.ribDemographics.unclampedHeightM?'(граница данных)':''}.
               </div>
             </div>
 
