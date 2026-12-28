@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   buildAnatomyHead,
+  buildAnatomyHeadBones,
+  sampleAnatomyBoneVolume,
+  extractAnatomyBoneLayer,
+  evaluateBoneFieldsLocal,
   evaluateTissuesLocal,
   exportAnatomyGLB,
   extractAnatomyLayer,
@@ -620,7 +624,7 @@ test('craniovertebral atlas axis and basicranial apertures replace dummy neck bo
     }
     for(const breadth of [-1,0,1]){
       const r=solveAnatomyRig({sexProfile,breadth});
-      topology(extractAnatomyLayer(sampleAnatomyVolume(r,4.5),'cranium','#ffffff'));
+      topology(extractAnatomyBoneLayer(sampleAnatomyBoneVolume(r),'cranium')); // actual production 2 mm bone grid
     }
   }
 });
@@ -1208,4 +1212,54 @@ test('source-conditioned wrist has three real rim landmarks, separate fossae, tr
   }
  }
  console.log(`Wrist: actual rim <= ${maxRim.toFixed(4)} mm; dry gross width residual <= ${maxGross.toFixed(3)}, CT section ML/AP <= ${maxCutML.toFixed(3)}/${maxCutAP.toFixed(3)}, ulnar head <= ${maxHead.toFixed(3)}, UV-like projection <= ${maxUV.toFixed(3)}, notch/fossae/Lister/groove nearest <= ${maxNotch.toFixed(3)}/${maxFossa.toFixed(3)}/${maxLister.toFixed(3)}/${maxGroove.toFixed(3)} mm`);
+});
+
+test('real cranial orbital and nasal apertures, separate mandible and source TMJ geometry',async()=>{
+  const {cranialCavities,orbitalRimPoints,nasalHalfWidth,mandibularCondyleRadii,maxillaryAlveolarField}=await import('../src/cranialCavities.ts');
+  const nearby=(m:{positions:Float32Array},p:Vec3)=>{
+    let d=Infinity;for(let i=0;i<m.positions.length;i+=3)d=Math.min(d,Math.hypot(m.positions[i]-p[0],m.positions[i+1]-p[1],m.positions[i+2]-p[2]));return d;
+  };
+  for(const sexProfile of ['male','female'] as const){
+    const male=sexProfile==='male',r=solveAnatomyRig({sexProfile}),open=solveAnatomyRig({sexProfile,jawOpen:1});
+    const {orbit:o,nasal:n}=cranialCavities(r),p=orbitalRimPoints(o);
+    const m=buildAnatomyHeadBones(r),cq=validateAnatomyMesh(m.cranium,r),mq=validateAnatomyMesh(m.mandible,r);
+    assert.equal(cq.components,1);assert.equal(mq.components,1);
+    assert.equal(cq.boundaryEdges+cq.nonManifoldEdges+mq.boundaryEdges+mq.nonManifoldEdges,0);
+    const cornea=r.orbit.z+r.orbit.radius;
+    for(let i=0;i<4;i++){
+      assert.ok(Math.abs((cornea-p[i][2])-(male?[5.8,18,5.3,11.6]:[5.8,17.9,6.3,12.4])[i])<1e-8);
+      assert.ok(nearby(m.cranium,p[i])<1.5,'actual rim landmark');
+      assert.ok(Math.abs(evaluateBoneFieldsLocal(...p[i],r).cranium)<1e-8);
+    }
+    for(let i=0;i<=20;i++){
+      const q=o.apex.map((v,j)=>v+(o.canalEnd[j]-v)*i/20) as Vec3;
+      assert.ok(evaluateBoneFieldsLocal(...q,r).cranium>0.5,'open optic canal through actual field');
+    }
+    let width=0;
+    for(let i=1;i<100;i++){
+      const y=n.bottomY+(n.topY-n.bottomY)*i/100;
+      width=Math.max(width,2*nasalHalfWidth(n,y));
+      assert.ok(evaluateBoneFieldsLocal(0,y,n.bottomZ+(n.topZ-n.bottomZ)*i/100+2,r).cranium>0);
+    }
+    assert.ok(Math.abs(width-r.cranial.NLB)<.01);
+    const maxillary=maxillaryAlveolarField(0,0,0,r);
+    assert.ok(nearby(m.cranium,[maxillary.width/2,r.midline.prosthion[1]+5,maxillary.back])<2);
+    assert.ok(nearby(m.cranium,r.midline.prosthion)<1.5);
+    const c=r.left.condyle,[rx,ry,rz]=mandibularCondyleRadii(r);
+    for(const delta of [[-rx,0,0],[rx,0,0],[0,ry,0],[0,0,-rz],[0,0,rz]]){
+      const q=c.map((v,j)=>v+delta[j]) as Vec3;
+      assert.ok(nearby(m.mandible,q)<1.3,'actual condylar support');
+      assert.ok(Math.abs(evaluateBoneFieldsLocal(...q,r).mandible)<1e-8);
+      assert.ok(Math.abs(evaluateBoneFieldsLocal(...q,r).cranium-evaluateBoneFieldsLocal(...q,open).cranium)<1e-7,'cranial field invariant to jaw pose');
+    }
+    for(const [a,b] of [['cranium','mandible'],['mandible','cranium']] as const){
+      const v=m[a].positions;
+      for(let i=0;i<v.length;i+=3)assert.ok(evaluateBoneFieldsLocal(v[i],v[i+1],v[i+2],r)[b]>=-.15,'actual neutral joint nonpenetration screen');
+    }
+    // The old source field has no true dynamic TMJ translation; the
+    // independent cranium is fixed when the existing hinge opens.
+    assert.deepEqual(r.left.condyle,open.left.condyle);
+    const openMesh=buildAnatomyHeadBones(open),oq=validateAnatomyMesh(openMesh.mandible,open);
+    assert.equal(oq.components,1);assert.equal(oq.boundaryEdges+oq.nonManifoldEdges,0,'posed jaw grid contains its actual extrema');
+  }
 });

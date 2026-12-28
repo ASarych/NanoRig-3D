@@ -1,3 +1,4 @@
+import {cranialCavities,applyCranialCavities,applyMaxillaryAlveolar,mandibularCondyleField,temporalFossaField} from './cranialCavities.ts';
 import {hipLandmarks,type HipLandmarks} from './hip.ts';
 import {buildPatella,buildHyoid,type PatellaSpec,type HyoidSpec} from './kneeHyoid.ts';
 import {ankleTargets,talarEnvelope} from './ankle.ts';
@@ -617,7 +618,7 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
     body[side].toe=feet[side].tip.reduce((a,b)=>a[2]>b[2]?a:b);
   }
 
-  return {
+  const rig:AnatomyRig={
     params,
     profile,
     sx,
@@ -633,6 +634,9 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
     midline: { nasion, basion, prosthion, infradentale, gnathion, pogonion, symphysis, glabella, noseTip, subnasale, upperLip, lowerLip, menton },
     body,postcranial,longBones,pairedBones,pelvisAnatomy,vertebrae,statureProxyMm,ribDemographics:ribDemo,ribs,sternum,shoulderGirdle,craniovertebral,statureReferenceMm,hands,feet,patellae,hyoid,hips,
   };
+  orbit.depth=cranialCavities(rig).orbit.depth;
+  if(orbit.depth<2*orbit.radius)throw new Error('Fitted orbital depth cannot contain the globe');
+  return rig;
 }
 
 // --- Smooth SDF Primitives (negative inside, mm) ---
@@ -742,12 +746,65 @@ function inverseVaultCoords(
   return [X * sx, Y * sy, Z * sz];
 }
 
-// Evaluates all 5 separate tissue fields at head-local coordinates (px, py, pz) in mm.
-export function evaluateTissuesLocal(px: number, py: number, pz: number, rig: AnatomyRig): TissueSample {
-  const { params, profile, sx, sy, sz, orbit, left, right, midline } = rig;
+function ramusField(px:number,py:number,pz:number,condyle:Vec3,coronoid:Vec3,gonion:Vec3,jt:number,cs:number){
+  const u=vectorUnit(gonion.map((v,i)=>v-condyle[i]) as Vec3);
+  const neck=move(condyle,u,10*cs);
+  // Coronion is a measured process tip, not the center of a sphere.
+  const towardGonion=vectorUnit(gonion.map((v,i)=>v-coronoid[i]) as Vec3);
+  const tipCenter=move(coronoid,towardGonion,6*jt);
+  return smin(sdSegment(px,py,pz,neck,gonion,4.5*jt,9.5*jt),
+    sdSegment(px,py,pz,tipCenter,gonion,6*jt,8.5*jt),3*cs);
+}
+const ramusSweepCache=new WeakMap<AnatomyRig,{condyle:Vec3;coronoid:Vec3;gonion:Vec3}[]>();
+function infratemporalClearance(bone:number,px:number,py:number,pz:number,rig:AnatomyRig,jt:number){
+  const c=rig.left.condyle,ax=Math.abs(px),cs=rig.profile.cranialScale;
+  // The coronoid and anterior ramus pass MEDIAL to the zygomatic arch.
+  // The old solid sphenoid blocked this corridor. Cut the invariant
+  // sweep of the actual measured ramus, not whichever pose is visible.
+  if(bone>3||ax<Math.min(c[0],rig.left.coronoid[0])-16||ax>c[0]+16||
+     py>c[1]+3||py<c[1]-75||pz<c[2]-18||pz>c[2]+65)return bone;
+  // Below the condylar head the posterior neck/ramus also needs
+  // clearance. Preserve the measured anterior/posterior TMJ cardinal
+  // support at the actual head center and above it.
+  if(pz<c[2]+2&&py>c[1]-4)return bone;
+  let sweep=ramusSweepCache.get(rig);
+  if(!sweep){
+    const cor=rotateAroundCondyle(rig.left.coronoid,c,-rig.jawAngleRad);
+    const go=rotateAroundCondyle(rig.left.gonion,c,-rig.jawAngleRad);
+    sweep=[0,.07,.14,.21,.28].map(a=>({condyle:c,coronoid:rotateAroundCondyle(cor,c,a),gonion:rotateAroundCondyle(go,c,a)}));
+    ramusSweepCache.set(rig,sweep);
+  }
+  let d=Infinity;
+  for(const q of sweep)d=Math.min(d,ramusField(ax,py,pz,q.condyle,q.coronoid,q.gonion,jt,cs));
+  // The regional 1.5 mm clearance is a geometric prior, not a TMJ
+  // measurement; the actual TMJ fossa uses its own primary evidence.
+  return Math.max(bone,1.5-d);
+}
+
+const maxillaryJawCache=new WeakMap<AnatomyRig,{gonion:Vec3;body:Vec3;chin:Vec3}>();
+function posteriorAlveolarClearance(bone:number,x:number,y:number,z:number,rig:AnatomyRig,jt:number){
+  const p=rig.midline.prosthion,ax=Math.abs(x),cs=rig.profile.cranialScale;
+  // Independent maxillary and mandibular osteometry can disagree
+  // near the posterior alveolar region. Keep the anterior prosthion
+  // and upper MAB construction; trim only the lower posterior body
+  // against the actual neutral lower mandibular sweep.
+  if(bone>3||ax<11||y>p[1]+7||z<p[2]-62||z>p[2]-12)return bone;
+  let q=maxillaryJawCache.get(rig);
+  if(!q){
+    const l=rig.left,c=l.condyle;
+    q={gonion:rotateAroundCondyle(l.gonion,c,-rig.jawAngleRad),body:rotateAroundCondyle(l.body,c,-rig.jawAngleRad),
+      chin:rotateAroundCondyle(l.chin,c,-rig.jawAngleRad)};maxillaryJawCache.set(rig,q);
+  }
+  const lower=smin(sdSegment(ax,y,z,q.gonion,q.body,9.5*jt,10.5*jt),
+    sdSegment(ax,y,z,q.body,q.chin,10.5*jt,9.5*jt),4*cs);
+  const local=Math.min(1.2-lower,p[1]+7-y,z-(p[2]-62),p[2]-12-z,ax-11);
+  return Math.max(bone,local);
+}
+
+/** Independent bone field for high-resolution cranial surfaces. */
+export function evaluateBoneFieldsLocal(px:number,py:number,pz:number,rig:AnatomyRig) {
+  const { profile, sx, sy, sz, orbit, left, right, midline } = rig;
   const cs = profile.cranialScale;
-  const muscleScale = 1 + 0.22 * params.muscleMass;
-  const fatScale = 1 + 0.35 * params.adiposity;
 
   // --- 1. BONE FIELD ---
   const [vx, vy, vz] = inverseVaultCoords(px, py, pz, rig);
@@ -785,10 +842,9 @@ export function evaluateTissuesLocal(px: number, py: number, pz: number, rig: An
   let mandible = 1e4;
   for (let s = 0; s < 2; s++) {
     const l = sides[s];
-    // Ramus: condyle -> gonion
-    mandible = smin(mandible, sdSegment(px, py, pz, l.condyle, l.gonion, 7.5 * jawThickness, 9.5 * jawThickness), 4 * cs);
-    // Coronoid process: coronoid -> gonion (proper temporalis attachment!)
-    mandible = smin(mandible, sdSegment(px, py, pz, l.coronoid, l.gonion, 6.0 * jawThickness, 8.5 * jawThickness), 4 * cs);
+    // Measured ML/AP condylar head and coronion/ramus.
+    mandible=smin(mandible,mandibularCondyleField(px,py,pz,rig,l.condyle),1.4*cs);
+    mandible=smin(mandible,ramusField(px,py,pz,l.condyle,l.coronoid,l.gonion,jawThickness,cs),2.5*cs);
     // Mandibular body & symphysis
     mandible = smin(mandible, sdSegment(px, py, pz, l.gonion, l.body, 9.5 * jawThickness, 10.5 * jawThickness), 4 * cs);
     mandible = smin(mandible, sdSegment(px, py, pz, l.body, l.chin, 10.5 * jawThickness, 9.5 * jawThickness), 4 * cs);
@@ -821,9 +877,29 @@ export function evaluateTissuesLocal(px: number, py: number, pz: number, rig: An
   }
   bone=smin(bone,condyleField(px,py,pz,base),1.8*cs);
   const fm=foramenMagnumField(px,py,pz,base,by);
+  // The frontonasal/medial orbital buttress must stay attached when
+  // the skull is narrow. The source interorbital distance bounds this
+  // central bony support; the actual orbital and nasal voids are cut
+  // afterwards. A previous narrow-only grid exposed two tiny
+  // unsupported medial fragments at the nasal root.
+  const nasalBridge:Vec3=[0,midline.nasion[1]-5*sy,midline.nasion[2]-12*sz];
+  const rootRadius=Math.min(8*cs,rig.cranial.DKB/2-1);
+  bone=smin(bone,sdSegment(px,py,pz,midline.nasion,nasalBridge,rootRadius,rootRadius),2*cs);
+  bone=applyMaxillaryAlveolar(bone,px,py,pz,rig);
+  bone=applyCranialCavities(bone,px,py,pz,rig);
+  bone=temporalFossaField(bone,px,py,pz,rig);
+  bone=infratemporalClearance(bone,px,py,pz,rig,jawThickness);
+  bone=posteriorAlveolarClearance(bone,px,py,pz,rig,jawThickness);
   const cranium=Math.max(bone,-fm);
   bone = Math.min(cranium,mandible); // preserve the two independent bone fields
+  return {bone,cranium,mandible,skinSupport,vx,vy,vz,nasalBoneEnd,ax,odx,ody,odz,sides};
+}
 
+// Evaluate the independent tissues at head-local coordinates, in mm.
+export function evaluateTissuesLocal(px: number, py: number, pz: number, rig: AnatomyRig): TissueSample {
+  const {params,profile,sx,sy,sz,orbit,left,right,midline}=rig;
+  const cs=profile.cranialScale,muscleScale=1+.22*params.muscleMass,fatScale=1+.35*params.adiposity;
+  const {bone,cranium,mandible,skinSupport,vx,vy,vz,nasalBoneEnd,ax,odx,ody,odz,sides}=evaluateBoneFieldsLocal(px,py,pz,rig);
   // --- 2. MUSCLE & TENDON FIELD ---
   let muscle = 1e4;
   for (let s = 0; s < 2; s++) {
@@ -1156,6 +1232,48 @@ export function sampleAnatomyVolume(rig: AnatomyRig, step = 4.5): AnatomyVolume 
   }
   sealInternalCavities(fields.skin, nx, ny, nz);
   return { rig, grid, nx, ny, nz, fields };
+}
+
+/** Cranial and mandibular bone-only sampling uses a finer grid than skin,
+ * avoiding repeated evaluation of unrelated muscle, fat and cartilage. */
+export function sampleAnatomyBoneVolume(rig:AnatomyRig,step=2):AnatomyVolume {
+  const grid=defaultHeadGrid(rig,step);
+  // Neck is a separate vertebral chain; no skin/neck envelope in this field.
+  const lower=Math.min(rig.midline.gnathion[1],rig.left.chin[1],rig.right.chin[1],rig.left.body[1],rig.right.body[1],
+    rig.left.gonion[1],rig.right.gonion[1],rig.midline.prosthion[1])-16;
+  grid.minY=Math.floor(lower/step)*step;
+  const nx=Math.round((grid.maxX-grid.minX)/step)+1,ny=Math.round((grid.maxY-grid.minY)/step)+1,nz=Math.round((grid.maxZ-grid.minZ)/step)+1;
+  const total=nx*ny*nz,empty=new Float32Array(0);
+  const fields:Record<TissueLayer,Float32Array>={bone:new Float32Array(total),cranium:new Float32Array(total),
+    mandible:new Float32Array(total),skin:empty,fat:empty,cartilage:empty,muscle:empty};
+  let i=0;
+  for(let ix=0;ix<nx;ix++)for(let iy=0;iy<ny;iy++)for(let iz=0;iz<nz;iz++){
+    const x=grid.minX+ix*step,y=grid.minY+iy*step,z=grid.minZ+iz*step;
+    const b=evaluateBoneFieldsLocal(x,y,z,rig);
+    fields.bone[i]=b.bone;fields.cranium[i]=b.cranium;fields.mandible[i]=b.mandible;i++;
+  }
+  return {rig,grid,nx,ny,nz,fields};
+}
+export function extractAnatomyBoneLayer(volume:AnatomyVolume,layer:'bone'|'cranium'|'mandible'='bone'){
+  return extractAnatomyLayer(volume,layer,'#ffffff',(x,y,z)=>evaluateBoneFieldsLocal(x,y,z,volume.rig)[layer]);
+}
+/** Preserve separate skull and mandible solids in the scene; packed mesh
+ * is only the compatibility/export representation, not a boolean union. */
+export function buildAnatomyHeadBones(rig:AnatomyRig,step=2){
+  const volume=sampleAnatomyBoneVolume(rig,step);
+  const cranium=extractAnatomyBoneLayer(volume,'cranium'),mandible=extractAnatomyBoneLayer(volume,'mandible');
+  const positions=new Float32Array(cranium.positions.length+mandible.positions.length);
+  const normals=new Float32Array(positions.length),colors=new Uint16Array(cranium.colors.length+mandible.colors.length);
+  const indices=new Uint32Array(cranium.indices.length+mandible.indices.length);
+  positions.set(cranium.positions);positions.set(mandible.positions,cranium.positions.length);
+  normals.set(cranium.normals);normals.set(mandible.normals,cranium.normals.length);
+  colors.set(cranium.colors);colors.set(mandible.colors,cranium.colors.length);
+  indices.set(cranium.indices);
+  for(let j=0;j<mandible.indices.length;j++)indices[cranium.indices.length+j]=mandible.indices[j]+cranium.vertexCount;
+  const bounds={min:cranium.bounds.min.map((v,i)=>Math.min(v,mandible.bounds.min[i])) as Vec3,
+    max:cranium.bounds.max.map((v,i)=>Math.max(v,mandible.bounds.max[i])) as Vec3};
+  const boneMesh={positions,normals,colors,indices,bounds,vertexCount:positions.length/3,triangleCount:indices.length/3};
+  return {cranium,mandible,boneMesh};
 }
 
 // 6-neighbor volumetric exterior flood-fill (VALIDATION.md):

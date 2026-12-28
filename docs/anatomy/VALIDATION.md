@@ -48,3 +48,15 @@ A canonical reflected SC registration corrected the geometry without
 loosening either tolerance; both affected checks then passed (972 hand
 solids, original extent/link tolerances retained). Full CI still checks
 the corrected immutable tree.
+
+Package 21: the 8 affected existing/new head QA groups passed in
+local runs. An independent breadth-only topology failure was traced
+to two unsupported medial nose-root fragments; connected the actual
+support before carving, then reran both strict production cranial
+tests (2/2, including six breadth-only skulls and both maximum-open
+mandibles). Six final combined cranial profiles: 12 connected
+manifold meshes, no opposite-bone field penetration < -0.15 mm.
+The full body audit with the two independent head objects also
+remains zero credible penetration candidates in M/F (121,083
+sampled actual vertices). Details and reproducers are in
+[CRANIAL_CAVITIES.md](CRANIAL_CAVITIES.md) and [ASSEMBLY.md](ASSEMBLY.md).

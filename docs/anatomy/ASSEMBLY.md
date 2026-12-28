@@ -72,3 +72,20 @@ node tools/anatomy/export_assembly_witness.mjs | python3 tools/anatomy/check_ass
 The gap option needs SciPy as well as NumPy. Candidate gap estimates
 are upper bounds from a limited selection of closest vertices;
 they can overestimate the true triangle-to-triangle distance.
+
+## Package 21: independent cranial solids
+
+The previously combined craniofacial preview has become two separate
+actual objects (cranium and mandible); the fine bone-only 2 mm grid
+adds detail rather than changing the body mesh resolution. The same
+global triangle-based screening remains zero credible penetrations.
+
+| Neutral profile | Objects | Total vertices | AABB candidates | Eligible (pair-counted) | Sampled | Credible penetration pairs |
+|---|---:|---:|---:|---:|---:|---:|
+| Male | 183 | 1,133,094 | 368 | 644,398 | 60,571 | 0 |
+| Female | 183 | 1,016,260 | 367 | 563,593 | 60,512 | 0 |
+
+[Final receipt](assembly-p21-witness.json). See also the explicit
+all-vertex separate jaw/cranium field screen and source metrics
+in [CRANIAL_CAVITIES.md](CRANIAL_CAVITIES.md). This does not resolve
+dentition, dynamic TMJ translation or complete skull sutures.

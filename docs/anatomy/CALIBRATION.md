@@ -94,3 +94,5 @@ conditional estimate. It moves the maxilla and its attached buccinator and lips.
   require existing dependencies. Frozen lockfile restored from
   55f23a1dd9fd22762206312506fc67c62b91ccd4 (identical package manifest before
   this test-script change); CI will exercise actual browser build and type check.
+
+Package 21 supersedes the early solid orbital/maxillary field limitation: see [CRANIAL_CAVITIES.md](CRANIAL_CAVITIES.md) for actual apertures, condylar surfaces, MAB/ZMB source fits and remaining limits.

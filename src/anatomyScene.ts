@@ -19,6 +19,7 @@ import { coccyxGeometry } from './coccyx';
 import {
   extractAnatomyLayer,
   buildAnatomyHead,
+  buildAnatomyHeadBones,
   solveAnatomyRig,
   type AnatomyParams,
   type AnatomyQAReport,
@@ -440,8 +441,8 @@ export class SkinnedAnatomyHuman {
     this.clear();
 
     const rig = solveAnatomyRig(params);
-    const { volume, skinMesh, qa } = buildAnatomyHead(rig, step, appearance.skinColor);
-    const boneMesh = extractAnatomyLayer(volume, 'bone', appearance.skinColor);
+    const { skinMesh, qa } = buildAnatomyHead(rig, step, appearance.skinColor);
+    const {cranium,mandible,boneMesh}=buildAnatomyHeadBones(rig);
 
     this.lastRig = rig;
     this.lastSkin = skinMesh;
@@ -741,10 +742,11 @@ export class SkinnedAnatomyHuman {
     const boneMat=new THREE.MeshStandardMaterial({color:'#d8c8a0',roughness:.75});
     const headMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.75});
     this.disposables.push(boneMat,headMat);
-    const headBoneGeo=buildHeadGeometry(boneMesh);
-    this.disposables.push(headBoneGeo);
-    const headBoneObj=new THREE.Mesh(headBoneGeo,headMat);
-    bones.head.add(headBoneObj);this.boneObjects.push(headBoneObj);
+    for(const [id,m] of [['cranium',cranium],['mandible',mandible]] as const){
+      const geo=buildHeadGeometry(m),obj=new THREE.Mesh(geo,headMat);
+      obj.name=id;this.disposables.push(geo);
+      bones.head.add(obj);this.boneObjects.push(obj);
+    }
     const bindName={femur:'thigh',tibia:'calf',humerus:'upperArm',radius:'forearm',ulna:'forearm',fibula:'calf'} as const;
     for(const spec of [...rig.longBones,...rig.pairedBones]){
       const source=longBoneMesh(spec);

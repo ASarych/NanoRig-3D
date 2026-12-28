@@ -1,0 +1,530 @@
+[
+  {
+    "sexProfile": "male",
+    "morph": -1,
+    "cranium": {
+      "vertices": 166856,
+      "components": 1,
+      "boundary": 0,
+      "nonmanifold": 0
+    },
+    "mandible": {
+      "vertices": 22768,
+      "components": 1,
+      "boundary": 0,
+      "nonmanifold": 0
+    },
+    "orbit": {
+      "area": 1045.5916,
+      "volume": 23056.1798,
+      "depth": 42.6682,
+      "exponent": 0.5375,
+      "rimField": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "rimNearest": [
+        0.4001,
+        0.5571,
+        0.8382,
+        0.8202
+      ],
+      "apexLengths": [
+        42.6168,
+        44.2448,
+        45.5987,
+        44.7669
+      ],
+      "globeMin": 3.2227,
+      "globehits": 0,
+      "canalMin": 1.2
+    },
+    "nasal": {
+      "width": 26.8212,
+      "target": 26.8224,
+      "length": 33.1418,
+      "apertureFieldMin": 0.3253
+    },
+    "maxillary": {
+      "MAB": 61.84731568293137,
+      "ZMB": 93.62411030990883,
+      "actualAlveolarLandmarkNearest": 1.0515,
+      "prosthionNearest": 0.2171,
+      "inner": 29.701865540838096,
+      "length": 37.02668316575502
+    },
+    "condyle": {
+      "radii": [
+        8.5875,
+        7.5,
+        4.44
+      ],
+      "nearest": [
+        0.496,
+        0.2057,
+        0.68,
+        0.1972,
+        0.1585
+      ],
+      "field": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "fossaNearest": [
+        2.2056,
+        1.9979,
+        2.4184,
+        2.0869,
+        1.5187
+      ],
+      "coronionNearest": 0.4794
+    },
+    "jawHits": 0,
+    "skullHits": 0
+  },
+  {
+    "sexProfile": "male",
+    "morph": 0,
+    "cranium": {
+      "vertices": 192428,
+      "components": 1,
+      "boundary": 0,
+      "nonmanifold": 0
+    },
+    "mandible": {
+      "vertices": 22896,
+      "components": 1,
+      "boundary": 0,
+      "nonmanifold": 0
+    },
+    "orbit": {
+      "area": 1157.0095,
+      "volume": 25513.0391,
+      "depth": 41.8643,
+      "exponent": 0.5123,
+      "rimField": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "rimNearest": [
+        0.2727,
+        0.6594,
+        0.1653,
+        0.1082
+      ],
+      "apexLengths": [
+        41.983,
+        45.2095,
+        45.8604,
+        44.5874
+      ],
+      "globeMin": 4.1152,
+      "globehits": 0,
+      "canalMin": 1.2
+    },
+    "nasal": {
+      "width": 26.8212,
+      "target": 26.8224,
+      "length": 36.35,
+      "apertureFieldMin": 0.348
+    },
+    "maxillary": {
+      "MAB": 65.22108930974908,
+      "ZMB": 97.45166353091474,
+      "actualAlveolarLandmarkNearest": 0.6892,
+      "prosthionNearest": 0.9188,
+      "inner": 31.322103533747793,
+      "length": 38.84
+    },
+    "condyle": {
+      "radii": [
+        8.5875,
+        7.5,
+        4.44
+      ],
+      "nearest": [
+        0.0862,
+        0.0706,
+        0.068,
+        0.1126,
+        0.2095
+      ],
+      "field": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "fossaNearest": [
+        2.256,
+        1.933,
+        2.492,
+        2.3489,
+        1.2946
+      ],
+      "coronionNearest": 0.3169
+    },
+    "jawHits": 0,
+    "skullHits": 0
+  },
+  {
+    "sexProfile": "male",
+    "morph": 1,
+    "cranium": {
+      "vertices": 220868,
+      "components": 1,
+      "boundary": 0,
+      "nonmanifold": 0
+    },
+    "mandible": {
+      "vertices": 22748,
+      "components": 1,
+      "boundary": 0,
+      "nonmanifold": 0
+    },
+    "orbit": {
+      "area": 1278.4438,
+      "volume": 28190.7681,
+      "depth": 41.2153,
+      "exponent": 0.4916,
+      "rimField": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "rimNearest": [
+        0.6245,
+        0.4039,
+        0.4196,
+        0.6698
+      ],
+      "apexLengths": [
+        41.427,
+        46.2823,
+        46.0925,
+        44.7202
+      ],
+      "globeMin": 5.0315,
+      "globehits": 0,
+      "canalMin": 1.2
+    },
+    "nasal": {
+      "width": 26.8212,
+      "target": 26.8224,
+      "length": 39.8236,
+      "apertureFieldMin": 0.3685
+    },
+    "maxillary": {
+      "MAB": 68.77915589176474,
+      "ZMB": 101.66311920521274,
+      "actualAlveolarLandmarkNearest": 1.6006,
+      "prosthionNearest": 1.2647,
+      "inner": 33.030847301159916,
+      "length": 40.55854589286353
+    },
+    "condyle": {
+      "radii": [
+        8.5875,
+        7.5,
+        4.44
+      ],
+      "nearest": [
+        0.2358,
+        0.6531,
+        0.4839,
+        0.405,
+        0.3623
+      ],
+      "field": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "fossaNearest": [
+        2.4319,
+        2.0642,
+        2.4461,
+        2.1202,
+        1.3017
+      ],
+      "coronionNearest": 0.4173
+    },
+    "jawHits": 0,
+    "skullHits": 0
+  },
+  {
+    "sexProfile": "female",
+    "morph": -1,
+    "cranium": {
+      "vertices": 151314,
+      "components": 1,
+      "boundary": 0,
+      "nonmanifold": 0
+    },
+    "mandible": {
+      "vertices": 18436,
+      "components": 1,
+      "boundary": 0,
+      "nonmanifold": 0
+    },
+    "orbit": {
+      "area": 989.3906,
+      "volume": 20786.1161,
+      "depth": 40.1093,
+      "exponent": 0.5184,
+      "rimField": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "rimNearest": [
+        0.4938,
+        0.9818,
+        0.2834,
+        0.1723
+      ],
+      "apexLengths": [
+        40.0806,
+        42.3994,
+        42.2267,
+        42.3368
+      ],
+      "globeMin": 4.2009,
+      "globehits": 0,
+      "canalMin": 1.2
+    },
+    "nasal": {
+      "width": 25.6778,
+      "target": 25.6791,
+      "length": 29.6982,
+      "apertureFieldMin": 0.2931
+    },
+    "maxillary": {
+      "MAB": 58.31600624678924,
+      "ZMB": 88.34899977550164,
+      "actualAlveolarLandmarkNearest": 1.0927,
+      "prosthionNearest": 1.392,
+      "inner": 28.252003677068224,
+      "length": 35.40284104041181
+    },
+    "condyle": {
+      "radii": [
+        8.5175,
+        6.4725375000000005,
+        4.425
+      ],
+      "nearest": [
+        1.1171,
+        0.7075,
+        0.5853,
+        0.6151,
+        0.3425
+      ],
+      "field": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "fossaNearest": [
+        2.3184,
+        1.982,
+        2.4752,
+        2.1971,
+        1.483
+      ],
+      "coronionNearest": 0.2307
+    },
+    "jawHits": 0,
+    "skullHits": 0
+  },
+  {
+    "sexProfile": "female",
+    "morph": 0,
+    "cranium": {
+      "vertices": 174824,
+      "components": 1,
+      "boundary": 0,
+      "nonmanifold": 0
+    },
+    "mandible": {
+      "vertices": 18506,
+      "components": 1,
+      "boundary": 0,
+      "nonmanifold": 0
+    },
+    "orbit": {
+      "area": 1091.8996,
+      "volume": 22939.7294,
+      "depth": 39.3263,
+      "exponent": 0.4934,
+      "rimField": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "rimNearest": [
+        0.2087,
+        0.3911,
+        0.753,
+        0.283
+      ],
+      "apexLengths": [
+        39.4259,
+        43.3647,
+        42.5016,
+        42.1484
+      ],
+      "globeMin": 5.0237,
+      "globehits": 0,
+      "canalMin": 1.2
+    },
+    "nasal": {
+      "width": 25.6778,
+      "target": 25.6791,
+      "length": 32.54,
+      "apertureFieldMin": 0.314
+    },
+    "maxillary": {
+      "MAB": 61.49141682567945,
+      "ZMB": 91.89078470483466,
+      "actualAlveolarLandmarkNearest": 1.337,
+      "prosthionNearest": 0.5676,
+      "inner": 29.790375680311275,
+      "length": 37.22
+    },
+    "condyle": {
+      "radii": [
+        8.5175,
+        6.4725375000000005,
+        4.425
+      ],
+      "nearest": [
+        0.6981,
+        0.6889,
+        0.4399,
+        0.7238,
+        0.6106
+      ],
+      "field": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "fossaNearest": [
+        2.5373,
+        2.0705,
+        2.4338,
+        2.2011,
+        1.4039
+      ],
+      "coronionNearest": 0.6369
+    },
+    "jawHits": 0,
+    "skullHits": 0
+  },
+  {
+    "sexProfile": "female",
+    "morph": 1,
+    "cranium": {
+      "vertices": 201040,
+      "components": 1,
+      "boundary": 0,
+      "nonmanifold": 0
+    },
+    "mandible": {
+      "vertices": 18432,
+      "components": 1,
+      "boundary": 0,
+      "nonmanifold": 0
+    },
+    "orbit": {
+      "area": 1203.1622,
+      "volume": 25277.2463,
+      "depth": 38.6813,
+      "exponent": 0.4726,
+      "rimField": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "rimNearest": [
+        0.2184,
+        0.5074,
+        0.447,
+        0.4967
+      ],
+      "apexLengths": [
+        38.86,
+        44.3868,
+        42.7398,
+        42.2921
+      ],
+      "globeMin": 5.8927,
+      "globehits": 0,
+      "canalMin": 1.2
+    },
+    "nasal": {
+      "width": 25.6778,
+      "target": 25.6791,
+      "length": 35.7028,
+      "apertureFieldMin": 0.3324
+    },
+    "maxillary": {
+      "MAB": 64.86726849927703,
+      "ZMB": 95.87373352180961,
+      "actualAlveolarLandmarkNearest": 2.2729,
+      "prosthionNearest": 0.5459,
+      "inner": 31.42585417127819,
+      "length": 38.72045080111598
+    },
+    "condyle": {
+      "radii": [
+        8.5175,
+        6.4725375000000005,
+        4.425
+      ],
+      "nearest": [
+        0.8245,
+        0.2607,
+        0.3272,
+        0.6058,
+        0.6727
+      ],
+      "field": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "fossaNearest": [
+        2.3802,
+        1.9504,
+        2.5035,
+        2.1201,
+        1.4161
+      ],
+      "coronionNearest": 0.4115
+    },
+    "jawHits": 0,
+    "skullHits": 0
+  }
+]

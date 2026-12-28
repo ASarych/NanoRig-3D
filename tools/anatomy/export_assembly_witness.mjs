@@ -1,6 +1,6 @@
 // Reproduce the static anatomyScene.ts neutral preview at its exact rest coordinates.
 // JSON lines: generated triangle geometry, not external meshes. No WebGL needed.
-import { solveAnatomyRig,buildAnatomyHead,extractAnatomyLayer } from '../../src/anatomy.ts';
+import { solveAnatomyRig,buildAnatomyHeadBones,extractAnatomyLayer } from '../../src/anatomy.ts';
 import { longBoneMesh } from '../../src/postcranial.ts';
 import { hemipelvisMesh,sacrumMesh } from '../../src/pelvis.ts';
 import { coccyxGeometry } from '../../src/coccyx.ts';
@@ -20,11 +20,12 @@ for(const sexProfile of profiles.length?profiles:['male','female']){
  let vertices=0,indices=0,headVertices=0,objects=0;
  const add=(id,b,offset=[0,0,0])=>{
   const n=b.positions.length/3;vertices+=n;indices+=b.indices.length;objects++;
-  if(id==='craniofacial')headVertices=n;
+  if(id==='cranium'||id==='mandible')headVertices+=n;
   if(!sizeOnly)bones.push({id,p:translate(b.positions,offset),i:Array.from(b.indices)});
  };
- const head=buildAnatomyHead(r);
- add('craniofacial',extractAnatomyLayer(head.volume,'bone'),r.body.headOrigin);
+ const head=buildAnatomyHeadBones(r);
+ add('cranium',head.cranium,r.body.headOrigin);
+ add('mandible',head.mandible,r.body.headOrigin);
  for(const b of [...r.longBones,...r.pairedBones])add(b.id,longBoneMesh(b));
  for(const side of ['left','right']){
   add(r.patellae[side].id,patellaMesh(r.patellae[side]));
