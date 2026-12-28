@@ -1,0 +1,232 @@
+import type { AnatomyRig, AnatomyVolume, GridSpec, SexProfile, TissueLayer, Vec3 } from './anatomy.ts';
+import type { SternumSpec } from './sternum.ts';
+import { cross,dot,difference,move,vectorUnit } from './postcranial.ts';
+import { SCAPULA_TARGETS,CLAVICLE_LENGTH,CLAVICLE_TARGETS } from './shoulderFit.ts';
+
+type Side=1|-1;
+type Field=(x:number,y:number,z:number)=>number;
+const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x));
+const add=(a:Vec3,b:Vec3)=>move(a,b,1);
+const scale=(a:Vec3,k:number)=>move([0,0,0],a,k);
+const avg=(p:Vec3[]):Vec3=>scale(p.reduce(add,[0,0,0]),1/p.length);
+const rad=(deg:number)=>deg*Math.PI/180;
+const length=(a:Vec3,b:Vec3)=>Math.hypot(...difference(a,b));
+const rotate=(p:Vec3,axis:Vec3,theta:number)=>add(add(scale(p,Math.cos(theta)),scale(cross(axis,p),Math.sin(theta))),scale(axis,dot(axis,p)*(1-Math.cos(theta))));
+
+export const scapulaLocal=(sex:SexProfile,statureMm:number)=>{
+  const q=SCAPULA_TARGETS[sex],height=clamp(statureMm,...q.heightRangeMm);
+  return q.landmarksMm.map(p=>p.map(v=>v*height/q.meanHeightMm) as Vec3);
+};
+
+export function clavicleTargets(statureMm:number){
+  const p=CLAVICLE_LENGTH,h=clamp(statureMm,...p.heightRange);
+  const chord=clamp(p.lengthMean+p.slope*(h-p.heightMean),...p.lengthRange);
+  const dimensions=Object.fromEntries(Object.entries(CLAVICLE_TARGETS).map(([name,v])=>[name,v.mean+v.slope*(chord-p.lengthMean)])) as Record<keyof typeof CLAVICLE_TARGETS,number>;
+  return {chord,...dimensions};
+}
+export interface ClavicleSpec {
+  id:string;side:Side;sc:Vec3;ac:Vec3;targets:ReturnType<typeof clavicleTargets>;
+  axis:Vec3;up:Vec3;anterior:Vec3;
+}
+export interface ScapulaSpec {
+  id:string;side:Side;local:Vec3[];world:Vec3[];
+  origin:Vec3;axes:[Vec3,Vec3,Vec3];glenoid:Vec3;glenoidNormal:Vec3;
+}
+export interface ShoulderGirdle {
+  clavicle:ClavicleSpec;scapula:ScapulaSpec;humeralCenter:Vec3;
+}
+/** Use upright cohort reference angles, same standing anatomical triad as
+ * scapula data. Surface joint landmarks are still registration proxies. */
+export function buildShoulder(sex:SexProfile,side:Side,statureMm:number,sternum:SternumSpec,humeralHeadDiameter:number):ShoulderGirdle{
+  const male=sex==='male';
+  const mirror=(p:Vec3):Vec3=>[side*p[0],p[1],p[2]];
+  const elevation=rad(male?8:6),retraction=rad(23);
+  const axis=mirror([Math.cos(elevation)*Math.cos(retraction),Math.sin(elevation),-Math.cos(elevation)*Math.sin(retraction)]);
+  const anterior=vectorUnit(mirror([Math.sin(retraction),0,Math.cos(retraction)]));
+  const up=vectorUnit(mirror([-Math.sin(elevation)*Math.cos(retraction),Math.cos(elevation),Math.sin(elevation)*Math.sin(retraction)]));
+  const targets=clavicleTargets(statureMm);
+  // Our manubrial top is a center rather than the SC articular facet.
+  // Reference the superior lateral end, not the previous fixed shoulder width.
+  const referenceLength=clavicleTargets(male?1714:1570).chord;
+  const scRise=(male?16.9:12.5)-referenceLength*Math.sin(elevation)/2;
+  const sc:Vec3=[side*sternum.dimensions.manubriumWidth*.34,sternum.top[1]+scRise,sternum.top[2]+sternum.dimensions.manubriumThickness[0]*.25];
+  const ac=move(sc,axis,targets.chord);
+  const id=side===1?'left':'right';
+  const clavicle:ClavicleSpec={id:id+'.clavicle',side,sc,ac,targets,axis,up,anterior};
+
+  // Anatomical plane orientation: upward rotation about posterior/anterior axis,
+  // then anterior tilt about the lateral axis, followed by internal rotation
+  // about superior axis, mirrored for the right side. Cohort angles are posture priors.
+  const ur=rad(male?10:11),at=rad(male?10:7),ir=rad(male?29:31);
+  const x:Vec3=[1,0,0],y:Vec3=[0,1,0],z:Vec3=[0,0,1];
+  const orient=(p:Vec3)=>mirror(rotate(rotate(rotate(p,x,at),z,ur),y,-ir));
+  const axes:[Vec3,Vec3,Vec3]=[orient(x),orient(y),orient(z)];
+  const local=scapulaLocal(sex,statureMm);
+  const map=(p:Vec3)=>add(add(scale(axes[0],p[0]),scale(axes[1],p[1])),scale(axes[2],p[2]));
+  // #26 is the medial inner acromial angle, a dorsal AC attachment proxy.
+  const origin=difference(ac,map(local[25]));
+  const world=local.map(p=>add(origin,map(p)));
+  const glenoid=avg(world.slice(14,18));
+  const si=vectorUnit(difference(world[17],world[14]));
+  const ap=vectorUnit(difference(world[16],world[15]));
+  let n=vectorUnit(cross(si,ap));if(dot(n,axes[0])<0)n=scale(n,-1);
+  // HHD is measured. Offset separate humeral center from bony articular surface;
+  // the spherical head and 2 mm clearance are explicitly registration priors.
+  const humeralCenter=move(glenoid,n,humeralHeadDiameter/2+2);
+  return {clavicle,scapula:{id:id+'.scapula',side,local,world,origin,axes,glenoid,glenoidNormal:n},humeralCenter};
+}
+
+export function clavicleCenterline(c:ClavicleSpec){
+  const d=c.targets,rm=d.medialRadius,rl=d.lateralRadius,L=d.chord;
+  // Two opposite circular arcs, sharing identical tangent at the inflection.
+  const angle=Math.asin(L/(2*(rm+rl))),split=2*rm*Math.sin(angle);
+  const position=(t:number):Vec3=>{
+    const x=t*L,med=x<=split,R=med?rm:rl,base=med?0:split;
+    const a=Math.asin(clamp((x-base)/R-Math.sin(angle),-1,1));
+    const z=(med?1:-1)*R*(Math.cos(a)-Math.cos(angle));
+    return add(move(c.sc,c.axis,x),scale(c.anterior,z));
+  };
+  return {position,arcLength:2*angle*(rm+rl),inflection:split/L,angle};
+}
+
+export function clavicleMesh(c:ClavicleSpec,steps=64,sides=20){
+  const curve=clavicleCenterline(c),d=c.targets;
+  // Apparent dimensions measured in the chord coordinate system. Other
+  // section shapes and the relative station of the widest section are priors.
+  const stations=[[0,d.maxWidth*.75,d.maxHeight*.85],[.08,d.maxWidth*.85,d.maxHeight],
+    [.25,d.midWidth*1.18,d.midHeight*1.28],[.5,d.midWidth,d.midHeight],
+    [.75,d.midWidth*1.25,d.midHeight*.85],[.92,d.maxWidth,d.midHeight*.75],[1,d.maxWidth*.86,d.midHeight*.64]];
+  const dims=(t:number)=>{
+    const i=stations.findIndex(s=>s[0]>=t);
+    if(i<=0)return stations[0].slice(1);
+    const a=stations[i-1],b=stations[i],u=(t-a[0])/(b[0]-a[0]);
+    const f=u*u*(3-2*u);
+    return [a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f];
+  };
+  const positions:number[]=[],indices:number[]=[];
+  // Force all measured extrema and middle station into geometric sampling.
+  const ts=[...new Set([...Array.from({length:steps+1},(_,i)=>i/steps),...stations.map(s=>s[0])])].sort((a,b)=>a-b);
+  const midVertex=ts.indexOf(.5)*sides;
+  for(const t of ts){
+    const pos=curve.position(t),[w,h]=dims(t);
+    for(let j=0;j<sides;j++){
+      const a=2*Math.PI*j/sides;
+      positions.push(...move(move(pos,c.anterior,w/2*Math.cos(a)),c.up,h/2*Math.sin(a)));
+    }
+  }
+  const start=positions.length/3;positions.push(...c.sc);const end=start+1;positions.push(...c.ac);
+  for(let j=0;j<sides;j++){
+    const k=(j+1)%sides;
+    indices.push(start,k,j,end,(ts.length-1)*sides+j,(ts.length-1)*sides+k);
+    for(let i=0;i<ts.length-1;i++){
+      const a=i*sides+j,b=i*sides+k,cc=(i+1)*sides+j,dd=(i+1)*sides+k;
+      indices.push(a,b,cc,b,dd,cc);
+    }
+  }
+  // The two reflected local frames require opposite winding.
+  if(dot(cross(c.anterior,c.up),c.axis)<0)for(let i=0;i<indices.length;i+=3)[indices[i+1],indices[i+2]]=[indices[i+2],indices[i+1]];
+  return {id:c.id,positions:new Float32Array(positions),indices:new Uint32Array(indices),midVertex,curve};
+}
+
+function link(a:Vec3,b:Vec3,r0:number,r1=r0):Field{
+  const v=difference(b,a),den=dot(v,v);
+  return (x,y,z)=>{
+    const ax=x-a[0],ay=y-a[1],az=z-a[2],t=clamp((ax*v[0]+ay*v[1]+az*v[2])/den,0,1);
+    return Math.hypot(ax-t*v[0],ay-t*v[1],az-t*v[2])-(r0+(r1-r0)*t);
+  };
+}
+function thickTriangle(a:Vec3,b:Vec3,c:Vec3,half:number):Field{
+  const u=difference(b,a),v=difference(c,a),d00=dot(u,u),d01=dot(u,v),d11=dot(v,v),den=d00*d11-d01*d01;
+  const n=vectorUnit(cross(u,v));
+  const edges=[link(a,b,half),link(b,c,half),link(c,a,half)];
+  return (x,y,z)=>{
+    const p:Vec3=[x-a[0],y-a[1],z-a[2]];
+    const d20=dot(p,u),d21=dot(p,v),s=(d11*d20-d01*d21)/den,t=(d00*d21-d01*d20)/den;
+    if(s>=0&&t>=0&&s+t<=1)return Math.abs(dot(p,n))-half;
+    return Math.min(edges[0](x,y,z),edges[1](x,y,z),edges[2](x,y,z));
+  };
+}
+function convexHullField(points:Vec3[],border=0):Field{
+  const planes:{n:Vec3;d:number}[]=[];
+  for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++)for(let k=j+1;k<points.length;k++){
+    const raw=cross(difference(points[j],points[i]),difference(points[k],points[i]));
+    if(Math.hypot(...raw)<1e-6)continue;
+    let n=vectorUnit(raw),d=dot(n,points[i]);
+    let distances=points.map(p=>dot(n,p)-d);
+    if(distances.every(v=>v>=-1e-7)){n=scale(n,-1);d=-d;distances=distances.map(v=>-v);}
+    if(distances.every(v=>v<=1e-7)&&!planes.some(p=>Math.abs(p.d-d)<1e-6&&dot(p.n,n)>1-1e-7))planes.push({n,d});
+  }
+  if(!planes.length)throw new Error('Degenerate anatomical hull');
+  return (x,y,z)=>{
+    let value=-Infinity;
+    for(const p of planes)value=Math.max(value,p.n[0]*x+p.n[1]*y+p.n[2]*z-p.d-border);
+    return value;
+  };
+}
+export function scapulaField(p:Vec3[]):Field{
+  if(p.length!==29)throw new Error('Scapula landmark count');
+  const P=(i:number)=>p[i-1],parts:Field[]=[];
+  const span=length(P(3),P(7));
+  // Thin curved blade directly constructed from numerical anatomy landmarks.
+  // Thickness and intermediate fossa depression not available in landmark data.
+  const blade=[1,2,3,4,5,6,7,8,9,12,14];
+  const center=avg([P(5),P(7),P(14)]);center[2]+=span*.035;
+  const half=Math.max(2.2,span*.014);
+  for(let i=0;i<blade.length;i++)
+    parts.push(thickTriangle(P(blade[i]),P(blade[(i+1)%blade.length]),center,half));
+  const bladeCount=parts.length;
+  for(const [a,b,c] of [[5,11,10],[5,10,14],[11,10,14],[10,14,28],[14,28,25],[28,25,26],
+    [25,26,27],[26,27,29],[28,26,29]]){
+    parts.push(thickTriangle(P(a),P(b),P(c),Math.max(2.8,span*.022)));
+  }
+  parts.push(link(P(5),P(11),half+1),link(P(11),P(14),half+2),
+    thickTriangle(P(12),P(13),P(14),span*.045));
+  parts.push(thickTriangle(P(5),P(10),P(2),span*.038),thickTriangle(P(10),P(14),P(1),span*.038),thickTriangle(P(10),P(1),P(2),span*.038));
+  const ridgeCount=parts.length;
+  // Coracoid originates on the superior blade and turns anteriorly.
+  const cb=avg([P(21),P(24)]),ct=avg([P(22),P(23)]);
+  parts.push(link(P(1),cb,span*.035),link(cb,P(20),length(P(21),P(24))/2),
+    link(P(20),ct,length(P(22),P(23))/2),link(P(22),P(23),span*.025));
+  // Glenoid rim and concavity driven by the measured superior/inferior,
+  // anterior/posterior landmarks and shallow central landmark.
+  const g=avg(p.slice(14,18));
+  const si=vectorUnit(difference(P(18),P(15))),ar=vectorUnit(difference(P(17),P(16)));
+  const ap=vectorUnit(move(ar,si,-dot(ar,si)));
+  let n=vectorUnit(cross(si,ap));if(n[0]<0)n=scale(n,-1);
+  const ry=length(P(18),P(15))/2,rz=length(P(17),P(16))/2;
+  const depth=Math.max(0.6,-dot(difference(P(19),g),n));
+  const back=span*.048;
+  let neck:Field;
+  {
+    const rim:Vec3[]=[],deep:Vec3[]=[];
+    for(let i=0;i<16;i++){
+      const a=2*Math.PI*i/16,q=add(add(g,scale(si,ry*Math.cos(a))),scale(ap,rz*Math.sin(a)));
+      rim.push(q);deep.push(move(q,n,-back));
+    }
+    neck=convexHullField([P(1),P(12),P(13),P(14),P(20),P(21),P(24),...rim,...deep],1.0);
+  }
+  // The neck hull includes the full rim and its back support; no separate overlapping cup.
+  const range=(a:number,b:number,x:number,y:number,z:number)=>{let d=Infinity;for(let i=a;i<b;i++)d=Math.min(d,parts[i](x,y,z));return d;};
+  const join=(a:number,b:number,k:number)=>{const u=Math.max(0,k-Math.abs(a-b))/k;return Math.min(a,b)-u*u*k/4;};
+  return (x,y,z)=>{
+    let d=range(0,bladeCount,x,y,z);
+    if(ridgeCount>bladeCount)d=join(d,range(bladeCount,ridgeCount,x,y,z),6);
+    if(parts.length>ridgeCount)d=join(d,range(ridgeCount,parts.length,x,y,z),3);
+    d=join(d,neck(x,y,z),7);
+    const q:Vec3=[x-g[0],y-g[1],z-g[2]],rho=Math.hypot(dot(q,si)/ry,dot(q,ap)/rz),dn=dot(q,n);
+    const cut=Math.min(dn+depth*Math.max(0,1-rho*rho),(1-rho)*Math.min(ry,rz));
+    return Math.max(d,cut);
+  };
+}
+export function sampleScapula(rig:AnatomyRig,spec:ScapulaSpec,step=2.3):{volume:AnatomyVolume;evaluate:Field}{
+  const p=spec.local,evaluate=scapulaField(p);
+  const lo=(i:number)=>Math.floor((Math.min(...p.map(q=>q[i]))-14)/step)*step;
+  const hi=(i:number)=>Math.ceil((Math.max(...p.map(q=>q[i]))+14)/step)*step;
+  const grid:GridSpec={minX:lo(0),maxX:hi(0),minY:lo(1),maxY:hi(1),minZ:lo(2),maxZ:hi(2),step};
+  const nx=Math.round((grid.maxX-grid.minX)/step)+1,ny=Math.round((grid.maxY-grid.minY)/step)+1,nz=Math.round((grid.maxZ-grid.minZ)/step)+1;
+  const field=new Float32Array(nx*ny*nz);let i=0;
+  for(let ix=0;ix<nx;ix++)for(let iy=0;iy<ny;iy++)for(let iz=0;iz<nz;iz++)
+    field[i++]=evaluate(grid.minX+ix*step,grid.minY+iy*step,grid.minZ+iz*step);
+  return {volume:{rig,grid,nx,ny,nz,fields:{bone:field} as Record<TissueLayer,Float32Array>},evaluate};
+}
+export const scapulaWorld=(s:ScapulaSpec,p:Vec3)=>add(s.origin,add(add(scale(s.axes[0],p[0]),scale(s.axes[1],p[1])),scale(s.axes[2],p[2])));

@@ -15,6 +15,7 @@ import {
 import { hemipelvisMesh, sampleSacrumField } from '../src/pelvis.ts';
 import { spineTargets, bodyHeight, sampleVertebra } from '../src/spine.ts';
 import { ribDemographics,ribTargets,ribCurve,ribBasis,ribMesh } from '../src/ribs.ts';
+import { clavicleMesh, clavicleCenterline, sampleScapula, scapulaWorld, scapulaField } from '../src/shoulder.ts';
 import { sternumMeshes } from '../src/sternum.ts';
 import { longBoneMesh, jointSpan, ulnaLength, fibulaLength, difference } from '../src/postcranial.ts';
 import { cleanMesh } from '../src/mesh.ts';
@@ -395,6 +396,70 @@ test('published demographic ribs preserve intrinsic spiral geometry and articula
       const a=s.top.map((x,i)=>x-s.joint[i]),b=s.lowerJoint.map((x,i)=>x-s.joint[i]);
       close(Math.acos(dot(a,b)/(Math.hypot(...a)*Math.hypot(...b)))*180/Math.PI,d.angleDeg);
       for(const m of sternumMeshes(s))closed(m);
+    }
+  }
+});
+
+
+test('standing pectoral girdle uses measured local dimensions and connected procedural surfaces',()=>{
+  const dist=(a:number[],b:number[])=>Math.hypot(...a.map((v,i)=>v-b[i]));
+  const dot=(a:number[],b:number[])=>a.reduce((sum,v,i)=>sum+v*b[i],0);
+  const close=(a:number,b:number,eps=1e-6)=>assert.ok(Math.abs(a-b)<eps,`${a} != ${b}`);
+  function closed(m:{positions:Float32Array;indices:Uint32Array}){
+    const n=m.positions.length/3,edges=new Map<number,number>(),parent=Array.from({length:n},(_,i)=>i);
+    const find=(i:number)=>{while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i];}return i;};
+    let volume=0;
+    for(let i=0;i<m.indices.length;i+=3){
+      const points=Array.from(m.indices.slice(i,i+3),x=>Array.from(m.positions.slice(3*x,3*x+3)));
+      const [a,b,c]=points;volume+=a[0]*(b[1]*c[2]-b[2]*c[1])+a[1]*(b[2]*c[0]-b[0]*c[2])+a[2]*(b[0]*c[1]-b[1]*c[0]);
+      for(let j=0;j<3;j++){
+        const u=m.indices[i+j],v=m.indices[i+(j+1)%3];assert.ok(u!==v&&u<n&&v<n);
+        const k=Math.min(u,v)*n+Math.max(u,v);edges.set(k,(edges.get(k)||0)+1);parent[find(u)]=find(v);
+      }
+    }
+    assert.ok(m.positions.every(Number.isFinite)&&volume>0);
+    assert.ok([...edges.values()].every(v=>v===2));
+    assert.equal(new Set(parent.map((_,i)=>find(i))).size,1);
+    assert.equal(n-edges.size+m.indices.length/3,2,'solid scapula/clavicle must not have artificial tunnels');
+  }
+  for(const sexProfile of ['male','female'] as const){
+    const cases=[];
+    for(const femurLength of [-1,0,1])for(const humerusLength of [-1,0,1])for(const pelvicBreadth of [-1,0,1])for(const spineReference of [-1,0,1]){
+      const r=solveAnatomyRig({sexProfile,femurLength,humerusLength,pelvicBreadth,spineReference});cases.push(r);
+      const l=r.shoulderGirdle.left,rr=r.shoulderGirdle.right;
+      for(const side of ['left','right'] as const){
+        const g=r.shoulderGirdle[side],c=g.clavicle,s=g.scapula,d=c.targets;
+        close(dist(c.sc,c.ac),d.chord);
+        close(dist(s.world[25],c.ac),0);
+        close(dist(g.humeralCenter,r.body[side].shoulder),0);
+        close(dist(s.glenoid,g.humeralCenter),r.postcranial.HHD/2+2);
+        const cv=clavicleCenterline(c);
+        close(dist(cv.position(0),c.sc),0);close(dist(cv.position(1),c.ac),0);
+        for(const [a,b,radius] of [[0,cv.inflection,d.medialRadius],[cv.inflection,1,d.lateralRadius]]){
+          const p=cv.position(a),q=cv.position(b),mid=cv.position((a+b)/2);
+          const center=p.map((v,i)=>(v+q[i])/2),sagitta=dist(mid,center),chord=dist(p,q);
+          close(chord**2/(8*sagitta)+sagitta/2,radius);
+        }
+        const m=clavicleMesh(c);closed(m);
+        const v=(i:number)=>Array.from(m.positions.slice(3*i,3*i+3));
+        close(Math.abs(dot(v(m.midVertex).map((p,i)=>p-v(m.midVertex+10)[i]),c.anterior)),d.midWidth,1e-3);
+        close(Math.abs(dot(v(m.midVertex+5).map((p,i)=>p-v(m.midVertex+15)[i]),c.up)),d.midHeight,1e-3);
+        for(let i=0;i<29;i++)close(dist(scapulaWorld(s,s.local[i]),s.world[i]),0);
+      }
+      for(let i=0;i<29;i++){
+        close(l.scapula.world[i][0],-rr.scapula.world[i][0]);
+        close(l.scapula.world[i][1],rr.scapula.world[i][1]);close(l.scapula.world[i][2],rr.scapula.world[i][2]);
+      }
+    }
+    cases.sort((a,b)=>a.statureProxyMm-b.statureProxyMm);
+    for(const r of [cases[0],solveAnatomyRig({sexProfile}),cases.at(-1)!]){
+      const s=r.shoulderGirdle.left.scapula;
+      const {volume,evaluate}=sampleScapula(r,s);
+      const m=extractAnatomyLayer(volume,'bone','#ffffff',evaluate);
+      closed(m);
+      // The glenoid bowl is an actual concavity rather than a convex head cap.
+      const f=scapulaField(s.local);
+      assert.ok(f(0,0,0)>0);
     }
   }
 });

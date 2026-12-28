@@ -142,8 +142,8 @@ export function AnatomyPanel({
             <div className="text-[11px] font-mono-num text-slate-100">{bodyRig.statureProxyMm.toFixed(0)}</div>
           </div>
           <div>
-            <div className="text-[10px] text-slate-400">Плечи (прокси)</div>
-            <div className="text-[11px] font-mono-num text-slate-100">{profile.shoulderWidthMm}</div>
+            <div className="text-[10px] text-slate-400">Плечи (AC*)</div>
+            <div className="text-[11px] font-mono-num text-slate-100">{(bodyRig.body.left.clavicleEnd[0]-bodyRig.body.right.clavicleEnd[0]).toFixed(0)}</div>
           </div>
           <div>
             <div className="text-[10px] text-slate-400">Таз</div>

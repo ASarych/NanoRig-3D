@@ -95,3 +95,8 @@ Package 4 supersedes the fixed hipSpacing proxy and unmodeled pelvic surfaces: [
 Package 7 supersedes the single-section femur/humerus/tibia geometry and
 missing companion bones. [DIAPHYSIS.md](DIAPHYSIS.md) records CSG-derived
 shaft profiles, separately calibrated ulna/fibula lengths and limitations.
+
+Package 8 now generates a pectoral girdle, using 29 source landmarks in
+each scapula and a separately measured clavicle S-curve. Shoulder
+registration replaces the former fixed shoulder breadth proxy; see
+[SHOULDER.md](SHOULDER.md) for the fit and remaining cross-source posture error.

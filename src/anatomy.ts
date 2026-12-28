@@ -1,3 +1,4 @@
+import { buildShoulder, type ShoulderGirdle } from './shoulder.ts';
 import { buildSternum,type SternumSpec } from './sternum.ts';
 import { buildRibs,ribDemographics,type RibDemographics,type RibSpec } from './ribs.ts';
 import { vertebralChain, type VertebraSpec } from './spine.ts';
@@ -297,6 +298,7 @@ export interface AnatomyRig {
   ribDemographics:RibDemographics;
   ribs:RibSpec[];
   sternum:SternumSpec;
+  shoulderGirdle:{left:ShoulderGirdle;right:ShoulderGirdle};
   statureProxyMm:number;
 }
 
@@ -500,22 +502,29 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
   const kneeY=ankleY+Math.sqrt(jointSpan(long.tibia)**2-(kneeHalf-ankleHalf)**2-(18*hScale)**2);
   const pelvisY=kneeY+Math.sqrt(jointSpan(long.femur)**2-(hipHalf-kneeHalf)**2-(14*hScale)**2);
 
-  const shoulderHalf=profile.shoulderWidthMm/2;
   const pelvicWorld=(p:Vec3,side=1):Vec3=>[side*p[0],pelvisY+p[1],-6*hScale+p[2]];
   const sacrumTop:Vec3=pelvicWorld(pelvisAnatomy.points[177].map((v,i)=>(v+pelvisAnatomy.points[216][i])/2) as Vec3);
   const vertebrae=vertebralChain(params.spineReference,sacrumTop);
   const vc=(id:string)=>vertebrae.find(v=>v.id===id)!.center;
   const neckBaseY=vc('C7')[1];
-  const shoulderY=neckBaseY-35*hScale;
   // Upper cervical C1/C2 remain a gap prior; the head follows the generated C3.
   const headOriginY=vc('C3')[1]+(profile.headOriginY-1470*hScale)-40*hScale;
 
+  const statureProxyMm=profile.statureMm+(headOriginY-profile.headOriginY);
+  const ribDemo=ribDemographics(params.sexProfile,params.ribAge,params.ribWeight,statureProxyMm);
+  const ribs=buildRibs(vertebrae,ribDemo);
+  const sternum=buildSternum(params.sexProfile,ribs);
+  const shoulderGirdle={
+    left:buildShoulder(params.sexProfile,1,statureProxyMm,sternum,postcranial.HHD),
+    right:buildShoulder(params.sexProfile,-1,statureProxyMm,sternum,postcranial.HHD),
+  };
   const buildBodySide=(side:-1|1)=>{
-    const shoulder:Vec3=[side*shoulderHalf,shoulderY,-8*hScale];
+    const g=side===1?shoulderGirdle.left:shoulderGirdle.right;
+    const shoulder=g.humeralCenter;
     const elbow=move(shoulder,vectorUnit([side*78,-310,2]),jointSpan(long.humerus));
     const wrist=move(elbow,vectorUnit([side*52,-250,22]),jointSpan(long.radius));
     return {
-      clavicleEnd:[side*shoulderHalf*.92,shoulderY+26*hScale,18*hScale] as Vec3,
+      clavicleEnd:g.clavicle.ac,
       shoulder,elbow,wrist,hand:move(wrist,[side*20,-110,8],hScale),
       iliacCrest:pelvicWorld(pelvisAnatomy.crest,side),
       hip:[side*hipHalf,pelvisY,-6*hScale] as Vec3,
@@ -549,10 +558,6 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
   }
 
   const pairedBones=companionLongBones(longBones,params.sexProfile);
-  const statureProxyMm=profile.statureMm+(headOriginY-profile.headOriginY);
-  const ribDemo=ribDemographics(params.sexProfile,params.ribAge,params.ribWeight,statureProxyMm);
-  const ribs=buildRibs(vertebrae,ribDemo);
-  const sternum=buildSternum(params.sexProfile,ribs);
 
   return {
     params,
@@ -568,7 +573,7 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
     left,
     right,
     midline: { nasion, basion, prosthion, infradentale, gnathion, pogonion, symphysis, glabella, noseTip, subnasale, upperLip, lowerLip, menton },
-    body,postcranial,longBones,pairedBones,pelvisAnatomy,vertebrae,statureProxyMm,ribDemographics:ribDemo,ribs,sternum,
+    body,postcranial,longBones,pairedBones,pelvisAnatomy,vertebrae,statureProxyMm,ribDemographics:ribDemo,ribs,sternum,shoulderGirdle,
   };
 }
 

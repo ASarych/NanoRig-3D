@@ -6,6 +6,7 @@
 
 import * as THREE from 'three';
 import { longBoneMesh, postcranialReference } from './postcranial';
+import { clavicleMesh, sampleScapula, scapulaWorld } from './shoulder';
 import { sternumMeshes } from './sternum';
 import { ribMesh } from './ribs';
 import { sampleVertebra } from './spine';
@@ -554,7 +555,7 @@ export class SkinnedAnatomyHuman {
     const waistRz = (profile.thoraxDepthMm * (female ? 0.40 : 0.46) + 10) * 0.001 * (0.55 + 0.45 * fGain);
     const chestRx = (profile.thoraxWidthMm * 0.5 + (female ? 14 : 26)) * 0.001 * (0.5 + 0.5 * mGain);
     const chestRz = (profile.thoraxDepthMm * 0.5 + (female ? 14 : 20)) * 0.001 * (0.55 + 0.45 * fGain);
-    const shRx = (profile.shoulderWidthMm * 0.5 + 14 * g) * 0.001 * (0.65 + 0.35 * mGain);
+    const shRx = (Math.abs(body.left.shoulder[0]) + 14 * g) * 0.001 * (0.65 + 0.35 * mGain);
     const neckR = 0.056 * profile.neckGracility * (0.88 + 0.12 * mGain);
     const neckTopY = (body.headOrigin[1] - 122 * rig.sy) * 0.001;
     const pelvY = worldPos.root[1];
@@ -856,6 +857,32 @@ export class SkinnedAnatomyHuman {
       geo.setIndex(new THREE.BufferAttribute(spec.indices,1));geo.computeVertexNormals();
       const obj=new THREE.Mesh(geo,material);obj.name=spec.id;obj.castShadow=true;
       this.bones.chest.add(obj);this.boneObjects.push(obj);this.disposables.push(geo);
+    }
+    // Both sides share the same measured local shape model; extract it once,
+    // then apply separate rest frames and reflected winding.
+    const scapulaSample=sampleScapula(rig,rig.shoulderGirdle.left.scapula);
+    const scapulaSource=extractAnatomyLayer(scapulaSample.volume,'bone','#ffffff',scapulaSample.evaluate);
+    for(const side of ['left','right'] as const){
+      const g=rig.shoulderGirdle[side],cm=clavicleMesh(g.clavicle);
+      const base=rig.body.thoraxTop,cgeo=new THREE.BufferGeometry();
+      cgeo.setAttribute('position',new THREE.BufferAttribute(cm.positions.map((v,i)=>(v-base[i%3])*.001),3));
+      cgeo.setIndex(new THREE.BufferAttribute(cm.indices,1));cgeo.computeVertexNormals();
+      const clavicle=new THREE.Mesh(cgeo,material);clavicle.name=g.clavicle.id;clavicle.castShadow=true;
+      this.bones.chest.add(clavicle);this.boneObjects.push(clavicle);this.disposables.push(cgeo);
+      const m=scapulaSource;
+      const positions=m.positions.slice(),indices=m.indices.slice(),ac=g.clavicle.ac;
+      for(let i=0;i<m.positions.length;i+=3){
+        const p=scapulaWorld(g.scapula,[m.positions[i],m.positions[i+1],m.positions[i+2]]);
+        positions[i]=(p[0]-ac[0])*.001;positions[i+1]=(p[1]-ac[1])*.001;positions[i+2]=(p[2]-ac[2])*.001;
+      }
+      // Right-sided reflection reverses triangle winding.
+      if(side==='right')for(let i=0;i<indices.length;i+=3)[indices[i+1],indices[i+2]]=[indices[i+2],indices[i+1]];
+      const sgeo=new THREE.BufferGeometry();
+      sgeo.setAttribute('position',new THREE.BufferAttribute(positions,3));
+      sgeo.setIndex(new THREE.BufferAttribute(indices,1));sgeo.computeVertexNormals();
+      const scapula=new THREE.Mesh(sgeo,material);scapula.name=g.scapula.id;scapula.castShadow=true;
+      this.bones[side==='left'?'shoulderL':'shoulderR'].add(scapula);
+      this.boneObjects.push(scapula);this.disposables.push(sgeo);
     }
     this.spinePreviewBuilt=true;
   }
