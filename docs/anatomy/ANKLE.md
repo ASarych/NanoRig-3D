@@ -172,3 +172,7 @@ bone length remain unchanged. Neutral model/reference stature
 Independent full-foot contact witness additionally checked all 26
 solids for each of six profiles (108,552 sampled vertices), zero
 vertex penetrations.
+
+The remaining proximal TML endpoint defect documented above was
+subsequently corrected in [TIBIAL_PLATEAU.md](TIBIAL_PLATEAU.md);
+the metrics here refer to package 16 before that change.

@@ -37,7 +37,7 @@ export function buildPatella(sex:SexProfile,side:1|-1,femur:LongBoneSpec,tibia:L
     if(dot(d,ff.axis)>-femur.knee!.condyleHeight*1.2)front=Math.max(front,dot(d,anterior));
   }
   // Use the actual tibial proximal surface, not the virtual knee pivot.
-  const tibialPlateau=move(tibia.proximal,tf.axis,-tibia.proximalOffset);
+  const tibialPlateau=move(tibia.proximal,tf.axis,-tibia.proximalOffset+(tibia.tibialPlateau?.referenceY??0));
   let center=move(move(femur.distal,lateral,lateralOffset),anterior,front+gap+thickness/2);
   // Inferior facet landmark is distinct from the lower non-articular apex.
   const inferiorY=height/2-articularLength,artR=-2*inferiorY/height;

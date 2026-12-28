@@ -226,3 +226,6 @@ this follows the corrected physical knee linkage, not size matching.
 At FML extremes the neutral-other-controls reference discrepancy is
 approximately +28.0 to −41.2 mm M, +20.1 to −36.6 mm F. Retain the
 difference and do not normalize the individual generated height.
+
+The proximal tibial plateau, true intercondylar spines and corrected
+TML endpoint have subsequently been implemented in [TIBIAL_PLATEAU.md](TIBIAL_PLATEAU.md).

@@ -530,7 +530,7 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
   for(let i=0;i<8;i++){
     kneeY=ankleY+Math.sqrt(kneeSpan**2-(kneeHalf-ankleHalf)**2-(18*hScale)**2);
     const tibAxis=vectorUnit([ankleHalf-kneeHalf,ankleY-kneeY,-18*hScale]);
-    tibiaRegistrationOffset=tibialRegistration(kneeProxy,tibAxis,params.sexProfile,long.tibia.proximalOffset).offset;
+    tibiaRegistrationOffset=tibialRegistration(kneeProxy,tibAxis,params.sexProfile,long.tibia.proximalOffset,long.tibia.tibialPlateau!.referenceY).offset;
     kneeSpan=jointSpan(long.tibia)+tibiaRegistrationOffset;
   }
   const pelvisY=kneeY+Math.sqrt(jointSpan(long.femur)**2-(hipHalf-kneeHalf)**2-(14*hScale)**2);

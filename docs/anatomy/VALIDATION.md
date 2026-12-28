@@ -13,3 +13,8 @@ Ankle: fitted source two-sphere CT geometry and real distal epiphyses,
 36 solid topology witnesses; 142,198 ankle-region and 108,552 full-foot
 sampled vertices without penetration. Bounds, cross-cohort residuals,
 stature discrepancy and limitations: [ANKLE.md](ANKLE.md).
+
+Tibial plateau: actual intercondylar peaks, articular saddle, independent
+AP dimensions and medial bowl; complete TML source endpoint definition.
+450,018 sampled knee-region vertices without penetration; projected and
+actual joint gaps remain separately reported in [TIBIAL_PLATEAU.md](TIBIAL_PLATEAU.md).

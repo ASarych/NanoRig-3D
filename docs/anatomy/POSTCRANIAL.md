@@ -110,3 +110,6 @@ Distal tibial and fibular epiphyseal anatomy, actual medial/lateral
 malleoli and source-conditioned neutral talar registration are now
 described by [ANKLE.md](ANKLE.md); proximal intercondylar spine endpoint
 remains an explicit open definition defect.
+
+The proximal intercondylar endpoint and the distinct articular
+plateaus were subsequently corrected in [TIBIAL_PLATEAU.md](TIBIAL_PLATEAU.md).

@@ -713,6 +713,7 @@ test('foot skeletal chain derives heel-to-talus height, metatarsal relations and
 test('source-conditioned knee joint space, patellae and floating hyoid across adult profiles',async()=>{
   const {patellaMesh,hyoidMesh}=await import('../src/kneeHyoid.ts');
   const {boneFrame,tibialRegistration,dot,postcranialReference}=await import('../src/postcranial.ts');
+  const {plateauWitness,plateauY}=await import('../src/tibialPlateau.ts');
   const close=(a:number,b:number,eps=.001)=>assert.ok(Math.abs(a-b)<eps,`${a} != ${b}`);
   function point(m:{positions:Float32Array},i:number){return Array.from(m.positions.slice(i*3,i*3+3)) as Vec3;}
   function values(m:{positions:Float32Array},axis:Vec3,origin:Vec3){
@@ -737,7 +738,7 @@ test('source-conditioned knee joint space, patellae and floating hyoid across ad
     assert.equal(n-edges.size+m.indices.length/3,2);
     return volume/6;
   }
-  let count=0,maxAPDeficit=0,maxPatellarGap=0,minGap=Infinity,maxGap=-Infinity;
+  let count=0,maxAPDeficit=0,maxPatellarGap=0,minGap=Infinity,maxGap=-Infinity,maxSpineError=0,maxBasinResidual=0;
   for(const sexProfile of ['male','female'] as const)for(const femurLength of [-1,0,1])for(const pelvicBreadth of [-1,0,1]){
     const r=solveAnatomyRig({sexProfile,femurLength,pelvicBreadth}),male=sexProfile==='male',base=postcranialReference(sexProfile);
     const h=r.hyoid,hm=hyoidMesh(h);solid(hm);count++;
@@ -753,9 +754,9 @@ test('source-conditioned knee joint space, patellae and floating hyoid across ad
       const ff=boneFrame(f),tf=boneFrame(t),fm=longBoneMesh(f),tm=longBoneMesh(t),pm=patellaMesh(p);
       solid(fm);solid(tm);const volume=solid(pm);count+=3;
       assert.ok(volume>9000&&volume<30500);
-      const gap=bounds(tm,tf.axis,f.distal)[0]-bounds(fm,tf.axis,f.distal)[1];
+      const gap=dot(difference(p.tibialPlateau,f.distal),tf.axis)-bounds(fm,tf.axis,f.distal)[1];
       close(gap,male?5.7:4.8,.002);minGap=Math.min(minGap,gap);maxGap=Math.max(maxGap,gap);
-      const reg=tibialRegistration(f,tf.axis,sexProfile,t.proximalOffset);
+      const reg=tibialRegistration(f,tf.axis,sexProfile,t.proximalOffset,t.tibialPlateau!.referenceY);
       close(dot(difference(t.proximal,f.distal),tf.axis),reg.offset,.002);
       const rim=Array.from({length:20},(_,i)=>difference(point(fm,fm.distalRimVertex+i),f.distal));
       close(Math.max(...rim.map(v=>dot(v,ff.ml)))-Math.min(...rim.map(v=>dot(v,ff.ml))),r.postcranial.FEB);
@@ -764,9 +765,30 @@ test('source-conditioned knee joint space, patellae and floating hyoid across ad
       assert.ok(AP>f.knee!.condyleAP-1.6);
       const notch=dot(rim[15],ff.ap)-Math.min(...rim.map(v=>dot(v,ff.ap)));
       close(notch,f.knee!.notchDepth,.002);
-      const plateau=Array.from({length:20},(_,i)=>difference(point(tm,1+i),p.tibialPlateau));
-      close(Math.max(...plateau.map(v=>dot(v,tf.ml)))-Math.min(...plateau.map(v=>dot(v,tf.ml))),r.postcranial.TPB);
-      close(Math.max(...plateau.map(v=>dot(v,tf.ap)))-Math.min(...plateau.map(v=>dot(v,tf.ap))),t.proximalDiameters[1]);
+      const points=plateauWitness(t.tibialPlateau!);
+      const sideSign=side==='left'?1:-1;
+      const toWorld=([x,y,z]:Vec3)=>t.proximal.map((v,i)=>v+(y-t.proximalOffset)*tf.axis[i]+sideSign*x*tf.ml[i]+z*tf.ap[i]) as Vec3;
+      const toLocal=(p:Vec3)=>{const q=difference(p,tm.start);return [sideSign*dot(q,tf.ml),dot(q,tf.axis),dot(q,tf.ap)] as Vec3;};
+      const closest=(target:Vec3)=>{
+        let at=0,err=Infinity;for(let i=0;i<tm.positions.length/3;i++){const d=Math.hypot(...difference(point(tm,i),target));if(d<err){err=d;at=i;}}
+        return {p:toLocal(point(tm,at)),err};
+      };
+      const actual=points.map(p=>{const q=closest(toWorld(p));maxSpineError=Math.max(maxSpineError,q.err);assert.ok(q.err<.005,'plateau anatomical anchor '+q.err);return q.p;});
+      const sp=t.tibialPlateau!,[a,b,v]=actual,cor=sp.coronalSlope*Math.PI/180;
+      const normalHeight=(p:Vec3)=>(sp.referenceY-p[1]-Math.tan(cor)*p[0])*Math.cos(cor);
+      close(normalHeight(a),sp.medialHeight,.002);close(normalHeight(b),sp.lateralHeight,.002);
+      close(Math.hypot(a[0]-b[0],a[1]-b[1]),sp.peakWidth,.002);
+      const va=[a[0]-v[0],a[1]-v[1]],vb=[b[0]-v[0],b[1]-v[1]];
+      close(Math.acos(dot([va[0],va[1],0],[vb[0],vb[1],0])/Math.hypot(...va)/Math.hypot(...vb))*180/Math.PI,sp.valleyAngle,.01);
+      close(actual[4][0]-actual[3][0],r.postcranial.TPB,.002);
+      for(const [j,ap,slope] of [[5,sp.medialAP,sp.medialSlope],[7,sp.centralAP,0],[9,sp.lateralAP,sp.lateralSlope]]){
+        const q=actual[j],w=actual[j+1];close(w[2]-q[2],ap,.002);
+        if(slope)close(Math.atan2(q[1]-w[1],w[2]-q[2])*180/Math.PI,slope,.01);
+      }
+      const x=-sp.width/4,basin=closest(toWorld([x,plateauY(sp,x,0),0]));
+      const observed=(basin.p[1]-(actual[5][1]+actual[6][1])/2)*Math.cos(sp.medialSlope*Math.PI/180);
+      maxBasinResidual=Math.max(maxBasinResidual,Math.abs(observed-sp.medialDepth));
+      assert.ok(Math.abs(observed-sp.medialDepth)<1.6,'sampled medial basin depth');
       close(p.width,(male?47.68:41.44)*r.postcranial.FEB/base.FEB);
       close(dot(difference(p.center,f.distal),p.lateral),.08*r.postcranial.FEB);
       close(-dot(difference(p.inferiorArticular,p.tibialPlateau),tf.axis)/p.articularLength,.8);
@@ -781,6 +803,7 @@ test('source-conditioned knee joint space, patellae and floating hyoid across ad
     }
   }
   console.log(`Knee/hyoid: ${count} closed surfaces; tibiofemoral projected gap ${minGap.toFixed(3)}-${maxGap.toFixed(3)} mm, patellofemoral plane gap ${maxPatellarGap.toFixed(3)} mm, sagittal rim AP deficit <= ${maxAPDeficit.toFixed(3)} mm`);
+  console.log(`Tibial plateau actual anchors <= ${maxSpineError.toFixed(4)} mm, sampled medial bowl depth residual <= ${maxBasinResidual.toFixed(3)} mm`);
 });
 
 test('forward hip relationships generate one connected proximal femur with exact landmarks and shaft',async()=>{

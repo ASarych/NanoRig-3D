@@ -5,6 +5,7 @@ import type { SexProfile, Vec3 } from './anatomy.ts';
 import {elbowTargets,elbowCenters,distalHumerusPatch,proximalUlnaPatch,type UlnaElbowSpec,type ElbowTargets} from './elbow.ts';
 import {humeralHeadTargets,humeralShaftCenter,proximalHumerumPatch,type HumeralHeadTargets} from './humeralHead.ts';
 import type {Patch} from './epiphysealPatch.ts';
+import {tibialPlateauTargets,proximalTibialPatch,type TibialPlateauTargets} from './tibialPlateau.ts';
 import {distalAnklePatch,type AnkleSpec} from './ankle.ts';
 import {hipTargets,hipLandmarks,shaftCenterAt,proximalFemurPatch,type HipTargets} from './hip.ts';
 
@@ -34,6 +35,7 @@ export interface LongBoneSpec {
   elbowRadius?:ElbowTargets;
   elbowUlna?:UlnaElbowSpec;
   ankle?:AnkleSpec;
+  tibialPlateau?:TibialPlateauTargets;
   knee?:{condyleAP:number;condyleHeight:number;notchWidth:number;notchDepth:number;trochlearGrooveDepth:number;side?:1|-1};
 }
 type BoneDimensions=Omit<LongBoneSpec,'id'|'name'|'proximal'|'distal'>;
@@ -66,19 +68,20 @@ export function longBoneDimensions(m: PostcranialMeasurements,profile:SexProfile
   const dims=(lengthMm:number,proximalOffset:number,distalOffset:number,
     proximalDiameters:[number,number],midshaftDiameters:[number,number],distalDiameters:[number,number])=>
     ({lengthMm,proximalOffset,distalOffset,proximalDiameters,midshaftDiameters,distalDiameters});
-  const ref=postcranialReference(profile),k=m.FEB/ref.FEB,kt=m.TPB/ref.TPB, male=profile==='male';
+  const ref=postcranialReference(profile),k=m.FEB/ref.FEB, male=profile==='male';
   // CT sagittal condyle ellipses (90 subjects); scale transfer via measured FEB,
   // not an individual cross-study fitted regression. MRI SHIP 1043 notch data.
   const condyleAP=2*(male?32.38:28.82)*k,condyleHeight=2*(male?24.41:21.55)*k;
   const knee={condyleAP,condyleHeight,notchWidth:m.FEB*(male?.28:.29),notchDepth:(male?31.1:28)*k,
     trochlearGrooveDepth:(male?4.24:3.17)*k}; // explicitly unmeasured groove-depth shape prior
-  const plateauAP=(male?44.44:39.86)*kt; // 3D-CT central AP / ML transfer
+  const plateau=tibialPlateauTargets(profile,m.TPB,ref.TPB);
+  const plateauAP=plateau.centralAP;
   const elbow=elbowTargets(profile,m.HEB,ref.HEB),hHead=humeralHeadTargets(profile,m.HHD);
   const result:Record<PrimaryLongBoneName,BoneDimensions>={
     femur:{...dims(m.FML,m.FHD/2,condyleHeight/2,[m.FHD,m.FHD],[m.FMLD,m.FAPD],[m.FEB,condyleAP]),knee,hip:hipTargets(profile,m.FML,m.FHD)},
     humerus:{...dims(m.HML,hHead.proximalOffset,elbow.distalOffset,[m.HHD,hHead.apDiameter],[m.HMLD,m.HAPD],[m.HEB,elbow.capDepth*2]),elbowHumerus:elbow,humeralHead:hHead},
     radius:{...dims(m.RML,elbow.radialHeight/2,m.RAPD/2,[elbow.radialMinor,elbow.radialMajor],[m.RMLD,m.RAPD],[m.RMLD,m.RAPD]),elbowRadius:elbow},
-    tibia:dims(m.TML,m.TAPD/2,m.TAPD/2,[m.TPB,plateauAP],[m.TMLD,m.TAPD],[m.TMLD,m.TAPD]),
+    tibia:{...dims(m.TML,m.TAPD/2+plateau.referenceY,m.TAPD/2,[m.TPB,plateauAP],[m.TMLD,m.TAPD],[m.TMLD,m.TAPD]),tibialPlateau:plateau},
   };
   for(const bone of ['femur','humerus','tibia'] as const){
     const d=result[bone];
@@ -289,6 +292,10 @@ export function longBoneMesh(b:LongBoneSpec,steps=20,proximalDetail=true) {
       if(nextB<=nextS){tris.push(v,w,pc+rim[(i+1)%n]);i++;}
       else{tris.push(v,w,last+(j+1)%steps);j++;}
     }
+    if(b.tibialPlateau&&proximalDetail){
+      const cutY=.2*L-1,dims=b.shaftProfile![0].diameters;
+      return stitchProximal(merged,tris,pc,proximalTibialPatch(b.tibialPlateau,cutY,dims),[0,cutY,0],dims,start);
+    }
     if(b.humeralHead&&proximalDetail){
       const cutY=.2*L-b.proximalOffset-1,dims=b.shaftProfile![0].diameters,head=b.humeralHead;
       return stitchProximal(merged,tris,pc,proximalHumerumPatch(head,L,cutY,dims),humeralShaftCenter(head,L,cutY),dims,b.proximal);
@@ -315,7 +322,7 @@ export function femurHipWorld(b:LongBoneSpec,p:Vec3):Vec3{
 
 /** Project actual condylar surface on distal tibial axis; the plateau begins
  * at a measured bony joint-space distance, rather than overlapping point caps. */
-export function tibialRegistration(femur:LongBoneSpec,tibialAxis:Vec3,sex:SexProfile,tibiaProximalOffset:number){
+export function tibialRegistration(femur:LongBoneSpec,tibialAxis:Vec3,sex:SexProfile,tibiaProximalOffset:number,plateauReferenceY=0){
   const mesh=longBoneMesh(femur,20,false),origin=femur.distal;
   let far=-Infinity;
   for(let i=0;i<mesh.positions.length;i+=3){
@@ -324,7 +331,7 @@ export function tibialRegistration(femur:LongBoneSpec,tibialAxis:Vec3,sex:SexPro
   }
   // 119 healthy radiographic subjects, sex-specific medial minimum JSW.
   const gap=sex==='male'?5.7:4.8;
-  return {surfaceProjection:far,gap,offset:far+gap+tibiaProximalOffset};
+  return {surfaceProjection:far,gap,offset:far+gap+tibiaProximalOffset-plateauReferenceY};
 }
 
 // Historical direct adult radius-to-ulna regression and CT-based fibula ratio.
