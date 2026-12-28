@@ -105,3 +105,8 @@ Package 14 replaces the original humeral distal/radial proximal caps and
 ulnar proximal cap with source-conditioned articular surfaces and their
 neutral registration; see [ELBOW.md](ELBOW.md). Earlier shaft calipers
 and separately fitted length targets remain intact.
+
+Distal tibial and fibular epiphyseal anatomy, actual medial/lateral
+malleoli and source-conditioned neutral talar registration are now
+described by [ANKLE.md](ANKLE.md); proximal intercondylar spine endpoint
+remains an explicit open definition defect.

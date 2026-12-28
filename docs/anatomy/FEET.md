@@ -239,3 +239,6 @@ model and not evidence of clinically accurate joint clearance.
 The all-pairs test evaluates geometry independent of the solver and
 the mesh integrity assertions; it does not hide residual measurement
 losses from packing.
+
+The upper talar sphere cap and distal ankle assembly were subsequently
+replaced by source-conditioned geometry in [ANKLE.md](ANKLE.md).

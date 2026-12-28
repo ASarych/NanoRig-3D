@@ -1,6 +1,7 @@
 import type {SexProfile,Vec3} from './anatomy.ts';
 import {distalAnthropometry} from './hand.ts';
 import {DISTAL_FIT} from './distalFit.ts';
+import {talarTargets,trochleaY,trochleaEdges,ANKLE_GAPS,type TalarTargets} from './ankle.ts';
 import {cross,difference,dot,move,vectorUnit} from './postcranial.ts';
 
 type Side=1|-1;
@@ -80,7 +81,7 @@ type Section={t:number;center:Vec3;width:number;height:number};
 export interface FootBone{
  id:string;kind:'tarsal'|'metatarsal'|'proximal'|'middle'|'distal';digit?:number;
  start:Vec3;end:Vec3;axis:Vec3;ml:Vec3;up:Vec3;lengthMm:number;
- sections:Section[];capStart?:Vec3; // navicular proximal cup
+ sections:Section[];trochlea?:{t:TalarTargets;center:Vec3;top:number};capStart?:Vec3; // navicular proximal cup
  proximalOblique?:number; // cuboid medial vs lateral faces
  clip?:{normal:Vec3;limit:number}[];
  axialFacetClip?:{normal:Vec3;limit:number}[];
@@ -92,8 +93,8 @@ export interface FootSpec{
   navicularCuneiformGapsMm:number[];talusNavicularGapMm:number;
   skeletalTipLengthMm:number;externalToeResidualMm:number;calcanealBodyHeightDeficitMm:number};
 }
-export function ankleHeight(targets:ReturnType<typeof footTargets>,tibialDistalOffset:number){
- return targets.heelPad+targets.tch+1+tibialDistalOffset;
+export function ankleHeight(targets:ReturnType<typeof footTargets>,_tibialDistalOffset:number){
+ return targets.heelPad+targets.tch+ANKLE_GAPS.plafond;
 }
 export function buildFoot(sex:SexProfile,side:Side,targets:ReturnType<typeof footTargets>,ankle:Vec3):FootSpec{
  const t=targets,male=sex==='male',bones:FootBone[]=[],id=side===1?'left.foot.':'right.foot.';
@@ -133,7 +134,7 @@ export function buildFoot(sex:SexProfile,side:Side,targets:ReturnType<typeof foo
  const navFront=move(center,navAxis,minFace-.5),navBack=move(navFront,navAxis,-nl);
  const navCenterY=navBack[1];
  const talEnd=move(navBack,navAxis,-.5),talEndZ=talEnd[2],talStartZ=talEndZ-tl;
- const ankleLocalZ=talStartZ+trol/2;
+ const ankleLocalZ=talStartZ+trol/2+Math.min(5,(tl-trol)*.3);
  const heelZ=ankle[2]-ankleLocalZ,top=t.heelPad+t.tch;
  const talx=talEnd[0]+tnl*Math.sin(rad(tna)), heelX=ankle[0]-side*talx;
  const cubEnd=avg([base[3],base[4]]);cubEnd[2]-=.5;
@@ -189,6 +190,8 @@ export function buildFoot(sex:SexProfile,side:Side,targets:ReturnType<typeof foo
    sec(.72,[talEnd[0]+(talx-talEnd[0])*.45,navCenterY+(top-th/2-navCenterY)*.5,talStartZ+.72*tl],trw*.80,th*.65),
    sec(.89,[talEnd[0],navCenterY,talStartZ+.89*tl],thw,thh),
  ]);
+ const trochlea=talarTargets(sex,trol);
+ bones.at(-1)!.trochlea={t:trochlea,center:world([talx,top-trochlea.peakY,ankleLocalZ]),top};
  // Navicular proximal bowl: center cap indented by measured depth while
  // the proximal rim and distal face independently retain the thickness.
  tarsal('navicular',navBack,navFront,[
@@ -257,7 +260,7 @@ export function buildFoot(sex:SexProfile,side:Side,targets:ReturnType<typeof foo
    clip(mt,scale(n,-1),-lim);
  }
  return {side,targets:t,heel,ankle,head:head.map(world),tip:tip.map(world),bones,
- registration:{talarTop:world([talx,top,talStartZ+.32*tl]),calcaneusBottomMm:t.heelPad,
+ registration:{talarTop:world([talx+trochlea.peakX,top,ankleLocalZ]),calcaneusBottomMm:t.heelPad,
   calcaneusCuboidGapMm:cubMedialRear-(calZ+cl),posteriorHeelAllowanceMm:calZ,navicularCuneiformGapsMm:cs.map(p=>dot(difference(p,navFront),navAxis)),
   talusNavicularGapMm:dist(navBack,talEnd),skeletalTipLengthMm:Math.max(...tip.map(p=>p[2])),
   externalToeResidualMm:t.external.footlength-Math.max(...tip.map(p=>p[2])),
@@ -267,6 +270,7 @@ export function buildFoot(sex:SexProfile,side:Side,targets:ReturnType<typeof foo
  * exactly; interpolate rather than deform an atlas. */
 export function footBoneMesh(b:FootBone,sides=20){
  const p:number[]=[],ix:number[]=[],s=b.sections;
+ if(b.trochlea)sides=Math.max(sides,40);
  const first=s[0],lastSec=s[s.length-1],all=[...s];
  if(first.t>0&&!b.capStart){
    const prior=[.25,.55].map(v=>({t:first.t*v,center:move(b.start,difference(first.center,b.start),v),
@@ -294,6 +298,26 @@ export function footBoneMesh(b:FootBone,sides=20){
  const make=(q:Section,theta:number):Vec3=>{
   const c=Math.cos(theta),f=Math.sin(theta);
   let v=add(q.center,add(scale(b.ml,q.width*c/2),scale(b.up,q.height*f/2)));
+  if(b.trochlea&&f>1e-8){
+   const {t,center,top}=b.trochlea,z=q.center[2]-center[2],az=Math.abs(z);
+   // The interior upper arc samples both true source spheres and their
+   // shared sagittal chord. Outside it the neck/body are separate priors.
+   const transition=Math.min(5,t.chord*.15),weight=clamp((t.chord/2+transition-az)/transition,0,1);
+   if(weight>0){
+    const zz=clamp(z,-t.chord/2,t.chord/2),[left,right]=trochleaEdges(t,zz);
+    const u=theta/Math.PI,ns=sides/2,edge=1/ns;
+    const xs=[right,t.separation-t.d,0,-t.d,left];
+    const j=u*ns,stations=[1,Math.round(ns*.25),Math.round(ns*.5),Math.round(ns*.75),ns-1];
+    let i=stations.findIndex((v,k)=>k>0&&j<=v+1e-9)-1;if(i<0)i=3;
+    const qx=i+clamp((j-stations[i])/(stations[i+1]-stations[i]),0,1);
+    const x=xs[i]+(xs[i+1]-xs[i])*(qx-i);
+    const shoulder=Math.min(1,u/edge,(1-u)/edge);
+    const x0=dot(difference(v,center),b.ml);
+    const ax=x0+(x-x0)*weight*shoulder;
+    const y=top-t.peakY+trochleaY(t,x,zz);
+    v=move(v,b.ml,ax-x0);v[1]+=weight*shoulder*(y-v[1]);
+   }
+  }
   if(b.proximalOblique)v=move(v,b.axis,b.proximalOblique*(1-q.t)*c);
   v=facet(v,q.t);
   if(b.clip?.length){
@@ -314,11 +338,22 @@ export function footBoneMesh(b:FootBone,sides=20){
    for(let pass=0;pass<3;pass++)for(const pl of b.clip??[]){const excess=dot(p,pl.normal)-pl.limit;if(excess>0)p=move(p,pl.normal,-excess);}
    return facet(p,t);
  };
+ if(b.trochlea){
+   const ts=b.trochlea.t,centerT=(b.trochlea.center[2]-b.start[2])/b.lengthMm;
+   const fits=[centerT-ts.chord/2/b.lengthMm,centerT,centerT+ts.chord/2/b.lengthMm];
+   for(const t of fits){
+    if(t<=all[0].t||t>=all.at(-1)!.t)continue;
+    if(all.some(q=>Math.abs(q.t-t)<1e-7))continue;
+    const i=all.findIndex(q=>q.t>t),a=all[i-1],c=all[i],u=(t-a.t)/(c.t-a.t);
+    all.splice(i,0,{t,center:move(a.center,difference(c.center,a.center),u),width:a.width+(c.width-a.width)*u,height:a.height+(c.height-a.height)*u});
+   }
+ }
  const rings:Section[]=[];
  for(let i=0;i<all.length;i++){
   if(i>0){const a=all[i-1],c=all[i];for(let j=1;j<5;j++){const u=j/5,f=u*u*(3-2*u); rings.push({t:a.t+(c.t-a.t)*u,center:move(a.center,difference(c.center,a.center),b.kind==='tarsal'?f:u),width:a.width+(c.width-a.width)*f,height:a.height+(c.height-a.height)*f});}}
   rings.push(all[i]);
  }
+ if(b.trochlea)for(const r of rings)r.center=[r.center[0],r.center[1],b.start[2]+r.t*b.lengthMm];
  p.push(...clipPoint(b.capStart??b.start,0));
  for(const s of rings)for(let j=0;j<sides;j++)p.push(...make(s,2*Math.PI*j/sides));
  const last=p.length/3;p.push(...clipPoint(b.end,1));

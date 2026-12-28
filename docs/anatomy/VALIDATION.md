@@ -8,3 +8,8 @@ Current calibration branch: exact-source V19 CPU baseline failed two tests. See 
 Postcranial validation: 54 dimension combinations and 432 individual long-bone meshes, exact measured extent/midshaft dimensions and closed topology, not independent anatomical surface realism. See [POSTCRANIAL.md](POSTCRANIAL.md).
 
 Pelvis: 108 hip-bone meshes with exactly one connected through-hole, six closed sacra, dimensional landmark consistency; see [PELVIS.md](PELVIS.md).
+
+Ankle: fitted source two-sphere CT geometry and real distal epiphyses,
+36 solid topology witnesses; 142,198 ankle-region and 108,552 full-foot
+sampled vertices without penetration. Bounds, cross-cohort residuals,
+stature discrepancy and limitations: [ANKLE.md](ANKLE.md).

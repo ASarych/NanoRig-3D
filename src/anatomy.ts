@@ -1,6 +1,7 @@
 import {hipLandmarks,type HipLandmarks} from './hip.ts';
 import {buildPatella,buildHyoid,type PatellaSpec,type HyoidSpec} from './kneeHyoid.ts';
-import { footTargets, buildFoot, ankleHeight, type FootSpec } from './foot.ts';
+import {ankleTargets,talarEnvelope} from './ankle.ts';
+import { footTargets, buildFoot, ankleHeight, footBoneMesh, type FootSpec } from './foot.ts';
 import { buildHand, type HandSpec } from './hand.ts';
 import { buildCraniovertebral, condyleField, foramenMagnumField, type CraniovertebralSpec } from './upperCervical.ts';
 import { buildShoulder, type ShoulderGirdle } from './shoulder.ts';
@@ -515,6 +516,9 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
   // and not a measurement of this generated character's external height.
   const statureReferenceMm=(params.sexProfile==='male'?428.5:435.6)+2.72*postcranial.FML;
   const footDimensions=footTargets(params.sexProfile,statureReferenceMm,postcranial.FML,postcranial.TML);
+  const ankleT=ankleTargets(params.sexProfile,postcranial.TML,reference.TML,footDimensions.talus[1]);
+  long.tibia.ankle={t:ankleT};long.tibia.distalOffset=ankleT.medialTip;
+  long.tibia.distalDiameters=[ankleT.tibWidth,ankleT.tibDepth];
   const ankleY=ankleHeight(footDimensions,long.tibia.distalOffset);
   // The knee rotation center is inside the distal femoral condyles. The
   // tibial plateau is below the physical femoral surface by a reference gap.
@@ -601,6 +605,10 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
   body.left.hand=hands.left.registration.mcp[2];body.right.hand=hands.right.registration.mcp[2];
   const feet={left:buildFoot(params.sexProfile,1,footDimensions,body.left.ankle),right:buildFoot(params.sexProfile,-1,footDimensions,body.right.ankle)};
   for(const side of ['left','right'] as const){
+    const b=feet[side].bones.find(b=>b.id.endsWith('.talus'))!,m=footBoneMesh(b);
+    const key=JSON.stringify([params.sexProfile,footDimensions.talus,footDimensions.tch,footDimensions.external]);
+    const surface=talarEnvelope(m.positions,m.indices,body[side].ankle,side==='left'?1:-1,key);
+    for(const a of [...longBones,...pairedBones])if(a.id.startsWith(side+'.')&&a.ankle)a.ankle={t:a.ankle.t,surface,origin:body[side].ankle};
     body[side].heel=feet[side].heel;
     body[side].toe=feet[side].tip.reduce((a,b)=>a[2]>b[2]?a:b);
   }

@@ -1,0 +1,224 @@
+{
+  "source": {
+    "doi": "10.1155/2022/1248990",
+    "pmc": "PMC8769841.1",
+    "license": "CC BY",
+    "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8769841.1/1248990.f1.zip",
+    "archive_sha256": "d15e271433983de5e83c660d3641f86d7e0683f322ad77b9079a9d226edfb980",
+    "supplement_pdf_sha256": "e78ee277a197316a70c1b885439be2265957266b5d3cf975010de84e9e05b143",
+    "n_subject_ids": 90,
+    "male": 46,
+    "female": 44,
+    "left": 48,
+    "right": 42,
+    "note": "Raw table mean radius SD 1.9253 mm; article reports 2.09. Use parsed values. No clinical source scan or raw rows redistributed."
+  },
+  "predictor": "two-sphere intersection-plane sagittal chord at measured SH height; definition-qualified transfer from existing dry TROL, not a patient-observed TROL",
+  "chord_range_mm": [
+    10.134684498000304,
+    37.45154157174862
+  ],
+  "chord_sex_mean_mm": {
+    "0": 30.18736628481695,
+    "1": 26.856874176912655
+  },
+  "source_mean_radius_sd": 1.9252992129036859,
+  "validation": "5 folds by unique Subject No mod 5, sorted source size stratification; conservative 5% RMSE improvement required",
+  "models": {
+    "RM": {
+      "selected": "sex+chord",
+      "cv_rmse": {
+        "mean": 2.1792783819822454,
+        "sex": 1.7429943124760268,
+        "sex+chord": 1.5847091452222848
+      },
+      "coefficient": [
+        21.93224131357436,
+        -1.6999918669138552,
+        0.2825666799448405
+      ],
+      "source_range": [
+        16.49,
+        26.27
+      ],
+      "source_mean": 20.69399111111111,
+      "source_sd": 2.1874299000334956
+    },
+    "RL": {
+      "selected": "sex+chord",
+      "cv_rmse": {
+        "mean": 1.8760298336310142,
+        "sex": 1.5618502582006963,
+        "sex+chord": 1.463748987940593
+      },
+      "coefficient": [
+        22.31646946686433,
+        -1.416213382285334,
+        0.21390379417393235
+      ],
+      "source_range": [
+        16.458,
+        25.18
+      ],
+      "source_mean": 21.31589,
+      "source_sd": 1.8830482931057662
+    },
+    "L": {
+      "selected": "sex",
+      "cv_rmse": {
+        "mean": 1.8291000599532512,
+        "sex": 1.7360780759847865,
+        "sex+chord": 1.717606598335768
+      },
+      "coefficient": [
+        16.375869565217396,
+        -1.257460474308301,
+        0.0
+      ],
+      "source_range": [
+        11.67,
+        20.23
+      ],
+      "source_mean": 15.76111111111111,
+      "source_sd": 1.8280323088903725
+    },
+    "H": {
+      "selected": "sex",
+      "cv_rmse": {
+        "mean": 2.0142746144014776,
+        "sex": 1.8348460487594402,
+        "sex+chord": 1.8704432880144455
+      },
+      "coefficient": [
+        13.795652173913046,
+        -1.7372430830039542,
+        0.0
+      ],
+      "source_range": [
+        7.85,
+        20.1
+      ],
+      "source_mean": 12.946333333333333,
+      "source_sd": 1.99924674017238
+    },
+    "LM": {
+      "selected": "sex",
+      "cv_rmse": {
+        "mean": 2.0202017913509973,
+        "sex": 1.7601409980864178,
+        "sex+chord": 1.7033401798842125
+      },
+      "coefficient": [
+        17.084782608695654,
+        -2.0416007905138347,
+        0.0
+      ],
+      "source_range": [
+        12.3,
+        22.0
+      ],
+      "source_mean": 16.086666666666666,
+      "source_sd": 2.0255780143294486
+    },
+    "LL": {
+      "selected": "sex",
+      "cv_rmse": {
+        "mean": 1.2928969648538877,
+        "sex": 1.2139957316169918,
+        "sex+chord": 1.2333767303243914
+      },
+      "coefficient": [
+        15.445652173913048,
+        -1.0092885375494087,
+        0.0
+      ],
+      "source_range": [
+        12.7,
+        18.4
+      ],
+      "source_mean": 14.952222222222225,
+      "source_sd": 1.2889528698227177
+    },
+    "alphaM": {
+      "selected": "mean",
+      "cv_rmse": {
+        "mean": 6.688336655867602,
+        "sex": 6.7808835840703265,
+        "sex+chord": 6.812348044246855
+      },
+      "coefficient": [
+        70.26,
+        0.0,
+        0.0
+      ],
+      "source_range": [
+        55.6,
+        90.2
+      ],
+      "source_mean": 70.25999999999999,
+      "source_sd": 6.645008264213121
+    },
+    "alphaL": {
+      "selected": "mean",
+      "cv_rmse": {
+        "mean": 6.534374385594317,
+        "sex": 6.238346092650881,
+        "sex+chord": 6.363637359314165
+      },
+      "coefficient": [
+        81.69333333333337,
+        0.0,
+        0.0
+      ],
+      "source_range": [
+        66.4,
+        97.5
+      ],
+      "source_mean": 81.69333333333334,
+      "source_sd": 6.545755979893736
+    },
+    "betaM": {
+      "selected": "mean",
+      "cv_rmse": {
+        "mean": 6.385471854332233,
+        "sex": 6.457573380061357,
+        "sex+chord": 6.4923902489276255
+      },
+      "coefficient": [
+        21.077444444444446,
+        0.0,
+        0.0
+      ],
+      "source_range": [
+        6.2,
+        36.0
+      ],
+      "source_mean": 21.077444444444446,
+      "source_sd": 6.333347724209946
+    },
+    "betaL": {
+      "selected": "mean",
+      "cv_rmse": {
+        "mean": 4.580201699491485,
+        "sex": 4.511601466656653,
+        "sex+chord": 4.54465012903347
+      },
+      "coefficient": [
+        11.611555555555558,
+        0.0,
+        0.0
+      ],
+      "source_range": [
+        1.07,
+        24.3
+      ],
+      "source_mean": 11.611555555555555,
+      "source_sd": 4.569409745057584
+    }
+  },
+  "physical_H": {
+    "holdout_rmse": 1.9872164180124083,
+    "invalid_cases": 0
+  },
+  "limits": "Only conditional source-geometry cross-validation, not independent anatomical dry-to-CT validation. Geometric chord is derived from source fitting parameters."
+}

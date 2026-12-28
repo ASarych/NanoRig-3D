@@ -5,6 +5,7 @@ import type { SexProfile, Vec3 } from './anatomy.ts';
 import {elbowTargets,elbowCenters,distalHumerusPatch,proximalUlnaPatch,type UlnaElbowSpec,type ElbowTargets} from './elbow.ts';
 import {humeralHeadTargets,humeralShaftCenter,proximalHumerumPatch,type HumeralHeadTargets} from './humeralHead.ts';
 import type {Patch} from './epiphysealPatch.ts';
+import {distalAnklePatch,type AnkleSpec} from './ankle.ts';
 import {hipTargets,hipLandmarks,shaftCenterAt,proximalFemurPatch,type HipTargets} from './hip.ts';
 
 type BodyAxis = 'FBL'|'HML'|'BIB';
@@ -32,6 +33,7 @@ export interface LongBoneSpec {
   humeralHead?:HumeralHeadTargets;
   elbowRadius?:ElbowTargets;
   elbowUlna?:UlnaElbowSpec;
+  ankle?:AnkleSpec;
   knee?:{condyleAP:number;condyleHeight:number;notchWidth:number;notchDepth:number;trochlearGrooveDepth:number;side?:1|-1};
 }
 type BoneDimensions=Omit<LongBoneSpec,'id'|'name'|'proximal'|'distal'>;
@@ -259,11 +261,16 @@ export function longBoneMesh(b:LongBoneSpec,steps=20,proximalDetail=true) {
     const localCenter:Vec3=hip?shaftCenterAt(hip,jointSpan(b),cutY):[b.elbowUlna!.cutX,cutY,0];
     return stitchProximal(vertices,indices,distalRimVertex,patch,localCenter,dims,hip?b.proximal:start);
   }
-  if(b.elbowHumerus){
+  if(b.elbowHumerus||b.ankle){
     const last=shaftVertices.at(-1)!,pc=last+steps,cutY=L-b.distalOffset-(b.shaftProfile!.at(-1)!.fraction*L)-1,dims=b.shaftProfile!.at(-1)!.diameters;
     // Distal surface patch is canonical lateral/proximal/anterior. Join
     // it to the 80% shaft ring; preserve all five measured stations.
-    const patch=distalHumerusPatch(b.elbowHumerus,cutY,dims),side=b.id.startsWith('right.')?-1:1;
+    const side=b.id.startsWith('right.')?-1:1;
+    const xCut=(b.shaftProfile!.at(-1)!.offsetMl??0)*side;
+    const footAxes=(v:Vec3):Vec3=>[v[0]*side,v[1],v[2]];
+    const tf={offset:footAxes(difference(b.distal,b.ankle?.origin??b.distal)),
+      axes:[footAxes(move([0,0,0],ml,side)),footAxes(move([0,0,0],axis,-1)),footAxes(ap)] as [Vec3,Vec3,Vec3]};
+    const patch=b.elbowHumerus?distalHumerusPatch(b.elbowHumerus,cutY,dims):distalAnklePatch(b.ankle!,b.name as 'tibia'|'fibula',tf,cutY,dims,xCut,b.distalOffset);
     const merged=vertices.slice(0,pc*3),tris:number[]=[];
     for(let i=0;i<indices.length;i+=3)if(indices[i]<pc&&indices[i+1]<pc&&indices[i+2]<pc)tris.push(indices[i],indices[i+1],indices[i+2]);
     for(let i=0;i<patch.positions.length;i+=3){
@@ -273,7 +280,7 @@ export function longBoneMesh(b:LongBoneSpec,steps=20,proximalDetail=true) {
       const a=pc+patch.indices[i],c=pc+patch.indices[i+1],d=pc+patch.indices[i+2];
       if(side===1)tris.push(a,c,d);else tris.push(a,d,c);
     }
-    const angle=(v:number)=>(Math.atan2(patch.positions[3*v+2]/dims[1],side*patch.positions[3*v]/dims[0])+2*Math.PI)%(2*Math.PI);
+    const angle=(v:number)=>(Math.atan2(patch.positions[3*v+2]/dims[1],side*(patch.positions[3*v]-xCut)/dims[0])+2*Math.PI)%(2*Math.PI);
     const rim=[...patch.boundary].sort((a,b)=>angle(a)-angle(b)),n=rim.length;
     let i=0,j=0;
     while(i<n||j<steps){
@@ -365,23 +372,24 @@ export function companionLongBones(bones:LongBoneSpec[],profile:SexProfile):Long
     const shaftProfile=isUlna?ulnaProfile(L,profile):fibulaProfile();
     // Neither terminal section is claimed to be an osteometric measurement.
     const proximalDiameters=shaftProfile[0].diameters.map(v=>v*(isUlna?1.25:1.4)) as [number,number];
-    const distalDiameters=shaftProfile[4].diameters.map(v=>v*(isUlna?1.1:1.35)) as [number,number];
+    const distalDiameters=(!isUlna&&b.ankle?[b.ankle.t.fibML,b.ankle.t.fibAP]:shaftProfile[4].diameters.map(v=>v*(isUlna?1.1:1.35))) as [number,number];
     const {axis,ml,ap}=boneFrame(b);
     const primaryStart=move(b.proximal,axis,-b.proximalOffset);
     const x0=lateral*(b.proximalDiameters[0]/2+proximalDiameters[0]/2+2);
-    const x1=lateral*(b.distalDiameters[0]/2+distalDiameters[0]/2+2);
+    const x1=lateral*((!isUlna&&b.ankle?b.ankle.t.talusWidth/2:b.distalDiameters[0]/2)+distalDiameters[0]/2+(isUlna?2:2.13));
     // Slight posterior offset is pose/registration, not an anatomical fit.
     const posterior=isUlna?-3:-5;
-    const s1=b.lengthMm+(isUlna?-1:2);
+    const s1=b.lengthMm+(isUlna?-1:b.ankle?b.ankle.t.lateralTip-b.ankle.t.medialTip:2);
     const s0=s1-Math.sqrt(L**2-(x1-x0)**2);
     const start=move(move(move(primaryStart,axis,s0),ml,x0),ap,posterior);
     const end=move(move(move(primaryStart,axis,s1),ml,x1),ap,posterior);
     const ownAxis=vectorUnit(difference(end,start));
-    const proximalOffset=proximalDiameters[1]/2,distalOffset=distalDiameters[1]/2;
+    const proximalOffset=proximalDiameters[1]/2,distalOffset=(!isUlna&&b.ankle?b.ankle.t.fibHeight:distalDiameters[1])/2;
     const spec:LongBoneSpec={
       name,id:b.id.replace(b.name,name),lengthMm:L,proximalOffset,distalOffset,
       proximal:move(start,ownAxis,proximalOffset),distal:move(end,ownAxis,-distalOffset),
       proximalDiameters,distalDiameters,midshaftDiameters:shaftProfile[2].diameters,shaftProfile,
+      ...(!isUlna&&b.ankle?{ankle:b.ankle}:{}),
     };
     // Shift shaft rings toward the adjacent bone rather than maintaining the
     // proximal (plateau-sized) separation over the full length. This is a

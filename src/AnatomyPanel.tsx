@@ -158,6 +158,7 @@ export function AnatomyPanel({
         <div className="text-[10px] text-slate-400 text-center">Рост по FML (референс) · {bodyRig.statureReferenceMm.toFixed(0)} мм</div>
         <div className="text-[10px] text-slate-400 text-center">Кисть (наружный референс) · {bodyRig.hands.left.targets.handlength.toFixed(0)} × {bodyRig.hands.left.targets.handbreadth.toFixed(0)} мм</div>
         <div className="text-[10px] text-slate-400 text-center">Стопа (наружный референс) · {bodyRig.feet.left.targets.external.footlength.toFixed(0)} × {bodyRig.feet.left.targets.external.footbreadthhorizontal.toFixed(0)} мм</div>
+        <div className="text-[10px] text-slate-400 text-center">Таранная кость · радиусы блока {bodyRig.feet.left.bones.find(b=>b.id.endsWith(".talus"))!.trochlea!.t.rm.toFixed(1)} / {bodyRig.feet.left.bones.find(b=>b.id.endsWith(".talus"))!.trochlea!.t.rl.toFixed(1)} мм*</div>
         <div className="text-[10px] text-slate-400 text-center">Надколенник · {bodyRig.patellae.left.width.toFixed(1)} × {bodyRig.patellae.left.height.toFixed(1)} мм · просвет {bodyRig.patellae.left.gap.toFixed(2)} мм*</div>
         <div className="text-[10px] text-slate-400 text-center">Головка плеча · {head.siDiameter.toFixed(1)} × {head.apDiameter.toFixed(1)} мм · толщина {head.thickness.toFixed(1)} мм*</div>
         <div className="text-[10px] text-slate-400 text-center">Локоть · суставная ширина {elbow.articularWidth.toFixed(1)} мм · головка лучевой {elbow.radialMajor.toFixed(1)} × {elbow.radialMinor.toFixed(1)} мм*</div>

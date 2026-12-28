@@ -977,3 +977,58 @@ test('humeral head uses anatomical-neck chords, independent curvatures and attac
   }
   console.log(`Humeral head: ${surfaces} full two-epiphysis bones; actual cap/rim landmark error <= ${meshErr.toFixed(3)}, groove floor <= ${grooveErr.toFixed(3)}, GT/LT projected anchors <= ${gtErr.toFixed(3)}/${ltErr.toFixed(3)} mm, min doubled area ${minArea.toExponential(3)} mm²`);
 });
+
+test('ankle source two-sphere trochlea, tibial plafond and malleoli are actual connected calibrated surfaces',async()=>{
+ const {talarTargets,trochleaY,ANKLE_GAPS}=await import('../src/ankle.ts');
+ const {footBoneMesh}=await import('../src/foot.ts');
+ const {boneFrame,dot,difference,cross}=await import('../src/postcranial.ts');
+ const close=(a:number,b:number,e=.002)=>assert.ok(Math.abs(a-b)<e,`${a} != ${b}`);
+ const pts=(m:{positions:Float32Array})=>Array.from({length:m.positions.length/3},(_,i)=>Array.from(m.positions.slice(3*i,3*i+3)) as Vec3);
+ function solid(m:{positions:Float32Array;indices:Uint32Array}){
+  const p=pts(m),n=p.length,edges=new Map<number,[number,number]>();let vol=0;
+  for(let i=0;i<m.indices.length;i+=3){
+   const [a,b,c]=m.indices.slice(i,i+3);
+   const [x,y,z]=[a,b,c].map(k=>difference(p[k],p[0]));
+   assert.ok(Math.hypot(...cross(difference(y,x),difference(z,x)))>1e-10);
+   vol+=dot(x,cross(y,z));
+   for(const [u,v] of [[a,b],[b,c],[c,a]]){const k=Math.min(u,v)*n+Math.max(u,v),e=edges.get(k)??[0,0];e[0]++;e[1]+=u<v?1:-1;edges.set(k,e);}
+  }
+  assert.ok(vol>0&&[...edges.values()].every(e=>e[0]===2&&e[1]===0));
+  assert.equal(n-edges.size+m.indices.length/3,2);return p;
+ }
+ let count=0,maxLandmark=0,maxTipResidual=0,maxSpanResidual=0,minStature=Infinity,maxStature=-Infinity;
+ for(const sexProfile of ['male','female'] as const)for(const femurLength of [-1,0,1]){
+  const r=solveAnatomyRig({sexProfile,femurLength});
+  minStature=Math.min(minStature,r.statureProxyMm-r.statureReferenceMm);maxStature=Math.max(maxStature,r.statureProxyMm-r.statureReferenceMm);
+  for(const side of ['left','right'] as const){
+   const sign=side==='left'?1:-1,foot=r.feet[side],b=foot.bones.find(b=>b.id.endsWith('.talus'))!;
+   const tb=r.longBones.find(b=>b.id===side+'.tibia')!,fb=r.pairedBones.find(b=>b.id===side+'.fibula')!,a=tb.ankle!.t;
+   const {t,center}=b.trochlea!,expected=talarTargets(sexProfile,foot.targets.talus[3]);
+   close(t.rm,expected.rm);close(t.rl,expected.rl);
+   close(t.d*t.d+t.intersectionRadius*t.intersectionRadius,t.rm*t.rm);
+   close((t.separation-t.d)**2+t.intersectionRadius*t.intersectionRadius,t.rl*t.rl);
+   close(t.h*t.h+(t.chord/2)**2,t.intersectionRadius*t.intersectionRadius);
+   close(trochleaY(t,0,t.chord/2),t.h);
+   const tm=solid(footBoneMesh(b)),tp=solid(longBoneMesh(tb)),fp=solid(longBoneMesh(fb));count+=3;
+   for(const [x,z] of [[-t.d,0],[t.separation-t.d,0],[0,-t.chord/2],[0,t.chord/2]]){
+    const target=[center[0]+sign*x,center[1]+trochleaY(t,x,z),center[2]+z] as Vec3;
+    const err=Math.min(...tm.map(p=>Math.hypot(...difference(p,target))));
+    maxLandmark=Math.max(maxLandmark,err);assert.ok(err<.005,'actual source dome landmark '+err);
+   }
+   close(tb.distal[1]-foot.registration.talarTop[1],ANKLE_GAPS.plafond);
+   const tf=boneFrame(tb),ff=boneFrame(fb);
+   const medial=tp.reduce((q,p)=>dot(difference(p,tb.distal),tf.axis)>dot(difference(q,tb.distal),tf.axis)?p:q);
+   const lateral=fp.reduce((q,p)=>dot(difference(p,fb.distal),ff.axis)>dot(difference(q,fb.distal),ff.axis)?p:q);
+   close(dot(difference(medial,tb.distal),tf.axis),a.medialTip);
+   close(dot(difference(lateral,fb.distal),ff.axis),fb.distalOffset);
+   const residual=dot(difference(lateral,medial),tf.axis)-(a.lateralTip-a.medialTip);
+   maxTipResidual=Math.max(maxTipResidual,Math.abs(residual));
+   assert.ok(Math.abs(residual)<1.5,'intertip offset residual '+residual);
+   const medialX=Math.min(...tp.filter(p=>dot(difference(p,tb.distal),tf.axis)>-30).map(p=>sign*dot(difference(p,tb.distal),tf.ml)));
+   const lateralX=Math.max(...fp.filter(p=>dot(difference(p,tb.distal),tf.axis)>-30).map(p=>sign*dot(difference(p,tb.distal),tf.ml)));
+   const span=lateralX-medialX;maxSpanResidual=Math.max(maxSpanResidual,Math.abs(span-a.malleolarSpanReference));
+   assert.ok(span>45&&span<95,'gross ankle width '+span);
+  }
+ }
+ console.log(`Ankle: ${count} closed surfaces, max true dome landmark ${maxLandmark.toFixed(4)} mm, intertip residual ${maxTipResidual.toFixed(3)} mm, malleolar span residual ${maxSpanResidual.toFixed(3)} mm; stature residual ${minStature.toFixed(2)}…${maxStature.toFixed(2)} mm`);
+});
