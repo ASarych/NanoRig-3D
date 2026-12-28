@@ -5,3 +5,5 @@ Orbit defaults (mm unless noted): separation 66, width 40, height 33, depth 38, 
 Required independent controls not yet calibrated: stature, skeletal maturity, cranial length/breadth/height, facial height, mandibular breadth and angle, limb segment lengths, pelvic and shoulder breadth, thorax dimensions, muscle mass, regional adiposity, asymmetry, joint pose. Separate measured quantities from normalized controls. Derived: landmark positions, muscle path lengths, tissue volumes, skin thickness distribution. Every parameter record must include ID, units, default, bounds, source, dependencies, implementation status and uncertainty. Unknown physical bounds: TBD; do not invent anthropometric ranges.
 
 On the calibration branch, breadth/vault/length now map to measured XCB/BBH/GOL percentiles, and midface selects a BPL residual. See [CALIBRATION.md](CALIBRATION.md) for units, quantitative envelopes, evidence, and which values remain unknown.
+
+Lower jaw controls jawSpan/jaw/ramus/jawDepth select physical Cs span, Go projected span, ramus midpoint height, and infradentale projected depth. See [MANDIBLE.md](MANDIBLE.md) for cohort and uncertainty.

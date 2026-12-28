@@ -145,3 +145,37 @@ test('measured cranial axes, orbital spans and maxillary triangle are consistent
     assert.ok(hi.cranial.ZYB>lo.cranial.ZYB);
   }
 });
+
+test('mandibular dimensions are independent; articulated bone retains its own anatomical landmarks', () => {
+  const d = (a: number[], b: number[]) => Math.hypot(...a.map((x,i) => x-b[i]));
+  const close = (a: number,b: number) => assert.ok(Math.abs(a-b)<1e-9, `${a} != ${b}`);
+  for(const sexProfile of ['male','female'] as const) {
+    for (const jaw of [-1,1]) for (const jawSpan of [-1,1]) for (const ramus of [-1,1]) for (const jawDepth of [-1,1]) {
+      const p={sexProfile,jaw,jawSpan,ramus,jawDepth};
+      const rest=solveAnatomyRig(p), open=solveAnatomyRig({...p,jawOpen:1});
+      for(const r of [rest,open]) {
+        close(d(r.left.condylion,r.right.condylion),r.mandibular.condylarSpan);
+        close(d(r.left.gonion,r.right.gonion),r.mandibular.gonialSpan);
+        close(d(r.left.condylion,r.left.gonion),
+          Math.hypot((r.mandibular.condylarSpan-r.mandibular.gonialSpan)/2,r.mandibular.ramusHeight));
+      }
+      close(d(rest.left.coronoid,rest.midline.gnathion),d(open.left.coronoid,open.midline.gnathion));
+      close(d(rest.left.mentale,rest.right.notch),d(open.left.mentale,open.right.notch));
+      assert.deepEqual(rest.left.condyle,open.left.condyle);
+      assert.deepEqual(rest.midline.prosthion,open.midline.prosthion);
+      assert.deepEqual(rest.mandibular,open.mandibular);
+      close(evaluateTissuesLocal(...rest.left.condyle,rest).cranium,
+        evaluateTissuesLocal(...rest.left.condyle,open).cranium);
+    }
+    const lo=solveAnatomyRig({sexProfile,jawSpan:-1});
+    const hi=solveAnatomyRig({sexProfile,jawSpan:1});
+    assert.ok(hi.mandibular.condylarSpan>lo.mandibular.condylarSpan);
+    assert.equal(hi.mandibular.gonialSpan,lo.mandibular.gonialSpan);
+    assert.equal(hi.mandibular.ramusHeight,lo.mandibular.ramusHeight);
+    const r=solveAnatomyRig({sexProfile,jawOpen:.5});
+    const vol=sampleAnatomyVolume(r,4.5);
+    const mand=extractAnatomyLayer(vol,'mandible');
+    const qa=validateAnatomyMesh(mand,r);
+    assert.ok(qa.components===1 && qa.boundaryEdges===0 && qa.nonManifoldEdges===0,'separate mandible solid');
+  }
+});

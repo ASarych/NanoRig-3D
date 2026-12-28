@@ -29,7 +29,10 @@ const SKULL_CONTROLS: { key: AnatomyMorphKey; label: string }[] = [
 ];
 
 const FACE_CONTROLS: { key: AnatomyMorphKey; label: string }[] = [
-  { key: 'jaw', label: 'Челюсть и подбородок' },
+  { key: 'jaw', label: 'Ширина углов челюсти' },
+  { key: 'jawSpan', label: 'Расстояние между мыщелками' },
+  { key: 'ramus', label: 'Высота ветви челюсти' },
+  { key: 'jawDepth', label: 'Глубина нижнего зубного ряда' },
   { key: 'brow', label: 'Надбровная дуга' },
   { key: 'midface', label: 'Средняя зона лица' },
   { key: 'nose', label: 'Нос' },

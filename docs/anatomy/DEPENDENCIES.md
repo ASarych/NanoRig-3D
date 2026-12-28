@@ -4,3 +4,5 @@ Existing priors: sx=1+.10*breadth-.035*length; sy=1+.09*vault-.025*breadth; sz=1
 Parietal paired prominences and midline ridge deform cranial vault, not skin directly. Age must affect skeletal maturity and tissue distribution through separate calibrated functions; current age control is only a prior. Midface must move maxillary landmarks and attached muscles; V17 incomplete. Nose controls must affect nasal bones/cartilage. Cheek controls must affect tissue compartments. For each dependency test perturbation, direction, magnitude, continuity and unaffected structures. Avoid double scaling and circular dependencies.
 
 Current calibration branch: [CALIBRATION.md](CALIBRATION.md) supersedes the prototype coefficients for the cranial axes, projected orbital dimensions and maxillary distance triangle. Other prototype coefficients remain uncalibrated.
+
+Lower jaw: [MANDIBLE.md](MANDIBLE.md) defines independent CT-derived dimensions, an intrinsic rigid local frame, predicted attachment landmarks, and explicit registration/pose priors.

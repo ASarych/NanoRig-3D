@@ -1,3 +1,4 @@
+import { mandibleTargets, placeMandible, type MandibleTargets } from './mandible.ts';
 import { cranialTargets, cranialResidual, maxillaryLandmarks, type CranialMeasurements } from './cranial.ts';
 
 // Bone-first craniofacial & post-cranial anatomy engine (v18).
@@ -6,7 +7,7 @@ import { cranialTargets, cranialResidual, maxillaryLandmarks, type CranialMeasur
 //   sexProfile + morphs -> skeletal dimensions -> landmarks -> bone -> muscle -> cartilage -> fat -> skin -> mesh & QA.
 
 export type SexProfile = 'male' | 'female';
-export type TissueLayer = 'skin' | 'bone' | 'muscle' | 'cartilage' | 'fat';
+export type TissueLayer = 'skin' | 'bone' | 'mandible' | 'cranium' | 'muscle' | 'cartilage' | 'fat';
 
 export const ANATOMY_MORPH_KEYS = [
   'breadth',
@@ -16,6 +17,9 @@ export const ANATOMY_MORPH_KEYS = [
   'ridge',
   'asymmetry',
   'jaw',
+  'jawSpan',
+  'ramus',
+  'jawDepth',
   'brow',
   'occiput',
   'temple',
@@ -38,6 +42,9 @@ export interface AnatomyParams {
   ridge: number;
   asymmetry: number;
   jaw: number;
+  jawSpan: number;
+  ramus: number;
+  jawDepth: number;
   brow: number;
   occiput: number;
   temple: number;
@@ -60,6 +67,9 @@ export const DEFAULT_ANATOMY_PARAMS: AnatomyParams = {
   ridge: 0,
   asymmetry: 0,
   jaw: 0,
+  jawSpan: 0,
+  ramus: 0,
+  jawDepth: 0,
   brow: 0,
   occiput: 0,
   temple: 0,
@@ -172,6 +182,9 @@ export interface OrbitSpec {
 
 export interface SideLandmarks {
   condyle: Vec3;
+  condylion: Vec3;
+  mentale: Vec3;
+  notch: Vec3;
   coronoid: Vec3;
   gonion: Vec3;
   body: Vec3;
@@ -231,6 +244,7 @@ export interface AnatomyRig {
   sy: number;
   sz: number;
   cranial: CranialMeasurements;
+  mandibular: MandibleTargets;
   jawWidthScale: number;
   jawAngleRad: number;
   orbit: OrbitSpec;
@@ -240,6 +254,10 @@ export interface AnatomyRig {
     nasion: Vec3;
     basion: Vec3;
     prosthion: Vec3;
+    infradentale: Vec3;
+    gnathion: Vec3;
+    pogonion: Vec3;
+    symphysis: Vec3;
     glabella: Vec3;
     noseTip: Vec3;
     subnasale: Vec3;
@@ -252,6 +270,8 @@ export interface AnatomyRig {
 
 export interface TissueSample {
   bone: number;
+  cranium: number;
+  mandible: number;
   muscle: number;
   cartilage: number;
   fat: number;
@@ -341,32 +361,34 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
     throw new Error('Orbital constraint violated: globe does not fit inside orbit');
   }
 
-  const jawWidthScale = profile.jawWidthFactor * (1 + 0.12 * params.jaw);
-  const chinZShift = (7 * params.jaw - 2.5 * profile.gonialSoftness) * sz;
+  const mandibular = mandibleTargets(params.sexProfile,params);
+  const jawWidthScale = mandibular.gonialSpan / 100.19101189376161;
   cranial.BPL += cranialResidual('BPL', params.midface);
   const nasion: Vec3 = [0, -16 * sy, (71 + 1.6 * profile.browStrength) * sz];
   const { basion, prosthion } = maxillaryLandmarks(nasion, cranial, sy, sz);
   const midfaceShiftZ = prosthion[2] - 59.5 * sz;
-  const jawAngleRad = params.jawOpen * 0.28; // up to ~16° physiological opening
+  const jawAngleRad = params.jawOpen * 0.28; // provisional hinge-only range
+  const jawThickness = (1 - 0.14 * profile.gonialSoftness) * cs;
+  const pivot: Vec3 = [0,-28 * sy,-8 * sz];
+  const top: Vec3 = [0,pivot[1]+7.5*jawThickness,pivot[2]];
+  const { place } = placeMandible(mandibular,top,prosthion,pivot,jawAngleRad);
+  const ml = mandibular.landmarks;
+  const infradentale = place(ml.infradentale);
+  const gnathion = place(ml.gnathion);
+  const pogonion = place(ml.pogonion);
+  const symphysis = place(ml.symphysis);
 
   const buildSide = (side: -1 | 1): SideLandmarks => {
-    const condyle: Vec3 = [side * 54 * sx, -28 * sy, -8 * sz];
-    const coronoidBase: Vec3 = [side * 46 * sx * (0.94 + 0.06 * jawWidthScale), -45 * sy, 16 * sz];
-    const gonionBase: Vec3 = [
-      side * 52 * sx * jawWidthScale,
-      (-90 + 4.5 * profile.gonialSoftness) * sy,
-      (3 + 2.5 * profile.gonialSoftness) * sz,
-    ];
-    const bodyBase: Vec3 = [side * 34 * sx * jawWidthScale, -106 * sy, 42 * sz + 0.45 * chinZShift];
-    const chinBase: Vec3 = [
-      side * 12.5 * sx * profile.chinWidthFactor * (1 + 0.1 * params.jaw),
-      -111 * sy,
-      64 * sz + chinZShift,
-    ];
-    const coronoid = rotateAroundCondyle(coronoidBase, condyle, jawAngleRad);
-    const gonion = rotateAroundCondyle(gonionBase, condyle, jawAngleRad);
-    const body = rotateAroundCondyle(bodyBase, condyle, jawAngleRad);
-    const chin = rotateAroundCondyle(chinBase, condyle, jawAngleRad);
+    const condyle: Vec3 = [side * mandibular.condylarSpan/2,pivot[1],pivot[2]];
+    const condylion = place([mandibular.condylarSpan/2,0,0],side);
+    const coronoid = place(ml.coronion,side);
+    const gonion = place(ml.gonion,side);
+    const mentale = place(ml.mentale,side);
+    const notch = place(ml.notch,side);
+    // Body/chin sweep centers are engineering offsets from measured surface landmarks.
+    const body = place([Math.max(4,ml.mentale[0]-3*cs),ml.mentale[1]-6*cs,ml.mentale[2]-5*cs],side);
+    const chin = place([12.5*cs*profile.chinWidthFactor,(ml.gnathion[1]+ml.pogonion[1])/2+5*cs,
+      (ml.gnathion[2]+ml.pogonion[2])/2-5*cs],side);
 
     const zygoma: Vec3 = [
       side * (cranial.ZYB / 2 - 8.2 * cs + 4.5 * params.cheek * sx),
@@ -395,6 +417,9 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
     ];
     return {
       condyle,
+      condylion,
+      mentale,
+      notch,
       coronoid,
       gonion,
       body,
@@ -420,9 +445,12 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
   const noseTip: Vec3 = [0, (-16 - 37 * noseLen / sy) * sy, 71 * sz + noseProj];
   const subnasale: Vec3 = [0, -60 * sy, 72 * sz + midfaceShiftZ * 0.6];
   const upperLip: Vec3 = [0, prosthion[1] + 7 * sy, prosthion[2] + 17.5 * sz + profile.lipFullnessBonus * cs];
-  const lowerLipBase: Vec3 = [0, -88 * sy, 75 * sz + chinZShift * 0.45 + profile.lipFullnessBonus * cs];
-  const lowerLip = rotateAroundCondyle(lowerLipBase, [0, -28 * sy, -8 * sz], jawAngleRad * 0.85);
-  const menton = rotateAroundCondyle([0, -114 * sy, 66 * sz + chinZShift], [0, -28 * sy, -8 * sz], jawAngleRad);
+  const lowerLipBase: Vec3 = place(ml.infradentale,1,0);
+  // Lip thickness remains a tissue prior; the lower lip follows the lower alveolar landmark.
+  lowerLipBase[1] -= 6 * sy;
+  lowerLipBase[2] += 12 * sz + profile.lipFullnessBonus * cs;
+  const lowerLip = rotateAroundCondyle(lowerLipBase,pivot,jawAngleRad * 0.85);
+  const menton = gnathion;
 
   // Full-body post-cranial skeleton in mm (floor Y = 0)
   const hScale = profile.statureMm / 1755;
@@ -474,12 +502,13 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
     sy,
     sz,
     cranial,
+    mandibular,
     jawWidthScale,
     jawAngleRad,
     orbit,
     left,
     right,
-    midline: { nasion, basion, prosthion, glabella, noseTip, subnasale, upperLip, lowerLip, menton },
+    midline: { nasion, basion, prosthion, infradentale, gnathion, pogonion, symphysis, glabella, noseTip, subnasale, upperLip, lowerLip, menton },
     body,
   };
 }
@@ -631,25 +660,29 @@ export function evaluateTissuesLocal(px: number, py: number, pz: number, rig: An
   // Mandible + zygomatic arch (bilateral)
   const jawThickness = (1 - 0.14 * profile.gonialSoftness) * cs;
   const sides = [left, right];
+  let mandible = 1e4;
   for (let s = 0; s < 2; s++) {
     const l = sides[s];
     // Ramus: condyle -> gonion
-    bone = smin(bone, sdSegment(px, py, pz, l.condyle, l.gonion, 7.5 * jawThickness, 9.5 * jawThickness), 4 * cs);
+    mandible = smin(mandible, sdSegment(px, py, pz, l.condyle, l.gonion, 7.5 * jawThickness, 9.5 * jawThickness), 4 * cs);
     // Coronoid process: coronoid -> gonion (proper temporalis attachment!)
-    bone = smin(bone, sdSegment(px, py, pz, l.coronoid, l.gonion, 6.0 * jawThickness, 8.5 * jawThickness), 4 * cs);
+    mandible = smin(mandible, sdSegment(px, py, pz, l.coronoid, l.gonion, 6.0 * jawThickness, 8.5 * jawThickness), 4 * cs);
     // Mandibular body & symphysis
-    bone = smin(bone, sdSegment(px, py, pz, l.gonion, l.body, 9.5 * jawThickness, 10.5 * jawThickness), 4 * cs);
-    bone = smin(bone, sdSegment(px, py, pz, l.body, l.chin, 10.5 * jawThickness, 9.5 * jawThickness), 4 * cs);
+    mandible = smin(mandible, sdSegment(px, py, pz, l.gonion, l.body, 9.5 * jawThickness, 10.5 * jawThickness), 4 * cs);
+    mandible = smin(mandible, sdSegment(px, py, pz, l.body, l.chin, 10.5 * jawThickness, 9.5 * jawThickness), 4 * cs);
     // Zygomatic arch: zygoma -> temple
     bone = smin(bone, sdSegment(px, py, pz, l.zygoma, l.temple, 8.2 * cs, 6.8 * cs), 5 * cs);
   }
   // Symphyseal mental protuberance (chin bridge connecting L/R chin landmarks)
-  bone = smin(bone, sdSegment(px, py, pz, left.chin, right.chin, 9.2 * jawThickness, 9.2 * jawThickness), 4 * cs);
+  mandible = smin(mandible, sdSegment(px, py, pz, left.chin, right.chin, 9.2 * jawThickness, 9.2 * jawThickness), 4 * cs);
 
   // Cervical spine column (C1 -> C5) supporting head base
   const cTop: Vec3 = [0, -45 * sy, -22 * sz];
   const cBot: Vec3 = [0, -162 * sy, -18 * sz];
   bone = smin(bone, sdSegment(px, py, pz, cTop, cBot, 23 * cs * profile.neckGracility, 25 * cs * profile.neckGracility), 7 * cs);
+
+  const cranium = bone;
+  bone = Math.min(cranium,mandible); // preserve the two independent bone fields
 
   // --- 2. MUSCLE & TENDON FIELD ---
   let muscle = 1e4;
@@ -874,7 +907,7 @@ export function evaluateTissuesLocal(px: number, py: number, pz: number, rig: An
   const neckFloorY = -148 * sy;
   skin = smax(skin, neckFloorY - py, 4.5 * cs);
 
-  return { bone, muscle, cartilage, fat, skin };
+  return { bone, cranium, mandible, muscle, cartilage, fat, skin };
 }
 
 // --- Watertight Marching Tetrahedra (6 Kuhn tets per cell, 0 cracks, 0 non-manifold) ---
@@ -954,6 +987,8 @@ export function sampleAnatomyVolume(rig: AnatomyRig, step = 4.5): AnatomyVolume 
   const total = nx * ny * nz;
   const fields: Record<TissueLayer, Float32Array> = {
     bone: new Float32Array(total),
+    cranium: new Float32Array(total),
+    mandible: new Float32Array(total),
     muscle: new Float32Array(total),
     cartilage: new Float32Array(total),
     fat: new Float32Array(total),
@@ -969,6 +1004,8 @@ export function sampleAnatomyVolume(rig: AnatomyRig, step = 4.5): AnatomyVolume 
         const pz = grid.minZ + iz * step;
         const sample = evaluateTissuesLocal(px, py, pz, rig);
         fields.bone[idx] = sample.bone;
+        fields.cranium[idx] = sample.cranium;
+        fields.mandible[idx] = sample.mandible;
         fields.muscle[idx] = sample.muscle;
         fields.cartilage[idx] = sample.cartilage;
         fields.fat[idx] = sample.fat;
@@ -1114,6 +1151,8 @@ function skinColorAt(
 }
 
 const LAYER_BASE_COLOR: Record<Exclude<TissueLayer, 'skin'>, [number, number, number]> = {
+  cranium: [0.86,0.84,0.73],
+  mandible: [0.92,0.82,0.66],
   bone: [0.91, 0.87, 0.78],
   muscle: [0.68, 0.22, 0.2],
   cartilage: [0.58, 0.78, 0.84],
