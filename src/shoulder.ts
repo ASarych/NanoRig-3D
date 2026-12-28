@@ -118,7 +118,8 @@ function scRegistration(sternum:SternumSpec,c:ClavicleSpec,gap:number){
     if(dot(difference(p,c.sc),c.axis)<40)pts.push(p);
   }
   const man=sternumMeshes(sternum)[0],verts=Array.from({length:man.positions.length/3},(_,i)=>Array.from(man.positions.slice(i*3,i*3+3)) as Vec3);
-  const ray:Vec3=[1,.019,.031],triangles=[];
+  const ray:Vec3=[1,.019,.031];
+  const triangles:{a:Vec3;b:Vec3;d:Vec3;e:Vec3;g:Vec3;n:Vec3;ee:number;gg:number;eg:number;nn:number;h:Vec3;det:number}[]=[];
   for(let i=0;i<man.indices.length;i+=3){
     const [a,b,d]=Array.from(man.indices.slice(i,i+3),j=>verts[j]),e=difference(b,a),g=difference(d,a),n=cross(e,g);
     const ee=dot(e,e),gg=dot(g,g),eg=dot(e,g),nn=dot(n,n),h=cross(ray,g),det=dot(e,h);
