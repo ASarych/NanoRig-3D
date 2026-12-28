@@ -4,16 +4,16 @@ import {extractAnatomyLayer,type AnatomyVolume,type AnatomyRig,type Vec3} from '
 import {vectorUnit,difference,dot,cross,move} from './postcranial.ts';
 import {handWorld} from './hand.ts';
 import {hyoidMesh} from './kneeHyoid.ts';
-import {ringConstraint,solveSkinRings,navelLandmark,mammaryTargets,mammaryProjection,surfaceLandmarks,sagittalProfile,limbCenterOffset,type RingConstraint} from './skinSurfaceFit.ts';
+import {ringConstraint,solveSkinRings,navelLandmark,axillaLandmark,axillaSeparationReference,mammaryTargets,mammaryProjection,surfaceLandmarks,sagittalProfile,limbCenterOffset,type RingConstraint} from './skinSurfaceFit.ts';
 import {buildBodySoftTissue,type BodySoftTissue,type TissueMesh,type BodyRegion} from './bodySoftTissue.ts';
 import {LIMB_CENTER_FIT} from './skinFit.ts';
 
 type Side='left'|'right';
 export type EnvelopeRegion=BodyRegion|'hand'|'foot';
 type Pt=[number,number];
-export interface EnvelopeRing {p:Vec3;u:Vec3;v:Vec3;axis:Vec3;inner:number[];fat:number[];skin:number[];fatMm:number;skinMm:number;target:number[];support:number[];nominalSAT:number[];skinNormal:number[];navelTarget:number;maxSupportResidualMm:number;maxMidlineConflictMm:number;tag?:string;}
+export interface EnvelopeRing {p:Vec3;u:Vec3;v:Vec3;axis:Vec3;inner:number[];fat:number[];skin:number[];fatMm:number;skinMm:number;target:number[];support:number[];nominalSAT:number[];skinNormal:number[];navelTarget:number;maxSupportResidualMm:number;maxMidlineConflictMm:number;maxAxillaConflictMm:number;tag?:string;}
 export interface EnvelopePart {id:string;region:EnvelopeRegion;side?:Side;rings:EnvelopeRing[];skinMesh:TissueMesh;fatMesh:TissueMesh;mammaryMeshes?:TissueMesh[];}
-export interface BodyEnvelope {parts:EnvelopePart[];girths:Record<string,number>;sourceTargets:BodySoftTissue['externalTargets'];landmarks:ReturnType<typeof surfaceLandmarks>;mammary:ReturnType<typeof mammaryTargets>;}
+export interface BodyEnvelope {parts:EnvelopePart[];girths:Record<string,number>;sourceTargets:BodySoftTissue['externalTargets'];landmarks:ReturnType<typeof surfaceLandmarks>;axilla:ReturnType<typeof axillaLandmark>;mammary:ReturnType<typeof mammaryTargets>;}
 interface Station {p:Vec3;a:number;b:number;region:EnvelopeRegion;tag?:string;fatScale?:number;}
 const N=64;
 const mul=(a:Vec3,t:number)=>move([0,0,0],a,t),add=(a:Vec3,b:Vec3)=>move(a,b,1);
@@ -120,6 +120,15 @@ function makePart(r:AnatomyRig,soft:BodySoftTissue,id:string,region:EnvelopeRegi
   const raw=precomputed?precomputed.rings[i].support.slice():actualRingSupport(st,axis,u,v,meshes,12),feature=featureMeshes.length?actualRingSupport(st,axis,u,v,featureMeshes,12):undefined;
   if(feature)for(let j=0;j<N;j++)raw[j]=Math.max(raw[j],feature[j]);
   const constraint:RingConstraint=ringConstraint(r,st,id,side,raw,N,feature);
+  const axilla=id==='torso'||id.endsWith('.arm')?axillaSeparationReference(r,soft.externalTargets,st.p[1]):undefined;
+  if(axilla){
+   constraint.upper=Array.from({length:N},(_,j)=>{
+    const a=2*Math.PI*j/N,c=u[0]*Math.cos(a)+v[0]*Math.sin(a);
+    if(id==='torso')return Math.abs(c)>.00001?Math.max(1,(axilla.x+axilla.extraMm-axilla.clearanceMm)/Math.abs(c)):Infinity;
+    const sign=qside(side!),d=sign*c;
+    return d<-.00001?Math.max(1,(sign*st.p[0]-axilla.x+axilla.extraMm-axilla.clearanceMm)/(-d)):Infinity;
+   });
+  }
   if(side&&id.endsWith('.leg')){
    const crotch=surfaceLandmarks(r,soft.externalTargets.hipbreadth).crotchY,sign=qside(side);
    if(st.p[1]<crotch-12){
@@ -131,7 +140,7 @@ function makePart(r:AnatomyRig,soft:BodySoftTissue,id:string,region:EnvelopeRegi
   return {st,axis,u,v,constraint};
  });
  const solved=solveSkinRings(frames.map(f=>f.constraint),s.map(q=>q.p),N),rings:EnvelopeRing[]=frames.map((f,i)=>({...solved[i],p:f.st.p,u:f.u,v:f.v,axis:f.axis,fatMm:solved[i].fatMeanMm,skinMm:solved[i].skinMeanMm,
-  target:f.constraint.target,support:f.constraint.support,nominalSAT:f.constraint.nominalSAT,skinNormal:f.constraint.skinNormal,navelTarget:f.constraint.navelTarget,maxMidlineConflictMm:f.constraint.upper?Math.max(0,...solved[i].skin.map((z,j)=>z-f.constraint.upper![j])):0,tag:f.st.tag}));
+  target:f.constraint.target,support:f.constraint.support,nominalSAT:f.constraint.nominalSAT,skinNormal:f.constraint.skinNormal,navelTarget:f.constraint.navelTarget,maxMidlineConflictMm:id.endsWith('.leg')&&f.constraint.upper?Math.max(0,...solved[i].skin.map((z,j)=>z-f.constraint.upper![j])):0,maxAxillaConflictMm:(id==='torso'||id.endsWith('.arm'))&&f.constraint.upper?Math.max(0,...solved[i].skin.map((z,j)=>z-f.constraint.upper![j])):0,tag:f.st.tag}));
  return {id,region,side,rings,skinMesh:surfaceMesh(rings,'skin'),fatMesh:surfaceMesh(rings,'fat')};
 }
 function circumference(r:EnvelopeRing){
@@ -205,7 +214,7 @@ function torsoPart(r:AnatomyRig,soft:BodySoftTissue){
   const min=hi-depth+5,max=lo+depth-5;
   // Sourced continuous sagittal center; actual bones and muscles
   // constrain it when the independent breadth/depth fit permits.
-  return min<=max?clamp(prior,min,max):prior;
+  return min<=max?clamp(prior,min,max):(lo+hi)/2;
  }
  const neckY=b.headOrigin[1]-122*r.sy,neckZ=b.headOrigin[2]-18*r.sz;
  const shoulderX=Math.abs(b.left.shoulder[0]);
@@ -241,12 +250,16 @@ function torsoPart(r:AnatomyRig,soft:BodySoftTissue){
  const torsoLimit=(y:number)=>{
   if(y>=b.neckBase[1]+8)return neck*1.18;
   if(y>=b.thoraxTop[1]-35){const t=clamp((y-b.thoraxTop[1]+35)/(b.neckBase[1]+8-b.thoraxTop[1]+35),0,1);return shoulderX*.95*(1-t*t*(3-2*t))+neck*1.18*t*t*(3-2*t);}
+  const boundary=axillaSeparationReference(r,e,y);
+  if(boundary&&y>=b.thoraxLow[1])return Math.min(chestX*1.13+15,boundary.x+boundary.extraMm);
   if(y>=b.thoraxLow[1])return chestX*1.13+15;
   if(y>=b.lumbar[1])return waistX*1.12+12;
   if(y<b.pelvis[1]-12){const t=clamp((y-l.crotchY)/(b.pelvis[1]-12-l.crotchY),0,1);return hipX*(.30+.76*t*t*(3-2*t))+8;}
   return hipX*1.12+12;
  };
- const torsoMuscles=muscles.filter(m=>m.name!=='Deltoid').map(m=>subset(m,p=>Math.abs(p[0])<=torsoLimit(p[1])+(m.name==='Latissimus dorsi'?20:0)));
+ const foldY=axillaLandmark(r,e.chestbreadth).y;
+ const torsoMuscles=muscles.filter(m=>m.name!=='Deltoid').map(m=>subset(m,p=>
+  m.region==='torso'&&p[1]<foldY-5||Math.abs(p[0])<=torsoLimit(p[1])));
  const girdle=[...soft.boneMeshes.entries()].filter(([id])=>id.endsWith('clavicle')||id.endsWith('scapula')||id.endsWith('osCoxae')).map(([,m])=>subset(m,p=>Math.abs(p[0])<=torsoLimit(p[1])));
  const support=[...meshes,...girdle,...torsoMuscles],basePart=makePart(r,soft,'torso','torso',undefined,stations,support,true);
  if(!mammary){basePart.mammaryMeshes=[];return basePart;}
@@ -295,7 +308,8 @@ function limbPart(r:AnatomyRig,soft:BodySoftTissue,s:Side,arm:boolean){
     meshes.push(m,...m.tendonMeshes.map(q=>subset(q,near)));
    }
    else if(m.region==='shoulder'||m.region==='torso'){
-    const near=(p:Vec3)=>pointSegmentDistance(p,b.shoulder,b.elbow)<=circle(e.bicepscircumferenceflexed)*1.2+10&&p[1]>=b.elbow[1]-5&&p[0]*side>=b.shoulder[0]*side-circle(e.bicepscircumferenceflexed)*.60;
+    const foldY=axillaLandmark(r,e.chestbreadth).y;
+    const near=(p:Vec3)=>p[1]>=foldY-5&&pointSegmentDistance(p,b.shoulder,b.elbow)<=circle(e.bicepscircumferenceflexed)*1.2+10&&p[0]*side>=b.shoulder[0]*side-circle(e.bicepscircumferenceflexed)*.60;
     meshes.push(subset(m,near),...m.tendonMeshes.map(q=>subset(q,near)));
    }
   }else if(regions.includes(m.region))meshes.push(m,...m.tendonMeshes);
@@ -354,7 +368,7 @@ export function buildBodyEnvelope(r:AnatomyRig,soft=buildBodySoftTissue(r)):Body
  const parts=[torsoPart(r,soft),...(['left','right'] as const).flatMap(s=>[limbPart(r,soft,s,true),limbPart(r,soft,s,false),...extremityParts(r,soft,s)])];
  const girths:Record<string,number>={};
  for(const p of parts)for(const q of p.rings)if(q.tag&&(!p.side||p.side==='left'))girths[q.tag]=circumference(q);
- return {parts,girths,sourceTargets:soft.externalTargets,landmarks:surfaceLandmarks(r,soft.externalTargets.hipbreadth),mammary:mammaryTargets(r)};
+ return {parts,girths,sourceTargets:soft.externalTargets,landmarks:surfaceLandmarks(r,soft.externalTargets.hipbreadth),axilla:axillaLandmark(r,soft.externalTargets.chestbreadth),mammary:mammaryTargets(r)};
 }
 
 /** Rest-coordinate bindings to the existing 18-bone animation hierarchy.
@@ -415,7 +429,7 @@ function fieldsAt(f:PartField,x:number,y:number,z:number):[number,number,number]
   seg=f.segments.find(s=>y<=s.b.p[1])??f.segments.at(-1)!;
   raw=(y-seg.a.p[1])/Math.max(.001,seg.dy);t=clamp(raw,0,1);
   qx=x-seg.a.p[0]-seg.dx*t;qy=y-seg.a.p[1]-seg.dy*t;qz=z-seg.a.p[2]-seg.dz*t;
- }else if(f.part.id.endsWith('.leg')){
+ }else if(f.part.id.endsWith('.leg')||f.part.id.endsWith('.arm')){
   // Source skin-section centers are offset from the bone axis. Their
   // measured plane orientation stays attached to the skeleton, not the
   // potentially curved path between soft-tissue centroids.
@@ -462,7 +476,7 @@ function fieldsAt(f:PartField,x:number,y:number,z:number):[number,number,number]
  return [calc('skin'),calc('fat'),calc('inner')];
 }
 const smin=(a:number,b:number,k:number)=>{const h=Math.max(0,k-Math.abs(a-b))/k;return Math.min(a,b)-h*h*k*.25;};
-export interface UnifiedBodyEnvelope {skin:TissueMesh;fat:TissueMesh;stepMm:number;skinField:(p:Vec3)=>number;binding:(p:Vec3)=>[string,number][];}
+export interface UnifiedBodyEnvelope {skin:TissueMesh;fat:TissueMesh;stepMm:number;discardedInteriorCavities:{count:number;volumeMm3:number};skinField:(p:Vec3)=>number;binding:(p:Vec3)=>[string,number][];}
 /** Join the actual radial sections in rest space using a local smooth
  * union. The extracted fat view is its outer interface; the individual
  * closed fat shells remain available in the part records. */
@@ -471,7 +485,7 @@ export function buildUnifiedBodyEnvelope(r:AnatomyRig,e:BodyEnvelope,step=5):Uni
  for(const f of fs)for(let j=0;j<3;j++){lo[j]=Math.min(lo[j],f.lo[j]);hi[j]=Math.max(hi[j],f.hi[j]);}
  for(let j=0;j<3;j++){lo[j]=Math.floor(lo[j]/step)*step;hi[j]=Math.ceil(hi[j]/step)*step;}
  const nx=Math.round((hi[0]-lo[0])/step)+1,ny=Math.round((hi[1]-lo[1])/step)+1,nz=Math.round((hi[2]-lo[2])/step)+1;
- const n=nx*ny*nz,skin=new Float32Array(n).fill(1e3),fat=new Float32Array(n).fill(1e3),sx=ny*nz;
+ const n=nx*ny*nz,skin=new Float32Array(n).fill(1e3),fat=new Float32Array(n).fill(1e3),sx=ny*nz,axillaByY=Array.from({length:ny},(_,j)=>axillaSeparationReference(r,e.sourceTargets,lo[1]+j*step));
  const index=(i:number,j:number,k:number)=>i*sx+j*nz+k;
  for(const f of fs){
   const a=f.lo.map((v,j)=>Math.max(0,Math.floor((v-lo[j])/step))),b=f.hi.map((v,j)=>Math.min([nx,ny,nz][j]-1,Math.ceil((v-lo[j])/step)));
@@ -479,7 +493,10 @@ export function buildUnifiedBodyEnvelope(r:AnatomyRig,e:BodyEnvelope,step=5):Uni
    const x=lo[0]+i*step,y=lo[1]+j*step,z=lo[2]+k*step,v=fieldsAt(f,x,y,z),ix=index(i,j,k);
    // Contralateral legs must not be bridged by a soft-union kernel.
    // Same-side limb/foot/torso blends remain in place.
-   const separate=f.part.side&&y<e.landmarks.crotchY-12&&Math.abs(x)<f.blend+step&&(f.part.id.endsWith('.leg')||f.part.region==='foot');
+   const a=f.part.id.endsWith('.arm')?axillaByY[j]:undefined;
+   const separateLeg=f.part.side&&y<e.landmarks.crotchY-12&&Math.abs(x)<f.blend+step&&(f.part.id.endsWith('.leg')||f.part.region==='foot');
+   const separateArm=!!a&&y<a.landmarkY-5&&Math.abs(Math.abs(x)-a.x)<f.blend+step;
+   const separate=separateLeg||separateArm;
    skin[ix]=separate?Math.min(skin[ix],v[0]):smin(skin[ix],v[0],f.blend);
    fat[ix]=separate?Math.min(fat[ix],v[1]):smin(fat[ix],v[1],f.blend);
   }
@@ -492,16 +509,23 @@ export function buildUnifiedBodyEnvelope(r:AnatomyRig,e:BodyEnvelope,step=5):Uni
  };
  const grid={minX:lo[0],maxX:hi[0],minY:lo[1],maxY:hi[1],minZ:lo[2],maxZ:hi[2],step};
  const empty=new Float32Array(0);
- const extract=(arr:Float32Array,filterSmall=false)=>{
+ const discardedInteriorCavities={count:0,volumeMm3:0};
+ const extract=(arr:Float32Array,filterSmall:false|'all'|'cavity'=false)=>{
   const v:AnatomyVolume={rig:r,grid,nx,ny,nz,fields:{bone:arr,cranium:empty,mandible:empty,muscle:empty,cartilage:empty,fat:empty,skin:empty}};
   const m=extractAnatomyLayer(v,'bone','#ffffff',(x,y,z)=>sample(arr,[x,y,z]));
   if(!filterSmall)return {positions:m.positions,indices:m.indices};
   const n=m.positions.length/3,pa=Int32Array.from({length:n},(_,i)=>i),root=(i:number)=>{while(pa[i]!==i){pa[i]=pa[pa[i]];i=pa[i];}return i;};
   for(let i=0;i<m.indices.length;i+=3){const a=m.indices[i],b=m.indices[i+1],c=m.indices[i+2];pa[root(b)]=root(a);pa[root(c)]=root(a);}
   const sizes=new Map<number,number>();for(let i=0;i<n;i++){const k=root(i);sizes.set(k,(sizes.get(k)??0)+1);}
-  const max=Math.max(...sizes.values()),limit=Math.min(120,max*.0005),vertices:number[]=[],indices:number[]=[],map=new Map<number,number>();
+  const max=Math.max(...sizes.values()),limit=Math.min(120,max*.0005),vertices:number[]=[],indices:number[]=[],map=new Map<number,number>(),signed=new Map<number,number>();
+  if(filterSmall==='cavity')for(let i=0;i<m.indices.length;i+=3){const a=m.indices[i],b=m.indices[i+1],c=m.indices[i+2],k=root(a);if((sizes.get(k)??0)>=limit)continue;const A=point(m,a),B=point(m,b),C=point(m,c);signed.set(k,(signed.get(k)??0)+dot(A,cross(B,C))/6);}
+  // A sub-grid enclosed air pocket has inward-facing (negative signed)
+  // volume. It is not an additional part of the exterior skin surface.
+  // Never discard positive-volume detached tissue by this rule.
+  const excluded=new Set<number>();
+  for(const [k,v] of signed)if(v<0){excluded.add(k);discardedInteriorCavities.count++;discardedInteriorCavities.volumeMm3-=v;}
   const vertex=(i:number)=>{let j=map.get(i);if(j===undefined){j=vertices.length/3;vertices.push(...point(m,i));map.set(i,j);}return j;};
-  for(let i=0;i<m.indices.length;i+=3){const a=m.indices[i];if((sizes.get(root(a))??0)>=limit)indices.push(vertex(a),vertex(m.indices[i+1]),vertex(m.indices[i+2]));}
+  for(let i=0;i<m.indices.length;i+=3){const a=m.indices[i];if(filterSmall==='all'?(sizes.get(root(a))??0)>=limit:!excluded.has(root(a)))indices.push(vertex(a),vertex(m.indices[i+1]),vertex(m.indices[i+2]));}
   return {positions:new Float32Array(vertices),indices:new Uint32Array(indices)};
  };
  const binding=(p:Vec3):[string,number][]=>{
@@ -516,5 +540,5 @@ export function buildUnifiedBodyEnvelope(r:AnatomyRig,e:BodyEnvelope,step=5):Uni
   const best=[...out.entries()].sort((a,b)=>b[1]-a[1]).slice(0,4),sum=best.reduce((n,x)=>n+x[1],0);
   return best.map(([id,v])=>[id,v/sum]);
  };
- return {skin:extract(skin),fat:extract(fat,true),stepMm:step,skinField:p=>sample(skin,p),binding};
+ return {skin:extract(skin,'cavity'),fat:extract(fat,'all'),stepMm:step,discardedInteriorCavities,skinField:p=>sample(skin,p),binding};
 }

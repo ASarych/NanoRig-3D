@@ -143,3 +143,5 @@ mixes two protocols: total tape in standing and posterior tape with
 one flexed/raised leg, §6.4.29–30. The existing clothing ease is a
 neutral visualization proxy, not justification to force the anterior
 body geometry to the numerical subtraction.
+
+P27 thoracic, axillary and actual trunk muscle refinements: [TRUNK_SURFACE.md](TRUNK_SURFACE.md).

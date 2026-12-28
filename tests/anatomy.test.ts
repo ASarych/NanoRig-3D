@@ -1268,7 +1268,7 @@ test('bone-conditioned muscle attachments and volume respond to anatomy; unified
  const {buildBodySoftTissue}=await import('../src/bodySoftTissue.ts');
  const {buildBodyEnvelope,buildUnifiedBodyEnvelope}=await import('../src/bodyEnvelope.ts');
  const r=solveAnatomyRig({sexProfile:'male'}),s=buildBodySoftTissue(r);
- assert.equal(s.muscles.length,126);
+ assert.equal(s.muscles.length,128);
  assert.equal(s.wallMuscles.length,26);
  for(const m of s.wallMuscles){assert.ok(m.volumeMl>0&&m.nominalThicknessMm>0&&m.positions.every(Number.isFinite),m.id);}
  const cartilage=s.cartilageMeshes;
@@ -1361,7 +1361,14 @@ test('source-conditioned nonelliptical muscle sections and skeletal-center offse
  assert.equal(rows.length,390);
  assert.equal(rows.filter(x=>x!==null).length,379);
  for(const q of rows)if(q){assert.ok(q[3]>0&&q[4]>0&&q[5].length===32&&q[5].every(x=>Number.isFinite(x)&&x>0));}
+ const {TRUNK_MUSCLE_FIT,TRUNK_SHEET_FIT,CUFF_SOURCE_VOLUME_SPLIT}=await import('../src/trunkMuscleFit.ts');
+ const {axillaLandmark}=await import('../src/skinSurfaceFit.ts');
+ assert.equal(Object.keys(TRUNK_MUSCLE_FIT).length,4);
+ for(const q of Object.values(TRUNK_MUSCLE_FIT))assert.ok(q[0]>0&&q[2].filter(x=>x!==null).length>=13);
+ for(const q of Object.values(TRUNK_SHEET_FIT))assert.equal(q.rows.length,22);
+ assert.ok(Math.abs(CUFF_SOURCE_VOLUME_SPLIT[0]+CUFF_SOURCE_VOLUME_SPLIT[1]-1)<1e-8);
  const r=solveAnatomyRig({sexProfile:'female'}),b=r.body.left;
+ const ax=axillaLandmark(r,269);assert.ok(ax.acromionToAxillaMm>70&&ax.acromionToAxillaMm<125);
  const p=b.knee.map((x,j)=>x+.36*(b.ankle[j]-x)) as Vec3;
  const [dx,dz]=limbCenterOffset(r,{p,a:57,b:59,region:'calf'},'left.leg','left');
  assert.ok(dx>10&&dz<-20,'source calf exterior is lateral and posterior to tibia');

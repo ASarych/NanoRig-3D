@@ -4,6 +4,7 @@ import type {AnatomyRig,Vec3} from './anatomy.ts';
 import {SKIN_SHAPE,LIMB_CENTER_FIT,SURFACE_LANDMARK_FIT,localSAT,localSkin,type LayerSite} from './skinFit.ts';
 import {difference,dot} from './postcranial.ts';
 import {BODY_EXTERNAL_FIT} from './bodySoftFit.ts';
+import {AXILLA_FIT} from './axillaFit.ts';
 type Side='left'|'right';
 export type Region='torso'|'shoulder'|'upperArm'|'forearm'|'thigh'|'calf'|'hip'|'hand'|'foot';
 export interface SkinStation {p:Vec3;a:number;b:number;region:Region;tag?:string;fatScale?:number;}
@@ -98,6 +99,21 @@ export function surfaceLandmarks(r:AnatomyRig,hipBreadthMm:number){
  const value=(k:keyof typeof fit.targets)=>{const [a,b,range]=fit.targets[k];return clamp(a+b[0]*x[0]+b[1]*x[1],range[0],range[1]);};
  const y=(r.body.left.trochanter[1]+r.body.right.trochanter[1])/2;
  return {trochanterProxyY:y,crotchY:y-value('crotchBelowTrochanter'),navelReferenceY:y+value('waistAboveTrochanter'),chestReferenceY:y+value('chestAboveTrochanter'),frontCrotchArcMm:value('frontCrotchArc'),backCrotchArcMm:value('backCrotchArc')};
+}
+export function axillaLandmark(r:AnatomyRig,chestBreadth:number){
+ const f=AXILLA_FIT[r.params.sexProfile],x=[r.statureReferenceMm,chestBreadth].map((a,j)=>clamp(a,f.predictorRange[j][0],f.predictorRange[j][1])-f.predictorMean[j]);
+ const value=(k:keyof typeof f.targets)=>{const [a,b,range]=f.targets[k];return clamp(a+b[0]*x[0]+b[1]*x[1],range[0],range[1]);};
+ const acromionY=(r.shoulderGirdle.left.scapula.world[24][1]+r.shoulderGirdle.right.scapula.world[24][1])/2,drop=value('acromionAboveAxilla');
+ return {y:acromionY-drop,acromionY,acromionToAxillaMm:drop,independentAxillaAboveChestMm:value('axillaAboveChest')};
+}
+export function axillaSeparationReference(r:AnatomyRig,e:Record<string,number>,y:number){
+ const q=axillaLandmark(r,e.chestbreadth),b=r.body.left;
+ if(y>=q.y||y<r.body.thoraxLow[1]-55)return;
+ const t=clamp((b.shoulder[1]-y)/(b.shoulder[1]-b.elbow[1]),0,1),armX=Math.abs(b.shoulder[0]+(b.elbow[0]-b.shoulder[0])*t),armRadius=e.bicepscircumferenceflexed/(2*Math.PI);
+ const h=clamp((y-r.body.thoraxLow[1])/(r.body.thoraxMid[1]-r.body.thoraxLow[1]),0,1),breadth=e.waistbreadth*(1-h)+e.chestbreadth*h;
+ const trunk=breadth/2+localSAT(r.params.sexProfile,'chest',0)+localSkin(r.params.sexProfile,'chest'),medial=armX-armRadius;
+ const fade=clamp((q.y-y)/18,0,1);
+ return {x:(trunk+medial)/2,extraMm:(1-fade)*26,clearanceMm:2*fade,landmarkY:q.y};
 }
 export function navelLandmark(r:AnatomyRig){const crest=(r.body.left.iliacCrest[1]+r.body.right.iliacCrest[1])/2,l4=r.vertebrae.find(v=>v.id==='L4')!.center[1];return {x:0,y:l4,width:23,height:21,targetDepth:15,bonyCrestY:crest,palpationReferenceY:crest-7};}
 function mammaryCap(rho:number){

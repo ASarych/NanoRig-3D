@@ -1,0 +1,882 @@
+{
+  "package": "P27",
+  "units": "mm, ml",
+  "priorRemote": "7aff866455b9acc8cd62aafae1e4b36c75532a71",
+  "profiles": {
+    "male": {
+      "midline": {
+        "calf": {
+          "probes": 1802,
+          "negative": 0,
+          "minFieldMm": 1.1007130794746258
+        },
+        "thigh": {
+          "probes": 1537,
+          "negative": 0,
+          "minFieldMm": 0.8760803753576624
+        },
+        "maxRingConflictMm": 1.4492201121886126,
+        "minLowerMuscleHalfGapMm": 4.256289958953857
+      },
+      "axilla": {
+        "y": 1215.5985701092668,
+        "acromionY": 1320.2393160056592,
+        "acromionToAxillaMm": 104.64074589639237,
+        "independentAxillaAboveChestMm": 30.6218059808647,
+        "maxRingConflictMm": 13.473400877796081
+      },
+      "muscles": {
+        "count": 128,
+        "maxVolumeRelativeError": 0.0008986187310919824,
+        "sourceTrunk": [
+          {
+            "name": "Serratus anterior",
+            "targetMl": 188.43476917554804,
+            "actualMl": 188.4347692162027,
+            "maxSupportShiftMm": 12.050981387217334,
+            "topology": {
+              "vertices": 748,
+              "triangles": 1492,
+              "components": 1,
+              "nonManifold": 0
+            },
+            "origin": {
+              "bone": "left.rib8",
+              "point": [
+                140.03236389160156,
+                1125.3326416015625,
+                95.49290466308594
+              ]
+            },
+            "insertion": {
+              "bone": "left.scapula",
+              "point": [
+                89.2953872680664,
+                1299.9334716796875,
+                -0.785041093826294
+              ]
+            }
+          },
+          {
+            "name": "Latissimus dorsi",
+            "targetMl": 434.9377358665203,
+            "actualMl": 434.9377356534171,
+            "maxSupportShiftMm": 22.22168002798358,
+            "topology": {
+              "vertices": 748,
+              "triangles": 1492,
+              "components": 1,
+              "nonManifold": 0
+            },
+            "origin": {
+              "bone": "L5",
+              "point": [
+                14.014847755432129,
+                948.1416625976562,
+                -48.68590545654297
+              ]
+            },
+            "insertion": {
+              "bone": "left.humerus",
+              "point": [
+                190.84898376464844,
+                1261.2239990234375,
+                100.0115737915039
+              ]
+            }
+          },
+          {
+            "name": "Rectus abdominis",
+            "targetMl": 277.4900000000007,
+            "actualMl": 277.4899780978685,
+            "maxSupportShiftMm": 40.59482720575326,
+            "topology": {
+              "vertices": 482,
+              "triangles": 960,
+              "components": 1,
+              "nonManifold": 0
+            },
+            "origin": {
+              "bone": "left.osCoxae",
+              "point": [
+                9.283722877502441,
+                811.115234375,
+                29
+              ]
+            },
+            "insertion": {
+              "bone": "sternum.body",
+              "point": [
+                6.177811622619629,
+                1173.1751708984375,
+                186.02627563476562
+              ]
+            }
+          },
+          {
+            "name": "Supraspinatus",
+            "targetMl": 65.19195102636056,
+            "actualMl": 65.19195181160903,
+            "maxSupportShiftMm": 0,
+            "topology": {
+              "vertices": 482,
+              "triangles": 960,
+              "components": 1,
+              "nonManifold": 0
+            },
+            "origin": {
+              "bone": "left.scapula",
+              "point": [
+                89.2953872680664,
+                1299.9334716796875,
+                -0.785041093826294
+              ]
+            },
+            "insertion": {
+              "bone": "left.humerus",
+              "point": [
+                208.48721313476562,
+                1279.625732421875,
+                91.89268493652344
+              ]
+            }
+          },
+          {
+            "name": "Infraspinatus",
+            "targetMl": 129.38572785874777,
+            "actualMl": 129.38572892914073,
+            "maxSupportShiftMm": 0,
+            "topology": {
+              "vertices": 482,
+              "triangles": 960,
+              "components": 1,
+              "nonManifold": 0
+            },
+            "origin": {
+              "bone": "left.scapula",
+              "point": [
+                104.71488189697266,
+                1239.9462890625,
+                -4.729372501373291
+              ]
+            },
+            "insertion": {
+              "bone": "left.humerus",
+              "point": [
+                198.86355590820312,
+                1268.1544189453125,
+                78.10045623779297
+              ]
+            }
+          },
+          {
+            "name": "Teres minor",
+            "targetMl": 44.269583268567075,
+            "actualMl": 44.26958335983581,
+            "maxSupportShiftMm": 0,
+            "topology": {
+              "vertices": 482,
+              "triangles": 960,
+              "components": 1,
+              "nonManifold": 0
+            },
+            "origin": {
+              "bone": "left.scapula",
+              "point": [
+                142.34912109375,
+                1240.2803955078125,
+                27.68679428100586
+              ]
+            },
+            "insertion": {
+              "bone": "left.humerus",
+              "point": [
+                198.86355590820312,
+                1268.1544189453125,
+                78.10045623779297
+              ]
+            }
+          }
+        ]
+      },
+      "coverage": {
+        "samples": 31947,
+        "outside": 14,
+        "bodyOnlyOutside": 124,
+        "maxOutside": 42.520270679420804,
+        "outsideGroups": {
+          "left.muscle.gluteus_maximus": 5,
+          "right.muscle.gluteus_maximus": 5,
+          "larynx.thyroid": 4
+        }
+      },
+      "skin": {
+        "vertices": 303166,
+        "triangles": 606332,
+        "components": 1,
+        "nonManifold": 0,
+        "discardedInteriorCavities": {
+          "count": 0,
+          "volumeMm3": 0
+        }
+      },
+      "fat": {
+        "vertices": 295618,
+        "triangles": 591232,
+        "components": 1,
+        "nonManifold": 0
+      },
+      "mammary": [],
+      "navel": {
+        "y": 970.5602137486973,
+        "targetDepressionMm": 9.0082,
+        "actualLocalRadiusMm": 107.22117755913291,
+        "neighborRadiusMm": [
+          124.43854331006875,
+          124.36593037710291
+        ],
+        "supportRadiusMm": 94.01685697874434
+      },
+      "garments": [
+        {
+          "id": "garment.neutralShorts",
+          "frontEaseMm": 0,
+          "sourceFrontArcMm": 251.59787200326036,
+          "uncoveredArcMm": 308.87020193323605,
+          "vertices": 54770
+        }
+      ],
+      "girths": {
+        "buttockcircumference": 916.9107054649428,
+        "waistcircumference": 1034.4650926372346,
+        "chestcircumference": 1035.8685104308522,
+        "neckcircumference": 391.1209461777259,
+        "bicepscircumferenceflexed": 361.1770756537327,
+        "forearmcircumferenceflexed": 284.67404308999267,
+        "wristcircumference": 180.2395842086912,
+        "thighcircumference": 649.1193099581529,
+        "lowerthighcircumference": 439.83087463539005,
+        "calfcircumference": 410.28554339003745,
+        "anklecircumference": 273.8089003635579
+      },
+      "chestTapeProxy": {
+        "sexProfile": "male",
+        "sourceChestPointY": 1204.7604002715061,
+        "previousTaggedRawLoopMm": 1035.8685104308522,
+        "independentANSURReferenceMm": 1015.5785179782869,
+        "regionalTorsoAtChestPoint": {
+          "tapeProxyMm": 1036.6056392121786,
+          "breadthMm": 336.62559906193957,
+          "depthMm": 274.86436406028923,
+          "points": 64,
+          "rawLoopPerimeterMm": 1039.045663638009
+        },
+        "actualUnifiedCentralComponent": {
+          "tapeProxyMm": 1265.4747609714914,
+          "breadthMm": 524.3663341739148,
+          "depthMm": 275.1487965537032,
+          "points": 1313,
+          "rawSegmentLengthMm": 1462.8320826976255,
+          "boundsXZMm": [
+            [
+              -262.18234685639976,
+              -49.30247350497244
+            ],
+            [
+              262.18398731751495,
+              225.8463230487308
+            ]
+          ]
+        },
+        "allUnifiedSectionComponents": [
+          {
+            "tapeProxyMm": 1265.4747609714914,
+            "breadthMm": 524.3663341739148,
+            "depthMm": 275.1487965537032,
+            "points": 1313,
+            "rawSegmentLengthMm": 1462.8320826976255,
+            "boundsXZMm": [
+              [
+                -262.18234685639976,
+                -49.30247350497244
+              ],
+              [
+                262.18398731751495,
+                225.8463230487308
+              ]
+            ]
+          }
+        ],
+        "interpretation": "tape proxy is convex hull perimeter of horizontal torso section, not skin support hull; unified central component may include arms if cross-section components are merged; no source bra, pressure, posture or breathing equivalence"
+      },
+      "P26ChestTapeProxy": {
+        "sexProfile": "male",
+        "sourceChestPointY": 1204.7604002715061,
+        "previousTaggedRawLoopMm": 1076.2424036573964,
+        "independentANSURReferenceMm": 1015.5785179782869,
+        "regionalTorsoAtChestPoint": {
+          "tapeProxyMm": 1081.3845352825424,
+          "breadthMm": 375.0900607618535,
+          "depthMm": 275.18625992224906,
+          "points": 64,
+          "rawLoopPerimeterMm": 1082.585000364688
+        },
+        "actualUnifiedCentralComponent": {
+          "tapeProxyMm": 1269.9213936005663,
+          "breadthMm": 524.3668125740548,
+          "depthMm": 275.5218073285748,
+          "points": 1225,
+          "rawSegmentLengthMm": 1321.144410523911,
+          "boundsXZMm": [
+            [
+              -262.18258325898523,
+              -50.117486864487546
+            ],
+            [
+              262.18422931506956,
+              225.40432046408725
+            ]
+          ]
+        },
+        "allUnifiedSectionComponents": [
+          {
+            "tapeProxyMm": 1269.9213936005663,
+            "breadthMm": 524.3668125740548,
+            "depthMm": 275.5218073285748,
+            "points": 1225,
+            "rawSegmentLengthMm": 1321.144410523911,
+            "boundsXZMm": [
+              [
+                -262.18258325898523,
+                -50.117486864487546
+              ],
+              [
+                262.18422931506956,
+                225.40432046408725
+              ]
+            ]
+          }
+        ],
+        "interpretation": "tape proxy is convex hull perimeter of horizontal torso section, not skin support hull; unified central component may include arms if cross-section components are merged; no source bra, pressure, posture or breathing equivalence"
+      },
+      "P26Girths": {
+        "buttockcircumference": {
+          "actual": 925.7462609982526,
+          "P25": 883.027018582959,
+          "independentReference": 967.5958328808207,
+          "residual": -41.84957188256806
+        },
+        "waistcircumference": {
+          "actual": 992.7520941598735,
+          "P25": 951.9875084443659,
+          "independentReference": 894.2774829909796,
+          "residual": 98.47461116889394
+        },
+        "chestcircumference": {
+          "actual": 1076.2424036573964,
+          "P25": 1076.2424036512105,
+          "independentReference": 1015.5785179782869,
+          "residual": 60.66388567910951
+        },
+        "neckcircumference": {
+          "actual": 391.45724197601487,
+          "P25": 391.45724197601487,
+          "independentReference": 387.62051406065365,
+          "residual": 3.836727915361223
+        },
+        "bicepscircumferenceflexed": {
+          "actual": 370.45372635029645,
+          "P25": 370.45372635029645,
+          "independentReference": 344.90209363762256,
+          "residual": 25.551632712673893
+        },
+        "forearmcircumferenceflexed": {
+          "actual": 284.6740429147737,
+          "P25": 284.6740429147737,
+          "independentReference": 296.8528728867015,
+          "residual": -12.178829971927826
+        },
+        "wristcircumference": {
+          "actual": 180.2395842086912,
+          "P25": 180.2395842086912,
+          "independentReference": 167.16901263366515,
+          "residual": 13.070571575026065
+        },
+        "thighcircumference": {
+          "actual": 649.1193099581529,
+          "P25": 610.7975651222787,
+          "independentReference": 595.3879582083894,
+          "residual": 53.731351749763576
+        },
+        "lowerthighcircumference": {
+          "actual": 439.83087463539005,
+          "P25": 412.5079677616902,
+          "independentReference": 390.20298325954406,
+          "residual": 49.62789137584599
+        },
+        "calfcircumference": {
+          "actual": 410.28554339003745,
+          "P25": 426.6761909406959,
+          "independentReference": 376.509206000733,
+          "residual": 33.776337389304445
+        },
+        "anklecircumference": {
+          "actual": 273.8089003635579,
+          "P25": 283.0171267174787,
+          "independentReference": 218.56884760799161,
+          "residual": 55.24005275556627
+        }
+      }
+    },
+    "female": {
+      "midline": {
+        "calf": {
+          "probes": 1643,
+          "negative": 0,
+          "minFieldMm": 0.7781712561024656
+        },
+        "thigh": {
+          "probes": 1325,
+          "negative": 0,
+          "minFieldMm": 0.5228752817755787
+        },
+        "maxRingConflictMm": 1.6655287459731198,
+        "minLowerMuscleHalfGapMm": 5.3294677734375
+      },
+      "axilla": {
+        "y": 1124.0688430394227,
+        "acromionY": 1216.467606640905,
+        "acromionToAxillaMm": 92.3987636014821,
+        "independentAxillaAboveChestMm": 62.646684607913976,
+        "maxRingConflictMm": 13.5423011619595
+      },
+      "muscles": {
+        "count": 128,
+        "maxVolumeRelativeError": 0.003849649096050456,
+        "sourceTrunk": [
+          {
+            "name": "Serratus anterior",
+            "targetMl": 133.39252294336723,
+            "actualMl": 133.39252313504392,
+            "maxSupportShiftMm": 14.357306133806588,
+            "topology": {
+              "vertices": 748,
+              "triangles": 1492,
+              "components": 1,
+              "nonManifold": 0
+            },
+            "origin": {
+              "bone": "left.rib8",
+              "point": [
+                129.7194366455078,
+                1038.7728271484375,
+                110.4056167602539
+              ]
+            },
+            "insertion": {
+              "bone": "left.scapula",
+              "point": [
+                84.91374969482422,
+                1197.247802734375,
+                24.164735794067383
+              ]
+            }
+          },
+          {
+            "name": "Latissimus dorsi",
+            "targetMl": 270.8895069243615,
+            "actualMl": 270.88950679865866,
+            "maxSupportShiftMm": 16.484068363705717,
+            "topology": {
+              "vertices": 748,
+              "triangles": 1492,
+              "components": 1,
+              "nonManifold": 0
+            },
+            "origin": {
+              "bone": "L5",
+              "point": [
+                14.014847755432129,
+                870.691162109375,
+                -50.27716827392578
+              ]
+            },
+            "insertion": {
+              "bone": "left.humerus",
+              "point": [
+                175.1448974609375,
+                1165.6795654296875,
+                123.62622833251953
+              ]
+            }
+          },
+          {
+            "name": "Rectus abdominis",
+            "targetMl": 207.95000000016023,
+            "actualMl": 207.9499990532132,
+            "maxSupportShiftMm": 33.99060849876225,
+            "topology": {
+              "vertices": 482,
+              "triangles": 960,
+              "components": 1,
+              "nonManifold": 0
+            },
+            "origin": {
+              "bone": "left.osCoxae",
+              "point": [
+                13.952349662780762,
+                739.72607421875,
+                37.602134704589844
+              ]
+            },
+            "insertion": {
+              "bone": "sternum.body",
+              "point": [
+                5.382079124450684,
+                1095.712890625,
+                193.94776916503906
+              ]
+            }
+          },
+          {
+            "name": "Supraspinatus",
+            "targetMl": 40.440235737910854,
+            "actualMl": 40.44023544134095,
+            "maxSupportShiftMm": 0,
+            "topology": {
+              "vertices": 482,
+              "triangles": 960,
+              "components": 1,
+              "nonManifold": 0
+            },
+            "origin": {
+              "bone": "left.scapula",
+              "point": [
+                84.91374969482422,
+                1197.247802734375,
+                24.164735794067383
+              ]
+            },
+            "insertion": {
+              "bone": "left.humerus",
+              "point": [
+                189.63841247558594,
+                1183.1302490234375,
+                116.48228454589844
+              ]
+            }
+          },
+          {
+            "name": "Infraspinatus",
+            "targetMl": 83.80791841102521,
+            "actualMl": 83.80792030195292,
+            "maxSupportShiftMm": 0,
+            "topology": {
+              "vertices": 482,
+              "triangles": 960,
+              "components": 1,
+              "nonManifold": 0
+            },
+            "origin": {
+              "bone": "left.scapula",
+              "point": [
+                94.74095916748047,
+                1142.6414794921875,
+                26.005401611328125
+              ]
+            },
+            "insertion": {
+              "bone": "left.humerus",
+              "point": [
+                181.57786560058594,
+                1172.7735595703125,
+                104.2165298461914
+              ]
+            }
+          },
+          {
+            "name": "Teres minor",
+            "targetMl": 28.675045417007432,
+            "actualMl": 28.67504568890519,
+            "maxSupportShiftMm": 0,
+            "topology": {
+              "vertices": 482,
+              "triangles": 960,
+              "components": 1,
+              "nonManifold": 0
+            },
+            "origin": {
+              "bone": "left.scapula",
+              "point": [
+                129.26412963867188,
+                1145.733154296875,
+                57.954010009765625
+              ]
+            },
+            "insertion": {
+              "bone": "left.humerus",
+              "point": [
+                181.57786560058594,
+                1172.7735595703125,
+                104.2165298461914
+              ]
+            }
+          }
+        ]
+      },
+      "coverage": {
+        "samples": 29980,
+        "outside": 11,
+        "bodyOnlyOutside": 116,
+        "maxOutside": 8.024898653760117,
+        "outsideGroups": {
+          "left.muscle.gluteus_maximus": 1,
+          "right.muscle.gluteus_maximus": 1,
+          "larynx.thyroid": 3,
+          "left.shoulder.scapula.cartilage.2": 3,
+          "right.shoulder.scapula.cartilage.2": 3
+        }
+      },
+      "skin": {
+        "vertices": 263636,
+        "triangles": 527288,
+        "components": 1,
+        "nonManifold": 0,
+        "discardedInteriorCavities": {
+          "count": 4,
+          "volumeMm3": 65.93140570895235
+        }
+      },
+      "fat": {
+        "vertices": 257430,
+        "triangles": 514880,
+        "components": 1,
+        "nonManifold": 0
+      },
+      "mammary": [
+        {
+          "volumeMl": 324.39506483667924,
+          "topology": {
+            "vertices": 922,
+            "triangles": 1840,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "volumeMl": 324.3950647979116,
+          "topology": {
+            "vertices": 922,
+            "triangles": 1840,
+            "components": 1,
+            "nonManifold": 0
+          }
+        }
+      ],
+      "navel": {
+        "y": 892.925871006613,
+        "targetDepressionMm": 12.7604,
+        "actualLocalRadiusMm": 98.93523203743663,
+        "neighborRadiusMm": [
+          119.13504241893189,
+          119.23456123762692
+        ],
+        "supportRadiusMm": 92.09308203743663
+      },
+      "garments": [
+        {
+          "id": "garment.neutralShorts",
+          "frontEaseMm": 0,
+          "sourceFrontArcMm": 267.0231874337908,
+          "uncoveredArcMm": 302.99597800186007,
+          "vertices": 53069
+        },
+        {
+          "id": "garment.neutralTop",
+          "vertices": 34378
+        }
+      ],
+      "girths": {
+        "buttockcircumference": 951.5926972310272,
+        "waistcircumference": 958.8300130652812,
+        "chestcircumference": 1032.2750063582675,
+        "neckcircumference": 322.89203235563696,
+        "bicepscircumferenceflexed": 315.88400587442055,
+        "forearmcircumferenceflexed": 245.20156428888174,
+        "wristcircumference": 163.50667555723166,
+        "thighcircumference": 632.889934795386,
+        "lowerthighcircumference": 414.7596514266882,
+        "calfcircumference": 380.2051340282199,
+        "anklecircumference": 263.6363587013522
+      },
+      "chestTapeProxy": {
+        "sexProfile": "female",
+        "sourceChestPointY": 1076.04432459568,
+        "previousTaggedRawLoopMm": 1032.2750063582675,
+        "independentANSURReferenceMm": 914.8981250568413,
+        "regionalTorsoAtChestPoint": {
+          "tapeProxyMm": 1008.2895390223604,
+          "breadthMm": 319.3523402999283,
+          "depthMm": 283.2248497013574,
+          "points": 64,
+          "rawLoopPerimeterMm": 1032.2750063582675
+        },
+        "actualUnifiedCentralComponent": {
+          "tapeProxyMm": 1203.0557810308505,
+          "breadthMm": 478.77407978832,
+          "depthMm": 283.30004642941066,
+          "points": 1416,
+          "rawSegmentLengthMm": 1575.4523640514233,
+          "boundsXZMm": [
+            [
+              -239.38509074687832,
+              -24.435038216523235
+            ],
+            [
+              239.38898904144168,
+              258.8650082128874
+            ]
+          ]
+        },
+        "allUnifiedSectionComponents": [
+          {
+            "tapeProxyMm": 1203.0557810308505,
+            "breadthMm": 478.77407978832,
+            "depthMm": 283.30004642941066,
+            "points": 1416,
+            "rawSegmentLengthMm": 1575.4523640514233,
+            "boundsXZMm": [
+              [
+                -239.38509074687832,
+                -24.435038216523235
+              ],
+              [
+                239.38898904144168,
+                258.8650082128874
+              ]
+            ]
+          }
+        ],
+        "interpretation": "tape proxy is convex hull perimeter of horizontal torso section, not skin support hull; unified central component may include arms if cross-section components are merged; no source bra, pressure, posture or breathing equivalence"
+      },
+      "P26ChestTapeProxy": {
+        "sexProfile": "female",
+        "sourceChestPointY": 1076.04432459568,
+        "previousTaggedRawLoopMm": 1153.0669877362807,
+        "independentANSURReferenceMm": 914.8981250568413,
+        "regionalTorsoAtChestPoint": {
+          "tapeProxyMm": 1133.7566837416791,
+          "breadthMm": 378.87174053349224,
+          "depthMm": 303.38080780629775,
+          "points": 64,
+          "rawLoopPerimeterMm": 1153.0669877362811
+        },
+        "actualUnifiedCentralComponent": {
+          "tapeProxyMm": 1237.9349741513834,
+          "breadthMm": 478.77407446871644,
+          "depthMm": 303.34532686511943,
+          "points": 1203,
+          "rawSegmentLengthMm": 1310.1060522742998,
+          "boundsXZMm": [
+            [
+              -239.3850892225774,
+              -22.814552750894975
+            ],
+            [
+              239.38898524613907,
+              280.53077411422447
+            ]
+          ]
+        },
+        "allUnifiedSectionComponents": [
+          {
+            "tapeProxyMm": 1237.9349741513834,
+            "breadthMm": 478.77407446871644,
+            "depthMm": 303.34532686511943,
+            "points": 1203,
+            "rawSegmentLengthMm": 1310.1060522742998,
+            "boundsXZMm": [
+              [
+                -239.3850892225774,
+                -22.814552750894975
+              ],
+              [
+                239.38898524613907,
+                280.53077411422447
+              ]
+            ]
+          }
+        ],
+        "interpretation": "tape proxy is convex hull perimeter of horizontal torso section, not skin support hull; unified central component may include arms if cross-section components are merged; no source bra, pressure, posture or breathing equivalence"
+      },
+      "P26Girths": {
+        "buttockcircumference": {
+          "actual": 961.464499746211,
+          "P25": 925.4538424262538,
+          "independentReference": 978.4398378221463,
+          "residual": -16.97533807593527
+        },
+        "waistcircumference": {
+          "actual": 940.0851143493447,
+          "P25": 938.6314396637341,
+          "independentReference": 826.809113930644,
+          "residual": 113.27600041870073
+        },
+        "chestcircumference": {
+          "actual": 1153.0669877362807,
+          "P25": 1205.8545213330258,
+          "independentReference": 914.8981250568413,
+          "residual": 238.16886267943937
+        },
+        "neckcircumference": {
+          "actual": 322.8036790098018,
+          "P25": 322.8039184122659,
+          "independentReference": 321.36185610271457,
+          "residual": 1.4418229070872144
+        },
+        "bicepscircumferenceflexed": {
+          "actual": 337.7418235703756,
+          "P25": 337.7418235703756,
+          "independentReference": 294.230676877479,
+          "residual": 43.511146692896546
+        },
+        "forearmcircumferenceflexed": {
+          "actual": 245.20168129347485,
+          "P25": 245.20168129347485,
+          "independentReference": 254.24125442329856,
+          "residual": -9.039573129823708
+        },
+        "wristcircumference": {
+          "actual": 163.50667555723166,
+          "P25": 163.50667555723166,
+          "independentReference": 148.4616536012433,
+          "residual": 15.045021955988346
+        },
+        "thighcircumference": {
+          "actual": 632.889934795386,
+          "P25": 611.0574990574167,
+          "independentReference": 589.8480262905545,
+          "residual": 43.041908504831554
+        },
+        "lowerthighcircumference": {
+          "actual": 414.7596514266882,
+          "P25": 396.9469792106769,
+          "independentReference": 383.8032175219991,
+          "residual": 30.956433904689106
+        },
+        "calfcircumference": {
+          "actual": 380.2051340282199,
+          "P25": 403.0614353268274,
+          "independentReference": 358.7119404039184,
+          "residual": 21.49319362430151
+        },
+        "anklecircumference": {
+          "actual": 263.6363587013522,
+          "P25": 273.13366715071726,
+          "independentReference": 207.57579882265708,
+          "residual": 56.06055987869513
+        }
+      }
+    }
+  }
+}

@@ -88,3 +88,5 @@ controlled tests. Significant shape/packing residuals are open.
 
 P26 actual lower-limb source sections and independent body-field
 separation probes: [MUSCLE_PACKING.md](MUSCLE_PACKING.md).
+
+P27 body-conditioned trunk muscle generation and independent chest measurement: [TRUNK_SURFACE.md](TRUNK_SURFACE.md).

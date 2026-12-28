@@ -1,0 +1,117 @@
+{
+  "source": "ANSUR II military adults; MHNBK sections 6.4.2,6.4.6,6.4.27; palpated standing landmarks, no shoulder motion fit",
+  "sex": {
+    "male": {
+      "subjects": 4082,
+      "sourceHash": "0547aea0170e5293de519389981135e75803f02e6d40c77ace740decc0caac64",
+      "predictorMean": [
+        1756.2146006859382,
+        289.44145026947575
+      ],
+      "predictorRange": [
+        [
+          1601.62,
+          1927.0
+        ],
+        [
+          250.0,
+          335.0
+        ]
+      ],
+      "targets": {
+        "acromionAboveAxilla": {
+          "model": "both",
+          "mean": 111.65482606565408,
+          "coefficients": [
+            0.02051969865805229,
+            0.3379968050331144
+          ],
+          "observedRangeMm": [
+            85.0,
+            141.19000000000005
+          ],
+          "installationHoldoutRMSE": {
+            "mean": 12.121688938216275,
+            "stature": 11.606284843897475,
+            "chestbreadth": 10.13700615084001,
+            "both": 10.050658433228701
+          }
+        },
+        "axillaAboveChest": {
+          "model": "stature",
+          "mean": 37.96349828515432,
+          "coefficients": [
+            0.05371629027423905,
+            0.0
+          ],
+          "observedRangeMm": [
+            -2.0,
+            77.19000000000005
+          ],
+          "installationHoldoutRMSE": {
+            "mean": 17.648072259590318,
+            "stature": 17.25029117665615,
+            "chestbreadth": 17.629468696188606,
+            "both": 17.25858612111408
+          }
+        }
+      }
+    },
+    "female": {
+      "subjects": 1986,
+      "sourceHash": "ed7e800aa97a4d42f8286b988be2fe1883a2e789588169db959864b707d1757a",
+      "predictorMean": [
+        1628.4733131923465,
+        269.3298086606244
+      ],
+      "predictorRange": [
+        [
+          1482.55,
+          1777.6000000000004
+        ],
+        [
+          232.0,
+          313.1500000000001
+        ]
+      ],
+      "targets": {
+        "acromionAboveAxilla": {
+          "model": "both",
+          "mean": 96.06545820745222,
+          "coefficients": [
+            0.013604412168113061,
+            0.24712563520367117
+          ],
+          "observedRangeMm": [
+            71.0,
+            123.15000000000009
+          ],
+          "installationHoldoutRMSE": {
+            "mean": 11.308703760795035,
+            "stature": 11.058692871977913,
+            "chestbreadth": 10.13984810283575,
+            "both": 10.12164799584516
+          }
+        },
+        "axillaAboveChest": {
+          "model": "both",
+          "mean": 67.39325276938571,
+          "coefficients": [
+            0.031140625581882922,
+            0.1848465501433753
+          ],
+          "observedRangeMm": [
+            18.0,
+            120.0
+          ],
+          "installationHoldoutRMSE": {
+            "mean": 22.494059729343466,
+            "stature": 22.24842848848167,
+            "chestbreadth": 22.20229529329787,
+            "both": 22.09846187871976
+          }
+        }
+      }
+    }
+  }
+}

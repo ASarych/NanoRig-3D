@@ -191,3 +191,5 @@ fat control rather than scaling a completed surface.
 P26 improves the actual tissue support contours, independent medial
 limb-separation constraints, and pre-mammary fascia calculation:
 [MUSCLE_PACKING.md](MUSCLE_PACKING.md).
+
+P27 independent vertebral-body and axillary registration, individual trunk muscle contours and actual same-height tape proxy: [TRUNK_SURFACE.md](TRUNK_SURFACE.md).
