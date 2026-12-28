@@ -91,3 +91,7 @@ finite positions, invariant joint span, BIB right/left crest distance.
 No independent anatomical surface error or full body visual validation yet.
 
 Package 4 supersedes the fixed hipSpacing proxy and unmodeled pelvic surfaces: [PELVIS.md](PELVIS.md). The source-reference H-point now drives hip centers, with independent BIB/IBL constraints and separate procedural pelvic bones.
+
+Package 7 supersedes the single-section femur/humerus/tibia geometry and
+missing companion bones. [DIAPHYSIS.md](DIAPHYSIS.md) records CSG-derived
+shaft profiles, separately calibrated ulna/fibula lengths and limitations.

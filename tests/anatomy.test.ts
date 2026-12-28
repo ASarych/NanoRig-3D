@@ -16,7 +16,7 @@ import { hemipelvisMesh, sampleSacrumField } from '../src/pelvis.ts';
 import { spineTargets, bodyHeight, sampleVertebra } from '../src/spine.ts';
 import { ribDemographics,ribTargets,ribCurve,ribBasis,ribMesh } from '../src/ribs.ts';
 import { sternumMeshes } from '../src/sternum.ts';
-import { longBoneMesh, jointSpan } from '../src/postcranial.ts';
+import { longBoneMesh, jointSpan, ulnaLength, fibulaLength, difference } from '../src/postcranial.ts';
 import { cleanMesh } from '../src/mesh.ts';
 
 test('male vs female skeletal profiles enforce osteological dimorphism and coronoid landmark', () => {
@@ -195,9 +195,10 @@ test('postcranial physical bone dimensions and individual meshes survive extreme
     for(const femurLength of [-1,0,1]) for(const humerusLength of [-1,0,1]) for(const pelvicBreadth of [-1,0,1]) {
       const r=solveAnatomyRig({sexProfile,femurLength,humerusLength,pelvicBreadth});
       assert.equal(r.longBones.length,8);
+      assert.equal(r.pairedBones.length,4);
       close(r.body.left.iliacCrest[0]-r.body.right.iliacCrest[0],r.postcranial.BIB);
       assert.ok(r.body.left.hip[1]>r.body.left.knee[1]&&r.body.left.knee[1]>r.body.left.ankle[1]);
-      for(const b of r.longBones){
+      for(const b of [...r.longBones,...r.pairedBones]){
         close(d(b.proximal,b.distal),jointSpan(b));
         const mesh=longBoneMesh(b,20);
         assert.ok(mesh.positions.every(Number.isFinite));
@@ -205,8 +206,25 @@ test('postcranial physical bone dimensions and individual meshes survive extreme
         close(d(Array.from(mesh.positions.slice(0,3)),Array.from(mesh.positions.slice(-3))),b.lengthMm,1e-3);
         const p=(i:number)=>Array.from(mesh.positions.slice(3*i,3*i+3));
         const diff=(a:number[],c:number[])=>a.map((v,i)=>v-c[i]);
-        close(Math.abs(dot(diff(p(1+20),p(1+20+10)),mesh.ml)),b.midshaftDiameters[0],1e-3);
-        close(Math.abs(dot(diff(p(1+20+5),p(1+20+15)),mesh.ap)),b.midshaftDiameters[1],1e-3);
+        close(Math.abs(dot(diff(p(mesh.midshaftVertex),p(mesh.midshaftVertex+10)),mesh.ml)),b.midshaftDiameters[0],1e-3);
+        close(Math.abs(dot(diff(p(mesh.midshaftVertex+5),p(mesh.midshaftVertex+15)),mesh.ap)),b.midshaftDiameters[1],1e-3);
+        if(b.shaftProfile){
+          assert.equal(b.shaftProfile.length,5);
+          for(let st=0;st<5;st++){
+            const v=1+20*(st+1);
+            close(Math.abs(dot(diff(p(v),p(v+10)),mesh.ml)),b.shaftProfile[st].diameters[0],1e-3);
+            close(Math.abs(dot(diff(p(v+5),p(v+15)),mesh.ap)),b.shaftProfile[st].diameters[1],1e-3);
+          }
+        }
+        if(b.name==='ulna')close(b.lengthMm,ulnaLength(r.postcranial.RML));
+        if(b.name==='fibula')close(b.lengthMm,fibulaLength(r.postcranial.TML));
+        if(b.name==='ulna'||b.name==='fibula'){
+          const primary=r.longBones.find(x=>x.id===b.id.replace(b.name,b.name==='ulna'?'radius':'tibia'))!;
+          const pmesh=longBoneMesh(primary);
+          const center=[0,1,2].map(i=>(p(mesh.midshaftVertex)[i]+p(mesh.midshaftVertex+10)[i])/2) as [number,number,number];
+          const lateral=dot(difference(center,pmesh.start),pmesh.ml);
+          assert.ok(lateral*(b.id.startsWith('left.')?1:-1)*(b.name==='ulna'?-1:1)>0,'paired medial/lateral placement');
+        }
         const edge=new Map<string,number>();
         for(let i=0;i<mesh.indices.length;i+=3) for(let j=0;j<3;j++){
           const a=mesh.indices[i+j],c=mesh.indices[i+(j+1)%3];assert.ok(a<count&&c<count&&a!==c);

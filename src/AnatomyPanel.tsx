@@ -154,6 +154,16 @@ export function AnatomyPanel({
             <div className="text-[11px] font-mono-num text-slate-100">{inclination.toFixed(1)}°</div>
           </div>
         </div>
+        <div className="grid grid-cols-2 gap-1 text-center rounded-lg bg-white/4 px-2 py-1.5">
+          {(['ulna','fibula'] as const).map(name=>(
+            <div key={name}>
+              <div className="text-[10px] text-slate-400">{name==='ulna'?'Локтевая':'Малоберцовая'}, мм</div>
+              <div className="text-[11px] font-mono-num text-slate-100">
+                {bodyRig.pairedBones.find(b=>b.name===name)?.lengthMm.toFixed(1)}
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Sub-navigation */}

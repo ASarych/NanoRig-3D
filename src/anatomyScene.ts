@@ -698,8 +698,8 @@ export class SkinnedAnatomyHuman {
     this.disposables.push(headBoneGeo);
     const headBoneObj=new THREE.Mesh(headBoneGeo,headMat);
     bones.head.add(headBoneObj);this.boneObjects.push(headBoneObj);
-    const bindName={femur:'thigh',tibia:'calf',humerus:'upperArm',radius:'forearm'} as const;
-    for(const spec of rig.longBones){
+    const bindName={femur:'thigh',tibia:'calf',humerus:'upperArm',radius:'forearm',ulna:'forearm',fibula:'calf'} as const;
+    for(const spec of [...rig.longBones,...rig.pairedBones]){
       const source=longBoneMesh(spec);
       const binding=bindName[spec.name]+(spec.id.startsWith('left.')?'L':'R');
       const origin=worldPos[binding];

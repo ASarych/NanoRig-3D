@@ -2,7 +2,7 @@ import { buildSternum,type SternumSpec } from './sternum.ts';
 import { buildRibs,ribDemographics,type RibDemographics,type RibSpec } from './ribs.ts';
 import { vertebralChain, type VertebraSpec } from './spine.ts';
 import { pelvisAnchors, type PelvisAnchors } from './pelvis.ts';
-import { postcranialTargets, postcranialReference, longBoneDimensions, jointSpan, vectorUnit, move, type PostcranialMeasurements, type LongBoneSpec } from './postcranial.ts';
+import { postcranialTargets, postcranialReference, longBoneDimensions, companionLongBones, jointSpan, vectorUnit, move, type PostcranialMeasurements, type LongBoneSpec } from './postcranial.ts';
 import { mandibleTargets, placeMandible, type MandibleTargets } from './mandible.ts';
 import { cranialTargets, cranialResidual, maxillaryLandmarks, type CranialMeasurements } from './cranial.ts';
 
@@ -291,6 +291,7 @@ export interface AnatomyRig {
   body: BodyJoints;
   postcranial:PostcranialMeasurements;
   longBones:LongBoneSpec[];
+  pairedBones:LongBoneSpec[];
   pelvisAnatomy:PelvisAnchors;
   vertebrae:VertebraSpec[];
   ribDemographics:RibDemographics;
@@ -486,7 +487,7 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
   // Physical long-bone measurements; axial end-to-end extent is distinct from joint centers.
   const postcranial=postcranialTargets(params.sexProfile,params);
   const reference=postcranialReference(params.sexProfile);
-  const long=longBoneDimensions(postcranial);
+  const long=longBoneDimensions(postcranial,params.sexProfile);
   const hScale=profile.statureMm/1755; // torso/head/foot sizing only, not limb lengths
   const pelvisScale=postcranial.BIB/reference.BIB;
   const pelvisAnatomy=pelvisAnchors(profile.id,postcranial);
@@ -547,6 +548,7 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
     );
   }
 
+  const pairedBones=companionLongBones(longBones,params.sexProfile);
   const statureProxyMm=profile.statureMm+(headOriginY-profile.headOriginY);
   const ribDemo=ribDemographics(params.sexProfile,params.ribAge,params.ribWeight,statureProxyMm);
   const ribs=buildRibs(vertebrae,ribDemo);
@@ -566,7 +568,7 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
     left,
     right,
     midline: { nasion, basion, prosthion, infradentale, gnathion, pogonion, symphysis, glabella, noseTip, subnasale, upperLip, lowerLip, menton },
-    body,postcranial,longBones,pelvisAnatomy,vertebrae,statureProxyMm,ribDemographics:ribDemo,ribs,sternum,
+    body,postcranial,longBones,pairedBones,pelvisAnatomy,vertebrae,statureProxyMm,ribDemographics:ribDemo,ribs,sternum,
   };
 }
 
