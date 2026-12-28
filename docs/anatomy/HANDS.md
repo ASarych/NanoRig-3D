@@ -173,3 +173,5 @@ Actual distal forearm epiphyses and source-conditioned hand placement
 were subsequently implemented in [WRIST.md](WRIST.md).
 
 Current package-20 cross-bone articulation and independent global witness: [ARTICULATION.md](ARTICULATION.md). Earlier local measurements and their limitations above remain provenance; global contact status is [ASSEMBLY.md](ASSEMBLY.md).
+
+P29 small-joint and pelvic cartilage extension: [source and validation details](SMALL_JOINT_CARTILAGE.md).

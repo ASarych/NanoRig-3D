@@ -2,6 +2,7 @@
 import type {AnatomyRig,Vec3} from './anatomy.ts';
 import type {TissueMesh} from './bodySoftTissue.ts';
 import {buildArticularCartilage} from './articularCartilage.ts';
+import {buildPubicCartilage} from './pubicCartilage.ts';
 import {COSTAL_SHAPE,COSTAL_MOMENTS,MENISCUS_REFERENCE} from './cartilageFit.ts';
 import {dot,cross,difference,vectorUnit,move,boneFrame} from './postcranial.ts';
 import {ribSection} from './ribs.ts';
@@ -355,5 +356,5 @@ function menisci(r:AnatomyRig,bones:Map<string,TissueMesh>,articular:CartilageSo
 const cache=new WeakMap<AnatomyRig,CartilageSolid[]>();
 export function buildBodyCartilage(r:AnatomyRig,bones?:Map<string,TissueMesh>):CartilageSolid[]{
  const old=cache.get(r);if(old&&bones)return old;
- const art=bones?buildArticularCartilage(r,bones):[],out=[...costal(r),...discs(r),...airway(r),...art,...(bones?menisci(r,bones,art):[])];if(bones)cache.set(r,out);return out;
+ const art=bones?buildArticularCartilage(r,bones):[],out=[...costal(r),...discs(r),...airway(r),...art,...(bones?buildPubicCartilage(r,bones):[]),...(bones?menisci(r,bones,art):[])];if(bones)cache.set(r,out);return out;
 }

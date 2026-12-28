@@ -1,6 +1,7 @@
 // Source-conditioned sacral cortex with a single communicating neural graph.
 import type {Vec3,SexProfile} from './anatomy.ts';
 import type {PelvisAnchors} from './pelvis.ts';
+import {sacroiliacFacet} from './pelvicJointGeometry.ts';
 type Field=(x:number,y:number,z:number)=>number;
 const add=(a:Vec3,b:Vec3):Vec3=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
 const sub=(a:Vec3,b:Vec3):Vec3=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
@@ -38,7 +39,17 @@ export function sacralEnvelope(p:PelvisAnchors){
  const back=interpolate([[-15,S1b[2]+12.99+4],[floor[1],floor[2]+12.99+4],
   ...[240,243,246,255,249].map(i=>{const z=L(i);return [z[1],z[2]] as Knot;})]);
  const width=interpolate([213,210,252,318,315].map(i=>{const z=L(i);return [z[1],Math.abs(z[0])];}));
- const fieldLocal:Field=(x,s,v)=>{
+ const si=sacroiliacFacet(p),[siY0,siY1,siZ0,siZ1]=si.bounds;
+ const facetCache=new Map<number,Map<number,{d:number;x:number}|null>>();
+ const facetAt=(y:number,z:number)=>{
+  if(y<siY0-3||y>siY1+3||z<siZ0-3||z>siZ1+3)return null;
+  // Every transverse scan station reuses the same sagittal query.
+  // Exact coordinate keys, no quantization of the measured field.
+  let row=facetCache.get(y);if(!row){row=new Map();facetCache.set(y,row);}
+  if(row.has(z))return row.get(z)!;
+  const d=si.distance(y,z),q=d>3?null:{d,x:si.lateralX(y,z)};row.set(z,q);return q;
+ };
+ const baseLocal:Field=(x,s,v)=>{
   const f=front(s),b=back(s),r=Math.max(2,(b-f)/2),w=width(s);
   const k=Math.pow(Math.pow(Math.abs(x/w),4)+Math.pow(Math.abs((v-(f+b)/2)/r),4),.25)-1;
   // S1 endplate slope from the real anterior and posterior body points.
@@ -47,6 +58,16 @@ export function sacralEnvelope(p:PelvisAnchors){
   const tip=lerp(bottomA[1],bottomP[1],sat((v-bottomA[2])/Math.max(1,bottomP[2]-bottomA[2])));
   return Math.max(k*Math.min(w,r),cap-s,s-tip);
  };
+ // Reconstruct the lateral auricular plate from independent source
+ // margin x coordinates. Union only this measured domain and retain
+ // the original canal/openings and adjoining sacral body.
+ const fieldLocal:Field=(x,s,v)=>{
+  const base=baseLocal(x,s,v);if(Math.abs(x)<20)return base;
+  const y=origin[1]+caudal[1]*s+posterior[1]*v,z=origin[2]+caudal[2]*s+posterior[2]*v,q=facetAt(y,z);
+  if(!q)return base;
+  const shell=Math.max(Math.abs(x)-q.x,24-Math.abs(x),q.d);
+  return Math.min(base,shell);
+ };
  const outer:Field=(x,y,z)=>fieldLocal(...local([x,y,z]));
  // Exact transverse support of the generated rounded section. The
  // cap slope is monotonic towards the elevated alae, so the lateral
@@ -54,9 +75,10 @@ export function sacralEnvelope(p:PelvisAnchors){
  const lateralExtent=(y:number,z:number)=>{
   const [,s,v]=local([0,y,z]),f=front(s),b=back(s),r=Math.max(2,(b-f)/2);
   const n=Math.abs((v-(f+b)/2)/r);
-  if(n>=1)return 0;
+  const q=facetAt(y,z),facet=q&&q.d<=0?q.x:0;
+  if(n>=1)return facet;
   const x=width(s)*Math.pow(1-Math.pow(n,4),.25);
-  return fieldLocal(x*(1-1e-6),s,v)>1e-4?0:x;
+  return Math.max(facet,baseLocal(x*(1-1e-6),s,v)>1e-4?0:x);
  };
  return {origin,caudal,posterior,local,world,L,front,back,width,fieldLocal,outer,lateralExtent,floor,roof,bottomA,bottomP};
 }

@@ -2,7 +2,7 @@
 // docs/anatomy/SOFT_TISSUE.md. No ready human mesh is imported or warped.
 import {extractAnatomyLayer,type AnatomyRig,type Vec3} from './anatomy.ts';
 import {longBoneMesh,vectorUnit,difference,dot,cross,move,femurHipWorld,type LongBoneSpec} from './postcranial.ts';
-import {hemipelvisMesh} from './pelvis.ts';
+import {hemipelvisMesh,sacrumMesh} from './pelvis.ts';
 import {ribMesh} from './ribs.ts';
 import {patellaMesh} from './kneeHyoid.ts';
 import {footBoneMesh} from './foot.ts';
@@ -81,6 +81,7 @@ export function skeletonMeshes(r:AnatomyRig){
  const map=new Map<string,TissueMesh>();
  for(const b of [...r.longBones,...r.pairedBones])map.set(b.id,longBoneMesh(b));
  const pelvOrigin:Vec3=[r.body.pelvis[0],r.body.pelvis[1],r.body.left.hip[2]];
+ map.set('sacrum',movedMesh(sacrumMesh(r),pelvOrigin));
  for(const s of ['left','right'] as const){
   map.set(s+'.osCoxae',movedMesh(hemipelvisMesh(r.pelvisAnatomy,sideSign(s)),pelvOrigin));
   map.set(r.patellae[s].id,patellaMesh(r.patellae[s]));
@@ -115,7 +116,7 @@ function boneVolumes(r:AnatomyRig,map:Map<string,TissueMesh>){
    // Pelvic plate/rib tube thickness is not yet calibrated to MRI
    // bone volume. Preserve the actual relative morph response, but
    // explicitly normalize these two incompatible protocols at neutral.
-   const baseline=name==='Pelvis'?[154.012689514489,131.890707298527][k]:
+   const baseline=name==='Pelvis'?[162.644583770104,138.112852603840][k]:
      name==='Ribs'?[171.082874710820,157.243383478484][k]:undefined;
    out[s][name]={rawMl:raw,sourceReferenceMl:ref,predictorMl:baseline?ref*raw/baseline:raw,
     relativeRatio:raw/ref,normalization:baseline?'source reference × current/neutral generated volume (protocol mismatch)':'raw outer mesh volume'};

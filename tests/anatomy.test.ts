@@ -635,6 +635,7 @@ test('craniovertebral atlas axis and basicranial apertures replace dummy neck bo
 
 test('measured hand size, 27 distinct bones per side, source link coordinates and manifold surfaces',async()=>{
   const {distalAnthropometry,handLinkage,handBoneMesh,handWorld}=await import('../src/hand.ts');
+  const {mcpNominalGap}=await import('../src/smallJointCartilageFit.ts');
   const {difference,dot,cross}=await import('../src/postcranial.ts');
   const close=(v:number,w:number,t=1e-5)=>assert.ok(Math.abs(v-w)<=t,`${v} != ${w}`);
   const dist=(a:number[],b:number[])=>Math.hypot(...a.map((x,i)=>x-b[i]));
@@ -696,7 +697,7 @@ test('measured hand size, 27 distinct bones per side, source link coordinates an
         }
         for(let i=0;i<5;i++){
           const d=h.bones.filter(b=>b.digit===i);
-          for(let j=1;j<d.length;j++)assert.ok(dist(d[j-1].end,d[j].start)>.8&&dist(d[j-1].end,d[j].start)<1.01);
+          for(let j=1;j<d.length;j++){const target=j===1?mcpNominalGap(sexProfile,0,i):1;assert.ok(Math.abs(dist(d[j-1].end,d[j].start)-target)<.20);}
           assert.ok(dist(h.registration.tip[i],d[d.length-1].end)<1e-6);
         }
         close(dist(h.registration.mcp[2],r.body[side].hand),0);
@@ -1279,13 +1280,15 @@ test('bone-conditioned muscle attachments and volume respond to anatomy; unified
  assert.equal(cartilage.filter(x=>x.kind==='disc').length,23);
  assert.equal(cartilage.filter(x=>x.kind==='laryngeal').length,22);
  assert.equal(cartilage.filter(x=>x.kind==='meniscus').length,4);
- for(const side of ['left','right'])for(const joint of ['hip','knee','patellofemoral','shoulder','elbow','ankle','wrist'])
+ for(const side of ['left','right'])for(const joint of ['hip','knee','patellofemoral','shoulder','elbow','ankle','wrist','SI','CMC.thumb','MCP.index','MCP.middle','MCP.ring','MCP.little','PIP.index','PIP.middle','PIP.ring','PIP.little','toe3.PIP','toe3.DIP'])
   assert.ok(cartilage.some(x=>x.kind==='articular'&&x.id.startsWith(side+'.'+joint+'.')),joint);
+ for(const name of ['pubic.right.hyaline','pubic.disc','pubic.left.hyaline'])assert.ok(cartilage.some(x=>x.id===name),name);
  for(const x of cartilage){
   assert.ok(x.positions.every(Number.isFinite)&&x.volumeMl>0,x.id);
-  const n=x.positions.length/3,e=new Map<number,number>();
-  for(let i=0;i<x.indices.length;i+=3)for(const [u,v] of [[x.indices[i],x.indices[i+1]],[x.indices[i+1],x.indices[i+2]],[x.indices[i+2],x.indices[i]]]){const k=Math.min(u,v)*n+Math.max(u,v);e.set(k,(e.get(k)??0)+1);}
+  const n=x.positions.length/3,e=new Map<number,number>(),oriented=new Map<number,number>();
+  for(let i=0;i<x.indices.length;i+=3)for(const [u,v] of [[x.indices[i],x.indices[i+1]],[x.indices[i+1],x.indices[i+2]],[x.indices[i+2],x.indices[i]]]){const k=Math.min(u,v)*n+Math.max(u,v);e.set(k,(e.get(k)??0)+1);oriented.set(k,(oriented.get(k)??0)+(u<v?1:-1));}
   assert.ok([...e.values()].every(k=>k===2),x.id);
+  if(x.id.startsWith('pubic.'))assert.ok([...oriented.values()].every(k=>k===0),x.id+' consistently oriented physical shell');
  }
  const shifted=solveAnatomyRig({sexProfile:'male',femurLength:1}),change=buildBodySoftTissue(shifted);
  const rect=(x:typeof s)=>x.muscles.find(m=>m.side==='left'&&m.name==='Rectus femoris')!;
@@ -1404,3 +1407,17 @@ test('source-conditioned nonelliptical muscle sections and skeletal-center offse
   assert.ok([...e.values()].every(n=>n===2)&&[...oriented.values()].every(n=>n===0),p.id);
  }
 });
+
+ test('small-joint cartilage thickness is source-conditioned, distinct from the nominal bone gap',async()=>{
+ const {mcpHeadThickness,mcpNominalGap,SI_CARTILAGE,THUMB_CMC_NOMINAL_GAP}=await import('../src/smallJointCartilageFit.ts');
+ assert.equal(mcpHeadThickness('male',0,2),.67);
+ assert.equal(mcpHeadThickness('female',0,2),.54);
+ assert.equal(mcpHeadThickness('female',-1,2),.64);
+ assert.ok(Math.abs(mcpNominalGap('female',0,2)-1.30)<1e-8);
+ assert.equal(SI_CARTILAGE.sacral,1.81);assert.equal(SI_CARTILAGE.iliac,.80);
+ assert.ok(Math.abs(THUMB_CMC_NOMINAL_GAP-1.66)<1e-8);
+ const r=solveAnatomyRig({sexProfile:'female'}),{sacroiliacFacet,pubicFacet}=await import('../src/pelvicJointGeometry.ts');
+ const si=sacroiliacFacet(r.pelvisAnatomy),pub=pubicFacet(r.pelvisAnatomy);assert.equal(si.ids.length,7);assert.equal(pub.ids.length,4);
+ assert.ok(si.projectedAreaMm2>400&&si.distance(si.center[1],si.center[2])<3);
+ assert.ok(Math.abs(pub.centralGapTargetMm-3.8)<1e-8);
+ });

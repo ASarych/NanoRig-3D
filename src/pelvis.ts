@@ -1,4 +1,5 @@
 import { PELVIC_REFERENCE } from './pelvisFit.ts';
+import {pubicFacet,sacroiliacFacet} from './pelvicJointGeometry.ts';
 import { sacralNeuralGeometry,sacralEnvelope } from './sacralNeural.ts';
 import { vertebraField,vertebraLocal } from './spine.ts';
 import { extractAnatomyLayer,type SexProfile,type Vec3,type AnatomyRig,type GridSpec,type AnatomyVolume,type TissueLayer } from './anatomy.ts';
@@ -65,8 +66,8 @@ export function hemipelvisMesh(p:PelvisAnchors,side:1|-1=1,step=2.5){
   const r=(crestR[1]+crestR[2])/4;
   const rim=[201,327,333,330,339,342,351,357,363,366,369,372,375,378,381,384,390,393,396,
     399,414,423,426,183,432,435,444,492,489,486].map(i=>q[i]);
-  const outer=sagittalContour(rim),hole=sagittalContour([441,417,420,411,429].map(i=>q[i]));
-  const surface=(y:number,z:number)=>Math.max(outer(y,z),-hole(y,z));
+  const outer=sagittalContour(rim),hole=sagittalContour([441,417,420,411,429].map(i=>q[i])),pubis=pubicFacet(p);
+  const surface=(y:number,z:number)=>Math.max(Math.min(outer(y,z),pubis.distance(y,z)),-hole(y,z));
   const cortex=[330,333,339,342,351,357,363,366,369,372,375,378,381,384,390,393,402,399,
     414,423,426,183,432,435,444,492,489,486,498,501,504,507,510,513,516].map(i=>q[i]);
   const hip=p.hip,cavity=p.socketHeight/2,sacrum=sacralEnvelope(p);
@@ -74,7 +75,7 @@ export function hemipelvisMesh(p:PelvisAnchors,side:1|-1=1,step=2.5){
   // Joint-space width is not purely transverse. A sampled Euclidean
   // offset of the generated lateral sacral cortex gives the medial
   // iliac surface target without moving the H-point or sacral contour.
-  const sjGap=2.3;
+  const sjGap=2.3,si=sacroiliacFacet(p);
   const offsets:[number,number,number][]=[[0,0,sjGap]];
   for(const fraction of [.55,.88])for(let j=0;j<8;j++){
     const a=2*Math.PI*j/8,r=sjGap*fraction;
@@ -96,11 +97,22 @@ export function hemipelvisMesh(p:PelvisAnchors,side:1|-1=1,step=2.5){
     const depth=Math.sqrt(Math.max(0,p.socketRadius*p.socketRadius-radial*radial));
     let lateral=Math.max(r,baseLat+gate*(hip[0]-depth-baseLat));
     let medial=Math.max(0,Math.min(baseMed,lateral-2*r));
+    // Actual four FAA pubic symphyseal landmarks define the separate
+    // medial bony facet. Its measured curved profile is recentered to
+    // the measured interpubic disc/hyaline thickness, not x=0 contact.
+    const pubicDistance=pubis.distance(y,z);
+    if(pubicDistance<8&&medial<28){
+      const t=Math.max(0,Math.min(1,1-Math.max(0,pubicDistance)/8)),w=t*t*(3-2*t),target=pubis.medialX(y,z);
+      medial=medial*(1-w)+target*w;
+      lateral=Math.max(lateral,medial+2*r);
+    }
     // Only the adjacent posterior iliac cortex is altered. Away from
     // the real sacral sagittal support, this term is identically zero.
     if(medial<75&&y>Math.min(p.points[312][1],p.points[249][1])-8&&
       y<Math.max(p.points[210][1],p.points[213][1])+12&&z<Math.max(p.points[177][2],p.points[210][2])+8){
-      medial=Math.max(medial,jointMedial(y,z));
+      const joint=jointMedial(y,z),d=si.distance(y,z);
+      if(d<4&&joint>0){const a=Math.max(0,Math.min(1,1-Math.max(0,d)/4));medial=medial*(1-a)+joint*a;}
+      medial=Math.max(medial,joint);
       lateral=Math.max(lateral,medial+2*r);
     }
     return [lateral,medial];
@@ -177,7 +189,7 @@ export function sampleSacrumField(rig:AnatomyRig,step=1.05){
     return Math.max(base,Math.min(window,facetGap-vf(...vertebraLocal(l5,w))));
   };
   const evaluate:Field=(x,y,z)=>evaluateLocal(...env.local([x,y,z]));
-  const sacral=[177,210,213,216,234,240,243,246,249,252,255,291,294,297,300,303,306,309,312,315,318].map(i=>env.local(p.points[i]));
+  const sacral=[177,210,213,216,234,240,243,246,249,252,255,291,294,297,300,303,306,309,312,315,318,261,264,267,270,273,276,279,282].map(i=>env.local(p.points[i]));
   const margin=5,bounds=(a:number,b:number)=>[Math.floor((a-margin)/step)*step,Math.ceil((b+margin)/step)*step];
   const w=Math.max(...sacral.map(v=>Math.abs(v[0])));
   const [minX,maxX]=bounds(-w,w),[minY,maxY]=bounds(Math.min(...sacral.map(v=>v[1])),Math.max(...sacral.map(v=>v[1])));
@@ -190,8 +202,10 @@ export function sampleSacrumField(rig:AnatomyRig,step=1.05){
   const volume:AnatomyVolume={rig,grid,nx,ny,nz,fields};
   return {volume,evaluate,localEvaluate:evaluateLocal,world:env.world};
 }
+const sacrumMeshCache=new WeakMap<AnatomyRig,{positions:Float32Array;indices:Uint32Array;evaluate:Field}>();
 export function sacrumMesh(rig:AnatomyRig,step=1.05){
+  if(step===1.05){const cached=sacrumMeshCache.get(rig);if(cached)return cached;}
   const s=sampleSacrumField(rig,step),m=extractAnatomyLayer(s.volume,'bone','#ffffff',s.localEvaluate),positions=m.positions.slice();
   for(let i=0;i<positions.length;i+=3)positions.set(s.world([positions[i],positions[i+1],positions[i+2]]),i);
-  return {positions,indices:m.indices,evaluate:s.evaluate};
+  const mesh={positions,indices:m.indices,evaluate:s.evaluate};if(step===1.05)sacrumMeshCache.set(rig,mesh);return mesh;
 }

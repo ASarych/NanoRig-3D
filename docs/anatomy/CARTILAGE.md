@@ -142,3 +142,5 @@ runs replaced the changed sectors and preserved the untouched results.
   hand/foot joints, laryngeal horns/arytenoids and microstructure remain
   explicitly incomplete; no patient-specific calibration or dynamic
   biomechanical validation is claimed.
+
+P29 small-joint and pelvic cartilage extension: [source and validation details](SMALL_JOINT_CARTILAGE.md).

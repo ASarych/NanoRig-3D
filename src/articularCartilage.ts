@@ -4,6 +4,9 @@
 import type {AnatomyRig,Vec3} from './anatomy.ts';
 import type {TissueMesh} from './bodySoftTissue.ts';
 import type {CartilageSolid} from './bodyCartilage.ts';
+import {MCP_RECIPROCAL_PRIOR,PIP_CARTILAGE,SI_CARTILAGE,THUMB_CMC_CARTILAGE,TOE3_CARTILAGE,mcpHeadThickness} from './smallJointCartilageFit.ts';
+import {sacroiliacFacet} from './pelvicJointGeometry.ts';
+import {sacralEnvelope} from './sacralNeural.ts';
 import {difference,dot,cross,move,vectorUnit} from './postcranial.ts';
 type Side='left'|'right';
 const sub=difference,add=(a:Vec3,b:Vec3)=>move(a,b,1),mul=(a:Vec3,t:number)=>move([0,0,0],a,t);
@@ -61,6 +64,25 @@ class SurfaceIndex{
   };
   walk(this.tree);return point?{point,distance:Math.sqrt(best)}:undefined;
  }
+ contains(q:Vec3){
+  // Full-mesh odd ray parity, independent from the patch's interpolated
+  // normals. Slight obliquity avoids collinear grid triangles.
+  const direction:Vec3=[1,.019,.031];
+  let count=0;
+  const walk=(n:Bvh)=>{
+   let lo=0,hi=Infinity;
+   for(let k=0;k<3;k++){lo=Math.max(lo,(n.lo[k]-q[k])/direction[k]);hi=Math.min(hi,(n.hi[k]-q[k])/direction[k]);}
+   if(hi<lo)return;
+   if(n.tris){for(const t of n.tris){
+    const e=sub(t.b,t.a),g=sub(t.c,t.a),h=cross(direction,g),det=dot(e,h);if(Math.abs(det)<1e-10)continue;
+    const v=sub(q,t.a),u=dot(v,h)/det;if(u<0||u>1)continue;
+    const w=cross(v,e),b=dot(direction,w)/det;if(b<0||u+b>1)continue;
+    if(dot(g,w)/det>1e-6)count++;
+   }return;}
+   walk(n.left!);walk(n.right!);
+  };
+  walk(this.tree);return count%2===1;
+ }
 }
 function signedVol(m:TissueMesh){
  let v=0;const o=p(m,0);
@@ -101,7 +123,7 @@ function refineJoint(m:TissueMesh,center:Vec3,radius:number,step=3):TissueMesh{
  return {positions:new Float32Array(vertices),indices:new Uint32Array(f)};
 }
 interface Opp {id:string;target:number}
-interface PatchSpec {id:string;bone:string;opponents:Opp[];center:Vec3;radius:number;gap:number;target:number;source:string;side:Side;mask?:(p:Vec3,n:Vec3)=>boolean;unopposed?:boolean;targetAt?:(p:Vec3)=>number}
+interface PatchSpec {id:string;bone:string;opponents:Opp[];center:Vec3;radius:number;gap:number;target:number;source:string;side:Side;mask?:(p:Vec3,n:Vec3)=>boolean;unopposed?:boolean;resolution?:number;ownClearance?:boolean;targetAt?:(p:Vec3)=>number}
 function componentShell(m:TissueMesh,n:Float64Array,tri:number[][],thick:Float64Array,s:PatchSpec,part:number,rejected:number):CartilageSolid|undefined{
  // A selected anatomical patch may have two incident face fans
  // touching only at one vertex. Split that source vertex per fan
@@ -148,7 +170,8 @@ function componentShell(m:TissueMesh,n:Float64Array,tri:number[][],thick:Float64
   reference:{targetThicknessMm:s.target,meanEmittedThicknessMm:tt.reduce((a,b)=>a+b,0)/tt.length,maxEmittedThicknessMm:Math.max(...tt),minEmittedThicknessMm:Math.min(...tt),areaMm2:area,constrainedVertices:verts.filter(j=>thick[j]<(s.targetAt?.(p(m,j))??s.target)-.06).length,sourceVertices:verts.length,rejectedBoundaryPatches:rejected}};
 }
 function generatePatch(m:TissueMesh,op:{target:number;index:SurfaceIndex}[],s:PatchSpec):CartilageSolid[]{
- m=refineJoint(m,s.center,s.radius);
+ const own=s.ownClearance?new SurfaceIndex(m,s.center,Infinity):undefined;
+ m=refineJoint(m,s.center,s.radius,s.resolution??3);
  const n=normals(m),thick=new Float64Array(m.positions.length/3),valid=new Uint8Array(thick.length);
  for(let i=0;i<thick.length;i++){
   const q=p(m,i);if(dist(q,s.center)>s.radius)continue;
@@ -166,6 +189,16 @@ function generatePatch(m:TissueMesh,op:{target:number;index:SurfaceIndex}[],s:Pa
   const cap=best.distance*target/(target+best.target)-.08;
   if(cap<.075)continue;
   thick[i]=Math.min(target,cap);valid[i]=1;
+ }
+ // For the thin, deeply curved SI facet, averaged vertex normals
+ // may point into a neighboring cortical fold. Test *each possible*
+ // tapered shell thickness against the original emitted full cortex.
+ if(own)for(let i=0;i<valid.length;i++)if(valid[i]){
+  const q=p(m,i),nn=nAt(n,i);
+  for(const w of [.48,.74,1]){
+   const outer=move(q,nn,Math.max(.07,thick[i]*w)+.025);
+   if(own.contains(outer)&&(own.nearest(outer,3)?.distance??Infinity)>.065){valid[i]=0;break;}
+  }
  }
  const tri:number[][]=[];
  for(let i=0;i<m.indices.length;i+=3){
@@ -185,6 +218,47 @@ function generatePatch(m:TissueMesh,op:{target:number;index:SurfaceIndex}[],s:Pa
   const p=componentShell(m,n,a,thick,s,out.length+1,rejected);if(p)out.push(p);else rejected++;
  }
  if(out.length)for(const c of out)c.reference!.rejectedBoundaryPatches=rejected;
+ return out;
+}
+function smallJointSpecs(r:AnatomyRig,s:Side):PatchSpec[]{
+ const out:PatchSpec[]=[],side=s,sign=s==='left'?1:-1,hand=r.hands[s],foot=r.feet[s];
+ const mid=(a:Vec3,b:Vec3)=>mul(add(a,b),.5);
+ type EndBone={id:string;start:Vec3;end:Vec3;axis:Vec3;lengthMm:number;};
+ const endMask=(b:EndBone,distal:boolean)=>(q:Vec3,n:Vec3)=>{
+  const t=dot(sub(q,b.start),b.axis)/b.lengthMm,f=dot(n,b.axis);
+  // A bounded end-articular cap covering actual cortical triangles,
+  // not the shaft. Coverage depth is a geometric prior, thickness is
+  // measured independently; direct opposite clearance wins.
+  return distal?t>=.82&&f>-.05:t<=.18&&f<.05;
+ };
+ const pair=(name:string,a:EndBone,b:EndBone,ta:number,tb:number,src:string,radius:number,resolution:number,unopposed=true)=>{
+  const center=mid(a.end,b.start),gap=5;
+  out.push({id:s+'.'+name+'.'+a.id.split('.').at(-1)+'.cartilage',bone:a.id,opponents:[{id:b.id,target:tb}],center,radius,gap,target:ta,source:src,side,mask:endMask(a,true),unopposed,resolution},
+   {id:s+'.'+name+'.'+b.id.split('.').at(-1)+'.cartilage',bone:b.id,opponents:[{id:a.id,target:ta}],center,radius,gap,target:tb,source:src,side,mask:endMask(b,false),unopposed,resolution});
+ };
+ for(let digit=1;digit<5;digit++){
+  const b=hand.bones.filter(q=>q.digit===digit),mc=b.find(q=>q.kind==='metacarpal')!,pp=b.find(q=>q.kind==='proximal')!,mp=b.find(q=>q.kind==='middle')!,d=['thumb','index','middle','ring','little'][digit],
+   target=mcpHeadThickness(r.params.sexProfile,r.params.age,digit);
+  pair('MCP.'+d,mc,pp,target,MCP_RECIPROCAL_PRIOR,'Cipolletta 2021 Table VI adult metacarpal head, sex/age reference; opposing phalanx .60 mm high-resolution MRI reciprocal transfer',Math.max(10,mc.stations[2][1]*.9),.8);
+  pair('PIP.'+d,pp,mp,PIP_CARTILAGE.proximalCondyles,PIP_CARTILAGE.middleBase,'Podolsky et al. 2011 48 adult finger surfaces laser cartilage maps: proximal condyle .43 and middle base .40 mm',Math.max(8,pp.stations[2][1]*.9),.72);
+ }
+ // Thumb CMC has separate primary normal surface-wide thickness on
+ // its two different bones, not a transfer from MCP or a generic sphere.
+ const trapezium=hand.bones.find(q=>q.id===s+'.hand.trapezium')!,mc1=hand.bones.find(q=>q.digit===0&&q.kind==='metacarpal')!,
+  tc=mid(trapezium.start,trapezium.end),d=unit(sub(mc1.start,tc)),q=mid(mc1.start,move(tc,d,trapezium.lengthMm*.35)),
+  sr='Koff et al. 2003 normal fresh-frozen thumb CMC: trapezium .8±.2, MC1 .7±.2 mm, surface-wide';
+ out.push({id:s+'.CMC.thumb.trapezium.cartilage',bone:trapezium.id,opponents:[{id:mc1.id,target:THUMB_CMC_CARTILAGE.metacarpal}],center:q,radius:16,gap:7,target:THUMB_CMC_CARTILAGE.trapezium,source:sr,side,mask:(p,n)=>dot(n,d)>.05,resolution:.85},
+  {id:s+'.CMC.thumb.metacarpal.cartilage',bone:mc1.id,opponents:[{id:trapezium.id,target:THUMB_CMC_CARTILAGE.trapezium}],center:q,radius:14,gap:7,target:THUMB_CMC_CARTILAGE.metacarpal,source:sr,side,mask:endMask(mc1,false),resolution:.85});
+ const toes=foot.bones.filter(q=>q.digit===2),pp=toes.find(q=>q.kind==='proximal')!,mp=toes.find(q=>q.kind==='middle')!,dp=toes.find(q=>q.kind==='distal')!;
+ pair('toe3.PIP',pp,mp,TOE3_CARTILAGE.proximalCondyle,TOE3_CARTILAGE.middleBase,'Podolsky et al. 2011 third toe PIP actual six donor pairs: proximal .26, middle base .28 mm',7,.62);
+ // The source measured middle-phalanx condyle .20 mm (DIP side).
+ // Opposing distal base .20 is an explicit reciprocal approximation.
+ pair('toe3.DIP',mp,dp,TOE3_CARTILAGE.middleCondyle,TOE3_CARTILAGE.middleCondyle,'Podolsky et al. 2011 third toe middle condyle .20 mm; distal base .20 reciprocal prior',6,.55);
+ const f=sacroiliacFacet(r.pelvisAnatomy),sacral=sacralEnvelope(r.pelvisAnatomy),origin:Vec3=[r.body.pelvis[0],r.body.pelvis[1],r.body.left.hip[2]],
+  center=add(origin,[sign*f.center[0],f.center[1],f.center[2]]),iliac=s+'.osCoxae',siSource='McLauchlan/Gardner 2002 15 postmortem adult SI joints: sacral 1.81, iliac .80 mm; FAA measured auricular domain';
+ const domain=(q:Vec3)=>f.distance(q[1]-origin[1],q[2]-origin[2])<2.0&&q[0]*sign>0;
+ out.push({id:s+'.SI.sacrum.cartilage',bone:'sacrum',opponents:[{id:iliac,target:SI_CARTILAGE.iliac}],center,radius:61,gap:8,target:SI_CARTILAGE.sacral,source:siSource,side,mask:(q,n)=>domain(q)&&n[0]*sign>.10&&q[0]*sign>=sacral.lateralExtent(q[1]-origin[1],q[2]-origin[2])-1.6,resolution:1.25,ownClearance:true},
+  {id:s+'.SI.ilium.cartilage',bone:iliac,opponents:[{id:'sacrum',target:SI_CARTILAGE.sacral}],center,radius:61,gap:8,target:SI_CARTILAGE.iliac,source:siSource,side,mask:(q,n)=>domain(q)&&n[0]*sign<-.10,resolution:1.25,ownClearance:true});
  return out;
 }
 function jointSpecs(r:AnatomyRig,s:Side):PatchSpec[]{
@@ -220,10 +294,10 @@ function jointSpecs(r:AnatomyRig,s:Side):PatchSpec[]{
   opts('wrist',lunate,[opp(radius,.7)],wrist,26,6,.75,srcWrist),
  ];
 }
-export function buildArticularCartilage(r:AnatomyRig,bones:Map<string,TissueMesh>):CartilageSolid[]{
+export function buildArticularCartilage(r:AnatomyRig,bones:Map<string,TissueMesh>,only?:(id:string)=>boolean):CartilageSolid[]{
  const out:CartilageSolid[]=[];
- for(const s of ['left','right'] as const)for(const spec of jointSpecs(r,s)){
-  const m=bones.get(spec.bone);if(!m)continue;
+ for(const s of ['left','right'] as const)for(const spec of [...jointSpecs(r,s),...smallJointSpecs(r,s)]){
+  if(only&&!only(spec.id))continue;const m=bones.get(spec.bone);if(!m)continue;
   const op=spec.opponents.flatMap(o=>{const m=bones.get(o.id);return m?[{target:o.target,index:new SurfaceIndex(m,spec.center,spec.radius+spec.gap+6)}]:[];});
   if(op.length)out.push(...generatePatch(m,op,spec));
  }

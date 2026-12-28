@@ -99,3 +99,5 @@ and the source-conditioned neck are generated as one bone.
 Actual point/triangle clearance is checked, not assumed.
 
 Current package-20 cross-bone articulation and independent global witness: [ARTICULATION.md](ARTICULATION.md). Earlier local measurements and their limitations above remain provenance; global contact status is [ASSEMBLY.md](ASSEMBLY.md).
+
+P29 small-joint and pelvic cartilage extension: [source and validation details](SMALL_JOINT_CARTILAGE.md).

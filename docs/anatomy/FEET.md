@@ -242,3 +242,5 @@ losses from packing.
 
 The upper talar sphere cap and distal ankle assembly were subsequently
 replaced by source-conditioned geometry in [ANKLE.md](ANKLE.md).
+
+P29 small-joint and pelvic cartilage extension: [source and validation details](SMALL_JOINT_CARTILAGE.md).

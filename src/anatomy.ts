@@ -608,7 +608,7 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
   const kneeSide=(side:'left'|'right')=>buildPatella(params.sexProfile,side==='left'?1:-1,longBones.find(b=>b.id===side+'.femur')!,longBones.find(b=>b.id===side+'.tibia')!,reference.FEB);
   const patellae={left:kneeSide('left'),right:kneeSide('right')};
   const hyoid=buildHyoid(params.sexProfile,vertebrae.find(v=>v.id==='C3')!);
-  const handSide=(side:'left'|'right')=>registerHand(params.sexProfile,side==='left'?1:-1,statureReferenceMm,longBones.find(b=>b.id===side+'.radius')!,pairedBones.find(b=>b.id===side+'.ulna')!);
+  const handSide=(side:'left'|'right')=>registerHand(params.sexProfile,side==='left'?1:-1,statureReferenceMm,longBones.find(b=>b.id===side+'.radius')!,pairedBones.find(b=>b.id===side+'.ulna')!,params.age);
   const hands={left:handSide('left'),right:handSide('right')};
   body.left.hand=hands.left.registration.mcp[2];body.right.hand=hands.right.registration.mcp[2];
   const feet={left:buildFoot(params.sexProfile,1,footDimensions,body.left.ankle),right:buildFoot(params.sexProfile,-1,footDimensions,body.right.ankle)};

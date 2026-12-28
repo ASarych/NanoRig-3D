@@ -40,7 +40,7 @@ for(const v of r.vertebrae)if(!soft.boneMeshes.has(v.id)){
 for(const v of [r.craniovertebral.atlas,r.craniovertebral.axis])add(v.id,scalar(sampleUpperCervical(r,v)),'bone',v.center);
 add('hyoid',hyoidMesh(r.hyoid),'bone');
 const pelvis=[r.body.pelvis[0],r.body.pelvis[1],r.body.left.hip[2]],sac=sacrumMesh(r);
-add('sacrum',sac,'bone',pelvis);
+if(!soft.boneMeshes.has('sacrum'))add('sacrum',sac,'bone',pelvis);
 for(const b of coccyxGeometry(r.pelvisAnatomy,sac.evaluate).meshes)add(b.id,b,'bone',pelvis);
 }
 // Actual globe radius/position, equivalent to the scene's eyeball geometry.

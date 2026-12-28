@@ -21,7 +21,7 @@ for(const sexProfile of ['male','female']){
  const used=new Set(c.flatMap(x=>x.boneIds));
  for(const [id,m] of boneMap)if(used.has(id)&&!objects.some(o=>o.id===id))add(id,m);
  const ax=r.craniovertebral.axis;add('C2',scalar(sampleUpperCervical(r,ax)),'bone',ax.center);
- const p=[r.body.pelvis[0],r.body.pelvis[1],r.body.left.hip[2]];add('sacrum',sacrumMesh(r),'bone',p);
+ const p=[r.body.pelvis[0],r.body.pelvis[1],r.body.left.hip[2]];if(!objects.some(o=>o.id==='sacrum'))add('sacrum',sacrumMesh(r),'bone',p);
  for(const q of c)add(q.id,q,q.kind,[0,0,0],{boneIds:q.boneIds,volumeMl:q.volumeMl,reference:q.reference});
  console.log(JSON.stringify({sexProfile,objects}));
 }

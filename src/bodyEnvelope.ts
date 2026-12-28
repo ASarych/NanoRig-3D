@@ -203,7 +203,7 @@ function torsoPart(r:AnatomyRig,soft:BodySoftTissue){
   chestX=e.chestbreadth/2,chestZ=(e.chestdepth-(mammary?35:0))/2,neck=e.neckcircumference/(2*Math.PI);
  const meshes=[...soft.boneMeshes.entries()].filter(([id])=>id.includes('.rib')||id.startsWith('sternum')||/^[CTL]\d/.test(id)).map(x=>x[1]);
  meshes.push(hyoidMesh(r.hyoid),...soft.wallMuscles);
- meshes.push(...soft.cartilageMeshes.filter(m=>m.kind==='costal'||m.kind==='disc'||m.kind==='laryngeal'));
+ meshes.push(...soft.cartilageMeshes.filter(m=>m.kind==='costal'||m.kind==='disc'||m.kind==='laryngeal'||m.id.includes('.SI.')||m.id.startsWith('pubic.')));
  const muscles=soft.muscles.filter(m=>m.region==='torso'||m.region==='hip'||m.region==='shoulder');
  const pointsForCenter=[...meshes,...muscles.filter(m=>m.name!=='Deltoid')];
  function centerZ(y:number,depth:number,width:number,fallback:number){
@@ -260,7 +260,7 @@ function torsoPart(r:AnatomyRig,soft:BodySoftTissue){
  const foldY=axillaLandmark(r,e.chestbreadth).y;
  const torsoMuscles=muscles.filter(m=>m.name!=='Deltoid').map(m=>subset(m,p=>
   m.region==='torso'&&p[1]<foldY-5||Math.abs(p[0])<=torsoLimit(p[1])));
- const girdle=[...soft.boneMeshes.entries()].filter(([id])=>id.endsWith('clavicle')||id.endsWith('scapula')||id.endsWith('osCoxae')).map(([,m])=>subset(m,p=>Math.abs(p[0])<=torsoLimit(p[1])));
+ const girdle=[...soft.boneMeshes.entries()].filter(([id])=>id.endsWith('clavicle')||id.endsWith('scapula')||id.endsWith('osCoxae')||id==='sacrum').map(([,m])=>subset(m,p=>Math.abs(p[0])<=torsoLimit(p[1])));
  const support=[...meshes,...girdle,...torsoMuscles],basePart=makePart(r,soft,'torso','torso',undefined,stations,support,true);
  if(!mammary){basePart.mammaryMeshes=[];return basePart;}
  const mammaryMesh=mammaryMeshes(r,basePart),part=makePart(r,soft,'torso','torso',undefined,stations,support,true,mammaryMesh,basePart);
@@ -320,7 +320,8 @@ function limbPart(r:AnatomyRig,soft:BodySoftTissue,s:Side,arm:boolean){
 function extremityParts(r:AnatomyRig,soft:BodySoftTissue,s:Side){
  const h=r.hands[s],foot=r.feet[s],j=r.body[s],parts:EnvelopePart[]=[];
  const region='hand',hb=h.targets.handbreadth,hl=h.targets.handlength;
- const handMeshes=h.bones.filter(b=>b.kind==='carpal'||b.kind==='metacarpal').map(b=>soft.boneMeshes.get(b.id)!);
+ const handBones=h.bones.filter(b=>b.kind==='carpal'||b.kind==='metacarpal'),handMeshes=handBones.map(b=>soft.boneMeshes.get(b.id)!);
+ handMeshes.push(...soft.cartilageMeshes.filter(q=>q.side===s&&q.boneIds.some(id=>handBones.some(b=>b.id===id))));
  const palm:Station[]=[
   {p:j.wrist,a:hb*.28,b:hb*.18,region},
   {p:handWorld(h,[0,hl*.15,0]),a:hb*.39,b:hb*.20,region},
@@ -330,6 +331,7 @@ function extremityParts(r:AnatomyRig,soft:BodySoftTissue,s:Side){
  parts.push(makePart(r,soft,s+'.palm','hand',s,palm,handMeshes));
  for(let d=0;d<5;d++){
   const bones=h.bones.filter(b=>b.digit===d&&(d===0||b.kind!=='metacarpal')),meshes=bones.map(b=>soft.boneMeshes.get(b.id)!);
+  meshes.push(...soft.cartilageMeshes.filter(q=>q.side===s&&q.boneIds.some(id=>bones.some(b=>b.id===id))));
   const st:Station[]=[];
   for(const b of bones){
    const length=b.lengthMm,scale=clamp(length/28,.65,1.4);
@@ -353,6 +355,7 @@ function extremityParts(r:AnatomyRig,soft:BodySoftTissue,s:Side){
  parts.push(makePart(r,soft,s+'.foot','foot',s,fs,fmesh));
  for(let d=0;d<5;d++){
   const bones=foot.bones.filter(b=>b.digit===d&&b.kind!=='metatarsal'),meshes=bones.map(b=>soft.boneMeshes.get(b.id)!);
+  meshes.push(...soft.cartilageMeshes.filter(q=>q.side===s&&q.boneIds.some(id=>bones.some(b=>b.id===id))));
   const st:Station[]=[];
   for(const b of bones){
    const rad=d===0?9:6.2;

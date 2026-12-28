@@ -7,12 +7,14 @@ from pathlib import Path
 import zipfile
 import numpy as np
 
-IDS=[177,180,183,189,192,195,198,201,204,207,210,213,216,234,240,243,246,249,252,255,
+BASE_IDS=[177,180,183,189,192,195,198,201,204,207,210,213,216,234,240,243,246,249,252,255,
      261,267,276,285,288,291,294,297,300,303,306,309,312,315,318,321,327,330,333,336,
      339,342,345,348,351,354,357,360,363,366,369,372,375,378,381,384,390,393,396,
      399,402,405,408,411,414,417,420,423,426,429,432,435,438,441,444,450,453,456,
      459,462,465,468,471,474,477,480,483,486,489,492,498,501,504,507,510,513,516,
      519,522,525,528,531,534]
+# Additional FAA Appendix A measured auricular margins for actual SI cartilage.
+IDS=sorted(set(BASE_IDS+[264,270,273,279,282]))
 
 
 def dimensions(points):
@@ -55,13 +57,14 @@ def main():
     a0=rows['mediumMale'];a1=rows['largeMale'];b,i=groups['largeMale']['dimensionsMm']['BIB'],groups['largeMale']['dimensionsMm']['IBL']
     estim=transform(a0,b,i)
     # Evaluate all selected points, without re-registering or fitting the target group.
-    errors=lambda p:float(np.sqrt(np.mean([np.linalg.norm(p[k]-a1[k])**2 for k in IDS])))
+    errors=lambda p:float(np.sqrt(np.mean([np.linalg.norm(p[k]-a1[k])**2 for k in BASE_IDS])))
     w=groups['mediumMale']['dimensionsMm']['BIB']
     comparison={'fixedReferenceRmseMm':errors(a0),'uniformBIBRmseMm':errors({k:v*b/w for k,v in a0.items()}),
                 'independentBIB_IBL_RmseMm':errors(estim)}
     result={'archiveSha256':hashlib.sha256(a.archive.read_bytes()).hexdigest(),
             'transcriptSha256':hashlib.sha256(raw).hexdigest(),'groups':groups,'largeMaleReferenceComparison':comparison,
-            'note':'Aggregate group means only; not subject-level fit or independent participant RMSE.'}
+            'additionalSacroiliacLandmarks':[264,270,273,279,282],
+            'note':'Aggregate group means only; not subject-level fit or independent participant RMSE. Original held-out comparison preserves BASE_IDS.'}
     a.report.write_text(json.dumps(result,indent=2)+'\n')
     compact={n:groups[n] for n in ('smallFemale','mediumMale')}
     a.runtime.write_text('// Generated from FAA mean landmark values; see PELVIS.md.\n'

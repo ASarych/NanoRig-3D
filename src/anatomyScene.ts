@@ -595,7 +595,7 @@ export class SkinnedAnatomyHuman {
     addTissue('body.fat.outer',unified.fat,fatMat,'torso',undefined,this.fatObjects,true);
     for(const p of envelope.parts)for(const [i,m] of (p.mammaryMeshes??[]).entries())addTissue('mammary.support.'+i,m,fatMat,'torso',undefined,this.fatObjects,true);
     for(const m of soft.cartilageMeshes){
-      const region:EnvelopeRegion=(m.kind==='articular'||m.kind==='meniscus')?(m.id.includes('.hip.')||m.id.includes('.knee.')||m.id.includes('.patellofemoral.')?'thigh':m.id.includes('.ankle.')?'calf':m.id.includes('.wrist.')?'forearm':'upperArm'):'torso';
+      const region:EnvelopeRegion=(m.kind==='articular'||m.kind==='meniscus')?(m.id.includes('.SI.')||m.id.startsWith('pubic.')?'torso':m.id.includes('.MCP.')||m.id.includes('.PIP.')&&!m.id.includes('.toe')||m.id.includes('.CMC.')?'hand':m.id.includes('.toe')?'foot':m.id.includes('.hip.')||m.id.includes('.knee.')||m.id.includes('.patellofemoral.')?'thigh':m.id.includes('.ankle.')?'calf':m.id.includes('.wrist.')?'forearm':'upperArm'):'torso';
       addTissue(m.id,m,cartilageMat,region,m.kind==='articular'||m.kind==='meniscus'?m.side:undefined,this.cartilageObjects);
     }
     for(const m of soft.wallMuscles)addTissue(m.id,m,muscleMat,'torso',undefined,this.muscleObjects);
