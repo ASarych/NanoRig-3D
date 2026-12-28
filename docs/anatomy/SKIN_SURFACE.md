@@ -187,3 +187,7 @@ physiological cartilage growth. With adiposity q=0→1, measured
 abdominal SAT target changes 12.34→22.19 mm, waist 951.99→974.26 mm;
 normal skin thickness remains 1.80882 mm. This is a separate measured
 fat control rather than scaling a completed surface.
+
+P26 improves the actual tissue support contours, independent medial
+limb-separation constraints, and pre-mammary fascia calculation:
+[MUSCLE_PACKING.md](MUSCLE_PACKING.md).

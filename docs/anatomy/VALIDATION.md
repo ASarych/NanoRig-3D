@@ -85,3 +85,6 @@ P25: [SKIN_SURFACE.md](SKIN_SURFACE.md) and
 measured regional thicknesses, neutral skin/fat topology, residuals
 against external measurements, and same-body cartilage/adiposity
 controlled tests. Significant shape/packing residuals are open.
+
+P26 actual lower-limb source sections and independent body-field
+separation probes: [MUSCLE_PACKING.md](MUSCLE_PACKING.md).

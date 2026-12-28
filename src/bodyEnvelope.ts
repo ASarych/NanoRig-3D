@@ -4,13 +4,14 @@ import {extractAnatomyLayer,type AnatomyVolume,type AnatomyRig,type Vec3} from '
 import {vectorUnit,difference,dot,cross,move} from './postcranial.ts';
 import {handWorld} from './hand.ts';
 import {hyoidMesh} from './kneeHyoid.ts';
-import {ringConstraint,solveSkinRings,navelLandmark,mammaryTargets,mammaryProjection,surfaceLandmarks,sagittalProfile,type RingConstraint} from './skinSurfaceFit.ts';
+import {ringConstraint,solveSkinRings,navelLandmark,mammaryTargets,mammaryProjection,surfaceLandmarks,sagittalProfile,limbCenterOffset,type RingConstraint} from './skinSurfaceFit.ts';
 import {buildBodySoftTissue,type BodySoftTissue,type TissueMesh,type BodyRegion} from './bodySoftTissue.ts';
+import {LIMB_CENTER_FIT} from './skinFit.ts';
 
 type Side='left'|'right';
 export type EnvelopeRegion=BodyRegion|'hand'|'foot';
 type Pt=[number,number];
-export interface EnvelopeRing {p:Vec3;u:Vec3;v:Vec3;axis:Vec3;inner:number[];fat:number[];skin:number[];fatMm:number;skinMm:number;target:number[];support:number[];nominalSAT:number[];skinNormal:number[];navelTarget:number;maxSupportResidualMm:number;tag?:string;}
+export interface EnvelopeRing {p:Vec3;u:Vec3;v:Vec3;axis:Vec3;inner:number[];fat:number[];skin:number[];fatMm:number;skinMm:number;target:number[];support:number[];nominalSAT:number[];skinNormal:number[];navelTarget:number;maxSupportResidualMm:number;maxMidlineConflictMm:number;tag?:string;}
 export interface EnvelopePart {id:string;region:EnvelopeRegion;side?:Side;rings:EnvelopeRing[];skinMesh:TissueMesh;fatMesh:TissueMesh;mammaryMeshes?:TissueMesh[];}
 export interface BodyEnvelope {parts:EnvelopePart[];girths:Record<string,number>;sourceTargets:BodySoftTissue['externalTargets'];landmarks:ReturnType<typeof surfaceLandmarks>;mammary:ReturnType<typeof mammaryTargets>;}
 interface Station {p:Vec3;a:number;b:number;region:EnvelopeRegion;tag?:string;fatScale?:number;}
@@ -103,7 +104,7 @@ function refine(stations:Station[],maximum=15){
   out.push(b);
  }return out;
 }
-function makePart(r:AnatomyRig,soft:BodySoftTissue,id:string,region:EnvelopeRegion,side:Side|undefined,stations:Station[],meshes:TissueMesh[],torso=false,featureMeshes:TissueMesh[]=[]):EnvelopePart{
+function makePart(r:AnatomyRig,soft:BodySoftTissue,id:string,region:EnvelopeRegion,side:Side|undefined,stations:Station[],meshes:TissueMesh[],torso=false,featureMeshes:TissueMesh[]=[],precomputed?:EnvelopePart):EnvelopePart{
  const s=refine(stations,torso?11:15);
  if(torso)for(const st of s){const i=stations.findIndex(a=>a.p[1]>=st.p[1]);if(i<=0)continue;const a=stations[i-1],b=stations[i],t=clamp((st.p[1]-a.p[1])/Math.max(.1,b.p[1]-a.p[1]),0,1),q=sagittalProfile(r,st.p[1]),d0=sagittalProfile(r,a.p[1]).depth,d1=sagittalProfile(r,b.p[1]).depth;
   if(q.depth>1&&d0>1&&d1>1)st.b*=q.depth/(d0+(d1-d0)*t);
@@ -113,13 +114,24 @@ function makePart(r:AnatomyRig,soft:BodySoftTissue,id:string,region:EnvelopeRegi
   const axis:Vec3=torso?[0,1,0]:vectorUnit(difference(next,prev));
   const ref:Vec3=Math.abs(axis[2])>.92?[0,1,0]:[0,0,1];
   const u:Vec3=torso?[1,0,0]:vectorUnit(cross(ref,axis)),v:Vec3=torso?[0,0,1]:vectorUnit(cross(axis,u));
-  const raw=actualRingSupport(st,axis,u,v,meshes,12),feature=featureMeshes.length?actualRingSupport(st,axis,u,v,featureMeshes,12):undefined;
+  // Actual independent source skin centers are displaced from skeletal
+  // limb axes. Register the section in its own physical plane.
+  if(side){const [dx,dz]=limbCenterOffset(r,st,id,side);st={...st,p:add(st.p,add(mul(u,dx),mul(v,dz)))};}
+  const raw=precomputed?precomputed.rings[i].support.slice():actualRingSupport(st,axis,u,v,meshes,12),feature=featureMeshes.length?actualRingSupport(st,axis,u,v,featureMeshes,12):undefined;
   if(feature)for(let j=0;j<N;j++)raw[j]=Math.max(raw[j],feature[j]);
   const constraint:RingConstraint=ringConstraint(r,st,id,side,raw,N,feature);
+  if(side&&id.endsWith('.leg')){
+   const crotch=surfaceLandmarks(r,soft.externalTargets.hipbreadth).crotchY,sign=qside(side);
+   if(st.p[1]<crotch-12){
+    // 2 mm half-gap is a numerical neutral-contact clearance (on a
+    // 5 mm extraction grid), not a population anatomical dimension.
+    constraint.upper=Array.from({length:N},(_,j)=>{const a=2*Math.PI*j/N,c=sign*(u[0]*Math.cos(a)+v[0]*Math.sin(a));return c<-.00001?Math.max(1,(sign*st.p[0]-2)/(-c)):Infinity;});
+   }
+  }
   return {st,axis,u,v,constraint};
  });
  const solved=solveSkinRings(frames.map(f=>f.constraint),s.map(q=>q.p),N),rings:EnvelopeRing[]=frames.map((f,i)=>({...solved[i],p:f.st.p,u:f.u,v:f.v,axis:f.axis,fatMm:solved[i].fatMeanMm,skinMm:solved[i].skinMeanMm,
-  target:f.constraint.target,support:f.constraint.support,nominalSAT:f.constraint.nominalSAT,skinNormal:f.constraint.skinNormal,navelTarget:f.constraint.navelTarget,tag:f.st.tag}));
+  target:f.constraint.target,support:f.constraint.support,nominalSAT:f.constraint.nominalSAT,skinNormal:f.constraint.skinNormal,navelTarget:f.constraint.navelTarget,maxMidlineConflictMm:f.constraint.upper?Math.max(0,...solved[i].skin.map((z,j)=>z-f.constraint.upper![j])):0,tag:f.st.tag}));
  return {id,region,side,rings,skinMesh:surfaceMesh(rings,'skin'),fatMesh:surfaceMesh(rings,'fat')};
 }
 function circumference(r:EnvelopeRing){
@@ -139,16 +151,28 @@ function pointSegmentDistance(p:Vec3,a:Vec3,b:Vec3){const d=difference(b,a),t=cl
 // Distinct mammary soft-tissue cap, separately generated under the
 // skin from numeric source volume/projection and current chest wall.
 // No nipple geometry, no copied human mesh.
-function mammaryMeshes(r:AnatomyRig,soft:BodySoftTissue):TissueMesh[]{
+function mammaryMeshes(r:AnatomyRig,basePart:EnvelopePart):TissueMesh[]{
  const t=mammaryTargets(r);if(!t)return [];
- const centerZ=(r.sternum.joint[2]+r.body.thoraxMid[2])/2,a=soft.externalTargets.chestbreadth/2,b=(soft.externalTargets.chestdepth-35)/2;
- const support=[...soft.boneMeshes.entries()].filter(([id])=>id.includes('.rib')||id.startsWith('sternum')).map(x=>x[1]);
- support.push(...soft.cartilageMeshes.filter(q=>q.kind==='costal'),...soft.muscles.filter(q=>q.name==='Pectoralis major'||q.name==='Pectoralis minor'));
+ // Independently solved pre-mammary fascia is the physical contact
+ // interface. It already includes current chest-wall bones, cartilage,
+ // pectoral muscle, regional fat and smooth spatial constraints. The
+ // deep fascia, not uncorrelated external skin or a nearest rib sample,
+ // supplies anterior attachment. The cap adds its own volume.
+ const rr=basePart.rings;
  const base=(x:number,y:number)=>{
-  let observed=-Infinity;
-  for(const m of support)for(let i=0;i<m.positions.length;i+=3){const dx=m.positions[i]-x,dy=m.positions[i+1]-y;if(dx*dx+dy*dy<14*14)observed=Math.max(observed,m.positions[i+2]);}
-  const fallback=centerZ+b*Math.sqrt(Math.max(.03,1-(x/a)**2))-9;
-  return Number.isFinite(observed)?Math.max(fallback,observed+1):fallback;
+  const j=Math.max(1,rr.findIndex(q=>q.p[1]>=y)),u=rr[j-1],v=rr[j],h=clamp((y-u.p[1])/Math.max(.001,v.p[1]-u.p[1]),0,1);
+  const points=Array.from({length:N},(_,k)=>{
+   const a=2*Math.PI*k/N,rad=u.inner[k]+(v.inner[k]-u.inner[k])*h;
+   return [rad*Math.cos(a),u.p[2]+(v.p[2]-u.p[2])*h+rad*Math.sin(a)] as Pt;
+  });
+  let z=-Infinity,nearest=points[0];
+  for(let i=0;i<N;i++){
+   const a=points[i],b=points[(i+1)%N];
+   if(Math.abs(a[0]-x)<Math.abs(nearest[0]-x))nearest=a;
+   if((a[0]-x)*(b[0]-x)>0||Math.abs(a[0]-b[0])<1e-8)continue;
+   z=Math.max(z,a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]));
+  }
+  return (Number.isFinite(z)?z:nearest[1])+.05;
  };
  const out:TissueMesh[]=[];
  for(const side of [-1,1]){
@@ -224,7 +248,9 @@ function torsoPart(r:AnatomyRig,soft:BodySoftTissue){
  };
  const torsoMuscles=muscles.filter(m=>m.name!=='Deltoid').map(m=>subset(m,p=>Math.abs(p[0])<=torsoLimit(p[1])+(m.name==='Latissimus dorsi'?20:0)));
  const girdle=[...soft.boneMeshes.entries()].filter(([id])=>id.endsWith('clavicle')||id.endsWith('scapula')||id.endsWith('osCoxae')).map(([,m])=>subset(m,p=>Math.abs(p[0])<=torsoLimit(p[1])));
- const mammaryMesh=mammaryMeshes(r,soft),part=makePart(r,soft,'torso','torso',undefined,stations,[...meshes,...girdle,...torsoMuscles],true,mammaryMesh);
+ const support=[...meshes,...girdle,...torsoMuscles],basePart=makePart(r,soft,'torso','torso',undefined,stations,support,true);
+ if(!mammary){basePart.mammaryMeshes=[];return basePart;}
+ const mammaryMesh=mammaryMeshes(r,basePart),part=makePart(r,soft,'torso','torso',undefined,stations,support,true,mammaryMesh,basePart);
  part.mammaryMeshes=mammaryMesh;return part;
 }
 function limbPart(r:AnatomyRig,soft:BodySoftTissue,s:Side,arm:boolean){
@@ -244,6 +270,7 @@ function limbPart(r:AnatomyRig,soft:BodySoftTissue,s:Side,arm:boolean){
   regions=['shoulder','upperArm','forearm'];ids=[s+'.humerus',s+'.radius',s+'.ulna'];
  }else{
   const t=circle(e.thighcircumference),low=circle(e.lowerthighcircumference),calf=circle(e.calfcircumference),ank=circle(e.anklecircumference);
+  const profile=LIMB_CENTER_FIT.calf,peak=profile[1][3],calf36=profile[2][3]/peak,calf73=profile[4][3]/peak;
   const femur=r.longBones.find(x=>x.id===s+'.femur')!,tibia=r.longBones.find(x=>x.id===s+'.tibia')!,pat=r.patellae[s];
   const top=lerp(b.hip,b.trochanter,.4),upper=lerp(top,b.knee,.15);
   const front=pat.center[2]+pat.thickness/2+5,back=b.knee[2]-femur.distalDiameters[1]/2-5;
@@ -252,8 +279,8 @@ function limbPart(r:AnatomyRig,soft:BodySoftTissue,s:Side,arm:boolean){
    row(upper,t,t*1.02,'thigh','thighcircumference'),row(lerp(upper,b.knee,.46),t*.80,t*.82,'thigh'),
    row(lerp(upper,b.knee,.72),low,low*1.03,'thigh','lowerthighcircumference'),
    row(knee,Math.max(femur.distalDiameters[0]/2+7,low*.78),(front-back)/2,'thigh',undefined,.42),
-   row(lerp(b.knee,b.ankle,.23),calf*.93,calf*1.04,'calf'),row(lerp(b.knee,b.ankle,.36),calf,calf*1.04,'calf','calfcircumference'),
-   row(lerp(b.knee,b.ankle,.73),calf*.66,calf*.68,'calf'),row(b.ankle,ank*1.08,ank*.92,'calf','anklecircumference',.55),row(add(b.ankle,[0,-19,5]),ank*1.06,ank*.92,'calf',undefined,.6)];
+   row(lerp(b.knee,b.ankle,.23),calf,calf,'calf','calfcircumference'),row(lerp(b.knee,b.ankle,.36),calf*calf36,calf*calf36,'calf'),
+   row(lerp(b.knee,b.ankle,.73),calf*calf73,calf*calf73,'calf'),row(b.ankle,ank*1.08,ank*.92,'calf','anklecircumference',.55),row(add(b.ankle,[0,-19,5]),ank*1.06,ank*.92,'calf',undefined,.6)];
   regions=['thigh','calf'];ids=[s+'.femur',s+'.tibia',s+'.fibula',pat.id];
  }
  // Include exact generated cortical support and named belly geometry.
@@ -388,6 +415,18 @@ function fieldsAt(f:PartField,x:number,y:number,z:number):[number,number,number]
   seg=f.segments.find(s=>y<=s.b.p[1])??f.segments.at(-1)!;
   raw=(y-seg.a.p[1])/Math.max(.001,seg.dy);t=clamp(raw,0,1);
   qx=x-seg.a.p[0]-seg.dx*t;qy=y-seg.a.p[1]-seg.dy*t;qz=z-seg.a.p[2]-seg.dz*t;
+ }else if(f.part.id.endsWith('.leg')){
+  // Source skin-section centers are offset from the bone axis. Their
+  // measured plane orientation stays attached to the skeleton, not the
+  // potentially curved path between soft-tissue centroids.
+  let bestPenalty=Infinity;
+  for(const s of f.segments){
+   const da=(x-s.a.p[0])*s.a.axis[0]+(y-s.a.p[1])*s.a.axis[1]+(z-s.a.p[2])*s.a.axis[2],db=(x-s.b.p[0])*s.b.axis[0]+(y-s.b.p[1])*s.b.axis[1]+(z-s.b.p[2])*s.b.axis[2];
+   const tt=Math.abs(da-db)>1e-6?da/(da-db):Math.abs(da)<Math.abs(db)?0:1,k=da<0&&db<0?0:da>0&&db>0?1:clamp(tt,0,1);
+   const ax=x-s.a.p[0]-s.dx*k,ay=y-s.a.p[1]-s.dy*k,az=z-s.a.p[2]-s.dz*k,d=ax*ax+ay*ay+az*az;
+   const penalty=Math.max(0,-da,db);
+   if(penalty<bestPenalty-1e-5||Math.abs(penalty-bestPenalty)<=1e-5&&d<best){bestPenalty=penalty;best=d;t=k;raw=tt;seg=s;qx=ax;qy=ay;qz=az;}
+  }
  }else for(const s of f.segments){
   const xx=x-s.a.p[0],yy=y-s.a.p[1],zz=z-s.a.p[2];
   const tt=(xx*s.dx+yy*s.dy+zz*s.dz)*s.inv,k=clamp(tt,0,1);
@@ -437,8 +476,12 @@ export function buildUnifiedBodyEnvelope(r:AnatomyRig,e:BodyEnvelope,step=5):Uni
  for(const f of fs){
   const a=f.lo.map((v,j)=>Math.max(0,Math.floor((v-lo[j])/step))),b=f.hi.map((v,j)=>Math.min([nx,ny,nz][j]-1,Math.ceil((v-lo[j])/step)));
   for(let i=a[0];i<=b[0];i++)for(let j=a[1];j<=b[1];j++)for(let k=a[2];k<=b[2];k++){
-   const v=fieldsAt(f,lo[0]+i*step,lo[1]+j*step,lo[2]+k*step),ix=index(i,j,k);
-   skin[ix]=smin(skin[ix],v[0],f.blend);fat[ix]=smin(fat[ix],v[1],f.blend);
+   const x=lo[0]+i*step,y=lo[1]+j*step,z=lo[2]+k*step,v=fieldsAt(f,x,y,z),ix=index(i,j,k);
+   // Contralateral legs must not be bridged by a soft-union kernel.
+   // Same-side limb/foot/torso blends remain in place.
+   const separate=f.part.side&&y<e.landmarks.crotchY-12&&Math.abs(x)<f.blend+step&&(f.part.id.endsWith('.leg')||f.part.region==='foot');
+   skin[ix]=separate?Math.min(skin[ix],v[0]):smin(skin[ix],v[0],f.blend);
+   fat[ix]=separate?Math.min(fat[ix],v[1]):smin(fat[ix],v[1],f.blend);
   }
  }
  const sample=(arr:Float32Array,p:Vec3)=>{

@@ -12,7 +12,8 @@ import {sampleVertebra,vertebraWorld} from './spine.ts';
 import {sternumMeshes} from './sternum.ts';
 import {buildBodyCartilage,type CartilageSolid} from './bodyCartilage.ts';
 import {buildBodyWalls,type WallMuscle} from './bodyWall.ts';
-import {localSAT} from './skinFit.ts';
+import {localSAT,localSkin} from './skinFit.ts';
+import {LOWER_EXACT_SHAPES} from './lowerMuscleShape.ts';
 import {MUSCLE_BONE_REFERENCE,MUSCLE_VOLUME_FIT,LOWER_SHAPE_FIT,LOWER_DTI_FIT,BODY_EXTERNAL_FIT} from './bodySoftFit.ts';
 
 type Side='left'|'right';
@@ -145,11 +146,20 @@ function targetVolume(r:AnatomyRig,name:RiemName,bones:Record<BoneName,BoneVolum
  const delta=accepted?sd[k]*Math.sqrt(Math.max(0,1-r2)):sd[k];
  return {volume:Math.max(mean[k]*.25,v+r.params.muscleMass*delta),model,r2:accepted?r2:null};
 }
-type Ring={p:Vec3;a:number;b:number;u:Vec3;v:Vec3};
-function ringMesh(rings:Ring[],sides=20):TissueMesh{
+type Ring={p:Vec3;a:number;b:number;u:Vec3;v:Vec3;outline?:readonly number[]};
+function sectionPoint(r:Ring,t:number):Vec3{
+ const q=((t/(2*Math.PI))%1+1)%1*(r.outline?.length??1),i=Math.floor(q),h=q-i,a=r.outline?(r.outline[i]*(1-h)+r.outline[(i+1)%r.outline.length]*h):1;
+ return add(mul(r.u,r.a*Math.cos(t)*a),mul(r.v,r.b*Math.sin(t)*a));
+}
+function sectionSupport(r:Ring,n:Vec3){
+ if(!r.outline)return Math.hypot(r.a*dot(n,r.u),r.b*dot(n,r.v));
+ let value=-Infinity;for(let j=0;j<r.outline.length;j++)value=Math.max(value,dot(sectionPoint(r,2*Math.PI*j/r.outline.length),n));
+ return value;
+}
+function ringMesh(rings:Ring[],sides=rings.some(q=>q.outline)?32:20):TissueMesh{
  const p:number[]=[],idx:number[]=[];
  for(const r of rings)for(let j=0;j<sides;j++){
-  const t=2*Math.PI*j/sides,q=add(r.p,add(mul(r.u,r.a*Math.cos(t)),mul(r.v,r.b*Math.sin(t))));
+  const t=2*Math.PI*j/sides,q=add(r.p,sectionPoint(r,t));
   p.push(...q);
  }
  for(let j=0;j<rings.length-1;j++)for(let k=0;k<sides;k++){
@@ -183,12 +193,55 @@ function ringClearance(ring:Ring,boneMesh:TissueMesh,f:Frame,margin=.8){
   if(Math.abs(dot(q,f.axis))<=8)support=Math.max(support,dot(q,n));
  }
  if(!Number.isFinite(support))return 0;
- const radius=Math.hypot(ring.a*dot(n,ring.u),ring.b*dot(n,ring.v));
+ const radius=sectionSupport(ring,mul(n,-1));
  const shift=Math.max(0,support+radius+margin-d);
  ring.p=move(ring.p,n,shift);return shift;
 }
+
+type Pt2=[number,number];
+function cross2(a:Pt2,b:Pt2,c:Pt2){return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);}
+function hull2(points:Pt2[]){
+ const s=points.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),h:Pt2[]=[],l:Pt2[]=[];
+ for(const p of s){while(h.length>=2&&cross2(h.at(-2)!,h.at(-1)!,p)<=1e-9)h.pop();h.push(p);}
+ for(let i=s.length-1;i>=0;i--){const p=s[i];while(l.length>=2&&cross2(l.at(-2)!,l.at(-1)!,p)<=1e-9)l.pop();l.push(p);}
+ return [...h.slice(0,-1),...l.slice(0,-1)];
+}
+function boneSection(m:TissueMesh,origin:Vec3,f:Frame):Pt2[]{
+ const coords=new Float64Array(m.positions.length),pts:Pt2[]=[];
+ for(let i=0;i<m.positions.length;i+=3){const q:Vec3=[m.positions[i]-origin[0],m.positions[i+1]-origin[1],m.positions[i+2]-origin[2]];coords[i]=dot(q,f.lat);coords[i+1]=dot(q,f.ap);coords[i+2]=dot(q,f.axis);}
+ for(let i=0;i<m.indices.length;i+=3)for(let k=0;k<3;k++){
+  const a=m.indices[i+k]*3,b=m.indices[i+(k+1)%3]*3,aw=coords[a+2],bw=coords[b+2];if((aw<0)===(bw<0)||Math.abs(aw-bw)<1e-9)continue;
+  const t=aw/(aw-bw);pts.push([coords[a]+(coords[b]-coords[a])*t,coords[a+1]+(coords[b+1]-coords[a+1])*t]);
+ }
+ return hull2(pts);
+}
+/** Exact individual cortical plane sections, not the convex envelope of
+ * two separated bones. Compute minimum translation to a separating
+ * plane in section coordinates. The per-bone hull is conservative
+ * around concave condyles; source muscle outline stays nonelliptical. */
+function ringClearanceExact(ring:Ring,meshes:TissueMesh[],f:Frame,margin=.8){
+ const origin=ring.p,polys=meshes.map(m=>boneSection(m,origin,f)).filter(p=>p.length>=3),muscle=hull2(Array.from({length:32},(_,i)=>{const q=sectionPoint(ring,2*Math.PI*i/32);return [dot(q,f.lat),dot(q,f.ap)] as Pt2;}));
+ let dx=0,dz=0;
+ const ext=(p:Pt2[],x:number,y:number)=>{let lo=Infinity,hi=-Infinity;for(const q of p){const t=q[0]*x+q[1]*y;lo=Math.min(lo,t);hi=Math.max(hi,t);}return [lo,hi];};
+ for(let pass=0;pass<4;pass++){
+  let moved=false;
+  for(const poly of polys){
+   let best=Infinity,bx=0,bz=0,separated=false;
+   for(const shape of [poly,muscle])for(let i=0;i<shape.length;i++){
+    const a=shape[i],b=shape[(i+1)%shape.length],nx=b[1]-a[1],ny=a[0]-b[0],n=Math.hypot(nx,ny);if(n<1e-7)continue;
+    const x=nx/n,y=ny/n,[lo,hi]=ext(poly,x,y),[m0,m1]=ext(muscle,x,y),shift=dx*x+dz*y,ml=m0+shift,mh=m1+shift;
+    if(ml>=hi+margin||mh<=lo-margin){separated=true;break;}
+    const forward=hi+margin-ml,backward=mh-lo+margin;
+    if(Math.min(forward,backward)<best){best=Math.min(forward,backward);const sign=forward<backward?1:-1;bx=sign*x;bz=sign*y;}
+   }
+   if(!separated&&Number.isFinite(best)&&best>1e-6){dx+=bx*best;dz+=bz*best;moved=true;}
+  }
+  if(!moved)break;
+ }
+ ring.p=add(origin,add(mul(f.lat,dx),mul(f.ap,dz)));return Math.hypot(dx,dz);
+}
 function makeMuscle(name:RiemName,side:Side,region:BodyRegion,rings:Ring[],origin:MuscleAttachment,insertion:MuscleAttachment,
- volumeTarget:number,model:string,r2:number|null,clear?:{mesh:TissueMesh;frame:Frame},fixedWidth=false):MuscleGeometry {
+ volumeTarget:number,model:string,r2:number|null,clear?:{mesh:TissueMesh;frame:Frame;individual?:TissueMesh[];midlineMarginMm?:number},fixedWidth=false):MuscleGeometry {
  // Smooth generated section center/radius changes; ends stay fixed.
  for(let pass=0;pass<2;pass++){
   const copy=rings.map(q=>({...q}));
@@ -204,19 +257,27 @@ function makeMuscle(name:RiemName,side:Side,region:BodyRegion,rings:Ring[],origi
  const ratio=volumeTarget/Math.max(.001,Math.abs(volume(m))),factor=fixedWidth?ratio:Math.sqrt(ratio);
  for(const q of rings){if(!fixedWidth)q.a*=factor;q.b*=factor;}
  let shift=0;
- if(clear)for(const q of rings)shift=Math.max(shift,ringClearance(q,clear.mesh,clear.frame));
- // Paired belly surfaces cannot extend through the midsagittal plane.
- // Enthetic tendon endpoints may attach there, but bellies stay
- // separate. This is a geometric separation condition.
- const sign=sideSign(side);
- for(const q of rings){
-  const support=Math.hypot(q.a*q.u[0],q.b*q.v[0]),delta=Math.max(0,support+.3-sign*q.p[0]);
+ const sign=sideSign(side),midline=(q:Ring)=>{
+  const support=sectionSupport(q,[-sign,0,0]),delta=Math.max(0,support+(clear?.midlineMarginMm??.3)-sign*q.p[0]);
   if(delta){q.p=[q.p[0]+sign*delta,q.p[1],q.p[2]];shift=Math.max(shift,delta);}
+ };
+ const clearRing=(q:Ring)=>{if(clear)shift=Math.max(shift,clear.individual?ringClearanceExact(q,clear.individual,clear.frame):ringClearance(q,clear.mesh,clear.frame));midline(q);};
+ const original=rings.map(q=>q.p);
+ for(const q of rings)clearRing(q);
+ // A separate source section displacement is not allowed to kink the
+ // belly axis. Smooth its geometry-dependent displacement along the
+ // longitudinal source coordinate, then re-impose real cortex and
+ // contralateral tissue separation. No volume is reduced.
+ if(clear?.individual){
+  const d=rings.map((q,i)=>difference(q.p,original[i]));
+  for(let i=1;i<rings.length-1;i++)rings[i].p=add(original[i],add(mul(d[i],.6),mul(add(d[i-1],d[i+1]),.2)));
+  for(const q of rings)clearRing(q);
  }
  m=ringMesh(rings);
  // Curved section frames can induce a small nonquadratic volume term.
  const ratio2=volumeTarget/Math.max(.001,Math.abs(volume(m))),f2=fixedWidth?ratio2:Math.sqrt(ratio2);
  for(const q of rings){if(!fixedWidth)q.a*=f2;q.b*=f2;}
+ if(clear?.individual)for(const q of rings)clearRing(q);
  m=ringMesh(rings);
  const t0=tendon(origin.point,rings[0].p,Math.max(1.5,Math.min(rings[1].a,rings[1].b)*.22));
  const t1=tendon(rings.at(-1)!.p,insertion.point,Math.max(1.5,Math.min(rings.at(-2)!.a,rings.at(-2)!.b)*.22));
@@ -308,15 +369,20 @@ function sourceLower(r:AnatomyRig,s:Side,map:Map<string,TissueMesh>,volumes:Reco
   const f=region==='thigh'?thigh:calf,baseline=region==='thigh'?LOWER_SHAPE_FIT.femurMm:LOWER_SHAPE_FIT.tibiaMm;
   const scale=f.length/baseline,target=targetVolume(r,def.name,volumes,length);
   const bellyStations=def.name==='Tibialis posterior'?stations.filter(q=>q[0]<1):stations;
-  const rings:Ring[]=bellyStations.map(([t,lat,ap,aspect,area])=>{
+  const exact=LOWER_EXACT_SHAPES[def.shape as keyof typeof LOWER_EXACT_SHAPES];
+  const rings:Ring[]=bellyStations.map(([t,lat,ap,aspect,area]:readonly [number,number,number,number,number],i)=>{
+    const src=exact?.[i];
+    let outline:readonly number[]|undefined;
+    if(src){lat=src[1];ap=src[2];aspect=src[3];area=src[4];outline=src[5];}
     const a=Math.sqrt(area*Math.max(.1,aspect)/Math.PI),b=Math.sqrt(area/(Math.max(.1,aspect)*Math.PI));
-    return {p:at(f,t,lat*scale,ap*scale),a,b,u:f.lat,v:f.ap};
+    return {p:at(f,t,lat*scale,ap*scale),a,b,u:f.lat,v:f.ap,outline};
   });
   // A shape reference's hollow concavities are not preserved by the
   // convex-section reduction. Avoid bony intrusion in the long limb
   // belly by registering each section against its actual bone support.
-  const clear=def.region==='thigh'?{mesh:map.get(s+'.femur')!,frame:f}:def.region==='calf'?
-    {mesh:combinedSupport(map.get(s+'.tibia')!,map.get(s+'.fibula')!),frame:f}:undefined;
+  const site=def.region==='calf'?'calfMedial':'thighOuter',midlineMarginMm=2+localSkin(r.params.sexProfile,site)+.30*localSAT(r.params.sexProfile,site,0);
+  const clear=def.region==='thigh'?{mesh:map.get(s+'.femur')!,frame:f,individual:[map.get(s+'.femur')!],midlineMarginMm}:def.region==='calf'?
+    {mesh:combinedSupport(map.get(s+'.tibia')!,map.get(s+'.fibula')!),frame:f,individual:[map.get(s+'.tibia')!,map.get(s+'.fibula')!],midlineMarginMm}:undefined;
   return makeMuscle(def.name,s,def.region,rings,anchors[def.start],anchors[def.end],target.volume,target.model,target.r2,clear);
  });
 }

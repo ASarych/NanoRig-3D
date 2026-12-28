@@ -1,13 +1,13 @@
 // Independent skin geometry: external numerical shape prior, measured
 // local layer depths, and projected membrane/bending residual solve.
 import type {AnatomyRig,Vec3} from './anatomy.ts';
-import {SKIN_SHAPE,SURFACE_LANDMARK_FIT,localSAT,localSkin,type LayerSite} from './skinFit.ts';
+import {SKIN_SHAPE,LIMB_CENTER_FIT,SURFACE_LANDMARK_FIT,localSAT,localSkin,type LayerSite} from './skinFit.ts';
 import {difference,dot} from './postcranial.ts';
 import {BODY_EXTERNAL_FIT} from './bodySoftFit.ts';
 type Side='left'|'right';
 export type Region='torso'|'shoulder'|'upperArm'|'forearm'|'thigh'|'calf'|'hip'|'hand'|'foot';
 export interface SkinStation {p:Vec3;a:number;b:number;region:Region;tag?:string;fatScale?:number;}
-export interface RingConstraint {target:number[];support:number[];nominalSAT:number[];skinNormal:number[];lower:number[];navelTarget:number;anatomicalFeature?:number[];slopeLimit?:number;tensionScale?:number;}
+export interface RingConstraint {target:number[];support:number[];nominalSAT:number[];skinNormal:number[];lower:number[];navelTarget:number;upper?:number[];anatomicalFeature?:number[];slopeLimit?:number;tensionScale?:number;}
 const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x));
 const mix=(a:number,b:number,t:number)=>a+(b-a)*clamp(t,0,1);
 const smooth=(x:number)=>{const t=clamp(x,0,1);return t*t*(3-2*t);};
@@ -50,6 +50,27 @@ function limbShape(r:AnatomyRig,s:SkinStation,id:string,side:Side,angle:number):
  };
  const a=groupShape(true),c=groupShape(false),y=(arm?b.elbow:b.knee)[1],t=smooth((s.p[1]-y+36)/72);
  return [mix(c[0],a[0],t),mix(c[1],a[1],t)];
+}
+/** Register measured exterior cross-section centers to the generated
+ * tibia/femur axis, rather than incorrectly centering calf/thigh skin on
+ * the skeleton itself. Source offset is normalized by local semiaxis.
+ * The source radius-axis forearm is not silently transferred to the
+ * runtime midpoint between its two bones. */
+export function limbCenterOffset(r:AnatomyRig,s:SkinStation,id:string,side:Side):[number,number]{
+ if(!id.includes('.leg'))return [0,0];
+ const b=r.body[side],sign=side==='left'?1:-1;
+ const value=(key:'thigh'|'calf',f:number)=>{
+  const rows:readonly (readonly [number,number,number,number])[]=LIMB_CENTER_FIT[key];let a=rows[0],c=rows[0],t=0;
+  for(let i=1;i<rows.length;i++){if(f<=rows[i][0]){a=rows[i-1];c=rows[i];t=smooth((f-a[0])/(c[0]-a[0]));break;}a=rows[i];c=a;}
+  // Near an unobserved proximal station retain the measured nearest
+  // normalized shape; actual tissue constraints can override.
+  return [mix(a[1],c[1],t)*s.a,mix(a[2],c[2],t)*s.b] as const;
+ };
+ const f=fraction(s.p,b.hip,b.knee),g=fraction(s.p,b.knee,b.ankle),a=value('thigh',f),c=value('calf',g),t=smooth((s.p[1]-b.knee[1]+35)/70);
+ // End-to-foot junction needs its measured malleolar anchor; preserve
+ // registration through the muscle belly and taper only at end plane.
+ const taper=1-smooth((g-.84)/.16),calfX=c[0]*taper,calfZ=c[1]*taper;
+ return [sign*mix(calfX,a[0],t),mix(calfZ,a[1],t)];
 }
 function layerValues(r:AnatomyRig,s:SkinStation,id:string,side:Side|undefined,angle:number,q:number):[number,number,number]{
  const sex=r.params.sexProfile,f=(Math.sin(angle)+1)/2;
@@ -129,7 +150,7 @@ export function ringConstraint(r:AnatomyRig,s:SkinStation,id:string,side:Side|un
    // Target the independently emitted mammary tissue along this exact
    // section ray. A Cartesian projection is not a radial displacement.
    const breast=featureRaw?.[j]??0,mammary=breast>0?Math.max(0,breast+thickness+Math.max(.12,nominal*.30)-ref):0;
-   if(mammary>0){ref+=mammary;feature+=mammary;}
+   if(mammary>0)ref+=mammary;
    const n=navelLandmark(r),rho=(x/(n.width/2))**2+((s.p[1]-n.y)/(n.height/2))**2;
    if(rho<1){const depth=Math.min(n.targetDepth,Math.max(0,nominal*.73))*(1-rho)**2*sin;ref-=depth;feature-=depth;navelTarget=Math.max(navelTarget,depth);}
   }
@@ -140,7 +161,7 @@ export function ringConstraint(r:AnatomyRig,s:SkinStation,id:string,side:Side|un
   target.push(Math.max(1,ref));support.push(actual);sat.push(nominal);skin.push(thickness);lower.push(Math.max(1,actual+minSAT+thickness));anatomicalFeature.push(feature);
  }
  const y=s.p[1],body=r.body,joint=side?body[side]:undefined;
- const join=torso?(y>body.neckBase[1]-43||y<body.pelvis[1]+30):id.includes('.arm')?y>joint!.shoulder[1]-75:id.includes('.leg')?y>joint!.hip[1]-65||Math.abs(y-joint!.knee[1])<35:false;
+ const join=torso?(y>body.neckBase[1]-43||y<body.pelvis[1]+30):id.includes('.arm')?y>joint!.shoulder[1]-75:id.includes('.leg')?y>joint!.hip[1]-65:false;
  return {target,support,nominalSAT:sat,skinNormal:skin,lower,navelTarget,anatomicalFeature,slopeLimit:join?1.1:.27,tensionScale:join?.55:1};
 }
 export interface SurfaceRingResult {skin:number[];fat:number[];inner:number[];fatMeanMm:number;skinMeanMm:number;maxSupportResidualMm:number;}
@@ -161,14 +182,19 @@ export function solveSkinRings(c:RingConstraint[],positions:Vec3[],N:number):Sur
   }
  }
  for(let i=0;i<n;i++)for(let j=0;j<N;j++)base[i][j]+=c[i].anatomicalFeature?.[j]??0;
+ // In the paired limb, source outer shape cannot cross the real
+ // midsagittal separation plane. A conflicting actual tissue lower
+ // support wins and remains reportable rather than silently clipping it.
+ const ceiling=c.map(q=>q.lower.map((v,j)=>Math.max(v,q.upper?.[j]??Infinity)));
+ for(let i=0;i<n;i++)for(let j=0;j<N;j++)base[i][j]=Math.min(base[i][j],ceiling[i][j]);
  const lower=c.map((q,i)=>base[i].map((a,j)=>Math.max(0,q.lower[j]-a)));
  // The positive support residual has a geometric axial slope bound.
  // This spreads isolated bony/muscular prominences into neighboring
  // skin instead of imprinting each ring. Source external shape remains
  // unchanged, and intentional navel/mammary features are separate.
  for(let j=0;j<N;j++){
-  for(let i=1;i<n;i++)lower[i][j]=Math.max(lower[i][j],lower[i-1][j]-Math.max(c[i].slopeLimit??.27,c[i-1].slopeLimit??.27)*step(i,i-1));
-  for(let i=n-2;i>=0;i--)lower[i][j]=Math.max(lower[i][j],lower[i+1][j]-Math.max(c[i].slopeLimit??.27,c[i+1].slopeLimit??.27)*step(i,i+1));
+  for(let i=1;i<n;i++)lower[i][j]=Math.min(ceiling[i][j]-base[i][j],Math.max(lower[i][j],lower[i-1][j]-Math.max(c[i].slopeLimit??.27,c[i-1].slopeLimit??.27)*step(i,i-1)));
+  for(let i=n-2;i>=0;i--)lower[i][j]=Math.min(ceiling[i][j]-base[i][j],Math.max(lower[i][j],lower[i+1][j]-Math.max(c[i].slopeLimit??.27,c[i+1].slopeLimit??.27)*step(i,i+1)));
  }
  const d=lower.map(q=>q.slice());
  // Solve the obstacle membrane with a larger section-dependent
@@ -183,7 +209,7 @@ export function solveSkinRings(c:RingConstraint[],positions:Vec3[],N:number):Sur
    const ip=Math.max(0,i-1),inext=Math.min(n-1,i+1),ipp=Math.max(0,i-2),inn=Math.min(n-1,i+2),wp=i===0?0:clamp((length/Math.max(1,step(i,ip)))**2,.35,24),wn=i===n-1?0:clamp((length/Math.max(1,step(i,inext)))**2,.35,24);
    const wy=i>1&&i<n-2?.32*Math.min(wp,wn):0;
    const cur=old[i][j],value=(wa*(old[i][l]+old[i][k])+wp*old[ip][j]+wn*old[inext][j]+wb*(4*(old[i][l]+old[i][k])-old[i][ll]-old[i][kk])+wy*(4*(old[ip][j]+old[inext][j])-old[ipp][j]-old[inn][j]))/(1+2*wa+wp+wn+6*wb+6*wy);
-   const q=Math.max(lower[i][j],cur*.66+value*.34);delta=Math.max(delta,Math.abs(q-cur));d[i][j]=q;
+   const q=Math.min(ceiling[i][j]-base[i][j],Math.max(lower[i][j],cur*.66+value*.34));delta=Math.max(delta,Math.abs(q-cur));d[i][j]=q;
   }
   if(delta<.003)break;
  }

@@ -1304,6 +1304,10 @@ test('bone-conditioned muscle attachments and volume respond to anatomy; unified
   assert.ok(q.skinMm>0&&q.fatMm>0&&q.maxSupportResidualMm<.1,part.id);
   for(let j=0;j<q.skin.length;j++){assert.ok(q.skin[j]>q.fat[j]&&q.fat[j]>q.inner[j],part.id);}
  }
+ // An independently generated left and right leg must not become
+ // one fused skin bridge at the calf in a neutral separated stance.
+ for(let y=r.body.left.ankle[1]+25;y<r.body.left.knee[1]-25;y+=15)for(let z=-100;z<=100;z+=10)
+  assert.ok(u.skinField([0,y,z])>0,'contralateral calf skin separation');
  const top=envelope.parts.find(p=>p.id==='torso')!.rings.at(-1)!.p[1];
  for(const m of [u.skin,u.fat]){
   const n=m.positions.length/3,edges=new Map<number,number>(),pa=Int32Array.from({length:n},(_,i)=>i);
@@ -1347,4 +1351,18 @@ test('site-specific skin and fat sources stay separate; constrained skin respond
  const c=solveSkinRings(a,pts,N),d=solveSkinRings(b,pts,N);
  assert.ok(d[17].skin[8]-c[17].skin[8]>10);
  assert.ok(Math.abs(d[0].skin[8]-c[0].skin[8])<1);
+});
+
+
+test('source-conditioned nonelliptical muscle sections and skeletal-center offsets are explicit',async()=>{
+ const {LOWER_EXACT_SHAPES}=await import('../src/lowerMuscleShape.ts');
+ const {limbCenterOffset}=await import('../src/skinSurfaceFit.ts');
+ const rows=Object.values(LOWER_EXACT_SHAPES).flat() as readonly (readonly [number,number,number,number,number,readonly number[]]|null)[];
+ assert.equal(rows.length,390);
+ assert.equal(rows.filter(x=>x!==null).length,379);
+ for(const q of rows)if(q){assert.ok(q[3]>0&&q[4]>0&&q[5].length===32&&q[5].every(x=>Number.isFinite(x)&&x>0));}
+ const r=solveAnatomyRig({sexProfile:'female'}),b=r.body.left;
+ const p=b.knee.map((x,j)=>x+.36*(b.ankle[j]-x)) as Vec3;
+ const [dx,dz]=limbCenterOffset(r,{p,a:57,b:59,region:'calf'},'left.leg','left');
+ assert.ok(dx>10&&dz<-20,'source calf exterior is lateral and posterior to tibia');
 });

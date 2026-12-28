@@ -1,0 +1,1073 @@
+{
+  "package": "P26 actual source contours and independent limb separation",
+  "units": "mm except otherwise specified",
+  "profiles": {
+    "male": {
+      "midline": {
+        "calf": {
+          "probes": 1802,
+          "negative": 0,
+          "minFieldMm": 1.1007130794746258
+        },
+        "thigh": {
+          "probes": 1537,
+          "negative": 0,
+          "minFieldMm": 0.8760803753576624
+        },
+        "maxRingConflictMm": 1.4492201121886126,
+        "minLowerMuscleHalfGapMm": 4.256289958953857
+      },
+      "coverage": {
+        "samples": 31347,
+        "outside": 36,
+        "bodyOnlyOutside": 146,
+        "maxOutside": 60.325995344978466,
+        "outsideGroups": {
+          "left.muscle.gluteus_maximus": 5,
+          "left.muscle.rectus_abdominis": 2,
+          "left.muscle.supraspinatus": 8,
+          "right.muscle.gluteus_maximus": 5,
+          "right.muscle.rectus_abdominis": 2,
+          "right.muscle.supraspinatus": 10,
+          "larynx.thyroid": 4
+        }
+      },
+      "skin": {
+        "vertices": 300086,
+        "triangles": 600168,
+        "components": 1,
+        "nonManifold": 0
+      },
+      "fat": {
+        "vertices": 292646,
+        "triangles": 585288,
+        "components": 1,
+        "nonManifold": 0
+      },
+      "mammary": [],
+      "navel": {
+        "y": 970.5602137486973,
+        "targetDepressionMm": 9.0082,
+        "actualLocalRadiusMm": 123.86354731436549,
+        "neighborRadiusMm": [
+          136.80403458647098,
+          136.79581083555883
+        ],
+        "supportRadiusMm": 105.75649043568315
+      },
+      "garments": [
+        {
+          "id": "garment.neutralShorts",
+          "frontEaseMm": 0,
+          "sourceFrontArcMm": 251.59787200326036,
+          "uncoveredArcMm": 339.52581480995417,
+          "vertices": 55409
+        }
+      ],
+      "girths": {
+        "buttockcircumference": {
+          "actual": 925.7462609982526,
+          "P25": 883.027018582959,
+          "independentReference": 967.5958328808207,
+          "residual": -41.84957188256806
+        },
+        "waistcircumference": {
+          "actual": 992.7520941598735,
+          "P25": 951.9875084443659,
+          "independentReference": 894.2774829909796,
+          "residual": 98.47461116889394
+        },
+        "chestcircumference": {
+          "actual": 1076.2424036573964,
+          "P25": 1076.2424036512105,
+          "independentReference": 1015.5785179782869,
+          "residual": 60.66388567910951
+        },
+        "neckcircumference": {
+          "actual": 391.45724197601487,
+          "P25": 391.45724197601487,
+          "independentReference": 387.62051406065365,
+          "residual": 3.836727915361223
+        },
+        "bicepscircumferenceflexed": {
+          "actual": 370.45372635029645,
+          "P25": 370.45372635029645,
+          "independentReference": 344.90209363762256,
+          "residual": 25.551632712673893
+        },
+        "forearmcircumferenceflexed": {
+          "actual": 284.6740429147737,
+          "P25": 284.6740429147737,
+          "independentReference": 296.8528728867015,
+          "residual": -12.178829971927826
+        },
+        "wristcircumference": {
+          "actual": 180.2395842086912,
+          "P25": 180.2395842086912,
+          "independentReference": 167.16901263366515,
+          "residual": 13.070571575026065
+        },
+        "thighcircumference": {
+          "actual": 649.1193099581529,
+          "P25": 610.7975651222787,
+          "independentReference": 595.3879582083894,
+          "residual": 53.731351749763576
+        },
+        "lowerthighcircumference": {
+          "actual": 439.83087463539005,
+          "P25": 412.5079677616902,
+          "independentReference": 390.20298325954406,
+          "residual": 49.62789137584599
+        },
+        "calfcircumference": {
+          "actual": 410.28554339003745,
+          "P25": 426.6761909406959,
+          "independentReference": 376.509206000733,
+          "residual": 33.776337389304445
+        },
+        "anklecircumference": {
+          "actual": 273.8089003635579,
+          "P25": 283.0171267174787,
+          "independentReference": 218.56884760799161,
+          "residual": 55.24005275556627
+        }
+      },
+      "chestTapeProxy": {
+        "sexProfile": "male",
+        "sourceChestPointY": 1204.7604002715061,
+        "previousTaggedRawLoopMm": 1076.2424036573964,
+        "independentANSURReferenceMm": 1015.5785179782869,
+        "regionalTorsoAtChestPoint": {
+          "tapeProxyMm": 1081.3845352825424,
+          "breadthMm": 375.0900607618535,
+          "depthMm": 275.18625992224906,
+          "points": 64,
+          "rawLoopPerimeterMm": 1082.585000364688
+        },
+        "actualUnifiedCentralComponent": {
+          "tapeProxyMm": 1269.9213936005663,
+          "breadthMm": 524.3668125740548,
+          "depthMm": 275.5218073285748,
+          "points": 1225,
+          "rawSegmentLengthMm": 1321.144410523911,
+          "boundsXZMm": [
+            [
+              -262.18258325898523,
+              -50.117486864487546
+            ],
+            [
+              262.18422931506956,
+              225.40432046408725
+            ]
+          ]
+        },
+        "allUnifiedSectionComponents": [
+          {
+            "tapeProxyMm": 1269.9213936005663,
+            "breadthMm": 524.3668125740548,
+            "depthMm": 275.5218073285748,
+            "points": 1225,
+            "rawSegmentLengthMm": 1321.144410523911,
+            "boundsXZMm": [
+              [
+                -262.18258325898523,
+                -50.117486864487546
+              ],
+              [
+                262.18422931506956,
+                225.40432046408725
+              ]
+            ]
+          }
+        ],
+        "interpretation": "tape proxy is convex hull perimeter of horizontal torso section, not skin support hull; unified central component may include arms if cross-section components are merged; no source bra, pressure, posture or breathing equivalence"
+      }
+    },
+    "female": {
+      "midline": {
+        "calf": {
+          "probes": 1643,
+          "negative": 0,
+          "minFieldMm": 0.7781712561024656
+        },
+        "thigh": {
+          "probes": 1325,
+          "negative": 0,
+          "minFieldMm": 0.5228752817755787
+        },
+        "maxRingConflictMm": 1.6655287459731198,
+        "minLowerMuscleHalfGapMm": 5.3294677734375
+      },
+      "coverage": {
+        "samples": 29380,
+        "outside": 21,
+        "bodyOnlyOutside": 126,
+        "maxOutside": 17.848003595549507,
+        "outsideGroups": {
+          "left.muscle.gluteus_maximus": 1,
+          "left.muscle.rectus_abdominis": 2,
+          "left.muscle.supraspinatus": 4,
+          "right.muscle.gluteus_maximus": 1,
+          "right.muscle.rectus_abdominis": 1,
+          "right.muscle.supraspinatus": 3,
+          "larynx.thyroid": 3,
+          "left.shoulder.scapula.cartilage.2": 3,
+          "right.shoulder.scapula.cartilage.2": 3
+        }
+      },
+      "skin": {
+        "vertices": 264628,
+        "triangles": 529272,
+        "components": 1,
+        "nonManifold": 0
+      },
+      "fat": {
+        "vertices": 258198,
+        "triangles": 516400,
+        "components": 1,
+        "nonManifold": 0
+      },
+      "mammary": [
+        {
+          "volumeMl": 324.3950824227081,
+          "topology": {
+            "vertices": 922,
+            "triangles": 1840,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "volumeMl": 324.3950690829087,
+          "topology": {
+            "vertices": 922,
+            "triangles": 1840,
+            "components": 1,
+            "nonManifold": 0
+          }
+        }
+      ],
+      "navel": {
+        "y": 892.925871006613,
+        "targetDepressionMm": 12.7604,
+        "actualLocalRadiusMm": 122.03139097353285,
+        "neighborRadiusMm": [
+          135.54388064043445,
+          135.53388017765366
+        ],
+        "supportRadiusMm": 115.18924097353285
+      },
+      "garments": [
+        {
+          "id": "garment.neutralShorts",
+          "frontEaseMm": 0,
+          "sourceFrontArcMm": 267.0231874337908,
+          "uncoveredArcMm": 329.2377678163621,
+          "vertices": 53971
+        },
+        {
+          "id": "garment.neutralTop",
+          "vertices": 35685
+        }
+      ],
+      "girths": {
+        "buttockcircumference": {
+          "actual": 961.464499746211,
+          "P25": 925.4538424262538,
+          "independentReference": 978.4398378221463,
+          "residual": -16.97533807593527
+        },
+        "waistcircumference": {
+          "actual": 940.0851143493447,
+          "P25": 938.6314396637341,
+          "independentReference": 826.809113930644,
+          "residual": 113.27600041870073
+        },
+        "chestcircumference": {
+          "actual": 1153.0669877362807,
+          "P25": 1205.8545213330258,
+          "independentReference": 914.8981250568413,
+          "residual": 238.16886267943937
+        },
+        "neckcircumference": {
+          "actual": 322.8036790098018,
+          "P25": 322.8039184122659,
+          "independentReference": 321.36185610271457,
+          "residual": 1.4418229070872144
+        },
+        "bicepscircumferenceflexed": {
+          "actual": 337.7418235703756,
+          "P25": 337.7418235703756,
+          "independentReference": 294.230676877479,
+          "residual": 43.511146692896546
+        },
+        "forearmcircumferenceflexed": {
+          "actual": 245.20168129347485,
+          "P25": 245.20168129347485,
+          "independentReference": 254.24125442329856,
+          "residual": -9.039573129823708
+        },
+        "wristcircumference": {
+          "actual": 163.50667555723166,
+          "P25": 163.50667555723166,
+          "independentReference": 148.4616536012433,
+          "residual": 15.045021955988346
+        },
+        "thighcircumference": {
+          "actual": 632.889934795386,
+          "P25": 611.0574990574167,
+          "independentReference": 589.8480262905545,
+          "residual": 43.041908504831554
+        },
+        "lowerthighcircumference": {
+          "actual": 414.7596514266882,
+          "P25": 396.9469792106769,
+          "independentReference": 383.8032175219991,
+          "residual": 30.956433904689106
+        },
+        "calfcircumference": {
+          "actual": 380.2051340282199,
+          "P25": 403.0614353268274,
+          "independentReference": 358.7119404039184,
+          "residual": 21.49319362430151
+        },
+        "anklecircumference": {
+          "actual": 263.6363587013522,
+          "P25": 273.13366715071726,
+          "independentReference": 207.57579882265708,
+          "residual": 56.06055987869513
+        }
+      },
+      "chestTapeProxy": {
+        "sexProfile": "female",
+        "sourceChestPointY": 1076.04432459568,
+        "previousTaggedRawLoopMm": 1153.0669877362807,
+        "independentANSURReferenceMm": 914.8981250568413,
+        "regionalTorsoAtChestPoint": {
+          "tapeProxyMm": 1133.7566837416791,
+          "breadthMm": 378.87174053349224,
+          "depthMm": 303.38080780629775,
+          "points": 64,
+          "rawLoopPerimeterMm": 1153.0669877362811
+        },
+        "actualUnifiedCentralComponent": {
+          "tapeProxyMm": 1237.9349741513834,
+          "breadthMm": 478.77407446871644,
+          "depthMm": 303.34532686511943,
+          "points": 1203,
+          "rawSegmentLengthMm": 1310.1060522742998,
+          "boundsXZMm": [
+            [
+              -239.3850892225774,
+              -22.814552750894975
+            ],
+            [
+              239.38898524613907,
+              280.53077411422447
+            ]
+          ]
+        },
+        "allUnifiedSectionComponents": [
+          {
+            "tapeProxyMm": 1237.9349741513834,
+            "breadthMm": 478.77407446871644,
+            "depthMm": 303.34532686511943,
+            "points": 1203,
+            "rawSegmentLengthMm": 1310.1060522742998,
+            "boundsXZMm": [
+              [
+                -239.3850892225774,
+                -22.814552750894975
+              ],
+              [
+                239.38898524613907,
+                280.53077411422447
+              ]
+            ]
+          }
+        ],
+        "interpretation": "tape proxy is convex hull perimeter of horizontal torso section, not skin support hull; unified central component may include arms if cross-section components are merged; no source bra, pressure, posture or breathing equivalence"
+      }
+    }
+  },
+  "sourceSections": {
+    "measuredAccepted": 379,
+    "attempted": 390,
+    "explicitFallback": 11,
+    "sourceAngles": 32
+  },
+  "contactComparisonIntermediate": {
+    "note": "actual P26 before final axial/contralateral refinement; final independent comparison recorded separately",
+    "cases": [
+      {
+        "sexProfile": "female",
+        "model": "baseline",
+        "result": {
+          "muscle-bone": {
+            "overlappingAABBPairs": 59,
+            "testedProbes": 6473,
+            "penetratingProbesGT0.1mm": 505,
+            "pairsWithHits": 24,
+            "worst": [
+              {
+                "a": "left.osCoxae",
+                "b": "left.muscle.gluteus_maximus",
+                "penetratingProbes": 54,
+                "depthMm": 25.748298345126333
+              },
+              {
+                "a": "left.osCoxae",
+                "b": "left.muscle.gluteus_medius",
+                "penetratingProbes": 44,
+                "depthMm": 21.11746005731434
+              },
+              {
+                "a": "left.osCoxae",
+                "b": "left.muscle.iliacus",
+                "penetratingProbes": 50,
+                "depthMm": 14.598050106312623
+              },
+              {
+                "a": "left.osCoxae",
+                "b": "left.muscle.psoas_major",
+                "penetratingProbes": 32,
+                "depthMm": 12.695988459172844
+              },
+              {
+                "a": "left.femur",
+                "b": "left.muscle.gluteus_medius",
+                "penetratingProbes": 46,
+                "depthMm": 11.404116297541657
+              },
+              {
+                "a": "left.femur",
+                "b": "left.muscle.gluteus_maximus",
+                "penetratingProbes": 55,
+                "depthMm": 10.561009946297217
+              },
+              {
+                "a": "left.femur",
+                "b": "left.muscle.adductor_magnus",
+                "penetratingProbes": 14,
+                "depthMm": 10.402809954800116
+              },
+              {
+                "a": "left.osCoxae",
+                "b": "left.muscle.gluteus_minimus",
+                "penetratingProbes": 35,
+                "depthMm": 10.278220432790215
+              },
+              {
+                "a": "left.femur",
+                "b": "left.muscle.gastrocnemius_medial_head",
+                "penetratingProbes": 17,
+                "depthMm": 10.261911449738486
+              },
+              {
+                "a": "left.femur",
+                "b": "left.muscle.gluteus_minimus",
+                "penetratingProbes": 28,
+                "depthMm": 9.687320944548434
+              },
+              {
+                "a": "left.femur",
+                "b": "left.muscle.biceps_femoris_short_head",
+                "penetratingProbes": 9,
+                "depthMm": 9.299121369499714
+              },
+              {
+                "a": "left.femur",
+                "b": "left.muscle.vastus_lateralis",
+                "penetratingProbes": 5,
+                "depthMm": 8.845501878675595
+              }
+            ]
+          },
+          "muscle-muscle": {
+            "overlappingAABBPairs": 143,
+            "testedProbes": 10903,
+            "penetratingProbesGT0.1mm": 2142,
+            "pairsWithHits": 66,
+            "worst": [
+              {
+                "a": "left.muscle.gluteus_medius",
+                "b": "left.muscle.gluteus_minimus",
+                "penetratingProbes": 79,
+                "depthMm": 28.35504566844746
+              },
+              {
+                "a": "left.muscle.gluteus_medius",
+                "b": "left.muscle.iliacus",
+                "penetratingProbes": 59,
+                "depthMm": 23.292426369875052
+              },
+              {
+                "a": "left.muscle.iliacus",
+                "b": "left.muscle.psoas_major",
+                "penetratingProbes": 74,
+                "depthMm": 22.641554801848077
+              },
+              {
+                "a": "left.muscle.soleus",
+                "b": "left.muscle.flexor_hallucis_longus",
+                "penetratingProbes": 72,
+                "depthMm": 22.191704910794517
+              },
+              {
+                "a": "left.muscle.gluteus_maximus",
+                "b": "left.muscle.gluteus_medius",
+                "penetratingProbes": 58,
+                "depthMm": 20.77296247131435
+              },
+              {
+                "a": "left.muscle.gluteus_maximus",
+                "b": "left.muscle.biceps_femoris_long_head",
+                "penetratingProbes": 59,
+                "depthMm": 20.59750563677478
+              },
+              {
+                "a": "left.muscle.gluteus_maximus",
+                "b": "left.muscle.semitendinosus",
+                "penetratingProbes": 46,
+                "depthMm": 20.56835514131204
+              },
+              {
+                "a": "left.muscle.soleus",
+                "b": "left.muscle.tibialis_posterior",
+                "penetratingProbes": 48,
+                "depthMm": 19.295650197447223
+              },
+              {
+                "a": "left.muscle.adductor_magnus",
+                "b": "left.muscle.adductor_brevis",
+                "penetratingProbes": 77,
+                "depthMm": 18.859836077864923
+              },
+              {
+                "a": "left.muscle.semimembranosus",
+                "b": "left.muscle.semitendinosus",
+                "penetratingProbes": 80,
+                "depthMm": 17.030701029305554
+              },
+              {
+                "a": "left.muscle.vastus_lateralis",
+                "b": "left.muscle.vastus_intermedius",
+                "penetratingProbes": 69,
+                "depthMm": 16.533029446792487
+              },
+              {
+                "a": "left.muscle.vastus_intermedius",
+                "b": "left.muscle.adductor_magnus",
+                "penetratingProbes": 42,
+                "depthMm": 16.08508288673467
+              }
+            ]
+          }
+        }
+      },
+      {
+        "sexProfile": "female",
+        "model": "candidate",
+        "result": {
+          "muscle-bone": {
+            "overlappingAABBPairs": 59,
+            "testedProbes": 7048,
+            "penetratingProbesGT0.1mm": 210,
+            "pairsWithHits": 21,
+            "worst": [
+              {
+                "a": "left.femur",
+                "b": "left.muscle.gastrocnemius_medial_head",
+                "penetratingProbes": 23,
+                "depthMm": 9.183101616533309
+              },
+              {
+                "a": "left.femur",
+                "b": "left.muscle.gluteus_medius",
+                "penetratingProbes": 38,
+                "depthMm": 8.835364835994344
+              },
+              {
+                "a": "left.osCoxae",
+                "b": "left.muscle.iliacus",
+                "penetratingProbes": 35,
+                "depthMm": 8.731574277514285
+              },
+              {
+                "a": "left.osCoxae",
+                "b": "left.muscle.psoas_major",
+                "penetratingProbes": 23,
+                "depthMm": 8.716003871761577
+              },
+              {
+                "a": "left.osCoxae",
+                "b": "left.muscle.gluteus_medius",
+                "penetratingProbes": 4,
+                "depthMm": 5.3067729999973325
+              },
+              {
+                "a": "left.tibia",
+                "b": "left.muscle.gastrocnemius_medial_head",
+                "penetratingProbes": 11,
+                "depthMm": 4.947639045607661
+              },
+              {
+                "a": "left.osCoxae",
+                "b": "left.muscle.pectineus",
+                "penetratingProbes": 13,
+                "depthMm": 4.928980451286124
+              },
+              {
+                "a": "left.femur",
+                "b": "left.muscle.vastus_lateralis",
+                "penetratingProbes": 10,
+                "depthMm": 4.340563910470228
+              },
+              {
+                "a": "left.femur",
+                "b": "left.muscle.iliacus",
+                "penetratingProbes": 10,
+                "depthMm": 3.91335380101709
+              },
+              {
+                "a": "left.osCoxae",
+                "b": "left.muscle.gluteus_maximus",
+                "penetratingProbes": 6,
+                "depthMm": 3.2960604644955875
+              },
+              {
+                "a": "left.fibula",
+                "b": "left.muscle.phalangeal_extensors",
+                "penetratingProbes": 9,
+                "depthMm": 3.2185421599170945
+              },
+              {
+                "a": "left.osCoxae",
+                "b": "left.muscle.adductor_magnus",
+                "penetratingProbes": 6,
+                "depthMm": 2.9950707349176025
+              }
+            ]
+          },
+          "muscle-muscle": {
+            "overlappingAABBPairs": 159,
+            "testedProbes": 15154,
+            "penetratingProbesGT0.1mm": 1831,
+            "pairsWithHits": 68,
+            "worst": [
+              {
+                "a": "left.muscle.adductor_magnus",
+                "b": "left.muscle.adductor_brevis",
+                "penetratingProbes": 29,
+                "depthMm": 18.217588889855833
+              },
+              {
+                "a": "left.muscle.adductor_magnus",
+                "b": "left.muscle.semitendinosus",
+                "penetratingProbes": 45,
+                "depthMm": 16.747150266463397
+              },
+              {
+                "a": "left.muscle.adductor_magnus",
+                "b": "left.muscle.biceps_femoris_long_head",
+                "penetratingProbes": 56,
+                "depthMm": 16.534391039546186
+              },
+              {
+                "a": "left.muscle.vastus_lateralis",
+                "b": "left.muscle.vastus_intermedius",
+                "penetratingProbes": 59,
+                "depthMm": 16.320936191001444
+              },
+              {
+                "a": "left.muscle.adductor_magnus",
+                "b": "left.muscle.semimembranosus",
+                "penetratingProbes": 71,
+                "depthMm": 15.310411962087407
+              },
+              {
+                "a": "left.muscle.gluteus_maximus",
+                "b": "left.muscle.gluteus_minimus",
+                "penetratingProbes": 10,
+                "depthMm": 14.930231706089305
+              },
+              {
+                "a": "left.muscle.gluteus_maximus",
+                "b": "left.muscle.gluteus_medius",
+                "penetratingProbes": 65,
+                "depthMm": 14.202089125662187
+              },
+              {
+                "a": "left.muscle.iliacus",
+                "b": "left.muscle.psoas_major",
+                "penetratingProbes": 63,
+                "depthMm": 14.057233653036102
+              },
+              {
+                "a": "left.muscle.adductor_magnus",
+                "b": "left.muscle.biceps_femoris_short_head",
+                "penetratingProbes": 53,
+                "depthMm": 12.06306050202374
+              },
+              {
+                "a": "left.muscle.tensor_fasciae_latae",
+                "b": "left.muscle.vastus_lateralis",
+                "penetratingProbes": 49,
+                "depthMm": 11.815824324462431
+              },
+              {
+                "a": "left.muscle.gastrocnemius_medial_head",
+                "b": "left.muscle.soleus",
+                "penetratingProbes": 53,
+                "depthMm": 11.48576034817772
+              },
+              {
+                "a": "left.muscle.rectus_femoris",
+                "b": "left.muscle.vastus_intermedius",
+                "penetratingProbes": 34,
+                "depthMm": 11.30358349326795
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "contactComparisonFinal": {
+    "source": "actual same generated female bones, same deterministic sparse ray parity protocol; adaptive AABB/vertex sample counts are reported, not matched-point statistics",
+    "cases": [
+      {
+        "sexProfile": "female",
+        "model": "baseline",
+        "result": {
+          "muscle-bone": {
+            "overlappingAABBPairs": 59,
+            "testedProbes": 6473,
+            "penetratingProbesGT0.1mm": 505,
+            "pairsWithHits": 24,
+            "worst": [
+              {
+                "a": "left.osCoxae",
+                "b": "left.muscle.gluteus_maximus",
+                "penetratingProbes": 54,
+                "depthMm": 25.748298345126333
+              },
+              {
+                "a": "left.osCoxae",
+                "b": "left.muscle.gluteus_medius",
+                "penetratingProbes": 44,
+                "depthMm": 21.11746005731434
+              },
+              {
+                "a": "left.osCoxae",
+                "b": "left.muscle.iliacus",
+                "penetratingProbes": 50,
+                "depthMm": 14.598050106312623
+              },
+              {
+                "a": "left.osCoxae",
+                "b": "left.muscle.psoas_major",
+                "penetratingProbes": 32,
+                "depthMm": 12.695988459172844
+              },
+              {
+                "a": "left.femur",
+                "b": "left.muscle.gluteus_medius",
+                "penetratingProbes": 46,
+                "depthMm": 11.404116297541657
+              },
+              {
+                "a": "left.femur",
+                "b": "left.muscle.gluteus_maximus",
+                "penetratingProbes": 55,
+                "depthMm": 10.561009946297217
+              },
+              {
+                "a": "left.femur",
+                "b": "left.muscle.adductor_magnus",
+                "penetratingProbes": 14,
+                "depthMm": 10.402809954800116
+              },
+              {
+                "a": "left.osCoxae",
+                "b": "left.muscle.gluteus_minimus",
+                "penetratingProbes": 35,
+                "depthMm": 10.278220432790215
+              },
+              {
+                "a": "left.femur",
+                "b": "left.muscle.gastrocnemius_medial_head",
+                "penetratingProbes": 17,
+                "depthMm": 10.261911449738486
+              },
+              {
+                "a": "left.femur",
+                "b": "left.muscle.gluteus_minimus",
+                "penetratingProbes": 28,
+                "depthMm": 9.687320944548434
+              },
+              {
+                "a": "left.femur",
+                "b": "left.muscle.biceps_femoris_short_head",
+                "penetratingProbes": 9,
+                "depthMm": 9.299121369499714
+              },
+              {
+                "a": "left.femur",
+                "b": "left.muscle.vastus_lateralis",
+                "penetratingProbes": 5,
+                "depthMm": 8.845501878675595
+              }
+            ]
+          },
+          "muscle-muscle": {
+            "overlappingAABBPairs": 143,
+            "testedProbes": 10903,
+            "penetratingProbesGT0.1mm": 2142,
+            "pairsWithHits": 66,
+            "worst": [
+              {
+                "a": "left.muscle.gluteus_medius",
+                "b": "left.muscle.gluteus_minimus",
+                "penetratingProbes": 79,
+                "depthMm": 28.35504566844746
+              },
+              {
+                "a": "left.muscle.gluteus_medius",
+                "b": "left.muscle.iliacus",
+                "penetratingProbes": 59,
+                "depthMm": 23.292426369875052
+              },
+              {
+                "a": "left.muscle.iliacus",
+                "b": "left.muscle.psoas_major",
+                "penetratingProbes": 74,
+                "depthMm": 22.641554801848077
+              },
+              {
+                "a": "left.muscle.soleus",
+                "b": "left.muscle.flexor_hallucis_longus",
+                "penetratingProbes": 72,
+                "depthMm": 22.191704910794517
+              },
+              {
+                "a": "left.muscle.gluteus_maximus",
+                "b": "left.muscle.gluteus_medius",
+                "penetratingProbes": 58,
+                "depthMm": 20.77296247131435
+              },
+              {
+                "a": "left.muscle.gluteus_maximus",
+                "b": "left.muscle.biceps_femoris_long_head",
+                "penetratingProbes": 59,
+                "depthMm": 20.59750563677478
+              },
+              {
+                "a": "left.muscle.gluteus_maximus",
+                "b": "left.muscle.semitendinosus",
+                "penetratingProbes": 46,
+                "depthMm": 20.56835514131204
+              },
+              {
+                "a": "left.muscle.soleus",
+                "b": "left.muscle.tibialis_posterior",
+                "penetratingProbes": 48,
+                "depthMm": 19.295650197447223
+              },
+              {
+                "a": "left.muscle.adductor_magnus",
+                "b": "left.muscle.adductor_brevis",
+                "penetratingProbes": 77,
+                "depthMm": 18.859836077864923
+              },
+              {
+                "a": "left.muscle.semimembranosus",
+                "b": "left.muscle.semitendinosus",
+                "penetratingProbes": 80,
+                "depthMm": 17.030701029305554
+              },
+              {
+                "a": "left.muscle.vastus_lateralis",
+                "b": "left.muscle.vastus_intermedius",
+                "penetratingProbes": 69,
+                "depthMm": 16.533029446792487
+              },
+              {
+                "a": "left.muscle.vastus_intermedius",
+                "b": "left.muscle.adductor_magnus",
+                "penetratingProbes": 42,
+                "depthMm": 16.08508288673467
+              }
+            ]
+          }
+        }
+      },
+      {
+        "sexProfile": "female",
+        "model": "candidate",
+        "result": {
+          "muscle-bone": {
+            "overlappingAABBPairs": 59,
+            "testedProbes": 7040,
+            "penetratingProbesGT0.1mm": 206,
+            "pairsWithHits": 19,
+            "worst": [
+              {
+                "a": "left.femur",
+                "b": "left.muscle.gastrocnemius_medial_head",
+                "penetratingProbes": 24,
+                "depthMm": 9.18285737290308
+              },
+              {
+                "a": "left.femur",
+                "b": "left.muscle.gluteus_medius",
+                "penetratingProbes": 38,
+                "depthMm": 8.835364835994344
+              },
+              {
+                "a": "left.osCoxae",
+                "b": "left.muscle.iliacus",
+                "penetratingProbes": 35,
+                "depthMm": 8.731574277514285
+              },
+              {
+                "a": "left.osCoxae",
+                "b": "left.muscle.psoas_major",
+                "penetratingProbes": 23,
+                "depthMm": 8.716003871761577
+              },
+              {
+                "a": "left.osCoxae",
+                "b": "left.muscle.gluteus_medius",
+                "penetratingProbes": 4,
+                "depthMm": 5.3067729999973325
+              },
+              {
+                "a": "left.osCoxae",
+                "b": "left.muscle.pectineus",
+                "penetratingProbes": 13,
+                "depthMm": 4.928980451286124
+              },
+              {
+                "a": "left.tibia",
+                "b": "left.muscle.gastrocnemius_medial_head",
+                "penetratingProbes": 12,
+                "depthMm": 4.829756143320383
+              },
+              {
+                "a": "left.femur",
+                "b": "left.muscle.vastus_lateralis",
+                "penetratingProbes": 10,
+                "depthMm": 4.3526387916999125
+              },
+              {
+                "a": "left.femur",
+                "b": "left.muscle.iliacus",
+                "penetratingProbes": 10,
+                "depthMm": 3.91335380101709
+              },
+              {
+                "a": "left.osCoxae",
+                "b": "left.muscle.gluteus_maximus",
+                "penetratingProbes": 6,
+                "depthMm": 3.2960604644955875
+              },
+              {
+                "a": "left.fibula",
+                "b": "left.muscle.phalangeal_extensors",
+                "penetratingProbes": 9,
+                "depthMm": 3.1970004485186814
+              },
+              {
+                "a": "left.osCoxae",
+                "b": "left.muscle.adductor_magnus",
+                "penetratingProbes": 5,
+                "depthMm": 2.899993940652845
+              }
+            ]
+          },
+          "muscle-muscle": {
+            "overlappingAABBPairs": 159,
+            "testedProbes": 15320,
+            "penetratingProbesGT0.1mm": 1903,
+            "pairsWithHits": 68,
+            "worst": [
+              {
+                "a": "left.muscle.adductor_magnus",
+                "b": "left.muscle.semitendinosus",
+                "penetratingProbes": 51,
+                "depthMm": 17.404979697691925
+              },
+              {
+                "a": "left.muscle.adductor_magnus",
+                "b": "left.muscle.adductor_brevis",
+                "penetratingProbes": 27,
+                "depthMm": 17.175524980352375
+              },
+              {
+                "a": "left.muscle.vastus_lateralis",
+                "b": "left.muscle.vastus_intermedius",
+                "penetratingProbes": 61,
+                "depthMm": 16.64608375460626
+              },
+              {
+                "a": "left.muscle.adductor_magnus",
+                "b": "left.muscle.semimembranosus",
+                "penetratingProbes": 72,
+                "depthMm": 16.23922728805083
+              },
+              {
+                "a": "left.muscle.gluteus_maximus",
+                "b": "left.muscle.adductor_brevis",
+                "penetratingProbes": 10,
+                "depthMm": 15.936937286751178
+              },
+              {
+                "a": "left.muscle.gluteus_maximus",
+                "b": "left.muscle.gluteus_minimus",
+                "penetratingProbes": 10,
+                "depthMm": 14.930231706089305
+              },
+              {
+                "a": "left.muscle.adductor_magnus",
+                "b": "left.muscle.biceps_femoris_long_head",
+                "penetratingProbes": 57,
+                "depthMm": 14.89708309318632
+              },
+              {
+                "a": "left.muscle.gluteus_maximus",
+                "b": "left.muscle.gluteus_medius",
+                "penetratingProbes": 65,
+                "depthMm": 14.202089125662187
+              },
+              {
+                "a": "left.muscle.iliacus",
+                "b": "left.muscle.psoas_major",
+                "penetratingProbes": 63,
+                "depthMm": 14.057233653036102
+              },
+              {
+                "a": "left.muscle.rectus_femoris",
+                "b": "left.muscle.vastus_intermedius",
+                "penetratingProbes": 38,
+                "depthMm": 12.966419743506743
+              },
+              {
+                "a": "left.muscle.adductor_magnus",
+                "b": "left.muscle.biceps_femoris_short_head",
+                "penetratingProbes": 54,
+                "depthMm": 12.253211032684666
+              },
+              {
+                "a": "left.muscle.tensor_fasciae_latae",
+                "b": "left.muscle.vastus_lateralis",
+                "penetratingProbes": 50,
+                "depthMm": 11.821143734125481
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}
