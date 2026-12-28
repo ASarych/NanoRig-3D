@@ -1,3 +1,4 @@
+import {buildHeadCartilage} from './headCartilage.ts';
 import {buildBodySoftTissue,type TissueMesh} from './bodySoftTissue.ts';
 import {buildModestyGarments} from './bodyGarment.ts';
 import {buildBodyEnvelope,buildUnifiedBodyEnvelope,bodyBindingWeights,type EnvelopeRegion} from './bodyEnvelope.ts';
@@ -602,11 +603,17 @@ export class SkinnedAnatomyHuman {
       addTissue(m.id,m,muscleMat,m.region,m.side,this.muscleObjects);
       for(let i=0;i<m.tendonMeshes.length;i++)addTissue(m.id+'.tendon'+i,m.tendonMeshes[i],tendonMat,m.region,m.side,this.muscleObjects);
     }
-    // The independent inherited craniofacial tissue fields remain
-    // visible with their respective full-body preview layer.
-    for(const [layer,material,objects] of [['muscle',muscleMat,this.muscleObjects],['fat',fatMat,this.fatObjects],['cartilage',cartilageMat,this.cartilageObjects]] as const){
+    // Independent craniofacial tissues: muscle/adipose fields and
+    // explicit sub-voxel nasal and auricular cartilage plates.
+    for(const [layer,material,objects] of [['muscle',muscleMat,this.muscleObjects],['fat',fatMat,this.fatObjects]] as const){
       const m=extractAnatomyLayer(volume,layer,appearance.skinColor),geo=buildHeadGeometry(m),obj=new THREE.Mesh(geo,material);
       obj.name='head.'+layer;obj.castShadow=obj.receiveShadow=true;bones.head.add(obj);objects.push(obj);this.disposables.push(geo);
+    }
+    for(const p of buildHeadCartilage(rig)){
+      const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(p.mesh.positions.map(x=>x*.001),3));
+      geo.setIndex(new THREE.BufferAttribute(p.mesh.indices,1));geo.computeVertexNormals();
+      const obj=new THREE.Mesh(geo,cartilageMat);obj.name='head.'+p.id;obj.castShadow=obj.receiveShadow=true;
+      bones.head.add(obj);this.cartilageObjects.push(obj);this.disposables.push(geo);
     }
 
     // 6. Bone-First Craniofacial Head IN SKIN + Separate Glossy Eyeballs mounted on `head` bone

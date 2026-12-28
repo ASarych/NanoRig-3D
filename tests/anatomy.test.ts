@@ -13,6 +13,7 @@ import {
   sampleAnatomyVolume,
   SEX_PROFILES,
   solveAnatomyRig,
+  solveHeadSkinReference,
   validateAnatomyMesh,
   type AnatomyParams,
   type Vec3,
@@ -65,11 +66,14 @@ test('separate fat, muscle, cartilage, bone and skin fields respond to their own
   const muscular = solveAnatomyRig({ sexProfile: 'male', muscleMass: 1 });
   const baseMale = solveAnatomyRig({ sexProfile: 'male', muscleMass: 0 });
 
-  // Sample inside malar fat pad
-  const fatPt: [number, number, number] = [base.left.zygoma[0] * 0.84, base.left.zygoma[1] - 11, base.left.zygoma[2] + 15];
-  const sBase = evaluateTissuesLocal(...fatPt, base);
-  const sFuller = evaluateTissuesLocal(...fatPt, fuller);
-  assert.ok(sFuller.fat < sBase.fat - 2, 'adiposity + cheek enlarges separate fat compartment (more negative SDF)');
+  // Separate superficial SAT is now a calculated shell, not the old
+  // oversized malar ellipsoid. Compare the same independent source station.
+  const f0=solveHeadSkinReference(base),f1=solveHeadSkinReference(fuller);
+  const q0=f0.rows.reduce((a,b)=>Math.abs(a.y-base.left.zygoma[1])<Math.abs(b.y-base.left.zygoma[1])?a:b);
+  const q1=f1.rows.find(q=>q.sourceY===q0.sourceY)!;
+  assert.ok(q1.nominalSAT[8]>q0.nominalSAT[8]+.6,'adiposity increases separate local measured SAT');
+  assert.ok(q1.skin[8]>q0.skin[8]+.3,'same source cheek station responds to fat');
+  assert.ok(Math.abs(q1.normalSkin[8]-q0.normalSkin[8])<.15,'cutis is not multiplied by adiposity');
 
   // Sample inside masseter muscle belly
   const muscPt: [number, number, number] = [
@@ -78,13 +82,13 @@ test('separate fat, muscle, cartilage, bone and skin fields respond to their own
     0.5 * (baseMale.left.zygoma[2] + baseMale.left.gonion[2]),
   ];
   // V19's flattened muscle has constant signed field at its center (tendon scale).
-  // Probe the lateral zero boundary instead: a point 9 mm away is outside the
-  // 8 mm belly and inside the 9.76 mm enlarged belly.
+  // Probe the measured lateral zero boundary: relaxed full thickness 11.83 mm,
+  // half-width 5.915 mm, and independent muscularity expands it to 7.216 mm.
   const axis = baseMale.left.gonion.map((v, i) => v - baseMale.left.zygoma[i]);
   const length = Math.hypot(...axis), [ux, uy, uz] = axis.map(v => v / length);
   const lateral = Math.hypot(uy, uz);
   const normal = [lateral, -ux * uy / lateral, -ux * uz / lateral];
-  const probe = muscPt.map((v, i) => v + 9 * normal[i]) as [number, number, number];
+  const probe = muscPt.map((v, i) => v + 6.6 * normal[i]) as [number, number, number];
   const m0 = evaluateTissuesLocal(...probe, baseMale);
   const m1 = evaluateTissuesLocal(...probe, muscular);
   assert.ok(m0.muscle > 0 && m1.muscle < 0, 'muscleMass expands separate zero boundary');
@@ -121,8 +125,7 @@ test('all VALIDATION.md QA morph cases + female profile pass watertight manifold
 
 test('exported anatomy GLB survives cleanMesh() round-trip with valid normals and vertex colors', () => {
   const rig = solveAnatomyRig({ sexProfile: 'female', cheek: 0.3, nose: -0.2 });
-  const vol = sampleAnatomyVolume(rig, 6.5);
-  const skin = extractAnatomyLayer(vol, 'skin');
+  const {skinMesh:skin}=buildAnatomyHead(rig,6.5);
   const glb = exportAnatomyGLB(skin);
 
   const loaded = cleanMesh(glb);
@@ -1372,4 +1375,32 @@ test('source-conditioned nonelliptical muscle sections and skeletal-center offse
  const p=b.knee.map((x,j)=>x+.36*(b.ankle[j]-x)) as Vec3;
  const [dx,dz]=limbCenterOffset(r,{p,a:57,b:59,region:'calf'},'left.leg','left');
  assert.ok(dx>10&&dz<-20,'source calf exterior is lateral and posterior to tibia');
+});
+
+
+ test('craniofacial membrane uses measured independent cutis and physical thin cartilage panels',async()=>{
+ const {headCartilageReference,buildHeadCartilage}=await import('../src/headCartilage.ts');
+ const {solveHeadSkinReference}=await import('../src/anatomy.ts');
+ const {HEAD_CUTIS_MEASUREMENTS}=await import('../src/headSkin.ts');
+ const {faceMuscleReference,SOURCE_EXPRESSION_MUSCLES}=await import('../src/faceMuscles.ts');
+ assert.deepEqual(HEAD_CUTIS_MEASUREMENTS.male.forehead,[.22,1.17]);
+ assert.deepEqual(HEAD_CUTIS_MEASUREMENTS.female.eyelid,[.17,.58]);
+ const r=solveAnatomyRig({sexProfile:'female'}),ref=solveHeadSkinReference(r),a=headCartilageReference(r);
+ assert.ok(ref.rows.length>=75&&ref.rows.length<100);assert.equal(SOURCE_EXPRESSION_MUSCLES.length,10);
+ const fitted=faceMuscleReference(r).muscles;assert.equal(fitted.length,10);
+ assert.ok(fitted.reduce((n,m)=>n+m.packing.registeredRays,0)>950);
+ assert.ok(fitted.every(m=>m.packing.unresolved===0));assert.ok(ref.sourceCorticalRays>2400&&ref.actualCorticalRays>2000);
+ assert.ok(ref.nominalSkinRangeMm[0]>.74&&ref.nominalSkinRangeMm[1]<1.17);
+ assert.ok(ref.maxSupportResidualMm<.1);
+ assert.ok(a.plates.find(p=>p.id==='nasal.septum')!.thickness(a.plates[0].rows[0][0],75)>2);
+ const panels=buildHeadCartilage(r);assert.equal(panels.length,7);
+ for(const p of panels){
+  const m=p.mesh,n=m.positions.length/3,e=new Map<number,number>(),oriented=new Map<number,number>();let vol=0;
+  for(let i=0;i<m.indices.length;i+=3){
+   const [x,y,z]=Array.from(m.indices.slice(i,i+3));for(const [u,v]of [[x,y],[y,z],[z,x]]){const k=Math.min(u,v)*n+Math.max(u,v);e.set(k,(e.get(k)??0)+1);oriented.set(k,(oriented.get(k)??0)+(u<v?1:-1));}
+   const A=m.positions.slice(x*3,x*3+3),B=m.positions.slice(y*3,y*3+3),C=m.positions.slice(z*3,z*3+3);vol+=A[0]*(B[1]*C[2]-B[2]*C[1])+A[1]*(B[2]*C[0]-B[0]*C[2])+A[2]*(B[0]*C[1]-B[1]*C[0]);
+  }
+  assert.ok(m.positions.every(Number.isFinite)&&vol>0,p.id);
+  assert.ok([...e.values()].every(n=>n===2)&&[...oriented.values()].every(n=>n===0),p.id);
+ }
 });

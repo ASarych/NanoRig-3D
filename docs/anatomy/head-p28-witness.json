@@ -1,0 +1,792 @@
+{
+  "package": "P28",
+  "units": "mm, ml",
+  "baseRemote": "3b4b939428399f37bd82ff4fa4bc219788afcabe",
+  "sourceProfiles": {
+    "headSkin": {
+      "rows": 65,
+      "angles": 64,
+      "corticalRays": 2800,
+      "missingSkinRays": 16
+    },
+    "faceMuscles": {
+      "Frontalis": {
+        "validRays": 555,
+        "rejectedOddRays": 0,
+        "multiIntervalRays": 0,
+        "sourceVolumeMl": 7.987160737034023
+      },
+      "Orbital orbicularis oculi": {
+        "validRays": 58,
+        "rejectedOddRays": 0,
+        "multiIntervalRays": 0,
+        "sourceVolumeMl": 0.6859604986473763
+      },
+      "Palpebral orbicularis oculi": {
+        "validRays": 219,
+        "rejectedOddRays": 0,
+        "multiIntervalRays": 0,
+        "sourceVolumeMl": 3.99417660567446
+      },
+      "Orbicularis oris": {
+        "validRays": 176,
+        "rejectedOddRays": 0,
+        "multiIntervalRays": 1,
+        "sourceVolumeMl": 5.762171838138296
+      },
+      "Depressor anguli oris": {
+        "validRays": 124,
+        "rejectedOddRays": 0,
+        "multiIntervalRays": 0,
+        "sourceVolumeMl": 0.9503640339827046
+      },
+      "Zygomaticus major": {
+        "validRays": 119,
+        "rejectedOddRays": 0,
+        "multiIntervalRays": 0,
+        "sourceVolumeMl": 0.6652867332525084
+      },
+      "Zygomaticus minor": {
+        "validRays": 55,
+        "rejectedOddRays": 0,
+        "multiIntervalRays": 0,
+        "sourceVolumeMl": 0.28659359534324996
+      },
+      "Levator labii superioris": {
+        "validRays": 58,
+        "rejectedOddRays": 0,
+        "multiIntervalRays": 0,
+        "sourceVolumeMl": 0.36373125974073384
+      },
+      "Levator labii superioris alaeque nasi": {
+        "validRays": 11,
+        "rejectedOddRays": 0,
+        "multiIntervalRays": 0,
+        "sourceVolumeMl": 0.09143576993350931
+      },
+      "Buccinator": {
+        "validRays": 104,
+        "rejectedOddRays": 0,
+        "multiIntervalRays": 0,
+        "sourceVolumeMl": 1.3002983722438786
+      },
+      "Mentalis": {
+        "validRays": 26,
+        "rejectedOddRays": 0,
+        "multiIntervalRays": 0,
+        "sourceVolumeMl": 0.12323181492719656
+      },
+      "Superficial masseter": {
+        "validRays": 279,
+        "rejectedOddRays": 0,
+        "multiIntervalRays": 2,
+        "sourceVolumeMl": 3.9691545604643714
+      },
+      "Deep masseter": {
+        "validRays": 378,
+        "rejectedOddRays": 0,
+        "multiIntervalRays": 0,
+        "sourceVolumeMl": 4.649029028009211
+      },
+      "Temporalis": {
+        "validRays": 1443,
+        "rejectedOddRays": 0,
+        "multiIntervalRays": 8,
+        "sourceVolumeMl": 18.425015761910014
+      },
+      "Sternocleidomastoid": {
+        "validRays": 1211,
+        "rejectedOddRays": 0,
+        "multiIntervalRays": 9,
+        "sourceVolumeMl": 38.51482477370455
+      }
+    },
+    "nasalCartilage": {
+      "septum": {
+        "sourceRows": 18,
+        "missingAPSamples": 0
+      },
+      "upperLeft": {
+        "sourceRows": 16,
+        "missingAPSamples": 8
+      },
+      "upperRight": {
+        "sourceRows": 15,
+        "missingAPSamples": 7
+      },
+      "alarLeft": {
+        "sourceRows": 19,
+        "missingAPSamples": 3
+      },
+      "alarRight": {
+        "sourceRows": 19,
+        "missingAPSamples": 3
+      }
+    }
+  },
+  "neutral": {
+    "male": {
+      "qa": {
+        "ok": true,
+        "vertices": 109546,
+        "triangles": 219204,
+        "components": 1,
+        "boundaryEdges": 0,
+        "nonManifoldEdges": 0,
+        "minGlobeClearanceMm": 0.688,
+        "bounds": {
+          "min": [
+            -86.00971221923828,
+            -147.55502319335938,
+            -114.83966827392578
+          ],
+          "max": [
+            85.97894287109375,
+            107.02391815185547,
+            97.82754516601562
+          ]
+        },
+        "warnings": []
+      },
+      "membrane": {
+        "sourceCorticalRays": 3340,
+        "actualCorticalRays": 3589,
+        "outerTopY": 107.00390625,
+        "maxSupportResidualMm": 0,
+        "nominalSkinRangeMm": [
+          0.8726008568441008,
+          1.3835963280545662
+        ]
+      },
+      "physicalRingCount": 84,
+      "metrics": {
+        "sourceMuscleSamples": 10824,
+        "sourceMusclePenetrationOver0_5mm": 0,
+        "sourceMuscleOutsideOver1mm": 0,
+        "cartilageSamples": 3918,
+        "cartilageOutsideOver1mm": 0,
+        "registeredRays": 1001,
+        "rejectedCorrespondenceRays": 1,
+        "maximumRegistrationShiftMm": 17.547475813000357,
+        "maximumLocalClearanceShiftMm": 15.465786462382297,
+        "unresolvedRays": 0,
+        "cutisNormalMeanRangeMm": [
+          1.1924626093747634,
+          1.2633643383535091
+        ],
+        "SATNormalMeanRangeMm": [
+          0.012000000000000007,
+          4.704980128606519
+        ],
+        "cartilageTotalVolumeMl": 3.9762214865470327,
+        "headSkinGeometryBufferBytesFloat32PosNormUint32Index": 5259552
+      },
+      "independentMeshTopologyAndClearance": {
+        "head.skin": {
+          "vertices": 109546,
+          "triangles": 219204,
+          "components": 1,
+          "boundaryEdges": 0,
+          "nonManifoldEdges": 0,
+          "signedVolumeMl": 4203.871516550601,
+          "minSphereTriangleClearanceMm": [
+            0.6745239987688656,
+            0.671500861901519
+          ]
+        },
+        "nasal.septum": {
+          "vertices": 1650,
+          "triangles": 3296,
+          "components": 1,
+          "boundaryEdges": 0,
+          "nonManifoldEdges": 0,
+          "signedVolumeMl": 0.6358304867500394
+        },
+        "nasal.leftUpper": {
+          "vertices": 1650,
+          "triangles": 3296,
+          "components": 1,
+          "boundaryEdges": 0,
+          "nonManifoldEdges": 0,
+          "signedVolumeMl": 0.5608149013619065
+        },
+        "nasal.rightUpper": {
+          "vertices": 1650,
+          "triangles": 3296,
+          "components": 1,
+          "boundaryEdges": 0,
+          "nonManifoldEdges": 0,
+          "signedVolumeMl": 0.4166914247203443
+        },
+        "nasal.leftAlar": {
+          "vertices": 1650,
+          "triangles": 3296,
+          "components": 1,
+          "boundaryEdges": 0,
+          "nonManifoldEdges": 0,
+          "signedVolumeMl": 0.2846247176570335
+        },
+        "nasal.rightAlar": {
+          "vertices": 1650,
+          "triangles": 3296,
+          "components": 1,
+          "boundaryEdges": 0,
+          "nonManifoldEdges": 0,
+          "signedVolumeMl": 0.2810532414399125
+        },
+        "auricle.left": {
+          "vertices": 1750,
+          "triangles": 3496,
+          "components": 1,
+          "boundaryEdges": 0,
+          "nonManifoldEdges": 0,
+          "signedVolumeMl": 0.8986033573088983
+        },
+        "auricle.right": {
+          "vertices": 1750,
+          "triangles": 3496,
+          "components": 1,
+          "boundaryEdges": 0,
+          "nonManifoldEdges": 0,
+          "signedVolumeMl": 0.8986033573088983
+        }
+      },
+      "sourceLayers": {
+        "Frontalis": {
+          "packing": {
+            "sourceRays": 555,
+            "registeredRays": 553,
+            "registrationRejectedRays": 0,
+            "maxRegistrationShiftMm": 8.90517940172184,
+            "shiftedRays": 20,
+            "maxShiftMm": 0.9779992409155303,
+            "unresolved": 0
+          },
+          "samples": 3330,
+          "bonePenetration": 0,
+          "maxBoneMm": 0,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "Orbicularis oris": {
+          "packing": {
+            "sourceRays": 176,
+            "registeredRays": 99,
+            "registrationRejectedRays": 1,
+            "maxRegistrationShiftMm": 14.18553778679922,
+            "shiftedRays": 39,
+            "maxShiftMm": 0.49603027189471427,
+            "unresolved": 0
+          },
+          "samples": 1062,
+          "bonePenetration": 0,
+          "maxBoneMm": 0,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "Depressor anguli oris": {
+          "packing": {
+            "sourceRays": 124,
+            "registeredRays": 107,
+            "registrationRejectedRays": 0,
+            "maxRegistrationShiftMm": 9.673734956265141,
+            "shiftedRays": 30,
+            "maxShiftMm": 7.452537967651352,
+            "unresolved": 0
+          },
+          "samples": 744,
+          "bonePenetration": 0,
+          "maxBoneMm": 0,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "Zygomaticus major": {
+          "packing": {
+            "sourceRays": 119,
+            "registeredRays": 92,
+            "registrationRejectedRays": 0,
+            "maxRegistrationShiftMm": 17.547475813000357,
+            "shiftedRays": 0,
+            "maxShiftMm": 0,
+            "unresolved": 0
+          },
+          "samples": 714,
+          "bonePenetration": 0,
+          "maxBoneMm": 0,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "Zygomaticus minor": {
+          "packing": {
+            "sourceRays": 55,
+            "registeredRays": 55,
+            "registrationRejectedRays": 0,
+            "maxRegistrationShiftMm": 16.58540125169947,
+            "shiftedRays": 0,
+            "maxShiftMm": 0,
+            "unresolved": 0
+          },
+          "samples": 330,
+          "bonePenetration": 0,
+          "maxBoneMm": 0,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "Levator labii superioris": {
+          "packing": {
+            "sourceRays": 58,
+            "registeredRays": 58,
+            "registrationRejectedRays": 0,
+            "maxRegistrationShiftMm": 16.655372463169787,
+            "shiftedRays": 0,
+            "maxShiftMm": 0,
+            "unresolved": 0
+          },
+          "samples": 348,
+          "bonePenetration": 0,
+          "maxBoneMm": 0,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "Levator labii superioris alaeque nasi": {
+          "packing": {
+            "sourceRays": 11,
+            "registeredRays": 11,
+            "registrationRejectedRays": 0,
+            "maxRegistrationShiftMm": 17.25141709901439,
+            "shiftedRays": 0,
+            "maxShiftMm": 0,
+            "unresolved": 0
+          },
+          "samples": 66,
+          "bonePenetration": 0,
+          "maxBoneMm": 0,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "Buccinator": {
+          "packing": {
+            "sourceRays": 104,
+            "registeredRays": 0,
+            "registrationRejectedRays": 0,
+            "maxRegistrationShiftMm": 0,
+            "shiftedRays": 82,
+            "maxShiftMm": 9.596478927966254,
+            "unresolved": 0
+          },
+          "samples": 624,
+          "bonePenetration": 0,
+          "maxBoneMm": 0,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "Mentalis": {
+          "packing": {
+            "sourceRays": 26,
+            "registeredRays": 26,
+            "registrationRejectedRays": 0,
+            "maxRegistrationShiftMm": 7.78936754085407,
+            "shiftedRays": 0,
+            "maxShiftMm": 0,
+            "unresolved": 0
+          },
+          "samples": 156,
+          "bonePenetration": 0,
+          "maxBoneMm": 0,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "Sternocleidomastoid": {
+          "packing": {
+            "sourceRays": 1211,
+            "registeredRays": 0,
+            "registrationRejectedRays": 0,
+            "maxRegistrationShiftMm": 0,
+            "shiftedRays": 54,
+            "maxShiftMm": 15.465786462382297,
+            "unresolved": 0
+          },
+          "samples": 3450,
+          "bonePenetration": 0,
+          "maxBoneMm": 0,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "nasal.septum": {
+          "samples": 550,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "nasal.leftUpper": {
+          "samples": 550,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "nasal.rightUpper": {
+          "samples": 550,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "nasal.leftAlar": {
+          "samples": 550,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "nasal.rightAlar": {
+          "samples": 550,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "auricle.left": {
+          "samples": 584,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "auricle.right": {
+          "samples": 584,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        }
+      }
+    },
+    "female": {
+      "qa": {
+        "ok": true,
+        "vertices": 191272,
+        "triangles": 382604,
+        "components": 1,
+        "boundaryEdges": 0,
+        "nonManifoldEdges": 0,
+        "minGlobeClearanceMm": 0.699,
+        "bounds": {
+          "min": [
+            -83.51004028320312,
+            -140.91757202148438,
+            -109.90118408203125
+          ],
+          "max": [
+            83.47545623779297,
+            102.44173431396484,
+            91.0890121459961
+          ]
+        },
+        "warnings": []
+      },
+      "membrane": {
+        "sourceCorticalRays": 3163,
+        "actualCorticalRays": 3345,
+        "outerTopY": 102.42997901119404,
+        "maxSupportResidualMm": 0,
+        "nominalSkinRangeMm": [
+          0.7693204078309346,
+          1.1553963004427579
+        ]
+      },
+      "physicalRingCount": 80,
+      "metrics": {
+        "sourceMuscleSamples": 10824,
+        "sourceMusclePenetrationOver0_5mm": 0,
+        "sourceMuscleOutsideOver1mm": 0,
+        "cartilageSamples": 3918,
+        "cartilageOutsideOver1mm": 0,
+        "registeredRays": 1002,
+        "rejectedCorrespondenceRays": 1,
+        "maximumRegistrationShiftMm": 19.411393593180534,
+        "maximumLocalClearanceShiftMm": 8.870683962705968,
+        "unresolvedRays": 0,
+        "cutisNormalMeanRangeMm": [
+          0.9779912946859093,
+          1.1174599143170716
+        ],
+        "SATNormalMeanRangeMm": [
+          0.012000000000000007,
+          5.090538316797354
+        ],
+        "cartilageTotalVolumeMl": 3.67306890585509,
+        "headSkinGeometryBufferBytesFloat32PosNormUint32Index": 9181776
+      },
+      "independentMeshTopologyAndClearance": {
+        "head.skin": {
+          "vertices": 191272,
+          "triangles": 382604,
+          "components": 1,
+          "boundaryEdges": 0,
+          "nonManifoldEdges": 0,
+          "signedVolumeMl": 3561.629607979902,
+          "minSphereTriangleClearanceMm": [
+            0.6939319919577649,
+            0.6932545040485802
+          ]
+        },
+        "nasal.septum": {
+          "vertices": 1650,
+          "triangles": 3296,
+          "components": 1,
+          "boundaryEdges": 0,
+          "nonManifoldEdges": 0,
+          "signedVolumeMl": 0.6069309856084371
+        },
+        "nasal.leftUpper": {
+          "vertices": 1650,
+          "triangles": 3296,
+          "components": 1,
+          "boundaryEdges": 0,
+          "nonManifoldEdges": 0,
+          "signedVolumeMl": 0.5363944429854115
+        },
+        "nasal.rightUpper": {
+          "vertices": 1650,
+          "triangles": 3296,
+          "components": 1,
+          "boundaryEdges": 0,
+          "nonManifoldEdges": 0,
+          "signedVolumeMl": 0.40289453980739837
+        },
+        "nasal.leftAlar": {
+          "vertices": 1650,
+          "triangles": 3296,
+          "components": 1,
+          "boundaryEdges": 0,
+          "nonManifoldEdges": 0,
+          "signedVolumeMl": 0.2631661892445106
+        },
+        "nasal.rightAlar": {
+          "vertices": 1650,
+          "triangles": 3296,
+          "components": 1,
+          "boundaryEdges": 0,
+          "nonManifoldEdges": 0,
+          "signedVolumeMl": 0.26007626429011604
+        },
+        "auricle.left": {
+          "vertices": 1750,
+          "triangles": 3496,
+          "components": 1,
+          "boundaryEdges": 0,
+          "nonManifoldEdges": 0,
+          "signedVolumeMl": 0.8018032419596081
+        },
+        "auricle.right": {
+          "vertices": 1750,
+          "triangles": 3496,
+          "components": 1,
+          "boundaryEdges": 0,
+          "nonManifoldEdges": 0,
+          "signedVolumeMl": 0.8018032419596081
+        }
+      },
+      "sourceLayers": {
+        "Frontalis": {
+          "packing": {
+            "sourceRays": 555,
+            "registeredRays": 553,
+            "registrationRejectedRays": 0,
+            "maxRegistrationShiftMm": 19.411393593180534,
+            "shiftedRays": 20,
+            "maxShiftMm": 0.9391859068986526,
+            "unresolved": 0
+          },
+          "samples": 3330,
+          "bonePenetration": 0,
+          "maxBoneMm": 0,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "Orbicularis oris": {
+          "packing": {
+            "sourceRays": 176,
+            "registeredRays": 100,
+            "registrationRejectedRays": 1,
+            "maxRegistrationShiftMm": 12.697931105001755,
+            "shiftedRays": 34,
+            "maxShiftMm": 0.4742724730778749,
+            "unresolved": 0
+          },
+          "samples": 1062,
+          "bonePenetration": 0,
+          "maxBoneMm": 0,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "Depressor anguli oris": {
+          "packing": {
+            "sourceRays": 124,
+            "registeredRays": 107,
+            "registrationRejectedRays": 0,
+            "maxRegistrationShiftMm": 10.235243101760688,
+            "shiftedRays": 30,
+            "maxShiftMm": 8.870683962705968,
+            "unresolved": 0
+          },
+          "samples": 744,
+          "bonePenetration": 0,
+          "maxBoneMm": 0,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "Zygomaticus major": {
+          "packing": {
+            "sourceRays": 119,
+            "registeredRays": 92,
+            "registrationRejectedRays": 0,
+            "maxRegistrationShiftMm": 17.799598152029446,
+            "shiftedRays": 0,
+            "maxShiftMm": 0,
+            "unresolved": 0
+          },
+          "samples": 714,
+          "bonePenetration": 0,
+          "maxBoneMm": 0,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "Zygomaticus minor": {
+          "packing": {
+            "sourceRays": 55,
+            "registeredRays": 55,
+            "registrationRejectedRays": 0,
+            "maxRegistrationShiftMm": 17.189040311973834,
+            "shiftedRays": 0,
+            "maxShiftMm": 0,
+            "unresolved": 0
+          },
+          "samples": 330,
+          "bonePenetration": 0,
+          "maxBoneMm": 0,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "Levator labii superioris": {
+          "packing": {
+            "sourceRays": 58,
+            "registeredRays": 58,
+            "registrationRejectedRays": 0,
+            "maxRegistrationShiftMm": 17.139094259368576,
+            "shiftedRays": 0,
+            "maxShiftMm": 0,
+            "unresolved": 0
+          },
+          "samples": 348,
+          "bonePenetration": 0,
+          "maxBoneMm": 0,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "Levator labii superioris alaeque nasi": {
+          "packing": {
+            "sourceRays": 11,
+            "registeredRays": 11,
+            "registrationRejectedRays": 0,
+            "maxRegistrationShiftMm": 15.4525921325017,
+            "shiftedRays": 0,
+            "maxShiftMm": 0,
+            "unresolved": 0
+          },
+          "samples": 66,
+          "bonePenetration": 0,
+          "maxBoneMm": 0,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "Buccinator": {
+          "packing": {
+            "sourceRays": 104,
+            "registeredRays": 0,
+            "registrationRejectedRays": 0,
+            "maxRegistrationShiftMm": 0,
+            "shiftedRays": 83,
+            "maxShiftMm": 7.995735878259361,
+            "unresolved": 0
+          },
+          "samples": 624,
+          "bonePenetration": 0,
+          "maxBoneMm": 0,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "Mentalis": {
+          "packing": {
+            "sourceRays": 26,
+            "registeredRays": 26,
+            "registrationRejectedRays": 0,
+            "maxRegistrationShiftMm": 6.907311216885431,
+            "shiftedRays": 0,
+            "maxShiftMm": 0,
+            "unresolved": 0
+          },
+          "samples": 156,
+          "bonePenetration": 0,
+          "maxBoneMm": 0,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "Sternocleidomastoid": {
+          "packing": {
+            "sourceRays": 1211,
+            "registeredRays": 0,
+            "registrationRejectedRays": 0,
+            "maxRegistrationShiftMm": 0,
+            "shiftedRays": 0,
+            "maxShiftMm": 0,
+            "unresolved": 0
+          },
+          "samples": 3450,
+          "bonePenetration": 0,
+          "maxBoneMm": 0,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "nasal.septum": {
+          "samples": 550,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "nasal.leftUpper": {
+          "samples": 550,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "nasal.rightUpper": {
+          "samples": 550,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "nasal.leftAlar": {
+          "samples": 550,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "nasal.rightAlar": {
+          "samples": 550,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "auricle.left": {
+          "samples": 584,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        },
+        "auricle.right": {
+          "samples": 584,
+          "skinOutside": 0,
+          "maxSkinMm": 0
+        }
+      }
+    }
+  },
+  "regression": {
+    "lint": "PASS",
+    "build": "PASS",
+    "selectedTests": 4,
+    "passed": 4,
+    "existingMorphCases": 12,
+    "durationMs": 110924.155004
+  },
+  "initialFemaleUnpackedWitness": {
+    "sampledOneSideSourceMusclePoints": 5412,
+    "musclePenetrationOver0_5mm": 750,
+    "sampledCartilageVertices": 3918,
+    "cartilageOutsideOver1mm": 95,
+    "note": "Initial source field before actual cortical and exact support registration; final both sides 10824 source points, 3918 cartilage samples."
+  }
+}

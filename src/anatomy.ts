@@ -1,3 +1,6 @@
+import {faceMuscleField,faceMuscleSupportPoints} from './faceMuscles.ts';
+import {headCartilageFields,buildHeadCartilage} from './headCartilage.ts';
+import {headSkinReference,headMembraneFields,headMembraneSkinField} from './headSkin.ts';
 import {cranialCavities,applyCranialCavities,applyMaxillaryAlveolar,mandibularCondyleField,temporalFossaField} from './cranialCavities.ts';
 import {hipLandmarks,type HipLandmarks} from './hip.ts';
 import {buildPatella,buildHyoid,type PatellaSpec,type HyoidSpec} from './kneeHyoid.ts';
@@ -711,15 +714,12 @@ function sdMuscleBelly(px: number, py: number, pz: number, a: Vec3, b: Vec3,
   return (q-1)*Math.min(rt,rw,tendon);
 }
 
-function orbitAperture(dx: number, orbit: OrbitSpec, blink: number): [number, number] {
-  const a = Math.min(0.36 * orbit.width, 0.94 * orbit.radius);
-  const q = Math.max(-1, Math.min(1, dx / a));
-  const arch = Math.pow(Math.max(0, 1 - q * q), 0.85);
-  const center = orbit.tilt * dx;
-  const meeting = -0.06 * orbit.height * arch;
-  const hi = center + 0.19 * orbit.height * arch * (1 - blink) + meeting * blink;
-  const lo = center - 0.12 * orbit.height * arch * (1 - blink) + meeting * blink;
-  return [hi, lo];
+function orbitAperture(dx:number,orbit:OrbitSpec,blink:number,sex:SexProfile):[number,number,number] {
+  // 498-subject eyelid anthropometry: adult PFW 27.0/26.8 mm,
+  // PFH 8.0/8.2 mm (M/F). The current orbital breadth bounds canthi.
+  const a=Math.min((sex==='male'?27:26.8)/2,orbit.width*.43),height=sex==='male'?8:8.2;
+  const q=Math.max(-1,Math.min(1,dx/a)),arch=Math.pow(Math.max(0,1-q*q),.72),center=orbit.tilt*dx,meeting=-.06*height*arch;
+  return [center+height*.60*arch*(1-blink)+meeting*blink,center-height*.40*arch*(1-blink)+meeting*blink,a];
 }
 
 // Inverse cranial vault warp (matching skull_morphology_v12 & DEPENDENCIES.md)
@@ -896,10 +896,10 @@ export function evaluateBoneFieldsLocal(px:number,py:number,pz:number,rig:Anatom
 }
 
 // Evaluate the independent tissues at head-local coordinates, in mm.
-export function evaluateTissuesLocal(px: number, py: number, pz: number, rig: AnatomyRig): TissueSample {
+function evaluateHeadTissuesInternal(px: number, py: number, pz: number, rig: AnatomyRig,rawOnly=false): TissueSample & {nasal:number;earSkin:number} {
   const {params,profile,sx,sy,sz,orbit,left,right,midline}=rig;
   const cs=profile.cranialScale,muscleScale=1+.22*params.muscleMass,fatScale=1+.35*params.adiposity;
-  const {bone,cranium,mandible,skinSupport,vx,vy,vz,nasalBoneEnd,ax,odx,ody,odz,sides}=evaluateBoneFieldsLocal(px,py,pz,rig);
+  const {bone,cranium,mandible,vx,vy,vz,odx,ody,odz,sides}=evaluateBoneFieldsLocal(px,py,pz,rig);
   // --- 2. MUSCLE & TENDON FIELD ---
   let muscle = 1e4;
   for (let s = 0; s < 2; s++) {
@@ -908,7 +908,7 @@ export function evaluateTissuesLocal(px: number, py: number, pz: number, rig: An
     // Masseter: zygoma -> gonion
     muscle = smin(
       muscle,
-      sdMuscleBelly(px, py, pz, l.zygoma, l.gonion, 8 * cs * muscleScale, 17 * cs, 5 * cs),
+      sdMuscleBelly(px, py, pz, l.zygoma, l.gonion, (params.sexProfile==='male'?11.83:9.84)*.5*muscleScale, 17 * cs, Math.min(3.5,3.5*cs)),
       5 * cs
     );
     // Temporalis: temporal fossa -> CORONOID process (fixing V17!)
@@ -926,45 +926,6 @@ export function evaluateTissuesLocal(px: number, py: number, pz: number, rig: An
       ),
       5 * cs
     );
-    // Levator labii superioris: infraorbital maxilla to upper lip.
-    const upperLipSide: Vec3 = [sign * 9 * sx, midline.upperLip[1], midline.upperLip[2]];
-    const infraorbital: Vec3 = [sign * orbit.separation * 0.5, orbit.y - 19 * sy, orbit.z - 8 * sz];
-    muscle = smin(muscle, sdMuscleBelly(px, py, pz, infraorbital, upperLipSide,
-      2.8 * cs, 5 * cs, 2 * cs), 2 * cs);
-    // Depressor anguli oris: mandibular body to modiolus.
-    muscle = smin(muscle, sdMuscleBelly(px, py, pz, l.body, l.mouthCorner,
-      3 * cs, 7 * cs, 2 * cs), 2 * cs);
-    // Mentalis: mandibular incisive region to chin dermis.
-    const mentalOrigin: Vec3 = [sign * 7 * sx, l.chin[1] + 15 * sy, l.chin[2]];
-    const mentalInsertion: Vec3 = [sign * 8 * sx, l.chin[1] + 2 * sy, l.chin[2] + 8 * sz];
-    muscle = smin(muscle, sdMuscleBelly(px, py, pz, mentalOrigin, mentalInsertion,
-      3.5 * cs, 5 * cs, 2.5 * cs), 2 * cs);
-    // Zygomaticus major: lateral zygoma to modiolus.
-    muscle = smin(muscle,
-      sdMuscleBelly(px, py, pz, l.zygoma, l.mouthCorner, 3.2 * cs, 5 * cs, 2 * cs), 2 * cs);
-    // Buccinator: maxillary alveolar -> mandibular body -> mouth corner
-    muscle = smin(
-      muscle,
-      sdMuscleBelly(px, py, pz, l.upperAlveolar, l.body, 4.5 * cs, 14 * cs, 3 * cs),
-      5 * cs
-    );
-    muscle = smin(
-      muscle,
-      sdMuscleBelly(px, py, pz, l.upperAlveolar, l.mouthCorner, 4 * cs, 10 * cs, 3 * cs),
-      5 * cs
-    );
-    muscle = smin(
-      muscle,
-      sdMuscleBelly(px, py, pz, l.body, l.mouthCorner, 4.5 * cs, 11 * cs, 3 * cs),
-      5 * cs
-    );
-    // Sternocleidomastoid (mastoid -> anterior sternoclavicular base)
-    const scmBot: Vec3 = [sign * 18 * cs * profile.neckGracility, -158 * sy, 14 * sz];
-    muscle = smin(
-      muscle,
-      sdSegment(px, py, pz, l.mastoid, scmBot, 13 * cs * profile.neckGracility * muscleScale, 15 * cs * profile.neckGracility * muscleScale),
-      7 * cs
-    );
     // Posterior trapezius / splenius neck support
     const trapTop: Vec3 = [sign * 22 * cs, -52 * sy, -42 * sz];
     const trapBot: Vec3 = [sign * 46 * cs * profile.neckGracility, -162 * sy, -38 * sz];
@@ -974,156 +935,95 @@ export function evaluateTissuesLocal(px: number, py: number, pz: number, rig: An
       8 * cs
     );
   }
-  // Continuous perioral Orbicularis Oris ring (distinct upper & lower lip arches!)
-  const lipR = (6.8 + 0.6 * profile.lipFullnessBonus) * cs;
-  const upperArch = smin(
-    sdSegment(px, py, pz, left.mouthCorner, midline.upperLip, lipR * 0.85, lipR * 1.15),
-    sdSegment(px, py, pz, right.mouthCorner, midline.upperLip, lipR * 0.85, lipR * 1.15),
-    4 * cs
-  );
-  const lowerArch = smin(
-    sdSegment(px, py, pz, left.mouthCorner, midline.lowerLip, lipR * 0.85, lipR * 1.12),
-    sdSegment(px, py, pz, right.mouthCorner, midline.lowerLip, lipR * 0.85, lipR * 1.12),
-    4 * cs
-  );
-  muscle = smin(muscle, smin(upperArch, lowerArch, 3.2 * cs), 5 * cs);
+  // Source-conditioned facial expression muscles: the actual 10 named
+  // BodyParts3D cross-sectional interval profiles replace the oversized
+  // old fusiform mouth, cheek and anterior neck geometric priors.
+  muscle=Math.min(muscle,faceMuscleField(px,py,pz,rig,(x,y,z)=>evaluateBoneFieldsLocal(x,y,z,rig).bone));
 
-  // Paired frontalis sheets follow the warped frontal vault, not an independent forehead contour.
-  const frontalGate = sdEllipsoid(px, py, pz, 0, 38 * sy, 65 * sz, 51 * sx, 38 * sy, 22 * sz);
-  const frontalSheet = Math.max(Math.abs(sdEllipsoid(vx, vy, vz, 0, 24 * sy, -22 * sz,
-    70 * sx, 78 * sy, 85 * sz) - 2 * cs) - 1.6 * cs, frontalGate);
-  muscle = smin(muscle, frontalSheet, 1.5 * cs);
-
-  // Orbicularis oculi: elliptical annular muscle following the orbital rim
-  const orbitalRing = Math.hypot(odx / ((orbit.width * .5125)), ody / (orbit.height * .5));
+  // Orbicularis oculi: measured 1.56-mm full thickness (52 adults,
+  // ultrasound), not the former 11–15 mm mound. The ring width and
+  // course are explicit geometric priors following the actual orbital rim.
+  const orbitalRing = Math.hypot(odx / (orbit.width*.5125), ody / (orbit.height*.5));
   const ringDepth = -5 * sz + 5 * sz * Math.max(0, 1 - orbitalRing);
-  const oculiMound = Math.hypot((orbitalRing - 0.86) * 17 * cs, (odz - ringDepth) * 0.7) - 5.5 * cs;
-  muscle = smin(muscle, oculiMound, 6 * cs);
+  const oculiSheet = (Math.hypot((orbitalRing-.86)*17*cs/4.2,(odz-ringDepth)/.78)-1)*.78;
+  muscle = smin(muscle,oculiSheet,1.0);
 
-  // --- 3. CARTILAGE FIELD (Nasal + Auricular) ---
-  const noseW = profile.noseWidthFactor * (1 + 0.1 * params.nose + 0.05 * params.breadth);
-  let cartilage = sdSegment(px, py, pz, nasalBoneEnd, midline.noseTip, 6.2 * cs * noseW, 7.6 * cs * noseW);
-  // Nasal columella (tip -> subnasale)
-  cartilage = smin(cartilage, sdSegment(px, py, pz, midline.noseTip, midline.subnasale, 6.0 * cs * noseW, 5.2 * cs * noseW), 3.2 * cs);
-  // Paired alar cartilages (nostril wings)
-  const wingX = 11.5 * cs * noseW;
-  const wingY = midline.noseTip[1] - 3.5 * sy;
-  const wingZ = midline.noseTip[2] - 12 * sz;
-  const alar = sdEllipsoid(ax, py, pz, wingX, wingY, wingZ, 7.2 * cs * noseW, 6.2 * cs, 8.0 * cs);
-  cartilage = smin(cartilage, alar, 3.5 * cs);
+  // --- 3. INDEPENDENT NASAL & AURICULAR CARTILAGE PLATES ---
+  const {cartilage,nasal,earSkin}=headCartilageFields(px,py,pz,rig);
 
-  // Paired auricular ear cartilage (helix + antihelix + lobe, anchored to temporal bone)
-  for (let s = 0; s < 2; s++) {
-    const l = sides[s];
-    const sign = s === 0 ? 1 : -1;
-    const [ecx, ecy, ecz] = l.earCenter;
-    const [erx, ery, erz] = l.earRadii;
-    const earBody = sdEllipsoid(px, py, pz, ecx, ecy, ecz, erx, ery, erz);
-    // Subtle outer concha depression without piercing through the back of the ear
-    const concha = sdEllipsoid(
-      px,
-      py,
-      pz,
-      ecx + sign * erx * 0.58,
-      ecy + ery * 0.06,
-      ecz + erz * 0.14,
-      erx * 0.58,
-      ery * 0.62,
-      erz * 0.52
-    );
-    const earSculpted = smax(earBody, -concha, 2.5 * cs);
-    cartilage = smin(cartilage, earSculpted, 4 * cs);
+  // --- 4. INDEPENDENT DEEP FACIAL ADIPOSE SUPPORT ---
+  // Superficial SAT is independently measured and solved as a shell,
+  // not three large balls in front of the facial cortex. The buccal
+  // fat is deep; primary 80-cadaver data: total 10.2 / 8.9 ml and
+  // mean thickness 6 mm. A single thin deep compartment represents
+  // the total envelope as an explicit prior; individual lobes remain
+  // unresolved. This controls volume without an oversized lateral pad.
+  const ageDrop=4.2*Math.max(0,params.age)*sy,cheekFactor=1+.25*params.cheek;
+  let fat=1e4;
+  for(const l of sides){
+   const sign=Math.sign(l.zygoma[0]),targetMl=(params.sexProfile==='male'?10.2:8.9)*fatScale*cheekFactor,
+    halfX=3*fatScale,halfY=Math.max(21,Math.abs(l.zygoma[1]-l.chin[1])*.43),
+    halfZ=targetMl*1000/(4*Math.PI/3*halfX*halfY),
+    c:Vec3=[sign*(Math.abs(l.upperAlveolar[0])*.75+5),.56*l.zygoma[1]+.44*l.mouthCorner[1]-ageDrop*.5,
+     .52*l.zygoma[2]+.48*l.mouthCorner[2]-17*sz];
+   fat=Math.min(fat,sdEllipsoid(px,py,pz,c[0],c[1],c[2],halfX,halfY,halfZ));
   }
+  // Only a locally measured 6-mm superficial submental support,
+  // anchored to the actual moving mandible, not a 22-mm deep ball.
+  const submental=sdEllipsoid(px,py,pz,0,midline.menton[1]-2.5*sy,midline.menton[2]-15*sz,19*sx,3*fatScale,17*sz);
+  fat=Math.min(fat,submental);
 
-  // --- 4. SEPARATE SUBCUTANEOUS FAT FIELD ---
-  // Age redistributes malar fat subtly downward & medial rather than uniformly thinning
-  const ageDrop = 4.2 * Math.max(0, params.age) * sy;
-  const ageMedial = 2.5 * Math.max(0, params.age) * sx;
-  const cheekFactor = 1 + 0.25 * params.cheek;
-  let fat = 1e4;
-  for (let s = 0; s < 2; s++) {
-    const l = sides[s];
-    const sign = s === 0 ? 1 : -1;
-    // Malar / zygomatic fat pad
-    const malarC: Vec3 = [
-      l.zygoma[0] * 0.84 - sign * ageMedial,
-      l.zygoma[1] - 11 * sy - ageDrop,
-      l.zygoma[2] + 15 * sz,
-    ];
-    fat = smin(
-      fat,
-      sdEllipsoid(px, py, pz, malarC[0], malarC[1], malarC[2], 15 * sx * fatScale * cheekFactor, 16 * sy * fatScale, 13 * sz * fatScale * cheekFactor),
-      6 * cs
-    );
-    // Buccal fat pad (between zygoma & mouth corner)
-    const bucC: Vec3 = [
-      0.52 * l.zygoma[0] + 0.48 * l.mouthCorner[0],
-      0.48 * l.zygoma[1] + 0.52 * l.mouthCorner[1] - ageDrop * 0.5,
-      0.55 * l.zygoma[2] + 0.45 * l.mouthCorner[2] - 2 * sz,
-    ];
-    fat = smin(
-      fat,
-      sdEllipsoid(px, py, pz, bucC[0], bucC[1], bucC[2], 13 * sx * fatScale * cheekFactor, 18 * sy * fatScale, 11 * sz * fatScale),
-      6 * cs
-    );
-  }
-  // Submental / chin pad
-  const submental = sdEllipsoid(
-    px,
-    py,
-    pz,
-    0,
-    midline.menton[1] - 3 * sy,
-    midline.menton[2] - 16 * sz,
-    22 * sx * fatScale,
-    11 * sy * fatScale,
-    20 * sz * fatScale
-  );
-  fat = smin(fat, submental, 6 * cs);
+  // --- 5. INDEPENDENT HEAD SKIN/SAT MEMBRANE ---
+  // The one-time rest solve samples only the actual interior fields;
+  // no old skin union is a hidden target or a recursive dependency.
+  if(rawOnly)return {bone,cranium,mandible,muscle,cartilage,fat,skin:1e4,nasal,earSkin};
+  const reference=solveHeadSkinReference(rig),membrane=headMembraneFields(reference,px,py,pz,rig);
+  const skin=evaluateHeadSurfaceLocal(px,py,pz,rig,membrane.skin,earSkin);
+  fat=Math.min(fat,membrane.fat);
+  return {bone,cranium,mandible,muscle,cartilage,fat,skin,nasal,earSkin};
+}
+/** Exterior surface only: the rest membrane is already computed from the
+ * actual internal geometry. Fine sampling never repeats all muscle fields. */
+export function evaluateHeadSurfaceLocal(px:number,py:number,pz:number,rig:AnatomyRig,radial?:number,ear?:number){
+ const {params,profile,sy,sz,orbit,midline,left}=rig,cs=profile.cranialScale;
+ const base=radial??headMembraneSkinField(solveHeadSkinReference(rig),px,py,pz,rig),
+  earSkin=ear??headCartilageFields(px,py,pz,rig).earSkin;
+ let skin=smin(base,earSkin,2.4*cs);
+ const odx=Math.abs(px)-orbit.separation*.5,ody=py-orbit.y,odz=pz-orbit.z,dist=Math.hypot(odx,ody,odz);
+ // The globe is now a direct lower support in the solved membrane.
+ // No second detached lid shell is pasted over that surface.
+ if(params.blink<.995){
+  const [hi,lo,a]=orbitAperture(odx,orbit,params.blink,params.sexProfile);
+  const aperture=Math.max(Math.abs(odx)-a,ody-hi,lo-ody,-(odz-1.2*cs));
+  skin=Math.max(skin,-aperture);
+ }
+ skin=Math.max(skin,orbit.radius+.85*cs-dist);
+ const lipMidY=(midline.upperLip[1]+midline.lowerLip[1])/2,lipMidZ=(midline.upperLip[2]+midline.lowerLip[2])/2,
+  mouthHalfW=Math.abs(left.mouthCorner[0])*.92,fissureH=(1.5+8.5*params.jawOpen)*cs;
+ const oralCut=sdEllipsoid(px,py,pz,0,lipMidY,lipMidZ+3*cs,mouthHalfW,fissureH,12*cs);
+ skin=smax(skin,-oralCut,.9*cs);
+ // Geometric vestibule prior anchored to the separate nasal plates.
+ const nostrilX=rig.cranial.NLB*.25,nostrilY=midline.noseTip[1]-7*sy,nostrilZ=midline.noseTip[2]-8*sz;
+ const nasalVestibule=sdEllipsoid(Math.abs(px),py,pz,nostrilX,nostrilY,nostrilZ,2*cs,4.8*sy,5.4*sz);
+ if(nasalVestibule<2){
+  const cartilage=headCartilageFields(px,py,pz,rig).nasal,protectedVestibule=Math.max(nasalVestibule,.75-cartilage);
+  skin=smax(skin,-protectedVestibule,.45*cs);
+ }
+ return smax(skin,-148*sy-py,2.0*cs);
+}
 
-  // --- 5. REGIONAL SKIN ENVELOPE + CLEAN CAVITIES ---
-  // Regional skin thickness: thinner over nose/temples/ears, thicker over cheeks/chin/scalp
-  const boneOffset = (5.2 - 0.6 * Math.max(0, params.age)) * cs;
-  const muscleOffset = (3.8 - 0.8 * Math.max(0, params.age)) * cs;
-  const fatOffset = (2.8 + 0.6 * params.adiposity) * cs;
-  const cartOffset = 1.9 * cs;
-
-  let skin = smin(skinSupport - boneOffset, muscle - muscleOffset, 8 * cs);
-  skin = smin(skin, fat - fatOffset, 8 * cs);
-  skin = smin(skin, cartilage - cartOffset, 4.5 * cs);
-
-  // Smooth orbital lid shell + anterior palpebral opening + guaranteed globe clearance
-  const globeDist = Math.hypot(odx, ody, odz);
-  const lidOuter = globeDist - (orbit.radius + orbit.thickness + 0.45 * cs);
-  const lidFront = smax(lidOuter, -(odz + 4 * cs), 2 * cs);
-  skin = smin(skin, lidFront, 4.5 * cs);
-
-  // Carve anterior palpebral aperture (smoothly bounded in front of globe, never piercing back!)
-  if (params.blink < 0.995) {
-    const [hi, lo] = orbitAperture(odx, orbit, params.blink);
-    const halfW = Math.min(0.36 * orbit.width, 0.92 * orbit.radius);
-    const boxOpen = Math.max(Math.abs(odx) - halfW, ody - hi, lo - ody, -(odz - 1.5 * cs));
-    const cylOpen = Math.hypot(odx, ody) - (orbit.radius - 0.25 * cs);
-    const aperture = Math.max(boxOpen, cylOpen);
-    skin = smax(skin, -aperture, 0.9 * cs);
-  }
-  // Guarantee spherical clearance around eyeball (>= 0.85 mm in SDF so coarse chords never intersect globe)
-  const globeCavity = orbit.radius + 0.85 * cs - globeDist;
-  skin = Math.max(skin, globeCavity);
-
-  // Subtle oral fissure / mouth opening between upper & lower lips
-  const lipMidY = 0.5 * (midline.upperLip[1] + midline.lowerLip[1]);
-  const lipMidZ = 0.5 * (midline.upperLip[2] + midline.lowerLip[2]);
-  const mouthHalfW = Math.abs(left.mouthCorner[0]) * 0.92;
-  const fissureH = (1.5 + 8.5 * params.jawOpen) * cs;
-  const oralCut = sdEllipsoid(px, py, pz, 0, lipMidY, lipMidZ + 3 * cs, mouthHalfW, fissureH, 12 * cs);
-  skin = smax(skin, -oralCut, 1.4 * cs);
-
-  // Smooth watertight neck-base cap so the bust is 100% closed (0 boundary edges)
-  const neckFloorY = -148 * sy;
-  skin = smax(skin, neckFloorY - py, 4.5 * cs);
-
-  return { bone, cranium, mandible, muscle, cartilage, fat, skin };
+/** Independent head membrane with auditable measured skin and SAT depths. */
+export function solveHeadSkinReference(rig:AnatomyRig){
+ const cortex=(x:number,y:number,z:number)=>evaluateBoneFieldsLocal(x,y,z,rig).bone;
+ return headSkinReference(rig,(x,y,z)=>evaluateHeadTissuesInternal(x,y,z,rig,true),cortex,()=>{
+  const p=faceMuscleSupportPoints(rig,cortex);
+  for(const q of buildHeadCartilage(rig))if(q.id.startsWith('nasal.'))
+   for(let i=0;i<q.mesh.positions.length;i+=3)p.push([q.mesh.positions[i],q.mesh.positions[i+1],q.mesh.positions[i+2]]);
+  return p;
+ });
+}
+export function evaluateTissuesLocal(px:number,py:number,pz:number,rig:AnatomyRig):TissueSample{
+ return evaluateHeadTissuesInternal(px,py,pz,rig);
 }
 
 // --- Watertight Marching Tetrahedra (6 Kuhn tets per cell, 0 cracks, 0 non-manifold) ---
@@ -1232,6 +1132,18 @@ export function sampleAnatomyVolume(rig: AnatomyRig, step = 4.5): AnatomyVolume 
   }
   sealInternalCavities(fields.skin, nx, ny, nz);
   return { rig, grid, nx, ny, nz, fields };
+}
+
+export function sampleHeadSkinVolume(rig:AnatomyRig,step=2.5):AnatomyVolume{
+ const grid=defaultHeadGrid(rig,step),nx=Math.round((grid.maxX-grid.minX)/step)+1,ny=Math.round((grid.maxY-grid.minY)/step)+1,nz=Math.round((grid.maxZ-grid.minZ)/step)+1,
+  skin=new Float32Array(nx*ny*nz),empty=new Float32Array(0),ref=solveHeadSkinReference(rig);
+ let i=0;
+ for(let x=0;x<nx;x++)for(let y=0;y<ny;y++)for(let z=0;z<nz;z++){
+  const px=grid.minX+x*step,py=grid.minY+y*step,pz=grid.minZ+z*step;
+  skin[i++]=evaluateHeadSurfaceLocal(px,py,pz,rig,headMembraneSkinField(ref,px,py,pz,rig));
+ }
+ sealInternalCavities(skin,nx,ny,nz);
+ return {rig,grid,nx,ny,nz,fields:{skin,bone:empty,cranium:empty,mandible:empty,muscle:empty,cartilage:empty,fat:empty}};
 }
 
 /** Cranial and mandibular bone-only sampling uses a finer grid than skin,
@@ -1756,16 +1668,13 @@ export function validateAnatomyMesh(mesh: ExtractedMesh, rig: AnatomyRig): Anato
 }
 
 /** Refine an undersampled shell, not its topology. Never delete detached geometry to pass QA. */
-export function buildAnatomyHead(rig: AnatomyRig, step = 4.5, skinColorHex = '#dfb89d') {
-  let volume = sampleAnatomyVolume(rig, step);
-  let skinMesh = extractAnatomyLayer(volume, 'skin', skinColorHex);
-  let qa = validateAnatomyMesh(skinMesh, rig);
-  if (!qa.ok && step > 3) {
-    volume = sampleAnatomyVolume(rig, 3);
-    skinMesh = extractAnatomyLayer(volume, 'skin', skinColorHex);
-    qa = validateAnatomyMesh(skinMesh, rig);
-  }
-  return { volume, skinMesh, qa };
+export function buildAnatomyHead(rig:AnatomyRig,step=4.5,skinColorHex='#dfb89d'){
+ const volume=sampleAnatomyVolume(rig,step),skinStep=Math.min(step,2.5);
+ let surface=sampleHeadSkinVolume(rig,skinStep),skinMesh=extractAnatomyLayer(surface,'skin',skinColorHex,(x,y,z)=>evaluateHeadSurfaceLocal(x,y,z,rig)),qa=validateAnatomyMesh(skinMesh,rig);
+ if(!qa.ok&&skinStep>1.8){
+  surface=sampleHeadSkinVolume(rig,1.8);skinMesh=extractAnatomyLayer(surface,'skin',skinColorHex,(x,y,z)=>evaluateHeadSurfaceLocal(x,y,z,rig));qa=validateAnatomyMesh(skinMesh,rig);
+ }
+ return {volume,skinMesh,qa};
 }
 
 // --- Static glTF 2.0 (.glb) Exporter (compatible with cleanMesh & external DCCs) ---

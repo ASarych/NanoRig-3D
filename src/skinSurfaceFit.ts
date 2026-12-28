@@ -8,7 +8,7 @@ import {AXILLA_FIT} from './axillaFit.ts';
 type Side='left'|'right';
 export type Region='torso'|'shoulder'|'upperArm'|'forearm'|'thigh'|'calf'|'hip'|'hand'|'foot';
 export interface SkinStation {p:Vec3;a:number;b:number;region:Region;tag?:string;fatScale?:number;}
-export interface RingConstraint {target:number[];support:number[];nominalSAT:number[];skinNormal:number[];lower:number[];navelTarget:number;upper?:number[];anatomicalFeature?:number[];slopeLimit?:number;tensionScale?:number;}
+export interface RingConstraint {target:number[];support:number[];nominalSAT:number[];skinNormal:number[];lower:number[];navelTarget:number;upper?:number[];anatomicalFeature?:number[];slopeLimit?:number;tensionScale?:number;angularTension?:number[];}
 const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x));
 const mix=(a:number,b:number,t:number)=>a+(b-a)*clamp(t,0,1);
 const smooth=(x:number)=>{const t=clamp(x,0,1);return t*t*(3-2*t);};
@@ -185,13 +185,13 @@ export interface SurfaceRingResult {skin:number[];fat:number[];inner:number[];fa
  * regularizers act on deviations from the analytical/anatomical target,
  * not its intended anatomical contours. These dimensionless numerical
  * weights are not claimed as measured Young's moduli or Cutometer values. */
-export function solveSkinRings(c:RingConstraint[],positions:Vec3[],N:number):SurfaceRingResult[]{
+export function solveSkinRings(c:RingConstraint[],positions:Vec3[],N:number,options:{referencePasses?:number}={}):SurfaceRingResult[]{
  const n=c.length,step=(i:number,j:number)=>norm(difference(positions[i],positions[j]));
  // Remove staircase in the external reference itself with a constrained
  // low-curvature fit. Navel only is a deliberately narrow landmark;
  // preserve it rather than smoothing the measured local depression.
  const base=c.map(q=>q.target.map((x,j)=>x-(q.anatomicalFeature?.[j]??0)));
- for(let pass=0;pass<12;pass++){
+ for(let pass=0;pass<(options.referencePasses??12);pass++){
   const prev=base.map(q=>q.slice());
   for(let i=1;i<n-1;i++)for(let j=0;j<N;j++){
    base[i][j]=.64*prev[i][j]+.12*(prev[i-1][j]+prev[i+1][j])+.06*(prev[i][(j+N-1)%N]+prev[i][(j+1)%N]);
@@ -221,7 +221,7 @@ export function solveSkinRings(c:RingConstraint[],positions:Vec3[],N:number):Sur
   const old=d.map(x=>x.slice());let delta=0;
   for(let i=0;i<n;i++)for(let j=0;j<N;j++){
    const l=(j+N-1)%N,k=(j+1)%N,ll=(j+N-2)%N,kk=(j+2)%N;
-   const a=Math.max(3,2*Math.PI*base[i][j]/N),length=clamp(base[i][j]*.48,14,65)*(c[i].tensionScale??1),wa=clamp((length/a)**2,.45,24),wb=.65*wa;
+   const a=Math.max(3,2*Math.PI*base[i][j]/N),length=clamp(base[i][j]*.48,14,65)*(c[i].tensionScale??1),wa=clamp((length/a)**2,.45,24)*(c[i].angularTension?.[j]??1),wb=.65*wa;
    const ip=Math.max(0,i-1),inext=Math.min(n-1,i+1),ipp=Math.max(0,i-2),inn=Math.min(n-1,i+2),wp=i===0?0:clamp((length/Math.max(1,step(i,ip)))**2,.35,24),wn=i===n-1?0:clamp((length/Math.max(1,step(i,inext)))**2,.35,24);
    const wy=i>1&&i<n-2?.32*Math.min(wp,wn):0;
    const cur=old[i][j],value=(wa*(old[i][l]+old[i][k])+wp*old[ip][j]+wn*old[inext][j]+wb*(4*(old[i][l]+old[i][k])-old[i][ll]-old[i][kk])+wy*(4*(old[ip][j]+old[inext][j])-old[ipp][j]-old[inn][j]))/(1+2*wa+wp+wn+6*wb+6*wy);

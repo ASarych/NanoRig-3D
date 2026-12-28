@@ -90,3 +90,5 @@ P26 actual lower-limb source sections and independent body-field
 separation probes: [MUSCLE_PACKING.md](MUSCLE_PACKING.md).
 
 P27 body-conditioned trunk muscle generation and independent chest measurement: [TRUNK_SURFACE.md](TRUNK_SURFACE.md).
+
+P28 head skin, source muscular packing and cartilage source geometries: [HEAD_SURFACE.md](HEAD_SURFACE.md).

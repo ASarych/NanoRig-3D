@@ -1,5 +1,6 @@
 // Quiet CPU witness exporter. Uses the exact production generated rest
 // geometry; no imported human model or baked skin texture.
+import {buildHeadCartilage} from '../../src/headCartilage.ts';
 import {solveAnatomyRig,buildAnatomyHead,buildAnatomyHeadBones,extractAnatomyLayer,evaluateTissuesLocal} from '../../src/anatomy.ts';
 import {buildBodySoftTissue} from '../../src/bodySoftTissue.ts';
 import {buildBodyEnvelope,buildUnifiedBodyEnvelope} from '../../src/bodyEnvelope.ts';
@@ -21,7 +22,7 @@ add('head.skin',head.skinMesh,'skin',origin);
 if(!envelopeOnly){const headBones=buildAnatomyHeadBones(r);add('cranium',headBones.cranium,'bone',origin);add('mandible',headBones.mandible,'bone',origin);
 add('head.muscle',extractAnatomyLayer(head.volume,'muscle'),'muscle',origin);
 add('head.fat',extractAnatomyLayer(head.volume,'fat'),'fat',origin);
-add('head.cartilage',extractAnatomyLayer(head.volume,'cartilage'),'cartilage',origin);}
+for(const p of buildHeadCartilage(r))add('head.'+p.id,p.mesh,'cartilage',origin);}
 if(!envelopeOnly)for(const m of soft.cartilageMeshes)add(m.id,m,'cartilage');
 if(!envelopeOnly)for(const m of soft.wallMuscles)add(m.id,m,'muscle');
 if(!envelopeOnly)for(const m of soft.muscles){add(m.id,m,'muscle');for(let i=0;i<m.tendonMeshes.length;i++)add(m.id+'.tendon'+i,m.tendonMeshes[i],'tendon');}
