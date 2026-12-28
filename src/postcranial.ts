@@ -2,6 +2,7 @@
 import { BODY_PROFILES, BODY_FITS } from './postcranialFit.ts';
 import { SHAFT_PROFILES, ULNA_SECTIONS, FIBULA_MIDSHAFT_DMAX } from './diaphysisFit.ts';
 import type { SexProfile, Vec3 } from './anatomy.ts';
+import {hipTargets,hipLandmarks,shaftCenterAt,proximalFemurPatch,type HipTargets} from './hip.ts';
 
 type BodyAxis = 'FBL'|'HML'|'BIB';
 type BodyTarget = keyof typeof BODY_FITS;
@@ -23,6 +24,7 @@ export interface LongBoneSpec {
   midshaftDiameters: [number,number];
   distalDiameters: [number,number];
   shaftProfile?:ShaftSection[];
+  hip?:HipTargets;
   knee?:{condyleAP:number;condyleHeight:number;notchWidth:number;notchDepth:number;trochlearGrooveDepth:number;side?:1|-1};
 }
 type BoneDimensions=Omit<LongBoneSpec,'id'|'name'|'proximal'|'distal'>;
@@ -63,7 +65,7 @@ export function longBoneDimensions(m: PostcranialMeasurements,profile:SexProfile
     trochlearGrooveDepth:(male?4.24:3.17)*k}; // explicitly unmeasured groove-depth shape prior
   const plateauAP=(male?44.44:39.86)*kt; // 3D-CT central AP / ML transfer
   const result:Record<PrimaryLongBoneName,BoneDimensions>={
-    femur:{...dims(m.FML,m.FHD/2,condyleHeight/2,[m.FHD,m.FHD],[m.FMLD,m.FAPD],[m.FEB,condyleAP]),knee},
+    femur:{...dims(m.FML,m.FHD/2,condyleHeight/2,[m.FHD,m.FHD],[m.FMLD,m.FAPD],[m.FEB,condyleAP]),knee,hip:hipTargets(profile,m.FML,m.FHD)},
     humerus:dims(m.HML,m.HHD/2,m.HAPD/2,[m.HHD,m.HHD],[m.HMLD,m.HAPD],[m.HEB,m.HAPD]),
     radius:dims(m.RML,m.RAPD/2,m.RAPD/2,[m.RMLD,m.RAPD],[m.RMLD,m.RAPD],[m.RMLD,m.RAPD]),
     tibia:dims(m.TML,m.TAPD/2,m.TAPD/2,[m.TPB,plateauAP],[m.TMLD,m.TAPD],[m.TMLD,m.TAPD]),
@@ -74,6 +76,7 @@ export function longBoneDimensions(m: PostcranialMeasurements,profile:SexProfile
       fraction:(20+15*i)/100,diameters:[ml*d.midshaftDiameters[0],ap*d.midshaftDiameters[1]]
     }));
   }
+  result.femur.hip!.proximalShaft=result.femur.shaftProfile![0].diameters;
   return result;
 }
 
@@ -97,11 +100,13 @@ export function boneFrame(b:LongBoneSpec){
   return {axis,ml,ap:vectorUnit(cross(axis,ml))};
 }
 
-export function longBoneMesh(b:LongBoneSpec,steps=20) {
+export function longBoneMesh(b:LongBoneSpec,steps=20,proximalDetail=true) {
   if(steps<8||steps%4!==0)throw new Error('Shaft angular stations must divide four');
   const {axis,ml,ap}=boneFrame(b);
   const start=move(b.proximal,axis,-b.proximalOffset);
   const L=b.lengthMm;
+  const hip=b.hip?hipLandmarks(b.hip,jointSpan(b)):undefined;
+  const hipSide=b.id.startsWith('right.')?-1:1;
   if(Math.abs(Math.hypot(...difference(b.distal,b.proximal))-jointSpan(b))>1e-6)
     throw new Error('Joint span inconsistent with osteometric shaft length '+b.id);
   const rings=[
@@ -146,7 +151,11 @@ export function longBoneMesh(b:LongBoneSpec,steps=20) {
     }
   }
   for(const ring of rings){
-    const center=move(move(start,axis,ring.s),ml,'offset' in ring?Number(ring.offset):0);
+    let center=move(move(start,axis,ring.s),ml,'offset' in ring?Number(ring.offset):0);
+    if(hip&&ring.s>b.proximalOffset&&ring.s<L-b.distalOffset){
+      const c=shaftCenterAt(hip,jointSpan(b),ring.s-b.proximalOffset);
+      center=move(move(center,ml,c[0]*hipSide),ap,c[2]);
+    }
     for(let j=0;j<steps;j++){
       const a=2*Math.PI*j/steps;
       const shape=b.knee&&ring.s>L-b.distalOffset*2-1;
@@ -192,13 +201,54 @@ export function longBoneMesh(b:LongBoneSpec,steps=20) {
   const midshaftVertex=1+steps*rings.findIndex(r=>Math.abs(r.s-L/2)<1e-6);
   const shaftVertices=(b.shaftProfile??[{fraction:.5}]).map(r=>1+steps*rings.findIndex(s=>Math.abs(s.s-r.fraction*L)<1e-6));
   const distalRimVertex=1+steps*(b.knee?rings.findIndex(r=>r.s===L-b.distalOffset):rings.length-1);
+  if(hip&&proximalDetail){
+    const first=shaftVertices[0],cutY=(b.shaftProfile?.[0].fraction??.5)*L-b.proximalOffset-1;
+    const dims=b.shaftProfile?.[0].diameters??b.midshaftDiameters;
+    const patch=proximalFemurPatch(hip,jointSpan(b),cutY,dims);
+    const pc=patch.positions.length/3,merged:number[]=[],tris:number[]=[];
+    const localCenter=shaftCenterAt(hip,jointSpan(b),cutY);
+    const angle=(v:number)=>{
+      const x=(patch.positions[3*v]-localCenter[0])*hipSide/dims[0],z=(patch.positions[3*v+2]-localCenter[2])/dims[1];
+      return (Math.atan2(z,x)+Math.PI*2)%(Math.PI*2);
+    };
+    for(let i=0;i<patch.positions.length;i+=3){
+      const p=move(move(move(b.proximal,ml,patch.positions[i]*hipSide),axis,patch.positions[i+1]),ap,patch.positions[i+2]);merged.push(...p);
+    }
+    for(let i=0;i<patch.indices.length;i+=3){
+      const a=patch.indices[i],c=patch.indices[i+1],d=patch.indices[i+2];
+      if(hipSide===1)tris.push(a,d,c);else tris.push(a,c,d);
+    }
+    merged.push(...vertices.slice(first*3));
+    for(let i=0;i<indices.length;i+=3)if(indices[i]>=first&&indices[i+1]>=first&&indices[i+2]>=first)
+      tris.push(indices[i]-first+pc,indices[i+1]-first+pc,indices[i+2]-first+pc);
+    const rim=[...patch.boundary].sort((a,b)=>angle(a)-angle(b)),nb=rim.length;
+    // The open patch's boundary and measured shaft ring share a zipper
+    // seam; no planar cap, vertex duplication or unresolved overlap.
+    let i=0,j=0;
+    while(i<nb||j<steps){
+      const nextB=i<nb?angle(rim[(i+1)%nb])+(i+1===nb?Math.PI*2:0):Infinity;
+      const nextS=j<steps?2*Math.PI*(j+1)/steps:Infinity;
+      const v=rim[i%nb],w=pc+j%steps;
+      if(nextB<=nextS){tris.push(v,rim[(i+1)%nb],w);i++;}
+      else{tris.push(v,pc+(j+1)%steps,w);j++;}
+    }
+    const adjust=(v:number)=>pc+v-first;
+    return {positions:new Float32Array(merged),indices:new Uint32Array(tris),axis,ml,ap,start,midshaftVertex:adjust(midshaftVertex),
+      shaftVertices:shaftVertices.map(adjust),distalRimVertex:adjust(distalRimVertex)};
+  }
   return {positions:new Float32Array(vertices),indices:new Uint32Array(indices),axis,ml,ap,start,midshaftVertex,shaftVertices,distalRimVertex};
+}
+
+/** Convert canonical left hip landmarks into native rest coordinates. */
+export function femurHipWorld(b:LongBoneSpec,p:Vec3):Vec3{
+  const {axis,ml,ap}=boneFrame(b),side=b.id.startsWith('right.')?-1:1;
+  return move(move(move(b.proximal,ml,p[0]*side),axis,p[1]),ap,p[2]);
 }
 
 /** Project actual condylar surface on distal tibial axis; the plateau begins
  * at a measured bony joint-space distance, rather than overlapping point caps. */
 export function tibialRegistration(femur:LongBoneSpec,tibialAxis:Vec3,sex:SexProfile,tibiaProximalOffset:number){
-  const mesh=longBoneMesh(femur),origin=femur.distal;
+  const mesh=longBoneMesh(femur,20,false),origin=femur.distal;
   let far=-Infinity;
   for(let i=0;i<mesh.positions.length;i+=3){
     const p:[number,number,number]=[mesh.positions[i]-origin[0],mesh.positions[i+1]-origin[1],mesh.positions[i+2]-origin[2]];

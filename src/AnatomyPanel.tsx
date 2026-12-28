@@ -158,6 +158,7 @@ export function AnatomyPanel({
         <div className="text-[10px] text-slate-400 text-center">Кисть (наружный референс) · {bodyRig.hands.left.targets.handlength.toFixed(0)} × {bodyRig.hands.left.targets.handbreadth.toFixed(0)} мм</div>
         <div className="text-[10px] text-slate-400 text-center">Стопа (наружный референс) · {bodyRig.feet.left.targets.external.footlength.toFixed(0)} × {bodyRig.feet.left.targets.external.footbreadthhorizontal.toFixed(0)} мм</div>
         <div className="text-[10px] text-slate-400 text-center">Надколенник · {bodyRig.patellae.left.width.toFixed(1)} × {bodyRig.patellae.left.height.toFixed(1)} мм · просвет {bodyRig.patellae.left.gap.toFixed(2)} мм*</div>
+        <div className="text-[10px] text-slate-400 text-center">Шейка бедра · угол {bodyRig.hips.left.targets.neckShaftAngle.toFixed(1)}° · антеверсия {bodyRig.hips.left.targets.anteversion.toFixed(1)}° · offset {bodyRig.hips.left.targets.offset.toFixed(1)} мм*</div>
         <div className="grid grid-cols-2 gap-1 text-center rounded-lg bg-white/4 px-2 py-1.5">
           {(['ulna','fibula'] as const).map(name=>(
             <div key={name}>

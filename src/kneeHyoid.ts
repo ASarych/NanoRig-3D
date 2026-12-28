@@ -30,7 +30,7 @@ export function buildPatella(sex:SexProfile,side:1|-1,femur:LongBoneSpec,tibia:L
   const articularLength=height*32.9/44.6; // MRI 172 knees; whole length != facet
   const ridgeFromMedial=width*.43, lateralOffset=FEB*.08, bpi=.80,gap=3.53;
   const ff=boneFrame(femur),tf=boneFrame(tibia),lateral=scale(ff.ml,side),superior=scale(ff.axis,-1),anterior=ff.ap;
-  const femurSurface=longBoneMesh(femur);
+  const femurSurface=longBoneMesh(femur,20,false);
   let front=-Infinity;
   for(let i=0;i<femurSurface.positions.length/3;i++){
     const d=difference(at(femurSurface,i),femur.distal);

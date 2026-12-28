@@ -1,3 +1,4 @@
+import {hipLandmarks,type HipLandmarks} from './hip.ts';
 import {buildPatella,buildHyoid,type PatellaSpec,type HyoidSpec} from './kneeHyoid.ts';
 import { footTargets, buildFoot, ankleHeight, type FootSpec } from './foot.ts';
 import { buildHand, type HandSpec } from './hand.ts';
@@ -7,7 +8,7 @@ import { buildSternum,type SternumSpec } from './sternum.ts';
 import { buildRibs,ribDemographics,type RibDemographics,type RibSpec } from './ribs.ts';
 import { vertebralChain, type VertebraSpec } from './spine.ts';
 import { pelvisAnchors, type PelvisAnchors } from './pelvis.ts';
-import { postcranialTargets, postcranialReference, longBoneDimensions, companionLongBones, jointSpan, vectorUnit, move, tibialRegistration, type PostcranialMeasurements, type LongBoneSpec } from './postcranial.ts';
+import { postcranialTargets, postcranialReference, longBoneDimensions, companionLongBones, jointSpan, vectorUnit, move, tibialRegistration, femurHipWorld, type PostcranialMeasurements, type LongBoneSpec } from './postcranial.ts';
 import { mandibleTargets, placeMandible, type MandibleTargets } from './mandible.ts';
 import { cranialTargets, cranialResidual, maxillaryLandmarks, type CranialMeasurements } from './cranial.ts';
 
@@ -308,6 +309,7 @@ export interface AnatomyRig {
   feet:{left:FootSpec;right:FootSpec};
   patellae:{left:PatellaSpec;right:PatellaSpec};
   hyoid:HyoidSpec;
+  hips:{left:HipLandmarks;right:HipLandmarks};
   statureReferenceMm:number;
   statureProxyMm:number;
 }
@@ -583,6 +585,11 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
     );
   }
 
+  const hipSide=(side:'left'|'right')=>{
+    const b=longBones.find(b=>b.id===side+'.femur')!,h=hipLandmarks(b.hip!,jointSpan(b));
+    body[side].trochanter=femurHipWorld(b,h.gt);return h;
+  };
+  const hips={left:hipSide('left'),right:hipSide('right')};
   const pairedBones=companionLongBones(longBones,params.sexProfile);
   const kneeSide=(side:'left'|'right')=>buildPatella(params.sexProfile,side==='left'?1:-1,longBones.find(b=>b.id===side+'.femur')!,longBones.find(b=>b.id===side+'.tibia')!,reference.FEB);
   const patellae={left:kneeSide('left'),right:kneeSide('right')};
@@ -609,7 +616,7 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
     left,
     right,
     midline: { nasion, basion, prosthion, infradentale, gnathion, pogonion, symphysis, glabella, noseTip, subnasale, upperLip, lowerLip, menton },
-    body,postcranial,longBones,pairedBones,pelvisAnatomy,vertebrae,statureProxyMm,ribDemographics:ribDemo,ribs,sternum,shoulderGirdle,craniovertebral,statureReferenceMm,hands,feet,patellae,hyoid,
+    body,postcranial,longBones,pairedBones,pelvisAnatomy,vertebrae,statureProxyMm,ribDemographics:ribDemo,ribs,sternum,shoulderGirdle,craniovertebral,statureReferenceMm,hands,feet,patellae,hyoid,hips,
   };
 }
 

@@ -87,3 +87,10 @@ within 2 mm of target. Six separate sacrum meshes all connected and closed
 with Euler characteristic 2. These are geometry/topology checks, not anatomical
 surface accuracy or collision tests. Preview in studio shows these 3 bones
 only when skeleton mode is requested; skin preview remains separate.
+
+Proximal-femur package update: [HIP.md](HIP.md) now distinguishes the
+independent AcH opening-height reference from the spherical cavity
+depth radius max(AcH/2,FHD/2+4.19), driven by the 223-radiograph
+apical JSW observation and actual new spherical head. Hip offset
+and the source-conditioned neck are generated as one bone.
+Actual point/triangle clearance is checked, not assumed.

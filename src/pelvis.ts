@@ -12,6 +12,8 @@ export interface PelvisAnchors {
   bib:number;
   ibl:number;
   socketHeight:number;
+  headRadius:number;
+  socketRadius:number;
 }
 type Field=(x:number,y:number,z:number)=>number;
 const d=(a:Vec3,b:Vec3)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
@@ -32,7 +34,11 @@ export function pelvisAnchors(profile:SexProfile,m:PostcranialMeasurements):Pelv
   const points=Object.fromEntries(Object.entries(r.points).map(([id,p])=>[id,local(p)]));
   return {points,asis:local(r.asis),psis:local(r.psis),hip:local(r.hip),
     crest:local(r.points[String(r.dimensionsMm.crestId) as keyof typeof r.points]),
-    sacralBody:points[291],bib:m.BIB,ibl:m.IBL,socketHeight:m.AcH};
+    sacralBody:points[291],bib:m.BIB,ibl:m.IBL,socketHeight:m.AcH,headRadius:m.FHD/2,
+    // 223 normal adult pelvis radiographs: apical JSW mean 4.19 mm.
+    // Independent AcH remains the rim-height target; radius sets deeper
+    // spherical cavity, not scaling the pelvis or the head.
+    socketRadius:Math.max(m.AcH/2,m.FHD/2+4.19)};
 }
 
 function capsule(a:Vec3,b:Vec3,r0:number,r1:number):Field{
@@ -84,7 +90,7 @@ export function hemipelvisMesh(p:PelvisAnchors,side:1|-1=1,step=2.5){
     const baseLat=lat/weight,baseMed=baseLat-2*r;
     const radial=Math.hypot(y-hip[1],z-hip[2]);
     const gate=Math.max(0,Math.min(1,(cavity+2*r-radial)/(2*r)));
-    const depth=Math.sqrt(Math.max(0,cavity*cavity-radial*radial));
+    const depth=Math.sqrt(Math.max(0,p.socketRadius*p.socketRadius-radial*radial));
     const lateral=Math.max(r,baseLat+gate*(hip[0]-depth-baseLat));
     const medial=Math.max(0,Math.min(baseMed,lateral-2*r));
     return [lateral,medial];

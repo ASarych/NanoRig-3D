@@ -782,3 +782,77 @@ test('source-conditioned knee joint space, patellae and floating hyoid across ad
   }
   console.log(`Knee/hyoid: ${count} closed surfaces; tibiofemoral projected gap ${minGap.toFixed(3)}-${maxGap.toFixed(3)} mm, patellofemoral plane gap ${maxPatellarGap.toFixed(3)} mm, sagittal rim AP deficit <= ${maxAPDeficit.toFixed(3)} mm`);
 });
+
+test('forward hip relationships generate one connected proximal femur with exact landmarks and shaft',async()=>{
+  const {hipTargets,hipLandmarks,proximalFemurField,shaftCenterAt}=await import('../src/hip.ts');
+  const {boneFrame,femurHipWorld,dot,cross,vectorUnit,move}=await import('../src/postcranial.ts');
+  const close=(a:number,b:number,eps=1e-6)=>assert.ok(Math.abs(a-b)<eps,`${a} != ${b}`);
+  const distance=(a:Vec3,b:Vec3)=>Math.hypot(...difference(a,b));
+  // Reproduce source rounded sex-group means using published direct coefficients.
+  for(const [sex,L,d] of [['female',390.86,[32.20,16.03,48.04,40.61,57.57,60.54]],['male',422.56,[34.95,10.60,52.64,45.16,62.61,67.58]]] as const){
+    const h=hipTargets(sex,L,45),observed=[h.offset,h.anteversion,h.gtDistance,h.fossaDistance,h.ltDistance,h.gtLtDistance];
+    observed.forEach((v,i)=>close(v,d[i],.02));
+  }
+  let count=0,maxLandmarkError=0,maxFoveaError=0,maxSphereError=0,maxNeckError=0,maxLTResidual=0,minTriangleArea=Infinity;
+  for(const sexProfile of ['male','female'] as const)for(const femurLength of [-1,0,1])for(const pelvicBreadth of [-1,0,1]){
+    const r=solveAnatomyRig({sexProfile,femurLength,pelvicBreadth}),h=r.hips.left,t=h.targets,b=r.longBones.find(b=>b.id==='left.femur')!,L=jointSpan(b);
+    close(distance(h.gt,[0,0,0]),t.gtDistance);close(distance(h.lt,[0,0,0]),t.ltDistance);
+    close(distance(h.gt,h.lt),t.gtLtDistance);close(distance(h.fossa,[0,0,0]),t.fossaDistance);
+    close(-dot(h.gt,h.shaftAxis),t.gtHeight);
+    close(Math.hypot(...cross([0,-L,0],h.shaftAxis)),t.offset);
+    close(Math.acos(-dot(h.neckAxis,h.shaftAxis))*180/Math.PI,t.neckShaftAngle);
+    close(h.actualAnteversion,t.anteversion);close(distance(r.body.left.trochanter,femurHipWorld(b,h.gt)),0);
+    const ltError=Math.abs(h.ltAxial-t.ltAxialReference);maxLTResidual=Math.max(maxLTResidual,ltError);
+    assert.ok(ltError<4,'independent LT axial source residual kept explicit');
+    close(r.pelvisAnatomy.headRadius,t.headDiameter/2);close(r.pelvisAnatomy.socketHeight,r.postcranial.AcH);
+    close(r.pelvisAnatomy.socketRadius,Math.max(r.postcranial.AcH/2,t.headDiameter/2+4.19));
+    const cutY=.2*b.lengthMm-b.proximalOffset-1,field=proximalFemurField(h,L,cutY,b.shaftProfile![0].diameters);
+    const ap=vectorUnit(difference([0,0,1],h.neckAxis.map(v=>v*h.neckAxis[2]) as Vec3)),si=vectorUnit(cross(h.neckAxis,ap));
+    const section=(a:Vec3)=>[-1,1].reduce((sum,sign)=>{
+      let lo=0,hi=45;
+      for(let i=0;i<40;i++){const m=(lo+hi)/2;if(field(...move(h.neckIsthmus,a,sign*m))<0)lo=m;else hi=m;}
+      return sum+lo;
+    },0);
+    const neckErr=Math.max(Math.abs(section(ap)-t.neckAP),Math.abs(section(si)-t.neckSI));
+    maxNeckError=Math.max(maxNeckError,neckErr);assert.ok(neckErr<.2);
+    const foveaBase=move([0,0,0],h.foveaDirection,t.headDiameter/2-t.foveaDepth);
+    close(field(...foveaBase),0,.01);
+    assert.ok(field(...move(foveaBase,h.foveaDirection,.6))>0&&field(...move(foveaBase,h.foveaDirection,-.6))<0);
+    if(pelvicBreadth!==0)continue; // 6 independent source shapes, both reflected sides
+    for(const side of ['left','right'] as const){
+      const f=r.longBones.find(b=>b.id===side+'.femur')!,m=longBoneMesh(f),fhip=r.hips[side],ff=boneFrame(f);
+      const n=m.positions.length/3,p=(i:number)=>Array.from(m.positions.slice(3*i,3*i+3)) as Vec3,edges=new Map<number,[number,number]>(),par=Array.from({length:n},(_,i)=>i);
+      const find=(i:number)=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i];}return i;};
+      let volume=0;
+      for(let i=0;i<m.indices.length;i+=3){
+        const [a,c,d]=Array.from(m.indices.slice(i,i+3),p),normal=cross(difference(c,a),difference(d,a)),area=Math.hypot(...normal);
+        minTriangleArea=Math.min(minTriangleArea,area);assert.ok(area>1e-6);
+        volume+=dot(a,normal);
+        for(let j=0;j<3;j++){const a=m.indices[i+j],v=m.indices[i+(j+1)%3],key=Math.min(a,v)*n+Math.max(a,v),e=edges.get(key)??[0,0];
+          e[0]++;e[1]+=a<v?1:-1;edges.set(key,e);par[find(a)]=find(v);}
+      }
+      assert.ok(volume>0&&m.positions.every(Number.isFinite));
+      assert.equal(new Set(par.map((_,i)=>find(i))).size,1);assert.equal(n-edges.size+m.indices.length/3,2);
+      assert.ok([...edges.values()].every(([c,o])=>c===2&&o===0),'stitch has shared edges with opposite winding');
+      const points=Array.from({length:n},(_,i)=>p(i)),nearest=(q:Vec3)=>Math.min(...points.map(x=>distance(x,femurHipWorld(f,q))));
+      for(const q of [fhip.gt,fhip.lt,fhip.fossa]){
+        const err=nearest(q);maxLandmarkError=Math.max(maxLandmarkError,err);assert.ok(err<2);
+      }
+      const depErr=nearest(foveaBase);maxFoveaError=Math.max(maxFoveaError,depErr);assert.ok(depErr<1.5);
+      const R=t.headDiameter/2;
+      for(const q of points){
+        const d=difference(q,f.proximal),local:Vec3=[dot(d,ff.ml)*(side==='left'?1:-1),dot(d,ff.axis),dot(d,ff.ap)],len=Math.hypot(...local);
+        const forward=dot(local,fhip.neckAxis);
+        // Sample untouched hemisphere away from neck and fovea.
+        if(forward<-.25*R&&dot(local,fhip.foveaDirection)<.9*len){
+          const err=Math.abs(len-R);maxSphereError=Math.max(maxSphereError,err);assert.ok(err<.35);
+        }
+      }
+      const firstRing=m.shaftVertices[0],center=p(firstRing).map((v,i)=>(v+p(firstRing+10)[i])/2) as Vec3;
+      const local=shaftCenterAt(fhip,jointSpan(f),.2*f.lengthMm-f.proximalOffset);
+      close(distance(center,femurHipWorld(f,local)),0,.001);
+      count++;
+    }
+  }
+  console.log(`Hip: ${count} stitched full femora; nearest GT/LT/DF <= ${maxLandmarkError.toFixed(3)} mm, fovea base <= ${maxFoveaError.toFixed(3)}, untouched head radius error <= ${maxSphereError.toFixed(3)}, analytic neck diameter residual <= ${maxNeckError.toFixed(3)}, axial LT source discrepancy <= ${maxLTResidual.toFixed(3)} mm, min doubled triangle area ${minTriangleArea.toExponential(3)} mm²`);
+});
