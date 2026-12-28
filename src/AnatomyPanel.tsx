@@ -3,6 +3,7 @@ import { ArrowUpRight, Download, RotateCcw, RotateCw } from 'lucide-react';
 import {
   DEFAULT_ANATOMY_PARAMS,
   SEX_PROFILES,
+  solveAnatomyRig,
   type AnatomyMorphKey,
   type AnatomyParams,
   type AnatomyQAReport,
@@ -88,6 +89,10 @@ export function AnatomyPanel({
   const [tab, setTab] = useState<HumanTab>('body');
   const profile = SEX_PROFILES[params.sexProfile];
   const cranial = cranialTargets(params.sexProfile, params);
+  const bodyRig=solveAnatomyRig(params);
+  const m=bodyRig.postcranial;
+  const hip=bodyRig.body.left.hip,knee=bodyRig.body.left.knee;
+  const inclination=Math.atan2(Math.abs(hip[0]-knee[0]),hip[1]-knee[1])*180/Math.PI;
 
   const selectTab = (next: HumanTab) => {
     setTab(next);
@@ -133,20 +138,20 @@ export function AnatomyPanel({
         {/* Driving Skeletal Proportions Summary */}
         <div className="grid grid-cols-4 gap-1 text-center rounded-lg bg-white/4 px-2 py-1.5">
           <div>
-            <div className="text-[10px] text-slate-400">Рост</div>
-            <div className="text-[11px] font-mono-num text-slate-100">{profile.statureMm}</div>
+            <div className="text-[10px] text-slate-400">Рост (модель)</div>
+            <div className="text-[11px] font-mono-num text-slate-100">{bodyRig.statureProxyMm.toFixed(0)}</div>
           </div>
           <div>
-            <div className="text-[10px] text-slate-400">Плечи</div>
+            <div className="text-[10px] text-slate-400">Плечи (прокси)</div>
             <div className="text-[11px] font-mono-num text-slate-100">{profile.shoulderWidthMm}</div>
           </div>
           <div>
             <div className="text-[10px] text-slate-400">Таз</div>
-            <div className="text-[11px] font-mono-num text-slate-100">{profile.pelvisWidthMm}</div>
+            <div className="text-[11px] font-mono-num text-slate-100">{m.BIB.toFixed(0)}</div>
           </div>
           <div>
-            <div className="text-[10px] text-slate-400">Угол Q</div>
-            <div className="text-[11px] font-mono-num text-slate-100">{profile.qAngleDeg}°</div>
+            <div className="text-[10px] text-slate-400">Наклон бедра*</div>
+            <div className="text-[11px] font-mono-num text-slate-100">{inclination.toFixed(1)}°</div>
           </div>
         </div>
       </div>
@@ -237,6 +242,23 @@ export function AnatomyPanel({
                     }`}
                   />
                 ))}
+              </div>
+            </div>
+
+            <div className="space-y-1 pt-3 border-t border-white/8">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Размеры костей (мм)
+              </div>
+              {([
+                ['femurLength', `Бедренная FBL · ${m.FBL.toFixed(0)}`],
+                ['humerusLength', `Плечевая HML · ${m.HML.toFixed(0)}`],
+                ['pelvicBreadth', `Таз BIB · ${m.BIB.toFixed(0)}`],
+              ] as const).map(([key,label])=>(
+                <StudioSlider key={key} label={label} value={params[key]} min={-1} max={1} step={0.02}
+                  defaultValue={0} onChange={(value)=>onPatch({[key]:value})}/>
+              ))}
+              <div className="text-[10px] text-slate-400">
+                *Наклон оси модели, не Q-угол. Режим скелета показывает готовые кости и оставшиеся оси.
               </div>
             </div>
 

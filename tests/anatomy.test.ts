@@ -12,6 +12,7 @@ import {
   validateAnatomyMesh,
   type AnatomyParams,
 } from '../src/anatomy.ts';
+import { longBoneMesh, jointSpan } from '../src/postcranial.ts';
 import { cleanMesh } from '../src/mesh.ts';
 
 test('male vs female skeletal profiles enforce osteological dimorphism and coronoid landmark', () => {
@@ -26,9 +27,10 @@ test('male vs female skeletal profiles enforce osteological dimorphism and coron
 
   // Post-cranial dimorphism
   assert.ok(female.profile.shoulderWidthMm < male.profile.shoulderWidthMm, 'female shoulders narrower');
-  assert.ok(female.profile.pelvisWidthMm > male.profile.pelvisWidthMm, 'female gynecoid pelvis wider');
-  assert.ok(female.profile.qAngleDeg > male.profile.qAngleDeg, 'female femoral Q-angle larger');
-  assert.ok(female.body.left.iliacCrest[0] > male.body.left.iliacCrest[0], 'female iliac crests wider');
+  assert.ok(female.postcranial.BIB < male.postcranial.BIB, 'Goldman absolute BIB baseline');
+  assert.ok(female.postcranial.BIB/female.postcranial.FBL > male.postcranial.BIB/male.postcranial.FBL,
+    'relative pelvic breadth differs from absolute breadth');
+  assert.equal(female.body.left.iliacCrest[0]*2,female.postcranial.BIB);
 
   // Coronoid landmark is distinct from condyle (fixes V17 temporalis insertion bug)
   const distCoronoidCondyle = Math.hypot(
@@ -116,7 +118,7 @@ test('exported anatomy GLB survives cleanMesh() round-trip with valid normals an
   assert.equal(loaded.info.quality.open, 0, 'exported GLB is watertight');
   assert.equal(loaded.info.quality.nonManifold, 0, 'exported GLB is manifold');
   assert.equal(loaded.info.quality.parts, 1, 'exported GLB is single connected component');
-  assert.ok(SEX_PROFILES.female.pelvisWidthMm > SEX_PROFILES.male.pelvisWidthMm);
+  assert.ok(SEX_PROFILES.female.cranialScale < SEX_PROFILES.male.cranialScale);
 });
 
 test('measured cranial axes, orbital spans and maxillary triangle are consistent', () => {
@@ -177,5 +179,41 @@ test('mandibular dimensions are independent; articulated bone retains its own an
     const mand=extractAnatomyLayer(vol,'mandible');
     const qa=validateAnatomyMesh(mand,r);
     assert.ok(qa.components===1 && qa.boundaryEdges===0 && qa.nonManifoldEdges===0,'separate mandible solid');
+  }
+});
+
+
+test('postcranial physical bone dimensions and individual meshes survive extreme proportions', () => {
+  const close=(a:number,b:number,eps=1e-6)=>assert.ok(Math.abs(a-b)<eps,`${a} != ${b}`);
+  const d=(a:number[],b:number[])=>Math.hypot(...a.map((v,i)=>v-b[i]));
+  const dot=(a:number[],b:number[])=>a.reduce((v,x,i)=>v+x*b[i],0);
+  for(const sexProfile of ['male','female'] as const) {
+    for(const femurLength of [-1,0,1]) for(const humerusLength of [-1,0,1]) for(const pelvicBreadth of [-1,0,1]) {
+      const r=solveAnatomyRig({sexProfile,femurLength,humerusLength,pelvicBreadth});
+      assert.equal(r.longBones.length,8);
+      close(r.body.left.iliacCrest[0]-r.body.right.iliacCrest[0],r.postcranial.BIB);
+      assert.ok(r.body.left.hip[1]>r.body.left.knee[1]&&r.body.left.knee[1]>r.body.left.ankle[1]);
+      for(const b of r.longBones){
+        close(d(b.proximal,b.distal),jointSpan(b));
+        const mesh=longBoneMesh(b,20);
+        assert.ok(mesh.positions.every(Number.isFinite));
+        const count=mesh.positions.length/3;
+        close(d(Array.from(mesh.positions.slice(0,3)),Array.from(mesh.positions.slice(-3))),b.lengthMm,1e-3);
+        const p=(i:number)=>Array.from(mesh.positions.slice(3*i,3*i+3));
+        const diff=(a:number[],c:number[])=>a.map((v,i)=>v-c[i]);
+        close(Math.abs(dot(diff(p(1+20),p(1+20+10)),mesh.ml)),b.midshaftDiameters[0],1e-3);
+        close(Math.abs(dot(diff(p(1+20+5),p(1+20+15)),mesh.ap)),b.midshaftDiameters[1],1e-3);
+        const edge=new Map<string,number>();
+        for(let i=0;i<mesh.indices.length;i+=3) for(let j=0;j<3;j++){
+          const a=mesh.indices[i+j],c=mesh.indices[i+(j+1)%3];assert.ok(a<count&&c<count&&a!==c);
+          const k=a<c?a+':'+c:c+':'+a;edge.set(k,(edge.get(k)||0)+1);
+        }
+        assert.ok([...edge.values()].every(v=>v===2),'independent bone mesh manifold');
+      }
+    }
+    const lo=solveAnatomyRig({sexProfile,femurLength:-1}),hi=solveAnatomyRig({sexProfile,femurLength:1});
+    assert.ok(hi.postcranial.FBL>lo.postcranial.FBL&&hi.body.pelvis[1]>lo.body.pelvis[1]);
+    assert.equal(hi.postcranial.HML,lo.postcranial.HML);
+    assert.equal(hi.postcranial.BIB,lo.postcranial.BIB);
   }
 });

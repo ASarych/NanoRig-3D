@@ -1133,8 +1133,8 @@ export default function App() {
     const glideCamera = (sp: SpeciesId, preset: CameraPreset) => {
       if (sp === 'human' && !model) {
         const latest = anatomyObj.getLatest();
-        const headY = (latest?.rig.profile.headOriginY ?? 1657) * 0.001;
-        const stature = (latest?.rig.profile.statureMm ?? 1755) * 0.001;
+        const headY = (latest?.rig.body.headOrigin[1] ?? 1657) * 0.001;
+        const stature = (latest?.rig.statureProxyMm ?? 1755) * 0.001;
         if (preset === 'face') {
           camGoalTarget.set(0, headY - 0.02, 0.01);
           camGoalPos.set(0.08, headY + 0.01, 0.56);

@@ -1,10 +1,11 @@
 // Skeleton-driven full-body Human IN SKIN (Three.js):
 // - Driven underneath by solveAnatomyRig() Male / Female skeletal dimensions, landmarks & soft-tissue layers
 // - Bone-first craniofacial head (watertight Marching-Tetrahedra skin + separate glossy eyeballs)
-// - Sculpted full-body skinned torso, neck, arms, hands, thighs (true Male/Female Q-angle), calves & feet in matching PBR skin
+// - Sculpted full-body skinned torso, neck, arms, hands, thighs (measured bone lengths and joint-center proxies), calves & feet in matching PBR skin
 // - Real Three.js Skeleton with live animations (idle, walk, run, combat) and optional SkeletonHelper
 
 import * as THREE from 'three';
+import { longBoneMesh, postcranialReference } from './postcranial';
 import {
   extractAnatomyLayer,
   buildAnatomyHead,
@@ -384,6 +385,8 @@ export class SkinnedAnatomyHuman {
   private bones: Record<string, THREE.Bone> = {};
   private boneList: THREE.Bone[] = [];
   private skeletonHelper: THREE.SkeletonHelper | null = null;
+  private skinObjects: THREE.Object3D[]=[];
+  private boneObjects: THREE.Object3D[]=[];
   private disposables: { dispose(): void }[] = [];
   private lastSkin: ExtractedMesh | null = null;
   private lastBone: ExtractedMesh | null = null;
@@ -413,7 +416,8 @@ export class SkinnedAnatomyHuman {
     this.lastBone = boneMesh;
     this.lastQA = qa;
 
-    const { body, profile } = rig;
+    const { body, profile, postcranial } = rig;
+    const bodyRef=postcranialReference(profile.id);
     const female = profile.id === 'female';
     const hScale = profile.statureMm / 1755;
     const g = profile.limbGracility;
@@ -533,11 +537,12 @@ export class SkinnedAnatomyHuman {
       m.frustumCulled = false;
       m.bind(skeleton);
       this.group.add(m);
+      this.skinObjects.push(m);
       return m;
     };
 
     // 3. Sculpted Skinned Torso & Neck derived strictly from Male/Female skeletal widths & depths
-    const pelvRx = (profile.pelvisWidthMm * 0.5 + (female ? 32 : 18)) * 0.001 * fGain;
+    const pelvRx = (postcranial.BIB * 0.5 + (female ? 32 : 18)) * 0.001 * fGain;
     const pelvRz = (profile.pelvisDepthMm * 0.5 + (female ? 22 : 16)) * 0.001 * fGain;
     const waistRx = (profile.thoraxWidthMm * (female ? 0.38 : 0.46) + 12) * 0.001 * (0.55 + 0.45 * fGain);
     const waistRz = (profile.thoraxDepthMm * (female ? 0.40 : 0.46) + 10) * 0.001 * (0.55 + 0.45 * fGain);
@@ -545,7 +550,7 @@ export class SkinnedAnatomyHuman {
     const chestRz = (profile.thoraxDepthMm * 0.5 + (female ? 14 : 20)) * 0.001 * (0.55 + 0.45 * fGain);
     const shRx = (profile.shoulderWidthMm * 0.5 + 14 * g) * 0.001 * (0.65 + 0.35 * mGain);
     const neckR = 0.056 * profile.neckGracility * (0.88 + 0.12 * mGain);
-    const neckTopY = (profile.headOriginY - 122 * rig.sy) * 0.001;
+    const neckTopY = (body.headOrigin[1] - 122 * rig.sy) * 0.001;
     const pelvY = worldPos.root[1];
     const waistY = worldPos.spine1[1] + 0.015 * hScale;
     const ribLowY = worldPos.spine2[1];
@@ -570,7 +575,7 @@ export class SkinnedAnatomyHuman {
     addSkinned(buildSkinnedTorsoGeometry(torsoRings, 44, female));
 
     // 4. Sculpted Skinned Arms + Anatomical Hands
-    const armScale = g * (0.72 + 0.28 * mGain) * (0.82 + 0.18 * fGain);
+    const armScale = g * (postcranial.HHD/bodyRef.HHD) * (0.72 + 0.28 * mGain) * (0.82 + 0.18 * fGain);
     for (const side of [-1, 1] as const) {
       const s = side > 0 ? 'L' : 'R';
       const limb = side > 0 ? body.left : body.right;
@@ -596,10 +601,11 @@ export class SkinnedAnatomyHuman {
 
       const handGrp = buildHandGroup(side, g * hScale, bodySkinMat, this.disposables);
       bones[`hand${s}`].add(handGrp);
+      this.skinObjects.push(handGrp);
     }
 
-    // 5. Sculpted Skinned Legs (following exact Male 11° vs Female 16° Q-angle!) + Feet flush at Y = 0
-    const legScale = g * (0.72 + 0.28 * mGain) * (0.78 + 0.22 * fGain);
+    // 5. Sculpted Skinned Legs (following measured long-bone lengths) + Feet flush at Y = 0
+    const legScale = g * (postcranial.FHD/bodyRef.FHD) * (0.72 + 0.28 * mGain) * (0.78 + 0.22 * fGain);
     for (const side of [-1, 1] as const) {
       const s = side > 0 ? 'L' : 'R';
       const limb = side > 0 ? body.left : body.right;
@@ -612,7 +618,7 @@ export class SkinnedAnatomyHuman {
         a[1] + (b[1] - a[1]) * t,
         a[2] + (b[2] - a[2]) * t,
       ];
-      // Upper thigh starts between hip acetabulum & greater trochanter, then converges along Q-angle to knee!
+      // Upper thigh starts between hip acetabulum & greater trochanter, then converges from hip to knee
       const thighTop: [number, number, number] = [
         pHip[0] * 0.62 + pTroch[0] * 0.38,
         pHip[1] + 0.015 * hScale,
@@ -651,6 +657,7 @@ export class SkinnedAnatomyHuman {
     headMeshObj.castShadow = true;
     headMeshObj.receiveShadow = true;
     bones.head.add(headMeshObj);
+    this.skinObjects.push(headMeshObj);
 
     const irisTex = createIrisTexture(appearance.eyeColor);
     const eyeMat = new THREE.MeshPhysicalMaterial({
@@ -673,12 +680,37 @@ export class SkinnedAnatomyHuman {
         rig.orbit.z * 0.001
       );
       bones.head.add(eye);
+      this.skinObjects.push(eye);
+    }
+
+    // Inspect actual generated bone surfaces in the same animated hierarchy.
+    // Unmodelled skeletal regions remain helper lines, not forged anatomy.
+    const boneMat=new THREE.MeshStandardMaterial({color:'#d8c8a0',roughness:.75});
+    const headMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.75});
+    this.disposables.push(boneMat,headMat);
+    const headBoneGeo=buildHeadGeometry(boneMesh);
+    this.disposables.push(headBoneGeo);
+    const headBoneObj=new THREE.Mesh(headBoneGeo,headMat);
+    bones.head.add(headBoneObj);this.boneObjects.push(headBoneObj);
+    const bindName={femur:'thigh',tibia:'calf',humerus:'upperArm',radius:'forearm'} as const;
+    for(const spec of rig.longBones){
+      const source=longBoneMesh(spec);
+      const binding=bindName[spec.name]+(spec.id.startsWith('left.')?'L':'R');
+      const origin=worldPos[binding];
+      const positions=source.positions.map((v,i)=>v*.001-origin[i%3]);
+      const geo=new THREE.BufferGeometry();
+      geo.setAttribute('position',new THREE.BufferAttribute(positions,3));
+      geo.setIndex(new THREE.BufferAttribute(source.indices,1));geo.computeVertexNormals();
+      const obj=new THREE.Mesh(geo,boneMat);
+      obj.name=spec.id;obj.castShadow=true;
+      bones[binding].add(obj);this.boneObjects.push(obj);this.disposables.push(geo);
     }
 
     // Optional SkeletonHelper (off by default — controlled by top bar 'Скелет' toggle)
     this.skeletonHelper = new THREE.SkeletonHelper(bones.root);
     this.skeletonHelper.visible = this.showSkeleton;
     this.group.add(this.skeletonHelper);
+    this.setSkeletonVisible(this.showSkeleton);
 
     return { rig, qa, skinMesh, boneMesh };
   }
@@ -761,6 +793,8 @@ export class SkinnedAnatomyHuman {
   setSkeletonVisible(v: boolean): void {
     this.showSkeleton = v;
     if (this.skeletonHelper) this.skeletonHelper.visible = v;
+    for(const obj of this.skinObjects) obj.visible=!v;
+    for(const obj of this.boneObjects) obj.visible=v;
   }
 
   setWireframe(v: boolean): void {
@@ -785,6 +819,7 @@ export class SkinnedAnatomyHuman {
     this.group.clear();
     this.bones = {};
     this.boneList = [];
+    this.skinObjects=[];this.boneObjects=[];
     if (this.skeletonHelper) {
       this.skeletonHelper.dispose();
       this.skeletonHelper = null;

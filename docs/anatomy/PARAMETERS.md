@@ -7,3 +7,5 @@ Required independent controls not yet calibrated: stature, skeletal maturity, cr
 On the calibration branch, breadth/vault/length now map to measured XCB/BBH/GOL percentiles, and midface selects a BPL residual. See [CALIBRATION.md](CALIBRATION.md) for units, quantitative envelopes, evidence, and which values remain unknown.
 
 Lower jaw controls jawSpan/jaw/ramus/jawDepth select physical Cs span, Go projected span, ramus midpoint height, and infradentale projected depth. See [MANDIBLE.md](MANDIBLE.md) for cohort and uncertainty.
+
+Postcranial independent controls femurLength/humerusLength/pelvicBreadth are physical FBL/HML/BIB targets in mm. See [POSTCRANIAL.md](POSTCRANIAL.md).

@@ -1,3 +1,4 @@
+import { postcranialTargets, postcranialReference, longBoneDimensions, jointSpan, vectorUnit, move, type PostcranialMeasurements, type LongBoneSpec } from './postcranial.ts';
 import { mandibleTargets, placeMandible, type MandibleTargets } from './mandible.ts';
 import { cranialTargets, cranialResidual, maxillaryLandmarks, type CranialMeasurements } from './cranial.ts';
 
@@ -29,6 +30,9 @@ export const ANATOMY_MORPH_KEYS = [
   'cheek',
   'adiposity',
   'muscleMass',
+  'femurLength',
+  'humerusLength',
+  'pelvicBreadth',
 ] as const;
 
 export type AnatomyMorphKey = (typeof ANATOMY_MORPH_KEYS)[number];
@@ -54,6 +58,9 @@ export interface AnatomyParams {
   cheek: number;
   adiposity: number;
   muscleMass: number;
+  femurLength:number;
+  humerusLength:number;
+  pelvicBreadth:number;
   blink: number; // [0, 1]
   jawOpen: number; // [0, 1]
 }
@@ -79,6 +86,9 @@ export const DEFAULT_ANATOMY_PARAMS: AnatomyParams = {
   cheek: 0,
   adiposity: 0,
   muscleMass: 0,
+  femurLength:0,
+  humerusLength:0,
+  pelvicBreadth:0,
   blink: 0,
   jawOpen: 0,
 };
@@ -266,6 +276,9 @@ export interface AnatomyRig {
     menton: Vec3;
   };
   body: BodyJoints;
+  postcranial:PostcranialMeasurements;
+  longBones:LongBoneSpec[];
+  statureProxyMm:number;
 }
 
 export interface TissueSample {
@@ -452,48 +465,62 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
   const lowerLip = rotateAroundCondyle(lowerLipBase,pivot,jawAngleRad * 0.85);
   const menton = gnathion;
 
-  // Full-body post-cranial skeleton in mm (floor Y = 0)
-  const hScale = profile.statureMm / 1755;
-  const pelvisY = 920 * hScale;
-  const kneeY = 485 * hScale;
-  const ankleY = 78 * hScale;
-  const shoulderY = 1435 * hScale;
-  const neckBaseY = 1470 * hScale;
-  const qTan = Math.tan((profile.qAngleDeg * Math.PI) / 180);
-  const hipHalf = profile.hipSpacingMm * 0.5;
-  // Femur converges inward from greater trochanter/hip toward knee according to Q-angle
-  const kneeHalf = Math.max(76 * hScale, hipHalf - (pelvisY - kneeY) * qTan * 0.22);
-  const ankleHalf = kneeHalf * 0.94;
-  const shoulderHalf = profile.shoulderWidthMm * 0.5;
-  const iliacHalf = profile.pelvisWidthMm * 0.5;
+  // Physical long-bone measurements; axial end-to-end extent is distinct from joint centers.
+  const postcranial=postcranialTargets(params.sexProfile,params);
+  const reference=postcranialReference(params.sexProfile);
+  const long=longBoneDimensions(postcranial);
+  const hScale=profile.statureMm/1755; // torso/head/foot sizing only, not limb lengths
+  const pelvisScale=postcranial.BIB/reference.BIB;
+  const hipHalf=profile.hipSpacingMm*pelvisScale/2; // CT hip center spacing still not available.
+  // The previous pose implied 16/25.5 mm lateral offsets. Preserve that as a pose prior,
+  // not the quadriceps Q-angle, which requires ASIS, patella and tibial tuberosity.
+  const kneeHalf=Math.max(35,hipHalf-(profile.id==='male'?16:25.5)*pelvisScale);
+  const ankleHalf=kneeHalf*.94;
+  const ankleY=78*hScale;
+  const kneeY=ankleY+Math.sqrt(jointSpan(long.tibia)**2-(kneeHalf-ankleHalf)**2-(18*hScale)**2);
+  const pelvisY=kneeY+Math.sqrt(jointSpan(long.femur)**2-(hipHalf-kneeHalf)**2-(14*hScale)**2);
+  const delta=pelvisY-920*hScale;
+  const shoulderY=1435*hScale+delta;
+  const neckBaseY=1470*hScale+delta;
+  const shoulderHalf=profile.shoulderWidthMm/2, iliacHalf=postcranial.BIB/2;
 
-  const buildBodySide = (side: -1 | 1) => ({
-    clavicleEnd: [side * (shoulderHalf * 0.92), shoulderY + 26 * hScale, 18 * hScale] as Vec3,
-    shoulder: [side * shoulderHalf, shoulderY, -8 * hScale] as Vec3,
-    elbow: [side * (shoulderHalf + 78 * hScale), 1125 * hScale, -6 * hScale] as Vec3,
-    wrist: [side * (shoulderHalf + 130 * hScale), 875 * hScale, 16 * hScale] as Vec3,
-    hand: [side * (shoulderHalf + 150 * hScale), 765 * hScale, 24 * hScale] as Vec3,
-    iliacCrest: [side * iliacHalf, pelvisY + 72 * hScale, -4 * hScale] as Vec3,
-    hip: [side * hipHalf, pelvisY, -6 * hScale] as Vec3,
-    trochanter: [side * (hipHalf + 34 * hScale), pelvisY - 12 * hScale, -10 * hScale] as Vec3,
-    knee: [side * kneeHalf, kneeY, 8 * hScale] as Vec3,
-    ankle: [side * ankleHalf, ankleY, -10 * hScale] as Vec3,
-    heel: [side * ankleHalf, 22 * hScale, -46 * hScale] as Vec3,
-    toe: [side * ankleHalf, 16 * hScale, 150 * hScale] as Vec3,
-  });
-
-  const body: BodyJoints = {
-    pelvis: [0, pelvisY, -8 * hScale],
-    sacrum: [0, pelvisY + 28 * hScale, -34 * hScale],
-    lumbar: [0, 1085 * hScale, 2 * hScale],
-    thoraxLow: [0, 1185 * hScale, -16 * hScale],
-    thoraxMid: [0, 1305 * hScale, -24 * hScale],
-    thoraxTop: [0, 1415 * hScale, -18 * hScale],
-    neckBase: [0, neckBaseY, -12 * hScale],
-    headOrigin: [0, profile.headOriginY, 0],
-    left: buildBodySide(1),
-    right: buildBodySide(-1),
+  const buildBodySide=(side:-1|1)=>{
+    const shoulder:Vec3=[side*shoulderHalf,shoulderY,-8*hScale];
+    const elbow=move(shoulder,vectorUnit([side*78,-310,2]),jointSpan(long.humerus));
+    const wrist=move(elbow,vectorUnit([side*52,-250,22]),jointSpan(long.radius));
+    return {
+      clavicleEnd:[side*shoulderHalf*.92,shoulderY+26*hScale,18*hScale] as Vec3,
+      shoulder,elbow,wrist,hand:move(wrist,[side*20,-110,8],hScale),
+      iliacCrest:[side*iliacHalf,pelvisY+72*hScale,-4*hScale] as Vec3,
+      hip:[side*hipHalf,pelvisY,-6*hScale] as Vec3,
+      trochanter:[side*(hipHalf+34*hScale),pelvisY-12*hScale,-10*hScale] as Vec3,
+      knee:[side*kneeHalf,kneeY,8*hScale] as Vec3,
+      ankle:[side*ankleHalf,ankleY,-10*hScale] as Vec3,
+      heel:[side*ankleHalf,22*hScale,-46*hScale] as Vec3,
+      toe:[side*ankleHalf,16*hScale,150*hScale] as Vec3,
+    };
   };
+  const body:BodyJoints={
+    pelvis:[0,pelvisY,-8*hScale],
+    sacrum:[0,pelvisY+28*hScale,-34*hScale],
+    lumbar:[0,1085*hScale+delta,2*hScale],
+    thoraxLow:[0,1185*hScale+delta,-16*hScale],
+    thoraxMid:[0,1305*hScale+delta,-24*hScale],
+    thoraxTop:[0,1415*hScale+delta,-18*hScale],
+    neckBase:[0,neckBaseY,-12*hScale],
+    headOrigin:[0,profile.headOriginY+delta,0],
+    left:buildBodySide(1),right:buildBodySide(-1),
+  };
+  const longBones:LongBoneSpec[]=[];
+  for(const side of ['left','right'] as const){
+    const j=body[side];
+    longBones.push(
+      {id:side+'.femur',name:'femur',proximal:j.hip,distal:j.knee,...long.femur},
+      {id:side+'.tibia',name:'tibia',proximal:j.knee,distal:j.ankle,...long.tibia},
+      {id:side+'.humerus',name:'humerus',proximal:j.shoulder,distal:j.elbow,...long.humerus},
+      {id:side+'.radius',name:'radius',proximal:j.elbow,distal:j.wrist,...long.radius},
+    );
+  }
 
   return {
     params,
@@ -509,7 +536,7 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
     left,
     right,
     midline: { nasion, basion, prosthion, infradentale, gnathion, pogonion, symphysis, glabella, noseTip, subnasale, upperLip, lowerLip, menton },
-    body,
+    body,postcranial,longBones,statureProxyMm:profile.statureMm+delta,
   };
 }
 

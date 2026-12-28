@@ -3,3 +3,5 @@ Historical specification (V17): no measured anthropometric dataset had yet been 
 Candidate references to evaluate (not yet consulted or licensed for reuse): OpenStax Anatomy and Physiology 2e (https://openstax.org/details/books/anatomy-and-physiology-2e); FIPAT Terminologia Anatomica (https://fipat.library.dal.ca/); ANSUR II anthropometry (verify access, population and measurement definitions); public craniofacial anthropometry literature and tissue-depth studies (identify exact publications before extracting numbers). Anatomical terminology does not establish numerical dimensions. Record citation, edition/table/page, population, sample size, units, uncertainty, license and transformation for every adopted value. Distinguish measured, derived, engineering prior and unknown. No proprietary game assets or unlicensed anatomical meshes.
 
 Verified 160 first-observer adult CT mandibular records: [MANDIBLE.md](MANDIBLE.md) contains exact source, checksum, fit and limitations.
+
+Verified Goldman osteometric source (1538 human skeletons), measurement dictionary and fitted aggregates: [POSTCRANIAL.md](POSTCRANIAL.md).

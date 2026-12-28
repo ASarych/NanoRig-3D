@@ -4,3 +4,5 @@ Check finite fields, closed manifold surfaces, no unintended detached solids, bo
 Known status: V16/17 preliminary local reconstructions were not exact checked-out sources; V17 reported extra surface components, cause unresolved. V17 not accepted. No engine integration or full-body validation established. Do not publish generated meshes/screenshots to repository. Next gate: exact-source baseline, separate fat field, bone landmark correction and cavity classification.
 
 Current calibration branch: exact-source V19 CPU baseline failed two tests. See [CALIBRATION.md](CALIBRATION.md) for the corrected zero-boundary test, adaptive refinement and held-out validation. Topology is not anatomical validation.
+
+Postcranial validation: 54 dimension combinations and 432 individual long-bone meshes, exact measured extent/midshaft dimensions and closed topology, not independent anatomical surface realism. See [POSTCRANIAL.md](POSTCRANIAL.md).

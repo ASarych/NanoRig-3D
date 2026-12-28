@@ -6,3 +6,5 @@ Parietal paired prominences and midline ridge deform cranial vault, not skin dir
 Current calibration branch: [CALIBRATION.md](CALIBRATION.md) supersedes the prototype coefficients for the cranial axes, projected orbital dimensions and maxillary distance triangle. Other prototype coefficients remain uncalibrated.
 
 Lower jaw: [MANDIBLE.md](MANDIBLE.md) defines independent CT-derived dimensions, an intrinsic rigid local frame, predicted attachment landmarks, and explicit registration/pose priors.
+
+Postcranial stage: [POSTCRANIAL.md](POSTCRANIAL.md) measures FBL/HML/BIB independently, predicts other bone dimensions, constructs individual long-bone geometry before skin, and carries explicit joint-center/pose priors. The legacy Q-angle shortcut is superseded.
