@@ -666,6 +666,19 @@ export function evaluateTissuesLocal(px: number, py: number, pz: number, rig: An
       ),
       5 * cs
     );
+    // Levator labii superioris: infraorbital maxilla to upper lip.
+    const upperLipSide: Vec3 = [sign * 9 * sx, midline.upperLip[1], midline.upperLip[2]];
+    const infraorbital: Vec3 = [sign * orbit.separation * 0.5, orbit.y - 19 * sy, orbit.z - 8 * sz];
+    muscle = smin(muscle, sdMuscleBelly(px, py, pz, infraorbital, upperLipSide,
+      2.8 * cs, 5 * cs, 2 * cs), 2 * cs);
+    // Depressor anguli oris: mandibular body to modiolus.
+    muscle = smin(muscle, sdMuscleBelly(px, py, pz, l.body, l.mouthCorner,
+      3 * cs, 7 * cs, 2 * cs), 2 * cs);
+    // Mentalis: mandibular incisive region to chin dermis.
+    const mentalOrigin: Vec3 = [sign * 7 * sx, l.chin[1] + 15 * sy, l.chin[2]];
+    const mentalInsertion: Vec3 = [sign * 8 * sx, l.chin[1] + 2 * sy, l.chin[2] + 8 * sz];
+    muscle = smin(muscle, sdMuscleBelly(px, py, pz, mentalOrigin, mentalInsertion,
+      3.5 * cs, 5 * cs, 2.5 * cs), 2 * cs);
     // Zygomaticus major: lateral zygoma to modiolus.
     muscle = smin(muscle,
       sdMuscleBelly(px, py, pz, l.zygoma, l.mouthCorner, 3.2 * cs, 5 * cs, 2 * cs), 2 * cs);
@@ -714,6 +727,12 @@ export function evaluateTissuesLocal(px: number, py: number, pz: number, rig: An
     4 * cs
   );
   muscle = smin(muscle, smin(upperArch, lowerArch, 3.2 * cs), 5 * cs);
+
+  // Paired frontalis sheets follow the warped frontal vault, not an independent forehead contour.
+  const frontalGate = sdEllipsoid(px, py, pz, 0, 38 * sy, 65 * sz, 51 * sx, 38 * sy, 22 * sz);
+  const frontalSheet = Math.max(Math.abs(sdEllipsoid(vx, vy, vz, 0, 24 * sy, -22 * sz,
+    70 * sx, 78 * sy, 85 * sz) - 2 * cs) - 1.6 * cs, frontalGate);
+  muscle = smin(muscle, frontalSheet, 1.5 * cs);
 
   // Orbicularis oculi: elliptical annular muscle following the orbital rim
   const orbitalRing = Math.hypot(odx / (20.5 * sx), ody / (16.5 * sy));
