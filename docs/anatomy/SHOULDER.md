@@ -175,3 +175,13 @@ the largest female profile exposed a grid-dependent false handle at
 2.3 mm extraction. The blade preview now uses 2.1 mm; the same case
 is also genus zero at 1.8 and 1.5 mm. No landmarks or anatomy
 coefficients were changed to suppress the extraction artifact.
+
+Package 15 replaces the older spherical-registration proxy by the
+Goldman anatomical-neck SI chord with independent measured AP
+chord, thickness and curvature relationships; [HUMERAL_HEAD.md](HUMERAL_HEAD.md).
+The head is a physical articulated non-spherical surface with
+neck, tuberosities and groove, joined to the measured humeral
+shaft and distal articular shapes. Actual acromioclavicular
+position is separated by a source-informed neutral gap instead
+of overlapping the two bone centers. The source 29 landmark
+coordinates and clavicular chord remain unchanged.

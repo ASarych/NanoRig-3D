@@ -1,6 +1,7 @@
 import type { AnatomyRig, AnatomyVolume, GridSpec, SexProfile, TissueLayer, Vec3 } from './anatomy.ts';
 import type { SternumSpec } from './sternum.ts';
 import { cross,dot,difference,move,vectorUnit } from './postcranial.ts';
+import {humeralHeadTargets,capExtreme} from './humeralHead.ts';
 import { SCAPULA_TARGETS,CLAVICLE_LENGTH,CLAVICLE_TARGETS } from './shoulderFit.ts';
 
 type Side=1|-1;
@@ -33,7 +34,7 @@ export interface ScapulaSpec {
   origin:Vec3;axes:[Vec3,Vec3,Vec3];glenoid:Vec3;glenoidNormal:Vec3;
 }
 export interface ShoulderGirdle {
-  clavicle:ClavicleSpec;scapula:ScapulaSpec;humeralCenter:Vec3;
+  clavicle:ClavicleSpec;scapula:ScapulaSpec;humeralCenter:Vec3;humeralSupport:number;referenceGap:number;glenoidDepth:number;acReferenceGap:number;acLandmarkOffset:number;
 }
 /** Use upright cohort reference angles, same standing anatomical triad as
  * scapula data. Surface joint landmarks are still registration proxies. */
@@ -64,16 +65,64 @@ export function buildShoulder(sex:SexProfile,side:Side,statureMm:number,sternum:
   const local=scapulaLocal(sex,statureMm);
   const map=(p:Vec3)=>add(add(scale(axes[0],p[0]),scale(axes[1],p[1])),scale(axes[2],p[2]));
   // #26 is the medial inner acromial angle, a dorsal AC attachment proxy.
-  const origin=difference(ac,map(local[25]));
+  // The original registration put a thick scapular landmark inside
+  // the clavicle's actual terminal cortex. Offset along the local
+  // clavicular articular direction using actual local field contact
+  // plus a source normal-AC gap; this is not an individual CT facet fit.
+  const acReferenceGap=male?3.3:2.9;
+  const acLandmarkOffset=acRegistrationOffset(clavicle,local,axes,acReferenceGap);
+  const origin=difference(move(ac,axis,acLandmarkOffset),map(local[25]));
   const world=local.map(p=>add(origin,map(p)));
   const glenoid=avg(world.slice(14,18));
   const si=vectorUnit(difference(world[17],world[14]));
   const ap=vectorUnit(difference(world[16],world[15]));
   let n=vectorUnit(cross(si,ap));if(dot(n,axes[0])<0)n=scale(n,-1);
-  // HHD is measured. Offset separate humeral center from bony articular surface;
-  // the spherical head and 2 mm clearance are explicitly registration priors.
-  const humeralCenter=move(glenoid,n,humeralHeadDiameter/2+2);
-  return {clavicle,scapula:{id:id+'.scapula',side,local,world,origin,axes,glenoid,glenoidNormal:n},humeralCenter};
+  // HHD is the SI anatomical-neck chord, not a curvature diameter.
+  // Register the actual source-conditioned articular support against
+  // the glenoid's surface normal, rather than half an unrelated chord.
+  const head=humeralHeadTargets(sex,humeralHeadDiameter),arm=vectorUnit([side*78,-310,2]),ml=vectorUnit(move([1,0,0],arm,-arm[0])),armAP=vectorUnit(cross(arm,ml));
+  const inward=scale(n,-1),localDirection:Vec3=[dot(inward,ml)*side,dot(inward,arm),dot(inward,armAP)];
+  const humeralSupport=dot(capExtreme(head,localDirection),localDirection),referenceGap=4.5; // 175 normal radiographs, mean integral JSW 4–5mm
+  const glenoidDepth=Math.max(.6,-dot(difference(world[18],glenoid),n));
+  const humeralCenter=move(glenoid,n,humeralSupport+referenceGap-glenoidDepth);
+  return {clavicle,scapula:{id:id+'.scapula',side,local,world,origin,axes,glenoid,glenoidNormal:n},humeralCenter,humeralSupport,referenceGap,glenoidDepth,acReferenceGap,acLandmarkOffset};
+}
+
+// Cache geometry-only source profiles, never a person's actual world
+// pose. Measure the required lateral separation against the existing
+// acromial field along a directional contact ray. The candidate is not
+// a universal offset or an arbitrarily padded shoulder width.
+const acOffsetCache=new Map<string,number>();
+function acRegistrationOffset(c:ClavicleSpec,local:Vec3[],axes:[Vec3,Vec3,Vec3],gap:number){
+  const key=JSON.stringify([c.side,local,c.targets,gap]),old=acOffsetCache.get(key);
+  if(old!==undefined)return old;
+  const field=scapulaField(local),m=clavicleMesh(c,32,16),a=axes.map(v=>dot(v,c.axis)) as Vec3;
+  const pts:Vec3[]=[];
+  for(let i=0;i<m.positions.length;i+=3){
+    const p=difference(Array.from(m.positions.slice(i,i+3)) as Vec3,c.ac);
+    if(dot(p,c.axis)>-.4*c.targets.chord)pts.push(add(local[25],axes.map(v=>dot(v,p)) as Vec3));
+  }
+  const curve=clavicleCenterline(c);
+  for(let f=.6;f<=1.001;f+=.025){
+    const p=difference(curve.position(Math.min(f,1)),c.ac);pts.push(add(local[25],axes.map(v=>dot(v,p)) as Vec3));
+  }
+  let support=0;
+  for(const p of pts){
+    // Search only the small joint neighborhood. Determine the last
+    // actual field intersection, not a presumed point clearance.
+    let last=-1;
+    for(let s=0;s<=24;s+=1.2)if(field(...move(p,a,-s))<0)last=s;
+    if(last>=0){
+      if(last>=23.9)throw new Error('AC registration outside bounded source neighborhood');
+      let lo=last,hi=last+1.2;
+      for(let k=0;k<12;k++){const m=(lo+hi)/2;if(field(...move(p,a,-m))<0)lo=m;else hi=m;}
+      support=Math.max(support,(lo+hi)/2);
+    }
+  }
+  const offset=Math.max(support+gap,Math.max(2.8,length(local[2],local[6])*.022)+gap);
+  acOffsetCache.set(key,offset);
+  if(acOffsetCache.size>48)acOffsetCache.delete(acOffsetCache.keys().next().value!);
+  return offset;
 }
 
 export function clavicleCenterline(c:ClavicleSpec){

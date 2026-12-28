@@ -435,9 +435,9 @@ test('standing pectoral girdle uses measured local dimensions and connected proc
       for(const side of ['left','right'] as const){
         const g=r.shoulderGirdle[side],c=g.clavicle,s=g.scapula,d=c.targets;
         close(dist(c.sc,c.ac),d.chord);
-        close(dist(s.world[25],c.ac),0);
+        close(dist(s.world[25],c.ac),g.acLandmarkOffset);
         close(dist(g.humeralCenter,r.body[side].shoulder),0);
-        close(dist(s.glenoid,g.humeralCenter),r.postcranial.HHD/2+2);
+        close(dist(s.glenoid,g.humeralCenter),g.humeralSupport+g.referenceGap-g.glenoidDepth);
         const cv=clavicleCenterline(c);
         close(dist(cv.position(0),c.sc),0);close(dist(cv.position(1),c.ac),0);
         for(const [a,b,radius] of [[0,cv.inflection,d.medialRadius],[cv.inflection,1,d.lateralRadius]]){
@@ -921,4 +921,59 @@ test('measured elbow spool, three humeral fossae, radial dish and real ulnar not
     }
   }
   console.log(`Elbow: ${surfaces} closed full surfaces; HEB residual <= ${sourceError.toFixed(3)} mm, fossa floor nearest vertex <= ${nearestFossa.toFixed(3)} mm, min doubled triangle area ${minArea.toExponential(3)} mm²`);
+});
+
+test('humeral head uses anatomical-neck chords, independent curvatures and attached tuberosities not a sphere',async()=>{
+  const {humeralHeadTargets,headCapPoint,humeralHeadField,humeralTuberosities,capExtreme,humeralShaftCenter}=await import('../src/humeralHead.ts');
+  const {boneFrame,dot,cross,move}=await import('../src/postcranial.ts');
+  const close=(a:number,b:number,e=1e-5)=>assert.ok(Math.abs(a-b)<e,`${a} != ${b}`);
+  const delta=(a:Vec3,b:Vec3)=>Math.hypot(...difference(a,b));
+  let surfaces=0,meshErr=0,grooveErr=0,gtErr=0,ltErr=0,minArea=Infinity;
+  for(const sexProfile of ['male','female'] as const)for(const humerusLength of [-1,0,1]){
+    const r=solveAnatomyRig({sexProfile,humerusLength}),t=humeralHeadTargets(sexProfile,r.postcranial.HHD);
+    const x=t.siDiameter-44.83;
+    close(t.siRadius,23.36+.968*2.08/3.92*x);close(t.apRadius,21.81+.880*1.88/3.92*x);
+    close(t.apDiameter,41.77+.913*3.44/3.92*x);close(t.thickness,17.55+.763*1.84/3.92*x);
+    close(delta(headCapPoint(t,1,0),headCapPoint(t,1,Math.PI)),r.postcranial.HHD);
+    close(delta(headCapPoint(t,1,Math.PI/2),headCapPoint(t,1,3*Math.PI/2)),t.apDiameter);
+    close(dot(headCapPoint(t,0,0),t.normal)-t.neckPlane,t.thickness);
+    close(Math.acos(t.normal[1])*180/Math.PI,t.neckShaftAngle);
+    close(Math.atan2(-t.normal[2],-t.normal[0])*180/Math.PI,t.retroversion);
+    close(-capExtreme(t,[0,-1,0])[1],t.proximalOffset);
+    // The pole's second-order curvature follows the two independent
+    // articular radii, not an assumed sphere or deformed asset.
+    for(const [theta,diam,R] of [[0,t.siDiameter,t.siRadius],[Math.PI/2,t.apDiameter,t.apRadius]]){
+      const u=.001,depth=dot(difference(headCapPoint(t,0,theta),headCapPoint(t,u,theta)),t.normal);
+      close((u*diam/2)**2/(2*depth),R,.001);
+    }
+    for(const side of ['left','right'] as const){
+      const b=r.longBones.find(b=>b.id===side+'.humerus')!,f=boneFrame(b),m=longBoneMesh(b),n=m.positions.length/3,sign=side==='left'?1:-1;
+      const g=r.shoulderGirdle[side],dir:Vec3=[-dot(g.scapula.glenoidNormal,f.ml)*sign,-dot(g.scapula.glenoidNormal,f.axis),-dot(g.scapula.glenoidNormal,f.ap)];
+      close(dot(capExtreme(t,dir),dir),g.humeralSupport,1e-5);
+      const w:{floor:Vec3;rim:Vec3}[]=[],field=humeralHeadField(t,b.lengthMm,.2*b.lengthMm-t.proximalOffset-1,b.shaftProfile![0].diameters,w);
+      assert.equal(w.length,1);close(delta(w[0].floor,w[0].rim),t.grooveDepth);close(field(...w[0].floor),0,.001);
+      const tub=humeralTuberosities(t);close(tub.gtTop[1]-t.top[1],t.gtSuperiorGap);close(humeralShaftCenter(t,b.lengthMm,0)[0],t.medialOffset);
+      const p=(i:number):Vec3=>Array.from(m.positions.slice(i*3,i*3+3)) as Vec3;
+      const parent=Array.from({length:n},(_,i)=>i),root=(i:number)=>{while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i]}return i;};
+      const edges=new Map<number,[number,number]>();let volume=0;
+      for(let i=0;i<m.indices.length;i+=3){
+        const [v,w,x]=Array.from(m.indices.slice(i,i+3)),a=p(v),bb=p(w),c=p(x);
+        const area=Math.hypot(...cross(difference(bb,a),difference(c,a)));assert.ok(area>1e-7);minArea=Math.min(minArea,area);
+        volume+=dot(difference(a,m.start),cross(difference(bb,m.start),difference(c,m.start)))/6;
+        for(const [k,l] of [[v,w],[w,x],[x,v]]){parent[root(k)]=root(l);const key=Math.min(k,l)*n+Math.max(k,l),e=edges.get(key)??[0,0];e[0]++;e[1]+=k<l?1:-1;edges.set(key,e);}
+      }
+      assert.ok(volume>0);assert.ok([...edges.values()].every(v=>v[0]===2&&v[1]===0));assert.equal(n-edges.size+m.indices.length/3,2);
+      assert.equal(new Set(parent.map((_,i)=>root(i))).size,1);surfaces++;
+      const nearest=(q:Vec3)=>{
+        const world=move(move(move(b.proximal,f.ml,q[0]*sign),f.axis,q[1]),f.ap,q[2]);let e=Infinity;
+        for(let i=0;i<n;i++)e=Math.min(e,delta(p(i),world));return e;
+      };
+      for(const target of [headCapPoint(t,0,0),...Array.from({length:4},(_,i)=>headCapPoint(t,1,i*Math.PI/2))]){
+        const e=nearest(target);meshErr=Math.max(meshErr,e);assert.ok(e<1.7);
+      }
+      const ge=nearest(w[0].floor);grooveErr=Math.max(grooveErr,ge);assert.ok(ge<1.4);
+      gtErr=Math.max(gtErr,nearest(tub.gtTop));ltErr=Math.max(ltErr,nearest(tub.ltTip));
+    }
+  }
+  console.log(`Humeral head: ${surfaces} full two-epiphysis bones; actual cap/rim landmark error <= ${meshErr.toFixed(3)}, groove floor <= ${grooveErr.toFixed(3)}, GT/LT projected anchors <= ${gtErr.toFixed(3)}/${ltErr.toFixed(3)} mm, min doubled area ${minArea.toExponential(3)} mm²`);
 });

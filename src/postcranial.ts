@@ -3,6 +3,8 @@ import { BODY_PROFILES, BODY_FITS } from './postcranialFit.ts';
 import { SHAFT_PROFILES, ULNA_SECTIONS, FIBULA_MIDSHAFT_DMAX } from './diaphysisFit.ts';
 import type { SexProfile, Vec3 } from './anatomy.ts';
 import {elbowTargets,elbowCenters,distalHumerusPatch,proximalUlnaPatch,type UlnaElbowSpec,type ElbowTargets} from './elbow.ts';
+import {humeralHeadTargets,humeralShaftCenter,proximalHumerumPatch,type HumeralHeadTargets} from './humeralHead.ts';
+import type {Patch} from './epiphysealPatch.ts';
 import {hipTargets,hipLandmarks,shaftCenterAt,proximalFemurPatch,type HipTargets} from './hip.ts';
 
 type BodyAxis = 'FBL'|'HML'|'BIB';
@@ -27,6 +29,7 @@ export interface LongBoneSpec {
   shaftProfile?:ShaftSection[];
   hip?:HipTargets;
   elbowHumerus?:ElbowTargets;
+  humeralHead?:HumeralHeadTargets;
   elbowRadius?:ElbowTargets;
   elbowUlna?:UlnaElbowSpec;
   knee?:{condyleAP:number;condyleHeight:number;notchWidth:number;notchDepth:number;trochlearGrooveDepth:number;side?:1|-1};
@@ -68,10 +71,10 @@ export function longBoneDimensions(m: PostcranialMeasurements,profile:SexProfile
   const knee={condyleAP,condyleHeight,notchWidth:m.FEB*(male?.28:.29),notchDepth:(male?31.1:28)*k,
     trochlearGrooveDepth:(male?4.24:3.17)*k}; // explicitly unmeasured groove-depth shape prior
   const plateauAP=(male?44.44:39.86)*kt; // 3D-CT central AP / ML transfer
-  const elbow=elbowTargets(profile,m.HEB,ref.HEB);
+  const elbow=elbowTargets(profile,m.HEB,ref.HEB),hHead=humeralHeadTargets(profile,m.HHD);
   const result:Record<PrimaryLongBoneName,BoneDimensions>={
     femur:{...dims(m.FML,m.FHD/2,condyleHeight/2,[m.FHD,m.FHD],[m.FMLD,m.FAPD],[m.FEB,condyleAP]),knee,hip:hipTargets(profile,m.FML,m.FHD)},
-    humerus:{...dims(m.HML,m.HHD/2,elbow.distalOffset,[m.HHD,m.HHD],[m.HMLD,m.HAPD],[m.HEB,elbow.capDepth*2]),elbowHumerus:elbow},
+    humerus:{...dims(m.HML,hHead.proximalOffset,elbow.distalOffset,[m.HHD,hHead.apDiameter],[m.HMLD,m.HAPD],[m.HEB,elbow.capDepth*2]),elbowHumerus:elbow,humeralHead:hHead},
     radius:{...dims(m.RML,elbow.radialHeight/2,m.RAPD/2,[elbow.radialMinor,elbow.radialMajor],[m.RMLD,m.RAPD],[m.RMLD,m.RAPD]),elbowRadius:elbow},
     tibia:dims(m.TML,m.TAPD/2,m.TAPD/2,[m.TPB,plateauAP],[m.TMLD,m.TAPD],[m.TMLD,m.TAPD]),
   };
@@ -168,6 +171,10 @@ export function longBoneMesh(b:LongBoneSpec,steps=20,proximalDetail=true) {
   }
   for(const ring of rings){
     let center=move(move(start,axis,ring.s),ml,'offset' in ring?Number(ring.offset):0);
+    if(b.humeralHead&&ring.s>b.proximalOffset&&ring.s<L-b.distalOffset){
+      const c=humeralShaftCenter(b.humeralHead,L,ring.s-b.proximalOffset);
+      center=move(move(center,ml,c[0]*hipSide),ap,c[2]);
+    }
     if(hip&&ring.s>b.proximalOffset&&ring.s<L-b.distalOffset){
       const c=shaftCenterAt(hip,jointSpan(b),ring.s-b.proximalOffset);
       center=move(move(center,ml,c[0]*hipSide),ap,c[2]);
@@ -217,29 +224,23 @@ export function longBoneMesh(b:LongBoneSpec,steps=20,proximalDetail=true) {
   const midshaftVertex=1+steps*rings.findIndex(r=>Math.abs(r.s-L/2)<1e-6);
   const shaftVertices=(b.shaftProfile??[{fraction:.5}]).map(r=>1+steps*rings.findIndex(s=>Math.abs(s.s-r.fraction*L)<1e-6));
   const distalRimVertex=1+steps*(b.knee?rings.findIndex(r=>r.s===L-b.distalOffset):rings.length-1);
-  if((hip||b.elbowUlna)&&proximalDetail){
-    const first=shaftVertices[0],cutY=(b.shaftProfile?.[0].fraction??.5)*L-(hip?b.proximalOffset:0)-1;
-    const dims=b.shaftProfile?.[0].diameters??b.midshaftDiameters;
-    const patch=hip?proximalFemurPatch(hip,jointSpan(b),cutY,dims):proximalUlnaPatch(b.elbowUlna!,cutY,dims);
-    const pc=patch.positions.length/3,merged:number[]=[],tris:number[]=[];
-    const localCenter:Vec3=hip?shaftCenterAt(hip,jointSpan(b),cutY):[b.elbowUlna!.cutX*hipSide,cutY,0];
+  const stitchProximal=(sourceVertices:number[],sourceIndices:number[],sourceDistalRim:number,patch:Patch,localCenter:Vec3,dims:[number,number],origin:Vec3)=>{
+    const first=shaftVertices[0],pc=patch.positions.length/3,merged:number[]=[],tris:number[]=[];
     const angle=(v:number)=>{
-      const x=(patch.positions[3*v]-(hip?localCenter[0]:b.elbowUlna!.cutX))*hipSide/dims[0],z=(patch.positions[3*v+2]-localCenter[2])/dims[1];
+      const x=(patch.positions[3*v]-localCenter[0])*hipSide/dims[0],z=(patch.positions[3*v+2]-localCenter[2])/dims[1];
       return (Math.atan2(z,x)+Math.PI*2)%(Math.PI*2);
     };
     for(let i=0;i<patch.positions.length;i+=3){
-      const p=move(move(move(hip?b.proximal:start,ml,patch.positions[i]*hipSide),axis,patch.positions[i+1]),ap,patch.positions[i+2]);merged.push(...p);
+      const p=move(move(move(origin,ml,patch.positions[i]*hipSide),axis,patch.positions[i+1]),ap,patch.positions[i+2]);merged.push(...p);
     }
     for(let i=0;i<patch.indices.length;i+=3){
       const a=patch.indices[i],c=patch.indices[i+1],d=patch.indices[i+2];
       if(hipSide===1)tris.push(a,d,c);else tris.push(a,c,d);
     }
-    merged.push(...vertices.slice(first*3));
-    for(let i=0;i<indices.length;i+=3)if(indices[i]>=first&&indices[i+1]>=first&&indices[i+2]>=first)
-      tris.push(indices[i]-first+pc,indices[i+1]-first+pc,indices[i+2]-first+pc);
+    merged.push(...sourceVertices.slice(first*3));
+    for(let i=0;i<sourceIndices.length;i+=3)if(sourceIndices[i]>=first&&sourceIndices[i+1]>=first&&sourceIndices[i+2]>=first)
+      tris.push(sourceIndices[i]-first+pc,sourceIndices[i+1]-first+pc,sourceIndices[i+2]-first+pc);
     const rim=[...patch.boundary].sort((a,b)=>angle(a)-angle(b)),nb=rim.length;
-    // The open patch's boundary and measured shaft ring share a zipper
-    // seam; no planar cap, vertex duplication or unresolved overlap.
     let i=0,j=0;
     while(i<nb||j<steps){
       const nextB=i<nb?angle(rim[(i+1)%nb])+(i+1===nb?Math.PI*2:0):Infinity;
@@ -250,7 +251,13 @@ export function longBoneMesh(b:LongBoneSpec,steps=20,proximalDetail=true) {
     }
     const adjust=(v:number)=>pc+v-first;
     return {positions:new Float32Array(merged),indices:new Uint32Array(tris),axis,ml,ap,start,midshaftVertex:adjust(midshaftVertex),
-      shaftVertices:shaftVertices.map(adjust),distalRimVertex:adjust(distalRimVertex)};
+      shaftVertices:shaftVertices.map(adjust),distalRimVertex:adjust(sourceDistalRim)};
+  };
+  if((hip||b.elbowUlna)&&proximalDetail){
+    const cutY=(b.shaftProfile?.[0].fraction??.5)*L-(hip?b.proximalOffset:0)-1,dims=b.shaftProfile?.[0].diameters??b.midshaftDiameters;
+    const patch=hip?proximalFemurPatch(hip,jointSpan(b),cutY,dims):proximalUlnaPatch(b.elbowUlna!,cutY,dims);
+    const localCenter:Vec3=hip?shaftCenterAt(hip,jointSpan(b),cutY):[b.elbowUlna!.cutX,cutY,0];
+    return stitchProximal(vertices,indices,distalRimVertex,patch,localCenter,dims,hip?b.proximal:start);
   }
   if(b.elbowHumerus){
     const last=shaftVertices.at(-1)!,pc=last+steps,cutY=L-b.distalOffset-(b.shaftProfile!.at(-1)!.fraction*L)-1,dims=b.shaftProfile!.at(-1)!.diameters;
@@ -274,6 +281,10 @@ export function longBoneMesh(b:LongBoneSpec,steps=20,proximalDetail=true) {
       const v=pc+rim[i%n],w=last+j%steps;
       if(nextB<=nextS){tris.push(v,w,pc+rim[(i+1)%n]);i++;}
       else{tris.push(v,w,last+(j+1)%steps);j++;}
+    }
+    if(b.humeralHead&&proximalDetail){
+      const cutY=.2*L-b.proximalOffset-1,dims=b.shaftProfile![0].diameters,head=b.humeralHead;
+      return stitchProximal(merged,tris,pc,proximalHumerumPatch(head,L,cutY,dims),humeralShaftCenter(head,L,cutY),dims,b.proximal);
     }
     return {positions:new Float32Array(merged),indices:new Uint32Array(tris),axis,ml,ap,start,midshaftVertex,shaftVertices,distalRimVertex:pc};
   }
