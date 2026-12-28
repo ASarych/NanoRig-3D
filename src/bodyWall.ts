@@ -57,3 +57,33 @@ export function buildBodyWalls(r:AnatomyRig,bones:Map<string,TissueMesh>,cart:Ca
  }
  return out;
 }
+
+/** Neutral adult female rectus medial-gap prior. Beer et al. 150
+ * nulliparous women at xiphoid / +30 / -20 mm; Woxnerud et al. 71
+ * at umbilicus and 3 mm linea alba thickness. Pubic taper is a
+ * geometric attachment, not another measured cohort point. */
+export function rectusGapMm(y:number,navel:number,xiphoid:number,pubic:number){
+ const rows=[[pubic,2],[navel-20,8],[navel,10],[navel+30,13],[xiphoid,7]].sort((a,b)=>a[0]-b[0]);
+ let j=1;while(j<rows.length-1&&y>rows[j][0])j++;
+ const a=rows[j-1],b=rows[j],t=clamp((y-a[0])/Math.max(.1,b[0]-a[0]),0,1);return a[1]+(b[1]-a[1])*t;
+}
+export function buildLineaAlba(r:AnatomyRig,left:TissueMesh,right:TissueMesh,cavity:{frontZAt:(x:number,y:number)=>number},navel:number):WallMuscle|undefined{
+ if(r.params.sexProfile!=='female')return;
+ const bounds=(m:TissueMesh)=>{let lo=Infinity,hi=-Infinity;for(let i=1;i<m.positions.length;i+=3){lo=Math.min(lo,m.positions[i]);hi=Math.max(hi,m.positions[i]);}return [lo,hi];};
+ const [la,lb]=bounds(left),[ra,rb]=bounds(right),lo=Math.max(la,ra),hi=Math.min(lb,rb),nominal=3;
+ const edge=(m:TissueMesh,y:number,sign:number)=>{
+  let best:Vec3|undefined,med=Infinity,front=-Infinity;
+  for(let i=0;i<m.indices.length;i+=3){const p=Array.from(m.indices.slice(i,i+3),j=>pt(m,j));for(let k=0;k<3;k++){
+   const a=p[k],b=p[(k+1)%3],u=a[1]-y,v=b[1]-y;if((u<0)===(v<0)||Math.abs(u-v)<1e-8)continue;
+   const q=lerp(a,b,u/(u-v));front=Math.max(front,q[2]);if(q[0]*sign<med){med=q[0]*sign;best=q;}
+  }}return best?{p:best,front}:undefined;
+ };
+ const ylist=[...Array.from({length:Math.max(3,Math.ceil((hi-lo)/5))},(_,i)=>lo+(hi-lo)*(i+.5)/Math.max(3,Math.ceil((hi-lo)/5))),navel-20,navel,navel+30].filter(y=>y>lo&&y<hi).sort((a,b)=>a-b).filter((y,i,a)=>!i||y-a[i-1]>.25),rows:{p:Vec3;n:Vec3;th:number}[][]=[],measurements:Record<string,number|string>={};
+ for(const y of ylist){const a=edge(left,y,1),b=edge(right,y,-1);if(!a||!b)continue;const width=a.p[0]-b.p[0];if(width<.5)continue;
+  const center=(a.p[2]+b.p[2])/2,z0=cavity.frontZAt(0,y),cz=Math.max(Number.isFinite(z0)?z0+nominal/2+.5:-Infinity,center);
+  rows.push(Array.from({length:7},(_,j)=>{const t=j/6,x=b.p[0]+width*t,z=b.p[2]+(a.p[2]-b.p[2])*t+(cz-center)*Math.sin(Math.PI*t);return {p:[x,y,z],n:[0,0,1],th:nominal};}));
+  for(const [label,offset]of [['below',-20],['navel',0],['above',30]] as const)if(Math.abs(y-(navel+offset))<.3)measurements[label+'ActualGapMm']=width;
+ }
+ if(rows.length<3)return;const m=shell(rows);
+ return {id:'center.wall.linea_alba',name:'Linea alba (connective fascia)',side:'left',...m,boneIds:['sternum.xiphoid','left.osCoxae','right.osCoxae'],source:'Beer 2009 n150 width; Woxnerud 2023 n71 thickness/umbilical gap; attached to current bilateral rectus edge',nominalThicknessMm:nominal,volumeMl:Math.abs(volume(m)),reference:measurements};
+}

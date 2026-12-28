@@ -55,9 +55,11 @@ def main():
  report={'source':'Koitka et al., SAROS v2 segmentation masks, doi:10.25737/SZ96-ZG60, CC BY 4.0; every fifth 5 mm axial slice manually reviewed; heterogeneous clinical cohort; no source CT images','zipSHA256':hashlib.sha256(a.zip.read_bytes()).hexdigest(),'metadataSHA256':hashlib.sha256(a.csv.read_bytes()).hexdigest(),'acceptedCases':len(data),'reject':dict(reject),'profiles':{}};runtime={}
  for sex in ['male','female']:
   ds=[x for x in data if x['sex']==sex];tr=[x for x in ds if x['split']!='test'];te=[x for x in ds if x['split']=='test'];assert len(te)>=5 and len(tr)>=20
-  X=np.stack([x['rows']for x in tr]);Y=np.stack([x['rows']for x in te]);fits=[];errors=[]
+  X=np.stack([x['rows']for x in tr]);Y=np.stack([x['rows']for x in te]);fits=[];errors=[];depthFits=[]
   for i,t in enumerate(TS):
    x=X[:,i,:];y=Y[:,i,:];features=x[:,:2];test=y[:,:2];mu=features.mean(0);range_=np.quantile(features,[.01,.99],axis=0)
+   # Source conditional body-size support, separate from cavity target.
+   wdepth=float(np.linalg.lstsq((features[:,0]-mu[0])[:,None],features[:,1]-mu[1],rcond=None)[0][0]);dr=features[:,1]-(mu[1]+wdepth*(features[:,0]-mu[0]));q05=float(np.quantile(dr,.05));testResidual=test[:,1]-(mu[1]+wdepth*(test[:,0]-mu[0]));depthFits.append([float(mu[0]),float(mu[1]),wdepth,q05,float(np.sqrt(np.mean(testResidual**2))),float(np.mean(testResidual<q05))])
    out=[];er=[]
    for k in [2,3,4]:
     if k in [2,3]:base=x[:,k]/np.maximum(x[:,k-2],1);ratio=float(np.mean(base));predRatio=test[:,k-2]*ratio
@@ -71,6 +73,6 @@ def main():
     linear=np.mean(np.asarray(err1)**2)<np.mean(np.asarray(err0)**2);out.append([int(linear),ratio,center,w.tolist()]);er.append([float(np.sqrt(np.mean((y[:,k]-(pred if linear else predRatio))**2))),float(np.sqrt(np.mean((y[:,k]-predRatio)**2))),float(np.sqrt(np.mean((y[:,k]-pred)**2)))])
    shape=np.median(x[:,7:],axis=0);shape=np.where(np.isfinite(shape),shape,1);# no donor polygon
    fits.append([float(t),mu.tolist(),range_.tolist(),out,shape.round(6).tolist()]);errors.append(er)
-  lens=[x['length']for x in ds];vols=[x['volumeMl']for x in ds];err=np.array(errors);p={'trainCases':len(tr),'testCases':len(te),'cavityLength05_50_95Mm':np.quantile(lens,[.05,.5,.95]).tolist(),'cavityVolume05_50_95Ml':np.quantile(vols,[.05,.5,.95]).tolist(),'testRMSEPerStation':errors,'averageInteriorTestRMSE':[float(x)for x in err[1:-1,:,0].mean(0)],'fits':fits};report['profiles'][sex]=p;runtime[sex]={'length':p['cavityLength05_50_95Mm'],'volume':p['cavityVolume05_50_95Ml'],'fits':fits};print(sex,len(tr),len(te),'len',p['cavityLength05_50_95Mm'],'vol',p['cavityVolume05_50_95Ml'],'test RMSE',p['averageInteriorTestRMSE'],flush=True)
+  lens=[x['length']for x in ds];vols=[x['volumeMl']for x in ds];err=np.array(errors);p={'trainCases':len(tr),'testCases':len(te),'cavityLength05_50_95Mm':np.quantile(lens,[.05,.5,.95]).tolist(),'cavityVolume05_50_95Ml':np.quantile(vols,[.05,.5,.95]).tolist(),'testRMSEPerStation':errors,'averageInteriorTestRMSE':[float(x)for x in err[1:-1,:,0].mean(0)],'fits':fits,'conditionalOuterDepth':depthFits};report['profiles'][sex]=p;runtime[sex]={'length':p['cavityLength05_50_95Mm'],'volume':p['cavityVolume05_50_95Ml'],'fits':fits,'conditionalOuterDepth':depthFits};print(sex,len(tr),len(te),'len',p['cavityLength05_50_95Mm'],'vol',p['cavityVolume05_50_95Ml'],'test RMSE',p['averageInteriorTestRMSE'],flush=True)
  a.report.write_text(json.dumps(report,separators=(',',':'))+'\n');a.runtime.write_text('// SAROS v2 CC BY 4.0 numeric body cavity fit, not source voxels.\nexport const VISCERAL_CAVITY_FIT='+json.dumps(runtime,separators=(',',':'))+' as const;\n')
 if __name__=='__main__':main()

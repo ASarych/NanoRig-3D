@@ -4,7 +4,7 @@ import type {AnatomyRig,Vec3} from './anatomy.ts';
 import type {TissueMesh,MuscleGeometry} from './bodySoftTissue.ts';
 import type {CartilageSolid} from './bodyCartilage.ts';
 import {VISCERAL_CAVITY_FIT} from './visceralCavityFit.ts';
-import {sagittalProfile} from './skinSurfaceFit.ts';
+import {sagittalProfile,naturalWaistLandmarkY,navelLandmark,buttockTapeLandmarkY,externalTorsoDepthAt} from './skinSurfaceFit.ts';
 import {superiorIliacCrestY} from './bodyInverse.ts';
 import {cross,difference,dot} from './postcranial.ts';
 const N=64,clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x)),mix=(a:number,b:number,t:number)=>a+(b-a)*clamp(t,0,1);
@@ -13,7 +13,7 @@ interface CavityRing {y:number;z:number;radial:number[];sourceHalfWidthMm:number
 export interface VisceralVolume extends TissueMesh {
  id:'body.viscera';rings:CavityRing[];volumeMl:number;unconstrainedVolumeMl:number;lengthMm:number;
  sourceVolume05_50_95Ml:readonly number[];sourceLength05_50_95Mm:readonly number[];
- sourceOutOfRangeStations:number;obstacleClippedRays:number;maximumClippingMm:number;
+ sourceOutOfRangeStations:number;sourceDepthFloorStations:number;maxSourceDepthRaisedMm:number;obstacleClippedRays:number;maximumClippingMm:number;
  field:(p:Vec3)=>number;frontZAt:(x:number,y:number)=>number;
 }
 function point(m:TissueMesh,i:number):Vec3{return [m.positions[i*3],m.positions[i*3+1],m.positions[i*3+2]];}
@@ -47,7 +47,7 @@ function raySections(s:ReturnType<typeof sections>,cz:number,dx:number,dz:number
 }
 export function buildVisceralCavity(r:AnatomyRig,ext:Record<string,number>,bones:Map<string,TissueMesh>,cartilage:CartilageSolid[],lowerMuscles:MuscleGeometry[]):VisceralVolume{
  const source=VISCERAL_CAVITY_FIT[r.params.sexProfile],b=r.body,Nr=source.fits.length,
-  crest=r.bodyInverse?superiorIliacCrestY(r):b.left.iliacCrest[1],waist=clamp(b.lumbar[1],crest+12,b.thoraxLow[1]-25),
+  crest=r.bodyInverse?superiorIliacCrestY(r):b.left.iliacCrest[1],waist=naturalWaistLandmarkY(r),
   // Pelvic outlet anatomically bounded by lower pubic arch and ischial
   // tuberosities (source FAA ids 423 and 399). This is the neutral
   // approximated pelvic-floor location, not a simulated diaphragm.
@@ -56,16 +56,18 @@ export function buildVisceralCavity(r:AnatomyRig,ext:Record<string,number>,bones
   // 1170.522 and T8 1196.205mm. Register to the actual current
   // thoracic chain (one source shape, not a respiratory measurement).
   t9=r.vertebrae.find(q=>q.id==='T9')!.center[1],t8=r.vertebrae.find(q=>q.id==='T8')!.center[1],high=mix(t9,t8,(1192.58-1170.522)/(1196.205-1170.522)),
-  hip=[ext.hipbreadth/2,ext.buttockdepth/2],w=[ext.waistbreadth/2,ext.waistdepth/2],ch=[ext.chestbreadth/2,ext.chestdepth/2];
+  hip=[ext.hipbreadth/2,ext.buttockdepth/2],w=[(ext.naturalWaistBreadth??ext.waistbreadth)/2,(ext.naturalWaistDepth??ext.waistdepth)/2],omph=[ext.waistbreadth/2,ext.waistdepth/2],ch=[ext.chestbreadth/2,externalTorsoDepthAt(r,ext,high)/2];
  // The source's measured body-section trajectory supplies the
  // intervening shape. Only independent current hip/waist/chest scales
  // are interpolated; the pelvic floor is not an invented ellipsoid.
  const sourceSize=(y:number)=>{const t=clamp((y-low)/(high-low),0,1)*(Nr-1),i=Math.min(Nr-2,Math.floor(t)),f=t-i,a=source.fits[i][1],c=source.fits[i+1][1];return [mix(a[0],c[0],f),mix(a[1],c[1],f)];};
- const scales=[{y:b.pelvis[1]-22,value:hip},{y:waist,value:w},{y:high,value:ch}].map(q=>{const base=sourceSize(q.y);return {y:q.y,s:q.value.map((v,j)=>v/base[j])};}).sort((a,b)=>a.y-b.y);
+ const sites=[{y:buttockTapeLandmarkY(r,ext.hipbreadth),value:hip},{y:waist,value:w},{y:high,value:ch}];
+ if(r.bodyInverse&&Math.abs(navelLandmark(r).y-waist)>5)sites.push({y:navelLandmark(r).y,value:omph});
+ const scales=sites.map(q=>{const base=sourceSize(q.y);return {y:q.y,s:q.value.map((v,j)=>v/base[j])};}).sort((a,b)=>a.y-b.y);
  const size=(y:number)=>{const base=sourceSize(y);let k=1;while(k<scales.length-1&&y>scales[k].y)k++;const a=scales[k-1],c=scales[k],f=(y-a.y)/Math.max(.1,c.y-a.y);return base.map((v,j)=>v*mix(a.s[j],c.s[j],f));};
  const obstacles=[...Array.from(bones.entries()).filter(([id])=>id==='sacrum'||id.endsWith('.osCoxae')||/^L[1-5]$|^T(?:[6-9]|1[0-2])$/.test(id)||id.includes('.rib')||id.startsWith('sternum')).map(([id,m])=>({id,m})),...cartilage.filter(q=>q.kind==='costal'||q.kind==='disc'||q.id.startsWith('pubic.')).map(m=>({id:m.id,m})),...lowerMuscles.filter(m=>['Psoas major','Iliacus','Quadratus lumborum'].includes(m.name)).map(m=>({id:m.id,m}))];
  const bins=obstacles.map(o=>{let lo=Infinity,hi=-Infinity;for(let i=1;i<o.m.positions.length;i+=3){lo=Math.min(lo,o.m.positions[i]);hi=Math.max(hi,o.m.positions[i]);}return {...o,lo,hi};});
- const steps=Math.max(24,Math.ceil((high-low)/5)),rings:CavityRing[]=[],dy=(high-low)/steps;let outOfRange=0,clipped=0,maxClip=0;
+ const steps=Math.max(24,Math.ceil((high-low)/5)),rings:CavityRing[]=[],dy=(high-low)/steps;let outOfRange=0,clipped=0,maxClip=0,depthFloorStations=0,maxDepthRaised=0;
  // Local volumetric contact is constrained by actual cortical and muscle
  // vertices as well as exact plane crossings. The axial binning is a
  // numerical sampling choice, not a biological thickness prior.
@@ -78,16 +80,20 @@ export function buildVisceralCavity(r:AnatomyRig,ext:Record<string,number>,bones
  }
  const sourceAt=(i:number,bw:number,bd:number)=>{
   const q=source.fits[i],mean=q[1],range=q[2],models=q[3],shape=q[4],outside=bw<range[0][0]||bw>range[1][0]||bd<range[0][1]||bd>range[1][1];
-  const values=models.map((m,k)=>m[0]&&!outside?m[2]+m[3][0]*(bw-mean[0])+m[3][1]*(bd-mean[1]):m[1]*(k===0?bw:k===1?bd:1));
-  // At out-of-support dimensions use measured relative-size prior,
-  // not an unconstrained extrapolated linear negative cavity radius.
-  return {a:Math.max(.01,values[0]),b:Math.max(.01,values[1]),offset:values[2],shape,outside};
+  // A directly requested slender waist can be outside the paired CT
+  // size domain. Preserve the source lower conditional depth instead
+  // of shrinking organs below observed support. The exterior request
+  // remains unchanged and any resulting conflict is explicit.
+  const constrained=!!r.bodyInverse,depthModel=source.conditionalOuterDepth[i],effectiveWidth=constrained?clamp(bw,range[0][0],range[1][0]):bw,
+   depthPrior=depthModel[1]+depthModel[2]*(effectiveWidth-depthModel[0])+depthModel[3],effectiveDepth=constrained?clamp(Math.max(bd,depthPrior),range[0][1],range[1][1]):bd;
+  const values=models.map((m,k)=>m[0]&&(constrained||!outside)?m[2]+m[3][0]*(effectiveWidth-mean[0])+m[3][1]*(effectiveDepth-mean[1]):m[1]*(k===0?effectiveWidth:k===1?effectiveDepth:1));
+  return {a:Math.max(.01,values[0]),b:Math.max(.01,values[1]),offset:values[2],shape,outside,raised:Math.max(0,effectiveDepth-bd),bodyDepth:effectiveDepth};
  };
  for(let i=0;i<=steps;i++){
   const t=i/steps,y=mix(low,high,t),[bw,bd]=size(y),q=sagittalProfile(r,y),cz=q.skeletalZ+q.offset*bd*2,
    k=Math.min(Nr-2,Math.floor(t*(Nr-1))),f=t*(Nr-1)-k,a=sourceAt(k,bw,bd),c=sourceAt(k+1,bw,bd);
-  if(a.outside||c.outside)outOfRange++;
-  const hw=mix(a.a,c.a,f),hd=mix(a.b,c.b,f),off=mix(a.offset,c.offset,f);let z=cz+off*bd;
+  if(a.outside||c.outside)outOfRange++;const raised=mix(a.raised,c.raised,f);if(raised>.01){depthFloorStations++;maxDepthRaised=Math.max(maxDepthRaised,raised);}
+  const hw=mix(a.a,c.a,f),hd=mix(a.b,c.b,f),off=mix(a.offset,c.offset,f);let z=cz+off*mix(a.bodyDepth,c.bodyDepth,f);
   const sec=sections(bins.filter(o=>o.lo<=y&&o.hi>=y),y);
   // Posterior vertebral bone is not cavity contents. Move only the
   // interior coordinate origin to the actual anterior cortical side
@@ -117,5 +123,5 @@ export function buildVisceralCavity(r:AnatomyRig,ext:Record<string,number>,bones
   for(let j=0;j<N;j++){const a=points[j],b=points[(j+1)%N];if((a[0]-x)*(b[0]-x)>0||Math.abs(a[0]-b[0])<1e-8)continue;z=Math.max(z,mix(a[1],b[1],(x-a[0])/(b[0]-a[0])));}return z;
  };
  return {id:'body.viscera',...mesh,rings,volumeMl:Math.abs(vol(mesh)),unconstrainedVolumeMl:Math.abs(vol(unconstrained)),lengthMm:high-low,
-  sourceVolume05_50_95Ml:source.volume,sourceLength05_50_95Mm:source.length,sourceOutOfRangeStations:outOfRange,obstacleClippedRays:clipped,maximumClippingMm:maxClip,field:value,frontZAt};
+  sourceVolume05_50_95Ml:source.volume,sourceLength05_50_95Mm:source.length,sourceOutOfRangeStations:outOfRange,sourceDepthFloorStations:depthFloorStations,maxSourceDepthRaisedMm:maxDepthRaised,obstacleClippedRays:clipped,maximumClippingMm:maxClip,field:value,frontZAt};
 }

@@ -1,5 +1,7 @@
 # P34: conditional inverse of physical body measurements
 
+> P37 correction: ANSUR II waist is the omphalion, not the natural waist. See [NATURAL_WAIST_PROTOCOL.md](NATURAL_WAIST_PROTOCOL.md) for the paired protocol conversion and superseding measurements. P34 results below are historical.
+
 The requested adult example is 900 mm bust, 600 mm natural waist and
 900 mm maximum hip circumference. These are independent physical
 **input constraints**, not a promise that three numbers identify one

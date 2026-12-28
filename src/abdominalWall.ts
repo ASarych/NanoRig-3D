@@ -5,7 +5,7 @@ import type {MuscleAttachment,MuscleGeometry,TissueMesh} from './bodySoftTissue.
 import type {WallMuscle} from './bodyWall.ts';
 import type {VisceralVolume} from './visceralCavity.ts';
 import {ABDOMINAL_WALL_FIT as FIT} from './abdominalWallFit.ts';
-import {sagittalProfile,directAbdominalPacking,axillaLandmark} from './skinSurfaceFit.ts';
+import {sagittalProfile,axillaLandmark,externalTorsoDepthAt} from './skinSurfaceFit.ts';
 import {dot,cross,difference} from './postcranial.ts';
 
 type Side='left'|'right';
@@ -186,7 +186,7 @@ export function buildAbdominalLayers(r:AnatomyRig,side:Side,bones:Map<string,Tis
  const low=Math.min(...LAYERS.map(k=>sources[k][0][0])),high=Math.max(...LAYERS.map(k=>sources[k].at(-1)![0])),H=Math.ceil((high-low)/7)+1,ys=Array.from({length:H},(_,i)=>mix(low,high,i/(H-1)));
  const grid:Cell[][]=ys.map(sy=>Array.from({length:N+1},(_,j)=>{
   const a=-Math.PI/2+j*DEG,lat=Math.cos(a)**2*(1-smooth((sy-ref.sourceIliacCrestY)/(ref.sourceBodyAnchors[3][1]-ref.sourceIliacCrestY))),y=mix(piece(sy,medial),piece(sy,lateral),lat),
-   blend=smooth((sy-ref.sourceIliacCrestY)/(ref.sourceBodyAnchors[4][1]-ref.sourceIliacCrestY)),x=Math.cos(a)*mix(px,rx,blend),z=Math.sin(a)*mix(pz,rz,blend),metric=Math.hypot(x,z),dx=sign*x/metric,dz=z/metric,q=sagittalProfile(r,y),depth=y<b.thoraxLow[1]?ext.waistdepth:ext.chestdepth,cz=q.skeletalZ+q.offset*depth;
+   blend=smooth((sy-ref.sourceIliacCrestY)/(ref.sourceBodyAnchors[4][1]-ref.sourceIliacCrestY)),x=Math.cos(a)*mix(px,rx,blend),z=Math.sin(a)*mix(pz,rz,blend),metric=Math.hypot(x,z),dx=sign*x/metric,dz=z/metric,q=sagittalProfile(r,y),depth=externalTorsoDepthAt(r,ext,y),cz=q.skeletalZ+q.offset*depth;
   return {y,z:cz,dx,dz,metric,sourceY:sy,sourceAngle:a,cortex:cortexAt(cortical,y,cz,dx,dz)};
  }));
  // A thin rib can pass between neighboring angular/axial rays.
@@ -205,7 +205,7 @@ export function buildAbdominalLayers(r:AnatomyRig,side:Side,bones:Map<string,Tis
  const build=(name:Layer,previous:(Node|undefined)[][][],factor:number)=>{
   const nodes=grid.map((row,i)=>row.map((c,j)=>{
    const v=sourceAt(name,c.sourceY,c.sourceAngle);if(!v)return undefined;
-   const th=Math.max(.12,v[1]*c.metric*factor),prior=v[0]*c.metric*directAbdominalPacking(r,c.y);
+   const th=Math.max(.12,v[1]*c.metric*factor),prior=v[0]*c.metric;
    // The occupied visceral domain is a real lower obstacle: all
    // anterior and lateral abdominal sheets must stay outside it, not
    // select the allegedly feasible slot between it and the spine.

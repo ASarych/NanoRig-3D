@@ -150,10 +150,13 @@ export function buildIntrinsicHandTissues(r:AnatomyRig,s:Side,bones:Map<string,T
  const build=(id:string,name:string,a:HandBone,b:HandBone,p:Vec3,q:Vec3,vol:number,depth:number,measurement:string):HandIntrinsic=>{
   const o=local(h,p),e=local(h,q),L=Math.hypot(e[0]-o[0],e[1]-o[1]),ax=[(e[0]-o[0])/L,(e[1]-o[1])/L],perp=[-ax[1],ax[0]],target=vol*capScale,
    layer=Math.max(2,depth),mc4=h.bones.find(b=>b.digit===3&&b.kind==='metacarpal')!,
-   available=Math.hypot(...difference(mid(id==='thenar'?mc1:mc5),mid(id==='thenar'?mc2:mc4))),
-   // Cap source volume by actual local metacarpal spacing; disclose a
+   delta=local(h,mid(id==='thenar'?mc1:mc5)).map((x,i)=>x-local(h,mid(id==='thenar'?mc2:mc4))[i]),
+   available=Math.abs(delta[0]*perp[0]+delta[1]*perp[1])/2,
+   // Half the actual perpendicular metacarpal separation is a local
+   // geometric packing radius (not full 3-D separation or donor width).
+   // Cap source volume by this actual anatomical space; disclose a
    // deficit rather than generate a palm-wide swollen intrinsic muscle.
-   width=Math.min(available,target*1000/(Math.PI*L*layer/4)),N=32,K=16,positions:number[]=[],indices:number[]=[];
+   width=Math.min(Math.max(2,available),target*1000/(Math.PI*L*layer/4)),N=32,K=16,positions:number[]=[],indices:number[]=[];
   const base=(x:number,y:number,z:number)=>{let z0=z;for(const c of cortical)if(Math.hypot(c[0]-x,c[1]-y)<3.5)z0=Math.min(z0,c[2]-.35);return z0;};
   const station=(t:number,j:number)=>{const w=Math.sin(Math.PI*t),phi=2*Math.PI*j/N,
    x=mix(o[0],e[0],t)+perp[0]*width*w*Math.cos(phi),y=mix(o[1],e[1],t)+perp[1]*width*w*Math.cos(phi),

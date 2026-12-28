@@ -560,7 +560,7 @@ function assembleAnatomyRig(requested:AnatomyParams,bodyInverse?:BodyInverseRece
   const long=longBoneDimensions(postcranial,params.sexProfile);
   const hScale=profile.statureMm/1755; // torso/head/foot sizing only, not limb lengths
   const pelvisScale=postcranial.BIB/reference.BIB;
-  const pelvisAnatomy=pelvisAnchors(profile.id,postcranial,params.acetabularVersion,params.acetabularInclination);
+  const pelvisAnatomy=pelvisAnchors(profile.id,postcranial,params.acetabularVersion,params.acetabularInclination,bodyInverse?.pelvisSuperiorHeightMm);
   const hipHalf=pelvisAnatomy.hip[0]; // source H-point, scaled through measured independent pelvic dimensions.
   // The previous pose implied 16/25.5 mm lateral offsets. Preserve that as a pose prior,
   // not the quadriceps Q-angle, which requires ASIS, patella and tibial tuberosity.

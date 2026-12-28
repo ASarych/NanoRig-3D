@@ -19,26 +19,32 @@ export interface PelvisAnchors {
   socketHeight:number;
   headRadius:number;
   socketRadius:number;
+  superiorHeightMm:number;
+  upperAxialScale:number;
   acetabulum:AcetabularRim;
 }
 type Field=(x:number,y:number,z:number)=>number;
 const d=(a:Vec3,b:Vec3)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
 
 /** The reference is in ASIS-midpoint frame; map anatomical dimensions before generation.
- * Pelvis height remains a source-group reference, not a learned individual prediction. */
-export function pelvisAnchors(profile:SexProfile,m:PostcranialMeasurements,version=0,inclination=0):PelvisAnchors {
+ * Optional upper iliac height is a separate measured external-landmark
+ * registration prior bounded by independent female source geometry. */
+export function pelvisAnchors(profile:SexProfile,m:PostcranialMeasurements,version=0,inclination=0,superiorHeightMm?:number):PelvisAnchors {
   const r=PELVIC_REFERENCE[profile==='male'?'mediumMale':'smallFemale'];
   const sx=m.BIB/r.dimensionsMm.BIB;
-  const dx=(r.asis[0]-r.psis[0])*sx,dy=r.asis[1]-r.psis[1];
+  const crestIds=[330,333,336,339,342,345,348,351,354,357,360] as const,
+   refSuperior=Math.max(...crestIds.map(id=>r.points[String(id) as keyof typeof r.points][1]-r.hip[1])),upperAxialScale=superiorHeightMm===undefined?1:superiorHeightMm/refSuperior,
+   axisY=(y:number)=>{const h=y-r.hip[1];return h>0?h*upperAxialScale:h;};
+  const dx=(r.asis[0]-r.psis[0])*sx,dy=axisY(r.asis[1])-axisY(r.psis[1]);
   const dep2=m.IBL*m.IBL-dx*dx-dy*dy;
   if(!(dep2>0))throw new Error('Pelvic breadth and blade length violate Euclidean geometry');
   const sz=Math.sqrt(dep2)/Math.abs(r.asis[2]-r.psis[2]);
-  const local=(p:readonly number[]):Vec3=>[p[0]*sx,p[1]-r.hip[1],(p[2]-r.hip[2])*sz];
+  const local=(p:readonly number[]):Vec3=>[p[0]*sx,axisY(p[1]),(p[2]-r.hip[2])*sz];
   const points=Object.fromEntries(Object.entries(r.points).map(([id,p])=>[id,local(p)]));
   const hip=local(r.hip),socketRadius=Math.max(m.AcH/2,m.FHD/2+4.19);
   return {sex:profile,points,asis:local(r.asis),psis:local(r.psis),hip,
     crest:local(r.points[String(r.dimensionsMm.crestId) as keyof typeof r.points]),
-    sacralBody:points[291],bib:m.BIB,ibl:m.IBL,socketHeight:m.AcH,headRadius:m.FHD/2,
+    sacralBody:points[291],bib:m.BIB,ibl:m.IBL,socketHeight:m.AcH,headRadius:m.FHD/2,superiorHeightMm:refSuperior*upperAxialScale,upperAxialScale,
     // 223 normal adult pelvis radiographs: apical JSW mean 4.19 mm.
     // Independent AcH remains the rim-height target; radius sets deeper
     // spherical cavity, not scaling the pelvis or the head.

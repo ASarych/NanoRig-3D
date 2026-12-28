@@ -104,7 +104,7 @@ export function solveAbsoluteSkinMembrane(constraints:RingConstraint[],frames:Sk
  // rather than imposing a sharp late offset on an already smooth skin.
  for(let pass=0;pass<2;pass++){
   for(let i=0;i<count;i++)for(let j=0;j<N;j++){
-   const q=constraints[i],c=cosine(i,j),allowance=Math.max(.12,q.nominalSAT[j]*.30),
+   const q=constraints[i],c=cosine(i,j),allowance=(q.minimumSAT?.[j]??Math.max(.12,q.nominalSAT[j]*.30)),
     required=q.support[j]+.07+(q.skinNormal[j]+allowance)/c-feat[i][j];
    lo[i][j]=Math.max(lo[i][j],required);hi[i][j]=Math.max(hi[i][j],lo[i][j]);radii[i][j]=clamp(radii[i][j],lo[i][j],hi[i][j]);
   }
@@ -114,7 +114,7 @@ export function solveAbsoluteSkinMembrane(constraints:RingConstraint[],frames:Sk
  }
  // Final small numerical closure of the actual normal skin thickness.
  for(let i=0;i<count;i++)for(let j=0;j<N;j++){
-  const q=constraints[i],c=cosine(i,j),allowance=Math.max(.12,q.nominalSAT[j]*.30);
+  const q=constraints[i],c=cosine(i,j),allowance=(q.minimumSAT?.[j]??Math.max(.12,q.nominalSAT[j]*.30));
   skin[i][j]=Math.max(skin[i][j],q.support[j]+.07+(q.skinNormal[j]+allowance)/c);
  }
  return constraints.map((q,i)=>{

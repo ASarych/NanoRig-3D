@@ -1,5 +1,7 @@
 # P35: a continuous occupied abdominopelvic volume
 
+> P37 adds separately registered natural waist/omphalion, source-supported conditional exterior depth and actual connective abdominal fascia. See [NATURAL_WAIST_PROTOCOL.md](NATURAL_WAIST_PROTOCOL.md); original P35 numeric results below remain historical.
+
 The abdominal wall is not attached directly to the spine. A separate closed
 abdominopelvic occupancy is generated before the abdominal wall/skin. It
 approximates the combined visceral space, **not** separately reconstructed

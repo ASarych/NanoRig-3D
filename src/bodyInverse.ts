@@ -1,6 +1,8 @@
 // Conditional inverse of same-person living anthropometry. This is a
 // distribution-conditioned prior, not deterministic individual anatomy.
 import {INVERSE_KEYS,INVERSE_FIT} from './bodyInverseFit.ts';
+import {solveSurfaceProtocol,naturalWaistHistoricalRange,type SurfaceProtocolReceipt} from './surfaceProtocol.ts';
+import {FEMALE_SKIN_REFERENCE} from './femaleSkinFit.ts';
 import type {AnatomyParams,AnatomyRig} from './anatomy.ts';
 import type {PostcranialMeasurements} from './postcranial.ts';
 import {INVERSE_OSTEO_AXES,INVERSE_OSTEO_LIMITS,INVERSE_OSTEO_TARGETS} from './bodyInverseOsteoFit.ts';
@@ -13,23 +15,24 @@ function solve(A:number[][],b:number[]){
  return M.map(a=>a[n]);
 }
 export interface BodyInverseReceipt {
- inputs:Partial<Record<InverseKey,number>>;predicted:Record<InverseKey,number>;conditionalSD:Record<InverseKey,number>;
+ inputs:Partial<Record<InverseKey,number>>;sourceInputs:Partial<Record<InverseKey,number>>;surfaceProtocol:SurfaceProtocolReceipt;predicted:Record<InverseKey,number>;conditionalSD:Record<InverseKey,number>;
  inputDistance:number;sourceDistance95:number;outsideMarginal:InverseKey[];clippedPredictions:InverseKey[];
  extrapolated:boolean;controls:{femurLength:number;humerusLength:number;pelvicBreadth:number;breadth:number;length:number;ribWeight:number;ribAge:number;adiposity:number;muscleMass:number};
  skeletalCalibration?:{initial:PhysicalAxes;final:PhysicalAxes;initialLandmarkResidualMm:Record<string,number>;finalLandmarkResidualMm:Record<string,number>;bounded:string[]};
- spineAxialScale:number;bodyFatPercentPrior:number;fatFreeMassIndexPrior:number;compositionSEEPercent:number;
+ spineAxialScale:number;pelvisSuperiorHeightMm?:number;bodyFatPercentPrior:number;fatFreeMassIndexPrior:number;compositionSEEPercent:number;
 }
 const normalized=(value:number,lo:number,med:number,hi:number)=>clamp((value-med)/Math.max(.001,value<med?med-lo:hi-med),-1,1);
 export function solveBodyInverse(p:AnatomyParams):BodyInverseReceipt|undefined{
  const mask=inputs.reduce((s,k,i)=>s+(p[k]>0?1<<i:0),0);if(!mask)return;
+ const protocol=solveSurfaceProtocol(p)!,sourceValue=(i:number)=>i===1&&p.waistCircumferenceMm>0?protocol.omphalionSeedMm:p[inputs[i]];
  const fit=INVERSE_FIT[p.sexProfile],selected=inputs.flatMap((k,i)=>p[k]>0?[i]:[]),valid=fit.use[String(mask) as keyof typeof fit.use],
   corr=fit.correlation as readonly(readonly number[])[],mean=fit.mean as readonly number[],sd=fit.sd as readonly number[],quant=fit.quantiles as readonly(readonly number[])[],
-  cov=selected.map(i=>selected.map(j=>corr[i][j])),z=selected.map(i=>(p[inputs[i]]-mean[i])/sd[i]),w=solve(cov,z),
-  requested={} as Partial<Record<InverseKey,number>>,predicted={} as Record<InverseKey,number>,conditionalSD={} as Record<InverseKey,number>,outsideMarginal:InverseKey[]=[],clippedPredictions:InverseKey[]=[];
- for(const i of selected){const key=INVERSE_KEYS[i],v=p[inputs[i]];requested[key]=v;if(v<quant[i][0]||v>quant[i][6])outsideMarginal.push(key);}
+  cov=selected.map(i=>selected.map(j=>corr[i][j])),z=selected.map(i=>(sourceValue(i)-mean[i])/sd[i]),w=solve(cov,z),
+  requested={} as Partial<Record<InverseKey,number>>,sourceInputs={} as Partial<Record<InverseKey,number>>,predicted={} as Record<InverseKey,number>,conditionalSD={} as Record<InverseKey,number>,outsideMarginal:InverseKey[]=[],clippedPredictions:InverseKey[]=[];
+ for(const i of selected){const key=INVERSE_KEYS[i],v=p[inputs[i]],sv=sourceValue(i);requested[key]=v;sourceInputs[key]=sv;const q=i===1?naturalWaistHistoricalRange(p.sexProfile):[quant[i][0],quant[i][6]];if(v<q[0]||v>q[1]||sv<quant[i][0]||sv>quant[i][6])outsideMarginal.push(key);}
  for(let i=0;i<INVERSE_KEYS.length;i++){
   const key=INVERSE_KEYS[i],isInput=selected.includes(i),use=valid[i]==='1',d=selected.map(j=>corr[i][j]);
-  const raw=isInput?p[inputs[i]]:mean[i]+(use?sd[i]*d.reduce((s,v,j)=>s+v*w[j],0):0),value=isInput?raw:clamp(raw,quant[i][1],quant[i][5]);
+  const raw=isInput?sourceValue(i):mean[i]+(use?sd[i]*d.reduce((s,v,j)=>s+v*w[j],0):0),value=isInput?raw:clamp(raw,quant[i][1],quant[i][5]);
   predicted[key]=value;if(!isInput&&Math.abs(value-raw)>.001)clippedPredictions.push(key);
   const v=use?1-solve(cov,d).reduce((s,q,j)=>s+q*d[j],0):1;conditionalSD[key]=isInput?0:sd[i]*Math.sqrt(Math.max(0,v));
  }
@@ -45,8 +48,14 @@ export function solveBodyInverse(p:AnatomyParams):BodyInverseReceipt|undefined{
   ribWeight:normalized(predicted.weightkg,weight[0],weight[1],weight[2]),ribAge:normalized(age,20,50,90),
   adiposity:normalized(bf,fat(bmiQ[2]),fat(bmiQ[3]),fat(bmiQ[4])),muscleMass:normalized(lean,ffmi(bmiQ[2]),ffmi(bmiQ[3]),ffmi(bmiQ[4]))};
  const inputDistance=Math.sqrt(w.reduce((a,b,i)=>a+b*z[i],0)),sourceDistance95=fit.distance95[String(mask) as keyof typeof fit.distance95];
- return {inputs:requested,predicted,conditionalSD,inputDistance,sourceDistance95,outsideMarginal,clippedPredictions,extrapolated:outsideMarginal.length>0||inputDistance>sourceDistance95||clippedPredictions.length>0,
-  controls,spineAxialScale:predicted.torsoLandmarkLength/quant[ix('torsoLandmarkLength')][3],bodyFatPercentPrior:bf,fatFreeMassIndexPrior:lean,compositionSEEPercent:4.1};
+ // Independent measured HRA female superior crest-to-hip center:
+ // single adult reference 150.1116 mm; FAA small female 119 mm.
+ // External paired iliocristale–trochanter height is a registration
+ // proxy, bounded by these two actual reference geometries rather
+ // than unconstrained whole-pelvis scaling.
+ const pelvisSuperiorHeightMm=p.sexProfile==='female'?clamp(predicted.iliocristaleheight-predicted.trochanterionheight,119,FEMALE_SKIN_REFERENCE.crestY-FEMALE_SKIN_REFERENCE.hipY):undefined;
+ return {inputs:requested,sourceInputs,surfaceProtocol:protocol,predicted,conditionalSD,inputDistance,sourceDistance95,outsideMarginal,clippedPredictions,extrapolated:outsideMarginal.length>0||inputDistance>sourceDistance95||clippedPredictions.length>0||protocol.outsideHistoricalMarginal.length>0||protocol.boundedOutputs.length>0,
+  controls,pelvisSuperiorHeightMm,spineAxialScale:predicted.torsoLandmarkLength/quant[ix('torsoLandmarkLength')][3],bodyFatPercentPrior:bf,fatFreeMassIndexPrior:lean,compositionSEEPercent:4.1};
 }
 export function effectiveBodyParameters(p:AnatomyParams,w?:BodyInverseReceipt):AnatomyParams{
  if(!w)return p;
