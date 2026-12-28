@@ -157,3 +157,10 @@ measured heel-pad reference and existing tibial cap offset. Neutral
 generated/reference stature changes to ~1581/1620 mm M and
 ~1495/1533 mm F. The remaining 39/38 mm mismatch is still explicit;
 the prior skull-base/neck constraints have not been scaled or altered.
+
+Knee package update: correcting the prior physical overlap of femur
+and tibia using actual condylar dimensions and projected joint space
+changes neutral stature to ~1615/1526 mm M/F. The independent Ruff
+reference remains ~1620/1533 mm, a residual ~−5/−7 mm. The correction
+follows bone linkage rather than scale normalization; FML extremes
+still depart from the reference. See [KNEE_HYOID.md](KNEE_HYOID.md).

@@ -23,6 +23,7 @@ export interface LongBoneSpec {
   midshaftDiameters: [number,number];
   distalDiameters: [number,number];
   shaftProfile?:ShaftSection[];
+  knee?:{condyleAP:number;condyleHeight:number;notchWidth:number;notchDepth:number;trochlearGrooveDepth:number;side?:1|-1};
 }
 type BoneDimensions=Omit<LongBoneSpec,'id'|'name'|'proximal'|'distal'>;
 
@@ -54,11 +55,18 @@ export function longBoneDimensions(m: PostcranialMeasurements,profile:SexProfile
   const dims=(lengthMm:number,proximalOffset:number,distalOffset:number,
     proximalDiameters:[number,number],midshaftDiameters:[number,number],distalDiameters:[number,number])=>
     ({lengthMm,proximalOffset,distalOffset,proximalDiameters,midshaftDiameters,distalDiameters});
+  const ref=postcranialReference(profile),k=m.FEB/ref.FEB,kt=m.TPB/ref.TPB, male=profile==='male';
+  // CT sagittal condyle ellipses (90 subjects); scale transfer via measured FEB,
+  // not an individual cross-study fitted regression. MRI SHIP 1043 notch data.
+  const condyleAP=2*(male?32.38:28.82)*k,condyleHeight=2*(male?24.41:21.55)*k;
+  const knee={condyleAP,condyleHeight,notchWidth:m.FEB*(male?.28:.29),notchDepth:(male?31.1:28)*k,
+    trochlearGrooveDepth:(male?4.24:3.17)*k}; // explicitly unmeasured groove-depth shape prior
+  const plateauAP=(male?44.44:39.86)*kt; // 3D-CT central AP / ML transfer
   const result:Record<PrimaryLongBoneName,BoneDimensions>={
-    femur:dims(m.FML,m.FHD/2,m.FAPD/2,[m.FHD,m.FHD],[m.FMLD,m.FAPD],[m.FEB,m.FAPD]),
+    femur:{...dims(m.FML,m.FHD/2,condyleHeight/2,[m.FHD,m.FHD],[m.FMLD,m.FAPD],[m.FEB,condyleAP]),knee},
     humerus:dims(m.HML,m.HHD/2,m.HAPD/2,[m.HHD,m.HHD],[m.HMLD,m.HAPD],[m.HEB,m.HAPD]),
     radius:dims(m.RML,m.RAPD/2,m.RAPD/2,[m.RMLD,m.RAPD],[m.RMLD,m.RAPD],[m.RMLD,m.RAPD]),
-    tibia:dims(m.TML,m.TAPD/2,m.TAPD/2,[m.TPB,m.TAPD],[m.TMLD,m.TAPD],[m.TMLD,m.TAPD]),
+    tibia:dims(m.TML,m.TAPD/2,m.TAPD/2,[m.TPB,plateauAP],[m.TMLD,m.TAPD],[m.TMLD,m.TAPD]),
   };
   for(const bone of ['femur','humerus','tibia'] as const){
     const d=result[bone];
@@ -97,20 +105,80 @@ export function longBoneMesh(b:LongBoneSpec,steps=20) {
   if(Math.abs(Math.hypot(...difference(b.distal,b.proximal))-jointSpan(b))>1e-6)
     throw new Error('Joint span inconsistent with osteometric shaft length '+b.id);
   const rings=[
-    {s:b.proximalOffset,d:b.proximalDiameters},
+    {s:b.name==="tibia"?.001:b.proximalOffset,d:b.proximalDiameters},
     ...(b.shaftProfile??[{fraction:.5,diameters:b.midshaftDiameters}]).map(r=>({s:r.fraction*L,d:r.diameters,offset:r.offsetMl??0})),
     {s:L-b.distalOffset,d:b.distalDiameters},
   ];
+  if(b.knee){
+    const B=b.distalOffset,W=b.distalDiameters[0],A=b.distalDiameters[1];
+    const shoulder=[.90,.55,.25].map(t=>({s:L-B-B*t,d:[W*(.67+.33*Math.sqrt(1-t*t)),A*Math.sqrt(1-t*t)] as [number,number]}));
+    rings.splice(rings.length-1,0,...shoulder);
+  }
+  if(b.name==='tibia'){
+    // Broad proximal neck beneath the flat plateau, before the first actual
+    // diaphyseal station. Local shape ratios are explicit unmeasured priors.
+    rings.splice(1,0,{s:b.proximalOffset*.75,d:b.proximalDiameters.map((d,i)=>d*(i===0?.94:.96)) as [number,number]},
+      {s:b.proximalOffset*1.5,d:b.proximalDiameters.map((d,i)=>d*(i===0?.78:.87)) as [number,number]});
+  }
   if(rings.some((ring,i)=>ring.s<=0||ring.s>=L||(i>0&&ring.s<=rings[i-1].s)))throw new Error('Invalid shaft stations '+b.id);
   const vertices:number[]=[...start],indices:number[]=[];
+  // A posterior recess and anterior trochlear sulcus in the actual distal
+  // epiphysis. The silhouette is a procedural section, not a clinical fit.
+  let distalRim:[number,number][]|undefined;
+  if(b.knee){
+    const k=b.knee,W=b.distalDiameters[0],A=k.condyleAP/2;
+    distalRim=Array.from({length:steps},(_,j)=>{
+      const a=2*Math.PI*j/steps,x=W/2*Math.cos(a),z=Math.sin(a);
+      return [x,Math.sign(z)*A*Math.abs(z)**.35] as [number,number];
+    });
+    // Preserve observed gross AP extent outside the groove/notch.
+    for(const sign of [-1,1]){
+      const base=Math.max(...distalRim.map(p=>sign*p[1]*(Math.abs(p[0])>k.notchWidth*.70?1:0)));
+      for(const p of distalRim)if(sign*p[1]>0)p[1]=Math.min(A,Math.abs(p[1])*A/base)*sign;
+    }
+    for(const p of distalRim){
+      if(p[1]<0)p[1]+=k.notchDepth*Math.max(0,1-(p[0]/(k.notchWidth*.70))**2);
+      else{
+        // Anterior groove position: small lateral shift, depth a shape prior.
+        const groove=(k.side??1)*W*.035;
+        p[1]-=k.trochlearGrooveDepth*Math.exp(-(((p[0]-groove)/(W*.13))**2))*Math.min(1,p[1]/A);
+      }
+    }
+  }
   for(const ring of rings){
     const center=move(move(start,axis,ring.s),ml,'offset' in ring?Number(ring.offset):0);
     for(let j=0;j<steps;j++){
       const a=2*Math.PI*j/steps;
-      vertices.push(...move(move(center,ml,Math.cos(a)*ring.d[0]/2),ap,Math.sin(a)*ring.d[1]/2));
+      const shape=b.knee&&ring.s>L-b.distalOffset*2-1;
+      const p=shape?[distalRim![j][0]*ring.d[0]/b.distalDiameters[0],distalRim![j][1]*ring.d[1]/b.distalDiameters[1]]:
+        [Math.cos(a)*ring.d[0]/2,Math.sin(a)*ring.d[1]/2];
+      vertices.push(...move(move(center,ml,p[0]),ap,p[1]));
     }
   }
-  const end=vertices.length/3;vertices.push(...move(start,axis,L));
+  let capCenter=move(start,axis,L);
+  if(b.knee&&distalRim){
+    const W=b.distalDiameters[0],k=b.knee,A=k.condyleAP/2,B=k.condyleHeight/2;
+    // Build two rounded weight-bearing lobes with an open posterior notch.
+    const sections=Array.from({length:10},(_,i)=>(10-i)/11);
+    const height=(x:number,z:number,r:number)=>{
+      // Lateral mask depresses the central intercondylar strip, much more
+      // posteriorly than at the anterior trochlear bridge.
+      const lobes=Math.min(1,Math.abs(x)/(k.notchWidth*.65));
+      const bridge=.38+.44*Math.max(0,z/A);
+      return Math.sqrt(Math.max(0,1-r*r))*(bridge+(1-bridge)*lobes);
+    };
+    const normalization=Math.max(...sections.flatMap(r=>distalRim!.map(([x,z])=>height(x*r,z*r,r))));
+    const center=move(start,axis,L-b.distalOffset);
+    for(const r of sections){
+      for(const [x,z] of distalRim){
+        const u=x*r,v=z*r,axial=B*height(u,v,r)/normalization;
+        vertices.push(...move(move(move(center,ml,u),ap,v),axis,axial));
+      }
+      rings.push({s:L-b.distalOffset,d:b.distalDiameters});
+    }
+    capCenter=move(center,axis,B*height(0,0,0)/normalization);
+  }
+  const end=vertices.length/3;vertices.push(...capCenter);
   for(let j=0;j<steps;j++){
     const k=(j+1)%steps;
     indices.push(0,1+k,1+j);
@@ -122,7 +190,23 @@ export function longBoneMesh(b:LongBoneSpec,steps=20) {
     indices.push(a,c,end);
   }
   const midshaftVertex=1+steps*rings.findIndex(r=>Math.abs(r.s-L/2)<1e-6);
-  return {positions:new Float32Array(vertices),indices:new Uint32Array(indices),axis,ml,ap,start,midshaftVertex};
+  const shaftVertices=(b.shaftProfile??[{fraction:.5}]).map(r=>1+steps*rings.findIndex(s=>Math.abs(s.s-r.fraction*L)<1e-6));
+  const distalRimVertex=1+steps*(b.knee?rings.findIndex(r=>r.s===L-b.distalOffset):rings.length-1);
+  return {positions:new Float32Array(vertices),indices:new Uint32Array(indices),axis,ml,ap,start,midshaftVertex,shaftVertices,distalRimVertex};
+}
+
+/** Project actual condylar surface on distal tibial axis; the plateau begins
+ * at a measured bony joint-space distance, rather than overlapping point caps. */
+export function tibialRegistration(femur:LongBoneSpec,tibialAxis:Vec3,sex:SexProfile,tibiaProximalOffset:number){
+  const mesh=longBoneMesh(femur),origin=femur.distal;
+  let far=-Infinity;
+  for(let i=0;i<mesh.positions.length;i+=3){
+    const p:[number,number,number]=[mesh.positions[i]-origin[0],mesh.positions[i+1]-origin[1],mesh.positions[i+2]-origin[2]];
+    far=Math.max(far,dot(p,tibialAxis));
+  }
+  // 119 healthy radiographic subjects, sex-specific medial minimum JSW.
+  const gap=sex==='male'?5.7:4.8;
+  return {surfaceProjection:far,gap,offset:far+gap+tibiaProximalOffset};
 }
 
 // Historical direct adult radius-to-ulna regression and CT-based fibula ratio.

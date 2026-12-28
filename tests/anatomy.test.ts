@@ -206,7 +206,10 @@ test('postcranial physical bone dimensions and individual meshes survive extreme
         const mesh=longBoneMesh(b,20);
         assert.ok(mesh.positions.every(Number.isFinite));
         const count=mesh.positions.length/3;
-        close(d(Array.from(mesh.positions.slice(0,3)),Array.from(mesh.positions.slice(-3))),b.lengthMm,1e-3);
+        // Physical length remains the axial extreme-to-extreme measure. A
+        // bilobed distal femur has no artificial central terminal pole.
+        const axial=Array.from({length:count},(_,i)=>dot(Array.from(mesh.positions.slice(i*3,i*3+3)),mesh.axis));
+        close(Math.max(...axial)-Math.min(...axial),b.lengthMm,1e-3);
         const p=(i:number)=>Array.from(mesh.positions.slice(3*i,3*i+3));
         const diff=(a:number[],c:number[])=>a.map((v,i)=>v-c[i]);
         close(Math.abs(dot(diff(p(mesh.midshaftVertex),p(mesh.midshaftVertex+10)),mesh.ml)),b.midshaftDiameters[0],1e-3);
@@ -214,7 +217,7 @@ test('postcranial physical bone dimensions and individual meshes survive extreme
         if(b.shaftProfile){
           assert.equal(b.shaftProfile.length,5);
           for(let st=0;st<5;st++){
-            const v=1+20*(st+1);
+            const v=mesh.shaftVertices[st];
             close(Math.abs(dot(diff(p(v),p(v+10)),mesh.ml)),b.shaftProfile[st].diameters[0],1e-3);
             close(Math.abs(dot(diff(p(v+5),p(v+15)),mesh.ap)),b.shaftProfile[st].diameters[1],1e-3);
           }
@@ -705,4 +708,77 @@ test('foot skeletal chain derives heel-to-talus height, metatarsal relations and
   }
   assert.ok(minBoneY>=0&&maxNavGap<4);assert.ok(maxBasalDeficit<.25&&maxTarsalDeficit<.20&&maxCuboidAxisDeficit<.20);
   console.log(`Foot pack: ${meshCount} closed surfaces; ground min ${minBoneY.toFixed(3)} mm, max navicular center gap ${maxNavGap.toFixed(3)}, lateral gap ${maxCalcGap.toFixed(3)}, external toe allowance ${maxToeResidual.toFixed(3)}, calcaneal section deficit ${maxCalcDeficit.toFixed(3)} mm, basal/tarsal/cuboid target deficits ${(maxBasalDeficit*100).toFixed(2)}/${(maxTarsalDeficit*100).toFixed(2)}/${(maxCuboidAxisDeficit*100).toFixed(2)}%`);
+});
+
+test('source-conditioned knee joint space, patellae and floating hyoid across adult profiles',async()=>{
+  const {patellaMesh,hyoidMesh}=await import('../src/kneeHyoid.ts');
+  const {boneFrame,tibialRegistration,dot,postcranialReference}=await import('../src/postcranial.ts');
+  const close=(a:number,b:number,eps=.001)=>assert.ok(Math.abs(a-b)<eps,`${a} != ${b}`);
+  function point(m:{positions:Float32Array},i:number){return Array.from(m.positions.slice(i*3,i*3+3)) as Vec3;}
+  function values(m:{positions:Float32Array},axis:Vec3,origin:Vec3){
+    return Array.from({length:m.positions.length/3},(_,i)=>dot(difference(point(m,i),origin),axis));
+  }
+  function bounds(m:{positions:Float32Array},axis:Vec3,origin:Vec3):[number,number]{
+    const a=values(m,axis,origin);return [Math.min(...a),Math.max(...a)];
+  }
+  function solid(m:{positions:Float32Array;indices:Uint32Array}){
+    const n=m.positions.length/3,edges=new Map<number,number>(),parent=Array.from({length:n},(_,i)=>i);let volume=0;
+    const find=(i:number)=>{while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i];}return i;};
+    for(let i=0;i<m.indices.length;i+=3){
+      const [a,b,c]=Array.from(m.indices.slice(i,i+3),j=>point(m,j));
+      const ab=difference(b,a),ac=difference(c,a),cross=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]];
+      assert.ok(Math.hypot(...cross)>1e-6,'nondegenerate triangles');
+      volume+=a[0]*(b[1]*c[2]-b[2]*c[1])+a[1]*(b[2]*c[0]-b[0]*c[2])+a[2]*(b[0]*c[1]-b[1]*c[0]);
+      for(let j=0;j<3;j++){const u=m.indices[i+j],v=m.indices[i+(j+1)%3],k=Math.min(u,v)*n+Math.max(u,v);
+        assert.ok(u!==v&&u<n&&v<n);edges.set(k,(edges.get(k)||0)+1);parent[find(u)]=find(v);}
+    }
+    assert.ok(m.positions.every(Number.isFinite)&&volume>0);
+    assert.ok([...edges.values()].every(v=>v===2));assert.equal(new Set(parent.map((_,i)=>find(i))).size,1);
+    assert.equal(n-edges.size+m.indices.length/3,2);
+    return volume/6;
+  }
+  let count=0,maxAPDeficit=0,maxPatellarGap=0,minGap=Infinity,maxGap=-Infinity;
+  for(const sexProfile of ['male','female'] as const)for(const femurLength of [-1,0,1])for(const pelvicBreadth of [-1,0,1]){
+    const r=solveAnatomyRig({sexProfile,femurLength,pelvicBreadth}),male=sexProfile==='male',base=postcranialReference(sexProfile);
+    const h=r.hyoid,hm=hyoidMesh(h);solid(hm);count++;
+    assert.equal(h.vertebralLevel,'C3');
+    const c3=r.vertebrae.find(v=>v.id==='C3')!;
+    close(h.center[1],c3.center[1]);close(h.tipCenterZ-h.vertebralAnterior,h.vertebralGap);
+    const hAP=bounds(hm,[0,0,1],h.center);close(hAP[1]-hAP[0],h.apLength);
+    close(point(hm,hm.positions.length/3-1)[0]-point(hm,0)[0],h.tipSpan);
+    close(Math.hypot(h.tipSpan/2-h.rootHalf,h.rootZ-h.tipCenterZ),h.greaterLength);
+    close(2*Math.atan2(h.tipSpan/2-h.rootHalf,h.rootZ-h.tipCenterZ)*180/Math.PI,h.hornAngle);
+    for(const side of ['left','right'] as const){
+      const f=r.longBones.find(b=>b.id===side+'.femur')!,t=r.longBones.find(b=>b.id===side+'.tibia')!,p=r.patellae[side];
+      const ff=boneFrame(f),tf=boneFrame(t),fm=longBoneMesh(f),tm=longBoneMesh(t),pm=patellaMesh(p);
+      solid(fm);solid(tm);const volume=solid(pm);count+=3;
+      assert.ok(volume>9000&&volume<30500);
+      const gap=bounds(tm,tf.axis,f.distal)[0]-bounds(fm,tf.axis,f.distal)[1];
+      close(gap,male?5.7:4.8,.002);minGap=Math.min(minGap,gap);maxGap=Math.max(maxGap,gap);
+      const reg=tibialRegistration(f,tf.axis,sexProfile,t.proximalOffset);
+      close(dot(difference(t.proximal,f.distal),tf.axis),reg.offset,.002);
+      const rim=Array.from({length:20},(_,i)=>difference(point(fm,fm.distalRimVertex+i),f.distal));
+      close(Math.max(...rim.map(v=>dot(v,ff.ml)))-Math.min(...rim.map(v=>dot(v,ff.ml))),r.postcranial.FEB);
+      const AP=Math.max(...rim.map(v=>dot(v,ff.ap)))-Math.min(...rim.map(v=>dot(v,ff.ap)));
+      maxAPDeficit=Math.max(maxAPDeficit,Math.abs(AP-f.knee!.condyleAP));
+      assert.ok(AP>f.knee!.condyleAP-1.6);
+      const notch=dot(rim[15],ff.ap)-Math.min(...rim.map(v=>dot(v,ff.ap)));
+      close(notch,f.knee!.notchDepth,.002);
+      const plateau=Array.from({length:20},(_,i)=>difference(point(tm,1+i),p.tibialPlateau));
+      close(Math.max(...plateau.map(v=>dot(v,tf.ml)))-Math.min(...plateau.map(v=>dot(v,tf.ml))),r.postcranial.TPB);
+      close(Math.max(...plateau.map(v=>dot(v,tf.ap)))-Math.min(...plateau.map(v=>dot(v,tf.ap))),t.proximalDiameters[1]);
+      close(p.width,(male?47.68:41.44)*r.postcranial.FEB/base.FEB);
+      close(dot(difference(p.center,f.distal),p.lateral),.08*r.postcranial.FEB);
+      close(-dot(difference(p.inferiorArticular,p.tibialPlateau),tf.axis)/p.articularLength,.8);
+      const distance=Math.min(...Array.from({length:pm.positions.length/3},(_,i)=>Math.hypot(...difference(point(pm,i),p.inferiorArticular))));
+      assert.ok(distance<.001,'inferior articular landmark lies on actual surface');
+      for(const [axis,target] of [[p.lateral,p.width],[p.superior,p.height],[p.anterior,p.thickness]] as [Vec3,number][]){
+        const b=bounds(pm,axis,p.center);close(b[1]-b[0],target);
+      }
+      const localFem=Array.from({length:fm.positions.length/3},(_,i)=>difference(point(fm,i),f.distal)).filter(v=>dot(v,ff.axis)>-f.knee!.condyleHeight*1.2);
+      const patGap=bounds(pm,p.anterior,f.distal)[0]-Math.max(...localFem.map(v=>dot(v,p.anterior)));
+      close(patGap,p.gap,.002);maxPatellarGap=Math.max(maxPatellarGap,patGap);
+    }
+  }
+  console.log(`Knee/hyoid: ${count} closed surfaces; tibiofemoral projected gap ${minGap.toFixed(3)}-${maxGap.toFixed(3)} mm, patellofemoral plane gap ${maxPatellarGap.toFixed(3)} mm, sagittal rim AP deficit <= ${maxAPDeficit.toFixed(3)} mm`);
 });

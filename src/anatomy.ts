@@ -1,3 +1,4 @@
+import {buildPatella,buildHyoid,type PatellaSpec,type HyoidSpec} from './kneeHyoid.ts';
 import { footTargets, buildFoot, ankleHeight, type FootSpec } from './foot.ts';
 import { buildHand, type HandSpec } from './hand.ts';
 import { buildCraniovertebral, condyleField, foramenMagnumField, type CraniovertebralSpec } from './upperCervical.ts';
@@ -6,7 +7,7 @@ import { buildSternum,type SternumSpec } from './sternum.ts';
 import { buildRibs,ribDemographics,type RibDemographics,type RibSpec } from './ribs.ts';
 import { vertebralChain, type VertebraSpec } from './spine.ts';
 import { pelvisAnchors, type PelvisAnchors } from './pelvis.ts';
-import { postcranialTargets, postcranialReference, longBoneDimensions, companionLongBones, jointSpan, vectorUnit, move, type PostcranialMeasurements, type LongBoneSpec } from './postcranial.ts';
+import { postcranialTargets, postcranialReference, longBoneDimensions, companionLongBones, jointSpan, vectorUnit, move, tibialRegistration, type PostcranialMeasurements, type LongBoneSpec } from './postcranial.ts';
 import { mandibleTargets, placeMandible, type MandibleTargets } from './mandible.ts';
 import { cranialTargets, cranialResidual, maxillaryLandmarks, type CranialMeasurements } from './cranial.ts';
 
@@ -305,6 +306,8 @@ export interface AnatomyRig {
   craniovertebral:CraniovertebralSpec;
   hands:{left:HandSpec;right:HandSpec};
   feet:{left:FootSpec;right:FootSpec};
+  patellae:{left:PatellaSpec;right:PatellaSpec};
+  hyoid:HyoidSpec;
   statureReferenceMm:number;
   statureProxyMm:number;
 }
@@ -511,7 +514,19 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
   const statureReferenceMm=(params.sexProfile==='male'?428.5:435.6)+2.72*postcranial.FML;
   const footDimensions=footTargets(params.sexProfile,statureReferenceMm,postcranial.FML,postcranial.TML);
   const ankleY=ankleHeight(footDimensions,long.tibia.distalOffset);
-  const kneeY=ankleY+Math.sqrt(jointSpan(long.tibia)**2-(kneeHalf-ankleHalf)**2-(18*hScale)**2);
+  // The knee rotation center is inside the distal femoral condyles. The
+  // tibial plateau is below the physical femoral surface by a reference gap.
+  const femY=Math.sqrt(jointSpan(long.femur)**2-(hipHalf-kneeHalf)**2-(14*hScale)**2);
+  const femAxis=vectorUnit([kneeHalf-hipHalf,-femY,14*hScale]);
+  const kneeProxy:LongBoneSpec={id:'left.femur',name:'femur',proximal:move([0,0,0],femAxis,-jointSpan(long.femur)),distal:[0,0,0],...long.femur};
+  let kneeSpan=jointSpan(long.tibia)+long.femur.distalOffset+long.tibia.proximalOffset+5;
+  let kneeY=0,tibiaRegistrationOffset=0;
+  for(let i=0;i<8;i++){
+    kneeY=ankleY+Math.sqrt(kneeSpan**2-(kneeHalf-ankleHalf)**2-(18*hScale)**2);
+    const tibAxis=vectorUnit([ankleHalf-kneeHalf,ankleY-kneeY,-18*hScale]);
+    tibiaRegistrationOffset=tibialRegistration(kneeProxy,tibAxis,params.sexProfile,long.tibia.proximalOffset).offset;
+    kneeSpan=jointSpan(long.tibia)+tibiaRegistrationOffset;
+  }
   const pelvisY=kneeY+Math.sqrt(jointSpan(long.femur)**2-(hipHalf-kneeHalf)**2-(14*hScale)**2);
 
   const pelvicWorld=(p:Vec3,side=1):Vec3=>[side*p[0],pelvisY+p[1],-6*hScale+p[2]];
@@ -561,14 +576,17 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
   for(const side of ['left','right'] as const){
     const j=body[side];
     longBones.push(
-      {id:side+'.femur',name:'femur',proximal:j.hip,distal:j.knee,...long.femur},
-      {id:side+'.tibia',name:'tibia',proximal:j.knee,distal:j.ankle,...long.tibia},
+      {id:side+'.femur',name:'femur',proximal:j.hip,distal:j.knee,...long.femur,knee:{...long.femur.knee!,side:side==='left'?1:-1}},
+      {id:side+'.tibia',name:'tibia',proximal:move(j.knee,vectorUnit(j.ankle.map((p,i)=>p-j.knee[i]) as Vec3),tibiaRegistrationOffset),distal:j.ankle,...long.tibia},
       {id:side+'.humerus',name:'humerus',proximal:j.shoulder,distal:j.elbow,...long.humerus},
       {id:side+'.radius',name:'radius',proximal:j.elbow,distal:j.wrist,...long.radius},
     );
   }
 
   const pairedBones=companionLongBones(longBones,params.sexProfile);
+  const kneeSide=(side:'left'|'right')=>buildPatella(params.sexProfile,side==='left'?1:-1,longBones.find(b=>b.id===side+'.femur')!,longBones.find(b=>b.id===side+'.tibia')!,reference.FEB);
+  const patellae={left:kneeSide('left'),right:kneeSide('right')};
+  const hyoid=buildHyoid(params.sexProfile,vertebrae.find(v=>v.id==='C3')!);
   const hands={left:buildHand(params.sexProfile,1,statureReferenceMm,body.left.elbow,body.left.wrist,long.radius.distalOffset),right:buildHand(params.sexProfile,-1,statureReferenceMm,body.right.elbow,body.right.wrist,long.radius.distalOffset)};
   body.left.hand=hands.left.registration.mcp[2];body.right.hand=hands.right.registration.mcp[2];
   const feet={left:buildFoot(params.sexProfile,1,footDimensions,body.left.ankle),right:buildFoot(params.sexProfile,-1,footDimensions,body.right.ankle)};
@@ -591,7 +609,7 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
     left,
     right,
     midline: { nasion, basion, prosthion, infradentale, gnathion, pogonion, symphysis, glabella, noseTip, subnasale, upperLip, lowerLip, menton },
-    body,postcranial,longBones,pairedBones,pelvisAnatomy,vertebrae,statureProxyMm,ribDemographics:ribDemo,ribs,sternum,shoulderGirdle,craniovertebral,statureReferenceMm,hands,feet,
+    body,postcranial,longBones,pairedBones,pelvisAnatomy,vertebrae,statureProxyMm,ribDemographics:ribDemo,ribs,sternum,shoulderGirdle,craniovertebral,statureReferenceMm,hands,feet,patellae,hyoid,
   };
 }
 

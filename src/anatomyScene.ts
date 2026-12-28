@@ -1,3 +1,4 @@
+import {patellaMesh,hyoidMesh} from './kneeHyoid.ts';
 import {footBoneMesh,type FootSpec} from './foot.ts';
 import {handBoneMesh,handWorld,type HandSpec} from './hand.ts';
 // Skeleton-driven full-body Human IN SKIN (Three.js):
@@ -644,6 +645,15 @@ export class SkinnedAnatomyHuman {
       const pTroch = mm3(limb.trochanter);
       const pKnee = mm3(limb.knee);
       const pAnk = mm3(limb.ankle);
+      const patella=side>0?rig.patellae.left:rig.patellae.right;
+      const femur=rig.longBones.find(b=>b.id===(side>0?'left.femur':'right.femur'))!, tibia=rig.longBones.find(b=>b.id===(side>0?'left.tibia':'right.tibia'))!;
+      const kneecap=mm3(patella.center);
+      const kneeFront=kneecap[2]+patella.thickness*.0005+.006;
+      const kneeBack=pKnee[2]-femur.distalDiameters[1]*.0005-.008;
+      const kneeSection:[number,number,number]=[pKnee[0],pKnee[1]+(kneecap[1]-pKnee[1])*.45,(kneeFront+kneeBack)*.5];
+      const kneeRx=Math.max(.050*legScale,femur.distalDiameters[0]*.0005+.006);
+      const kneeRz=(kneeFront-kneeBack)*.5;
+      const plateau=mm3(patella.tibialPlateau);
       const lerp3 = (a: [number, number, number], b: [number, number, number], t: number): [number, number, number] => [
         a[0] + (b[0] - a[0]) * t,
         a[1] + (b[1] - a[1]) * t,
@@ -664,7 +674,8 @@ export class SkinnedAnatomyHuman {
         { p: thighTop, rx: (female ? 0.094 : 0.088) * legScale, rz: (female ? 0.096 : 0.092) * legScale, w: [[idx.root, 0.58], [idx[`thigh${s}`], 0.42]] },
         { p: thighUpper, rx: (female ? 0.088 : 0.084) * legScale, rz: (female ? 0.090 : 0.088) * legScale, w: [[idx.root, 0.2], [idx[`thigh${s}`], 0.8]] },
         { p: lerp3(thighUpper, pKnee, 0.48), rx: 0.068 * legScale, rz: 0.072 * legScale, w: [[idx[`thigh${s}`], 1]] },
-        { p: pKnee, rx: 0.050 * legScale, rz: 0.053 * legScale, w: [[idx[`thigh${s}`], 0.5], [idx[`calf${s}`], 0.5]] },
+        { p: kneeSection, rx:kneeRx, rz:kneeRz, w: [[idx[`thigh${s}`], 0.5], [idx[`calf${s}`], 0.5]] },
+        { p: plateau, rx:tibia.proximalDiameters[0]*.0005+.009,rz:tibia.proximalDiameters[1]*.0005+.014,w:[[idx[`calf${s}`],.85],[idx[`thigh${s}`],.15]] },
         { p: lerp3(pKnee, pAnk, 0.30), rx: 0.054 * legScale, rz: 0.058 * legScale, w: [[idx[`calf${s}`], 1]] },
         { p: lerp3(pKnee, pAnk, 0.72), rx: 0.038 * legScale, rz: 0.041 * legScale, w: [[idx[`calf${s}`], 0.9], [idx[`foot${s}`], 0.1]] },
         { p: pAnk, rx: 0.034 * legScale, rz: 0.036 * legScale, w: [[idx[`calf${s}`], 0.35], [idx[`foot${s}`], 0.65]] },
@@ -747,6 +758,19 @@ export class SkinnedAnatomyHuman {
       bones[binding].add(obj);this.boneObjects.push(obj);this.disposables.push(geo);
     }
 
+    for(const side of ['left','right'] as const){
+      const spec=rig.patellae[side],binding=side==='left'?'thighL':'thighR',base=worldPos[binding],source=patellaMesh(spec);
+      const geo=new THREE.BufferGeometry();
+      geo.setAttribute('position',new THREE.BufferAttribute(source.positions.map((v,i)=>v*.001-base[i%3]),3));
+      geo.setIndex(new THREE.BufferAttribute(source.indices,1));geo.computeVertexNormals();
+      const obj=new THREE.Mesh(geo,boneMat);obj.name=spec.id;obj.castShadow=true;
+      bones[binding].add(obj);this.boneObjects.push(obj);this.disposables.push(geo);
+    }
+    const hyoidSrc=hyoidMesh(rig.hyoid),hyoidGeo=new THREE.BufferGeometry();
+    hyoidGeo.setAttribute('position',new THREE.BufferAttribute(hyoidSrc.positions.map((v,i)=>v*.001-worldPos.neck[i%3]),3));
+    hyoidGeo.setIndex(new THREE.BufferAttribute(hyoidSrc.indices,1));hyoidGeo.computeVertexNormals();
+    const hyoidObj=new THREE.Mesh(hyoidGeo,boneMat);hyoidObj.name='hyoid';hyoidObj.castShadow=true;
+    bones.neck.add(hyoidObj);this.boneObjects.push(hyoidObj);this.disposables.push(hyoidGeo);
     for(const side of ['left','right'] as const){
       const binding=side==='left'?'handL':'handR',base=worldPos[binding];
       for(const spec of rig.hands[side].bones){
