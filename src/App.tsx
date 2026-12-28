@@ -1770,12 +1770,12 @@ export default function App() {
             <Bone className="w-3.5 h-3.5" />
             <span className="hidden xl:inline">Скелет</span>
           </button>
-          {isHumanoid&&!meshState&&(['muscle','fat'] as const).map(view=>(
-            <button key={view} type="button" title={view==='muscle'?'Мышцы и сухожилия':'Подкожный жир'}
+          {isHumanoid&&!meshState&&(['muscle','cartilage','fat'] as const).map(view=>(
+            <button key={view} type="button" title={view==='muscle'?'Мышцы и сухожилия':view==='cartilage'?'Хрящи и межпозвонковые диски':'Подкожный жир'}
               aria-pressed={anatomyView===view}
               onClick={()=>{const next=anatomyView===view?'skin':view;setAnatomyView(next);setShowSkeleton(false);engineRef.current?.setAnatomyTissueView(next);}}
               className={'px-2 py-1.5 rounded-lg text-xs whitespace-nowrap cursor-pointer '+(anatomyView===view?'bg-amber-500/20 text-amber-300':'text-slate-300 hover:text-white hover:bg-white/8')}>
-              {view==='muscle'?'Мышцы':'Жир'}
+              {view==='muscle'?'Мышцы':view==='cartilage'?'Хрящи':'Жир'}
             </button>
           ))}
 

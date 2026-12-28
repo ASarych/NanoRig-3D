@@ -75,3 +75,7 @@ its correction. All four repeated body skin and fat meshes are each
 one closed component; sampled external muscle residual maximum
 decreases 39.04 → 5.06 mm. The new regression constrains the
 maximum cervical body-envelope Y and both tissue-interface topologies.
+
+P24 independent cartilage verification and remaining anatomical gaps:
+[CARTILAGE.md](CARTILAGE.md). Sampled contacts and manifold topology are
+separate from clinical morphology or dynamic validation.

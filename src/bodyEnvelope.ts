@@ -149,6 +149,7 @@ function torsoPart(r:AnatomyRig,soft:BodySoftTissue){
  const b=r.body,e=soft.externalTargets,hipX=e.hipbreadth/2,hipZ=e.buttockdepth/2,waistX=e.waistbreadth/2,waistZ=e.waistdepth/2,
   chestX=e.chestbreadth/2,chestZ=e.chestdepth/2,neck=e.neckcircumference/(2*Math.PI);
  const meshes=[...soft.boneMeshes.entries()].filter(([id])=>id.includes('.rib')||id.startsWith('sternum')||id.endsWith('osCoxae')||/^[CTL]\d/.test(id)).map(x=>x[1]);
+ meshes.push(...soft.cartilageMeshes.filter(m=>m.kind==='costal'||m.kind==='disc'||m.kind==='laryngeal'));
  const muscles=soft.muscles.filter(m=>m.region==='torso'||m.region==='hip'||m.region==='shoulder');
  const pointsForCenter=meshes;
  function centerZ(y:number,fallback:number){
@@ -219,6 +220,7 @@ function limbPart(r:AnatomyRig,soft:BodySoftTissue,s:Side,arm:boolean){
  }
  // Include exact generated cortical support and named belly geometry.
  const meshes=ids.flatMap(id=>soft.boneMeshes.has(id)?[soft.boneMeshes.get(id)!]:[]);
+ meshes.push(...soft.cartilageMeshes.filter(m=>m.side===s&&(m.kind==='articular'||m.kind==='meniscus')&&m.boneIds.some(id=>ids.includes(id))));
  for(const m of soft.muscles)if(m.side===s){
   if(arm){
    if(m.region==='upperArm'||m.region==='forearm'||m.name==='Deltoid'){

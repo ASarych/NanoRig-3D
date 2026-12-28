@@ -34,3 +34,7 @@ The sternum is generated as three separate surfaces from 100 Greek adult MDCT ob
 - Still needed: measured cross-section stations and out-of-plane rib curve; costal cartilage dimensions and topology, sternum and costal facets placement, independent subject-level whole-thorax validation, shoulder girdle etc. Do not call this a complete biomechanical or medical skeleton.
 
 Current package-20 cross-bone articulation and independent global witness: [ARTICULATION.md](ARTICULATION.md). Earlier local measurements and their limitations above remain provenance; global contact status is [ASSEMBLY.md](ASSEMBLY.md).
+
+P24 provides separately generated costochondral/sternocostal solids and
+costal arch registration; measurement definitions, packing residuals and
+source provenance are in [CARTILAGE.md](CARTILAGE.md).

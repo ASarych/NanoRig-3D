@@ -19,6 +19,8 @@ add('head.skin',head.skinMesh,'skin',origin);
 add('cranium',headBones.cranium,'bone',origin);add('mandible',headBones.mandible,'bone',origin);
 add('head.muscle',extractAnatomyLayer(head.volume,'muscle'),'muscle',origin);
 add('head.fat',extractAnatomyLayer(head.volume,'fat'),'fat',origin);
+add('head.cartilage',extractAnatomyLayer(head.volume,'cartilage'),'cartilage',origin);
+if(!envelopeOnly)for(const m of soft.cartilageMeshes)add(m.id,m,'cartilage');
 if(!envelopeOnly)for(const m of soft.muscles){add(m.id,m,'muscle');for(let i=0;i<m.tendonMeshes.length;i++)add(m.id+'.tendon'+i,m.tendonMeshes[i],'tendon');}
 const unified=buildUnifiedBodyEnvelope(r,envelope);add('body.skin',unified.skin,'skin');add('body.fat.outer',unified.fat,'fat');
 if(!envelopeOnly){

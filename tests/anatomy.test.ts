@@ -1269,6 +1269,19 @@ test('bone-conditioned muscle attachments and volume respond to anatomy; unified
  const {buildBodyEnvelope,buildUnifiedBodyEnvelope}=await import('../src/bodyEnvelope.ts');
  const r=solveAnatomyRig({sexProfile:'male'}),s=buildBodySoftTissue(r);
  assert.equal(s.muscles.length,126);
+ const cartilage=s.cartilageMeshes;
+ assert.equal(cartilage.filter(x=>x.kind==='costal').length,20);
+ assert.equal(cartilage.filter(x=>x.kind==='disc').length,23);
+ assert.equal(cartilage.filter(x=>x.kind==='laryngeal').length,22);
+ assert.equal(cartilage.filter(x=>x.kind==='meniscus').length,4);
+ for(const side of ['left','right'])for(const joint of ['hip','knee','patellofemoral','shoulder','elbow','ankle','wrist'])
+  assert.ok(cartilage.some(x=>x.kind==='articular'&&x.id.startsWith(side+'.'+joint+'.')),joint);
+ for(const x of cartilage){
+  assert.ok(x.positions.every(Number.isFinite)&&x.volumeMl>0,x.id);
+  const n=x.positions.length/3,e=new Map<number,number>();
+  for(let i=0;i<x.indices.length;i+=3)for(const [u,v] of [[x.indices[i],x.indices[i+1]],[x.indices[i+1],x.indices[i+2]],[x.indices[i+2],x.indices[i]]]){const k=Math.min(u,v)*n+Math.max(u,v);e.set(k,(e.get(k)??0)+1);}
+  assert.ok([...e.values()].every(k=>k===2),x.id);
+ }
  const shifted=solveAnatomyRig({sexProfile:'male',femurLength:1}),change=buildBodySoftTissue(shifted);
  const rect=(x:typeof s)=>x.muscles.find(m=>m.side==='left'&&m.name==='Rectus femoris')!;
  const a=rect(s),b=rect(change);

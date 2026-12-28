@@ -167,3 +167,7 @@ must estimate independent skin curvature/tension and local thickness
 from measured surface and tissue evidence instead of only a
 section-offset envelope. Do not treat this witness as a finished
 human skin model.
+
+P24 adds independent source-conditioned [cartilage solids](CARTILAGE.md)
+under the existing outer envelope. The P23 skin/fat method and measurements
+above remain a historical preview, not final skin anatomy.

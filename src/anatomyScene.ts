@@ -30,7 +30,7 @@ import {
   type Vec3,
 } from './anatomy';
 
-export type AnatomyTissueView = 'skin' | 'bone' | 'muscle' | 'fat';
+export type AnatomyTissueView = 'skin' | 'bone' | 'muscle' | 'fat' | 'cartilage';
 
 export interface HumanAppearance {
   skinColor: string;
@@ -424,6 +424,7 @@ export class SkinnedAnatomyHuman {
   private boneObjects: THREE.Object3D[]=[];
   private muscleObjects: THREE.Object3D[]=[];
   private fatObjects: THREE.Object3D[]=[];
+  private cartilageObjects: THREE.Object3D[]=[];
   private tissueView:AnatomyTissueView='skin';
   private pelvicPreviewBuilt=false;
   private spinePreviewBuilt=false;
@@ -571,7 +572,8 @@ export class SkinnedAnatomyHuman {
     const muscleMat=new THREE.MeshStandardMaterial({color:'#9a4635',roughness:.76,wireframe:this.wireframe});
     const tendonMat=new THREE.MeshStandardMaterial({color:'#e2d3b5',roughness:.70,wireframe:this.wireframe});
     const fatMat=new THREE.MeshStandardMaterial({color:'#d9aa50',roughness:.78,wireframe:this.wireframe});
-    this.disposables.push(muscleMat,tendonMat,fatMat);
+    const cartilageMat=new THREE.MeshStandardMaterial({color:'#82bac9',roughness:.69,wireframe:this.wireframe});
+    this.disposables.push(muscleMat,tendonMat,fatMat,cartilageMat);
     const addTissue=(id:string,mesh:TissueMesh,material:THREE.Material,region:EnvelopeRegion,side:'left'|'right'|undefined,objects:THREE.Object3D[],unifiedWeights=false)=>{
       const geo=new THREE.BufferGeometry(),positions=mesh.positions.map(v=>v*.001);
       const n=positions.length/3,si=new Uint16Array(n*4),sw=new Float32Array(n*4);
@@ -587,13 +589,17 @@ export class SkinnedAnatomyHuman {
     };
     addTissue('body.skin',unified.skin,bodySkinMat,'torso',undefined,this.skinObjects,true);
     addTissue('body.fat.outer',unified.fat,fatMat,'torso',undefined,this.fatObjects,true);
+    for(const m of soft.cartilageMeshes){
+      const region:EnvelopeRegion=(m.kind==='articular'||m.kind==='meniscus')?(m.id.includes('.hip.')||m.id.includes('.knee.')||m.id.includes('.patellofemoral.')?'thigh':m.id.includes('.ankle.')?'calf':m.id.includes('.wrist.')?'forearm':'upperArm'):'torso';
+      addTissue(m.id,m,cartilageMat,region,m.kind==='articular'||m.kind==='meniscus'?m.side:undefined,this.cartilageObjects);
+    }
     for(const m of soft.muscles){
       addTissue(m.id,m,muscleMat,m.region,m.side,this.muscleObjects);
       for(let i=0;i<m.tendonMeshes.length;i++)addTissue(m.id+'.tendon'+i,m.tendonMeshes[i],tendonMat,m.region,m.side,this.muscleObjects);
     }
     // The independent inherited craniofacial tissue fields remain
     // visible with their respective full-body preview layer.
-    for(const [layer,material,objects] of [['muscle',muscleMat,this.muscleObjects],['fat',fatMat,this.fatObjects]] as const){
+    for(const [layer,material,objects] of [['muscle',muscleMat,this.muscleObjects],['fat',fatMat,this.fatObjects],['cartilage',cartilageMat,this.cartilageObjects]] as const){
       const m=extractAnatomyLayer(volume,layer,appearance.skinColor),geo=buildHeadGeometry(m),obj=new THREE.Mesh(geo,material);
       obj.name='head.'+layer;obj.castShadow=obj.receiveShadow=true;bones.head.add(obj);objects.push(obj);this.disposables.push(geo);
     }
@@ -878,12 +884,13 @@ export class SkinnedAnatomyHuman {
 
   setTissueView(view:AnatomyTissueView):void{
     this.tissueView=view;this.showSkeleton=view==='bone';
-    if(view==='bone'||view==='muscle'){this.ensurePelvisPreview();this.ensureSpinePreview();}
+    if(view==='bone'||view==='muscle'||view==='cartilage'){this.ensurePelvisPreview();this.ensureSpinePreview();}
     if(this.skeletonHelper)this.skeletonHelper.visible=view==='bone';
     for(const obj of this.skinObjects)obj.visible=view==='skin';
-    for(const obj of this.boneObjects)obj.visible=view==='bone'||view==='muscle'||(view==='fat'&&['cranium','mandible'].includes(obj.name));
+    for(const obj of this.boneObjects)obj.visible=view==='bone'||view==='muscle'||view==='cartilage'||(view==='fat'&&['cranium','mandible'].includes(obj.name));
     for(const obj of this.muscleObjects)obj.visible=view==='muscle';
     for(const obj of this.fatObjects)obj.visible=view==='fat';
+    for(const obj of this.cartilageObjects)obj.visible=view==='cartilage'||view==='muscle';
   }
 
   setWireframe(v: boolean): void {
@@ -908,7 +915,7 @@ export class SkinnedAnatomyHuman {
     this.group.clear();
     this.bones = {};
     this.boneList = [];
-    this.skinObjects=[];this.boneObjects=[];this.muscleObjects=[];this.fatObjects=[];this.pelvicPreviewBuilt=false;this.spinePreviewBuilt=false;
+    this.skinObjects=[];this.boneObjects=[];this.muscleObjects=[];this.fatObjects=[];this.cartilageObjects=[];this.pelvicPreviewBuilt=false;this.spinePreviewBuilt=false;
     if (this.skeletonHelper) {
       this.skeletonHelper.dispose();
       this.skeletonHelper = null;

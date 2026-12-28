@@ -10,6 +10,7 @@ import {handBoneMesh} from './hand.ts';
 import {clavicleMesh,sampleScapula,scapulaWorld} from './shoulder.ts';
 import {sampleVertebra,vertebraWorld} from './spine.ts';
 import {sternumMeshes} from './sternum.ts';
+import {buildBodyCartilage,type CartilageSolid} from './bodyCartilage.ts';
 import {MUSCLE_BONE_REFERENCE,MUSCLE_VOLUME_FIT,LOWER_SHAPE_FIT,LOWER_DTI_FIT,BODY_EXTERNAL_FIT} from './bodySoftFit.ts';
 
 type Side='left'|'right';
@@ -32,6 +33,7 @@ export interface BodySoftTissue {
   externalTargets:Record<keyof typeof BODY_EXTERNAL_FIT.male.targets,number>;
   fatThicknessMm:{upperArm:number;forearm:number;thigh:number;calf:number;torso:number;hip:number;shoulder:number};
   boneMeshes:Map<string,TissueMesh>;
+  cartilageMeshes:CartilageSolid[];
 }
 const clamp=(x:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,x));
 const add=(a:Vec3,b:Vec3)=>move(a,b,1),mul=(a:Vec3,t:number)=>move([0,0,0],a,t);
@@ -70,7 +72,7 @@ function nearest(m:TissueMesh,p:Vec3){
 function surface(map:Map<string,TissueMesh>,id:string,p:Vec3):MuscleAttachment{
  const m=map.get(id);return {bone:id,point:m?nearest(m,p):p};
 }
-function skeletonMeshes(r:AnatomyRig){
+export function skeletonMeshes(r:AnatomyRig){
  const map=new Map<string,TissueMesh>();
  for(const b of [...r.longBones,...r.pairedBones])map.set(b.id,longBoneMesh(b));
  const pelvOrigin:Vec3=[r.body.pelvis[0],r.body.pelvis[1],r.body.left.hip[2]];
@@ -536,6 +538,6 @@ export function buildBodySoftTissue(r:AnatomyRig):BodySoftTissue{
  const old=softCache.get(r);if(old)return old;
  const boneMeshes=skeletonMeshes(r),volumes=boneVolumes(r,boneMeshes),external=externalTargets(r);
  const muscles=(['left','right'] as const).flatMap(s=>[...sourceLower(r,s,boneMeshes,volumes[s]),...sourceUpper(r,s,boneMeshes,volumes[s],external)]);
- const result={muscles,boneVolumes:volumes,externalTargets:external,fatThicknessMm:fatThickness(r),boneMeshes};
+ const result={muscles,boneVolumes:volumes,externalTargets:external,fatThicknessMm:fatThickness(r),boneMeshes,cartilageMeshes:buildBodyCartilage(r,boneMeshes)};
  softCache.set(r,result);return result;
 }
