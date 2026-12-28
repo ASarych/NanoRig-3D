@@ -14,7 +14,7 @@ const length=(a:Vec3,b:Vec3)=>Math.hypot(...difference(a,b));
 const rotate=(p:Vec3,axis:Vec3,theta:number)=>add(add(scale(p,Math.cos(theta)),scale(cross(axis,p),Math.sin(theta))),scale(axis,dot(axis,p)*(1-Math.cos(theta))));
 
 export const scapulaLocal=(sex:SexProfile,statureMm:number)=>{
-  const q=SCAPULA_TARGETS[sex],height=clamp(statureMm,...q.heightRangeMm);
+  const q=SCAPULA_TARGETS[sex],height=clamp(statureMm,q.heightRangeMm[0],q.heightRangeMm[1]);
   return q.landmarksMm.map(p=>p.map(v=>v*height/q.meanHeightMm) as Vec3);
 };
 
