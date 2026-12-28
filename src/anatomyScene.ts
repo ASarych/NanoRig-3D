@@ -1,3 +1,4 @@
+import {footBoneMesh,type FootSpec} from './foot.ts';
 import {handBoneMesh,handWorld,type HandSpec} from './hand.ts';
 // Skeleton-driven full-body Human IN SKIN (Three.js):
 // - Driven underneath by solveAnatomyRig() Male / Female skeletal dimensions, landmarks & soft-tissue layers
@@ -384,6 +385,29 @@ function buildHandGroup(
   return group;
 }
 
+function buildFootToes(spec:FootSpec,ankle:Vec3,mat:THREE.Material,disposables:{dispose():void}[]):THREE.Group{
+ const g=new THREE.Group(),local=(p:Vec3)=>new THREE.Vector3(...p.map((v,i)=>(v-ankle[i])*.001) as Vec3);
+ const ankleGeo=new THREE.SphereGeometry(1,20,14),ankleMesh=new THREE.Mesh(ankleGeo,mat);
+ const centerY=spec.registration.talarTop[1]-18;
+ ankleMesh.position.copy(local([ankle[0],centerY,ankle[2]]));
+ ankleMesh.scale.set(spec.targets.external.bimalleolarbreadth*.0005,Math.max(.028,(ankle[1]-centerY)*.001+.018),spec.targets.talus[0]*.00068);
+ ankleMesh.castShadow=ankleMesh.receiveShadow=true;g.add(ankleMesh);disposables.push(ankleGeo);
+
+ for(let i=0;i<5;i++){
+   const ray=spec.bones.filter(b=>b.digit===i&&b.kind!=='metatarsal');
+   const start=ray[0].start,end=ray[ray.length-1].end,a=local(start),z=local(end);
+   const w=Math.max(...ray.flatMap(b=>b.sections.map(s=>s.width))),h=Math.max(...ray.flatMap(b=>b.sections.map(s=>s.height)));
+   const geo=new THREE.SphereGeometry(1,20,14),obj=new THREE.Mesh(geo,mat);
+   const center=a.clone().add(z).multiplyScalar(.5),d=z.clone().sub(a);
+   // Keep external toe length separate from direct skeletal length.
+   const tipPad=i===0?Math.max(3,spec.registration.externalToeResidualMm):4;
+   obj.position.copy(center);obj.rotation.y=Math.atan2(d.x,d.z);
+   obj.scale.set((w/2+2.8)*.001,Math.min((start[1]+end[1])*.0005,(h/2+3)*.001),d.length()/2+tipPad*.001);
+   obj.castShadow=obj.receiveShadow=true;g.add(obj);disposables.push(geo);
+ }
+ return g;
+}
+
 export class SkinnedAnatomyHuman {
   readonly group = new THREE.Group();
   private bones: Record<string, THREE.Bone> = {};
@@ -647,14 +671,24 @@ export class SkinnedAnatomyHuman {
       ];
       addSkinned(buildSkinnedLimbGeometry(legStations, 22));
 
-      // Sculpted bare foot flush on Y = 0
-      const footStations: LimbStation[] = [
-        { p: [pAnk[0], 0.046 * hScale, pAnk[2] - 0.022 * hScale], rx: 0.035 * legScale, rz: 0.036 * legScale, w: [[idx[`foot${s}`], 1]] },
-        { p: [pAnk[0], 0.030 * hScale, pAnk[2] + 0.052 * hScale], rx: 0.040 * legScale, rz: 0.028 * legScale, w: [[idx[`foot${s}`], 1]] },
-        { p: [pAnk[0], 0.020 * hScale, pAnk[2] + 0.132 * hScale], rx: 0.041 * legScale, rz: 0.019 * legScale, w: [[idx[`foot${s}`], 1]] },
-        { p: [pAnk[0], 0.014 * hScale, pAnk[2] + 0.165 * hScale], rx: 0.028 * legScale, rz: 0.013 * legScale, w: [[idx[`foot${s}`], 1]] },
+      // Standing foot envelope follows measured heel/forefoot dimensions
+      // and actual bony head anchors; toes are separate soft-tissue forms.
+      const foot=side>0?rig.feet.left:rig.feet.right,ext=foot.targets.external;
+      const heel=foot.heel.map(v=>v*.001),ball=foot.head[0][2]*.001,mid=foot.head[2][0]*.001;
+      const heelRx=ext.heelbreadth*.0005,ballRx=ext.footbreadthhorizontal*.0005;
+      const heelY=(foot.targets.heelPad+foot.targets.calcaneus[4]*.45)*.001;
+      const headY=Math.max(...foot.head.map(p=>p[1]))*.001;
+      const fw:[[number,number]]=[[idx[`foot${s}`],1]];
+      const footStations:LimbStation[]=[
+        {p:[heel[0],heelY,heel[2]+heelRx*.55],rx:heelRx,rz:heelY,w:fw},
+        {p:[heel[0],heelY,heel[2]+ext.footlength*.00025],rx:heelRx*.95,rz:heelY,w:fw},
+        {p:[(heel[0]+mid)/2,heelY*.9,heel[2]+ext.footlength*.00049],rx:ballRx*.72,rz:heelY*.90,w:fw},
+        {p:[mid,headY,ball-ballRx*.22],rx:ballRx,rz:headY,w:fw},
+        {p:[mid,headY*.82,ball+ballRx*.05],rx:ballRx*.94,rz:headY*.82,w:fw},
       ];
-      addSkinned(buildSkinnedLimbGeometry(footStations, 16));
+      addSkinned(buildSkinnedLimbGeometry(footStations,24));
+      const toes=buildFootToes(foot,limb.ankle,bodySkinMat,this.disposables);
+      bones[`foot${s}`].add(toes);this.skinObjects.push(toes);
     }
 
     // 6. Bone-First Craniofacial Head IN SKIN + Separate Glossy Eyeballs mounted on `head` bone
@@ -717,6 +751,16 @@ export class SkinnedAnatomyHuman {
       const binding=side==='left'?'handL':'handR',base=worldPos[binding];
       for(const spec of rig.hands[side].bones){
         const source=handBoneMesh(spec),geo=new THREE.BufferGeometry();
+        geo.setAttribute('position',new THREE.BufferAttribute(source.positions.map((v,i)=>v*.001-base[i%3]),3));
+        geo.setIndex(new THREE.BufferAttribute(source.indices,1));geo.computeVertexNormals();
+        const obj=new THREE.Mesh(geo,boneMat);obj.name=spec.id;obj.castShadow=true;
+        bones[binding].add(obj);this.boneObjects.push(obj);this.disposables.push(geo);
+      }
+    }
+    for(const side of ['left','right'] as const){
+      const binding=side==='left'?'footL':'footR',base=worldPos[binding];
+      for(const spec of rig.feet[side].bones){
+        const source=footBoneMesh(spec),geo=new THREE.BufferGeometry();
         geo.setAttribute('position',new THREE.BufferAttribute(source.positions.map((v,i)=>v*.001-base[i%3]),3));
         geo.setIndex(new THREE.BufferAttribute(source.indices,1));geo.computeVertexNormals();
         const obj=new THREE.Mesh(geo,boneMat);obj.name=spec.id;obj.castShadow=true;

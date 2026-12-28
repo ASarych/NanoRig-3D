@@ -156,6 +156,7 @@ export function AnatomyPanel({
         </div>
         <div className="text-[10px] text-slate-400 text-center">Рост по FML (референс) · {bodyRig.statureReferenceMm.toFixed(0)} мм</div>
         <div className="text-[10px] text-slate-400 text-center">Кисть (наружный референс) · {bodyRig.hands.left.targets.handlength.toFixed(0)} × {bodyRig.hands.left.targets.handbreadth.toFixed(0)} мм</div>
+        <div className="text-[10px] text-slate-400 text-center">Стопа (наружный референс) · {bodyRig.feet.left.targets.external.footlength.toFixed(0)} × {bodyRig.feet.left.targets.external.footbreadthhorizontal.toFixed(0)} мм</div>
         <div className="grid grid-cols-2 gap-1 text-center rounded-lg bg-white/4 px-2 py-1.5">
           {(['ulna','fibula'] as const).map(name=>(
             <div key={name}>

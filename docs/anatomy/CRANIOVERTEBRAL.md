@@ -150,3 +150,10 @@ vault, actual foramen cavity, bilateral condylar lobes and deleted
 fake neck bone. The exact internal cranial shell topology is not
 validated. Rig still binds C1/C2 to the existing neck bone, not
 a separate clinical articulated C1/C2 movement solver.
+
+The later foot pack ([FEET.md](FEET.md)) replaces the arbitrary
+ankle-height prior with Auerbach's TCH(FML,TML) plus an independently
+measured heel-pad reference and existing tibial cap offset. Neutral
+generated/reference stature changes to ~1581/1620 mm M and
+~1495/1533 mm F. The remaining 39/38 mm mismatch is still explicit;
+the prior skull-base/neck constraints have not been scaled or altered.

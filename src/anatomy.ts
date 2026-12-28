@@ -1,3 +1,4 @@
+import { footTargets, buildFoot, ankleHeight, type FootSpec } from './foot.ts';
 import { buildHand, type HandSpec } from './hand.ts';
 import { buildCraniovertebral, condyleField, foramenMagnumField, type CraniovertebralSpec } from './upperCervical.ts';
 import { buildShoulder, type ShoulderGirdle } from './shoulder.ts';
@@ -303,6 +304,7 @@ export interface AnatomyRig {
   shoulderGirdle:{left:ShoulderGirdle;right:ShoulderGirdle};
   craniovertebral:CraniovertebralSpec;
   hands:{left:HandSpec;right:HandSpec};
+  feet:{left:FootSpec;right:FootSpec};
   statureReferenceMm:number;
   statureProxyMm:number;
 }
@@ -503,7 +505,12 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
   // not the quadriceps Q-angle, which requires ASIS, patella and tibial tuberosity.
   const kneeHalf=Math.max(35,hipHalf-(profile.id==='male'?16:25.5)*pelvisScale);
   const ankleHalf=kneeHalf*.94;
-  const ankleY=78*hScale;
+  // Separate adult skeletal stature reference for source regressions. This
+  // is Ruff 2012 European Holocene femur maximum length RMA, not geometry
+  // and not a measurement of this generated character's external height.
+  const statureReferenceMm=(params.sexProfile==='male'?428.5:435.6)+2.72*postcranial.FML;
+  const footDimensions=footTargets(params.sexProfile,statureReferenceMm,postcranial.FML,postcranial.TML);
+  const ankleY=ankleHeight(footDimensions,long.tibia.distalOffset);
   const kneeY=ankleY+Math.sqrt(jointSpan(long.tibia)**2-(kneeHalf-ankleHalf)**2-(18*hScale)**2);
   const pelvisY=kneeY+Math.sqrt(jointSpan(long.femur)**2-(hipHalf-kneeHalf)**2-(14*hScale)**2);
 
@@ -515,10 +522,6 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
   const craniovertebral=buildCraniovertebral(params.sexProfile,vertebrae.find(v=>v.id==='C3')!,basion);
   const headOrigin=craniovertebral.headOrigin;
   const statureProxyMm=profile.statureMm+(headOrigin[1]-profile.headOriginY);
-  // Separate adult skeletal stature reference for source regressions. This
-  // is Ruff 2012 European Holocene femur maximum length RMA, not geometry
-  // and not a measurement of this generated character's external height.
-  const statureReferenceMm=(params.sexProfile==='male'?428.5:435.6)+2.72*postcranial.FML;
   const ribDemo=ribDemographics(params.sexProfile,params.ribAge,params.ribWeight,statureReferenceMm);
   const ribs=buildRibs(vertebrae,ribDemo);
   const sternum=buildSternum(params.sexProfile,ribs);
@@ -568,6 +571,11 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
   const pairedBones=companionLongBones(longBones,params.sexProfile);
   const hands={left:buildHand(params.sexProfile,1,statureReferenceMm,body.left.elbow,body.left.wrist,long.radius.distalOffset),right:buildHand(params.sexProfile,-1,statureReferenceMm,body.right.elbow,body.right.wrist,long.radius.distalOffset)};
   body.left.hand=hands.left.registration.mcp[2];body.right.hand=hands.right.registration.mcp[2];
+  const feet={left:buildFoot(params.sexProfile,1,footDimensions,body.left.ankle),right:buildFoot(params.sexProfile,-1,footDimensions,body.right.ankle)};
+  for(const side of ['left','right'] as const){
+    body[side].heel=feet[side].heel;
+    body[side].toe=feet[side].tip.reduce((a,b)=>a[2]>b[2]?a:b);
+  }
 
   return {
     params,
@@ -583,7 +591,7 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
     left,
     right,
     midline: { nasion, basion, prosthion, infradentale, gnathion, pogonion, symphysis, glabella, noseTip, subnasale, upperLip, lowerLip, menton },
-    body,postcranial,longBones,pairedBones,pelvisAnatomy,vertebrae,statureProxyMm,ribDemographics:ribDemo,ribs,sternum,shoulderGirdle,craniovertebral,statureReferenceMm,hands,
+    body,postcranial,longBones,pairedBones,pelvisAnatomy,vertebrae,statureProxyMm,ribDemographics:ribDemo,ribs,sternum,shoulderGirdle,craniovertebral,statureReferenceMm,hands,feet,
   };
 }
 

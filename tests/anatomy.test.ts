@@ -614,3 +614,95 @@ test('measured hand size, 27 distinct bones per side, source link coordinates an
   assert.ok(maxCarpalError<.35&&maxLinkResidual<4);
   console.log(`Hand pack: 972 surfaces; maximum clipped carpal extent deficit ${(100*maxCarpalError).toFixed(2)}%; link/direct residual ${maxLinkResidual.toFixed(3)} mm`);
 });
+
+
+test('foot skeletal chain derives heel-to-talus height, metatarsal relations and 26 named bones from measured targets',async()=>{
+  const {talocalcanealHeight,metatarsalLengths,ankleHeight,footBoneMesh}=await import('../src/foot.ts');
+  const {difference,dot,cross}=await import('../src/postcranial.ts');
+  const close=(v:number,w:number,t=1e-5)=>assert.ok(Math.abs(v-w)<=t,`${v} != ${w}`);
+  const dist=(a:number[],b:number[])=>Math.hypot(...a.map((x,i)=>x-b[i]));
+  for(const sex of ['male','female'] as const){
+   const ext=sex==='male'?[64.28,76.60,71.48,70.36,72.56]:[59.92,71.51,66.85,65.70,67.17];
+   const p=metatarsalLengths(ext[2],sex);
+   const e=Math.sqrt([0,1,3,4].reduce((q,i)=>q+(p[i]-ext[i])**2,0)/4);
+   assert.ok(e<1);
+  }
+  close(talocalcanealHeight('male',450,360)-talocalcanealHeight('male',450,350),-.18);
+  close(talocalcanealHeight('female',430,350)-talocalcanealHeight('female',430,340),-.04);
+  let meshCount=0,minBoneY=Infinity,maxNavGap=-Infinity,maxCalcGap=0,maxToeResidual=0,maxCalcDeficit=0,maxBasalDeficit=0,maxTarsalDeficit=0,maxCuboidAxisDeficit=0;
+  for(const sexProfile of ['male','female'] as const)for(const femurLength of [-1,0,1])for(const pelvicBreadth of [-1,0,1]){
+    // FML drives the measured long-bone references; pelvic breadth
+    // independently varies the world-frame leg registration.
+    const r=solveAnatomyRig({sexProfile,femurLength,pelvicBreadth});
+    const L=r.feet.left,R=r.feet.right;
+    for(const side of ['left','right'] as const){
+      const f=r.feet[side],t=f.targets;
+      close(t.tch,talocalcanealHeight(sexProfile,r.postcranial.FML,r.postcranial.TML));
+      close(r.body[side].ankle[1],ankleHeight(t,r.longBones.find(b=>b.id===side+'.tibia')!.distalOffset));
+      close(f.registration.talarTop[1]-f.registration.calcaneusBottomMm,t.tch);
+      close(f.registration.talusNavicularGapMm,.5);
+      assert.ok(f.registration.navicularCuneiformGapsMm.every(g=>g>=.49&&g<4));
+      maxNavGap=Math.max(maxNavGap,...f.registration.navicularCuneiformGapsMm);
+      maxCalcGap=Math.max(maxCalcGap,Math.abs(f.registration.calcaneusCuboidGapMm));
+      maxToeResidual=Math.max(maxToeResidual,Math.abs(f.registration.externalToeResidualMm));
+      maxCalcDeficit=Math.max(maxCalcDeficit,f.registration.calcanealBodyHeightDeficitMm);
+      assert.ok(Math.abs(f.registration.calcaneusCuboidGapMm-.5)<4);
+      assert.ok(f.registration.externalToeResidualMm>=0&&f.registration.externalToeResidualMm<12);
+      assert.equal(f.bones.length,26);assert.equal(new Set(f.bones.map(b=>b.id)).size,26);
+      assert.equal(f.bones.filter(b=>b.kind==='tarsal').length,7);
+      const met=f.bones.filter(b=>b.kind==='metatarsal');assert.equal(met.length,5);
+      for(let i=0;i<5;i++){
+        close(met[i].lengthMm,t.mt[i]);
+        close(f.head[i][2]-f.head[0][2],t.headAdvance[i]);
+        close(t.headAdvance[i],(sexProfile==='male'?[0,2.4,-2,-11.2,-25.9]:[0,2.2,-1.6,-9.8,-23.4])[i]*t.sl);
+        const ray=f.bones.filter(b=>b.digit===i);
+        for(let j=1;j<ray.length;j++)close(dist(ray[j-1].end,ray[j].start),.65);
+        close(dist(f.tip[i],ray[ray.length-1].end),0);
+      }
+      assert.ok(Math.abs(f.head[0][0])<Math.abs(f.head[4][0]),'hallux is medial');
+      for(const b of f.bones){
+        const mesh=footBoneMesh(b),n=mesh.positions.length/3,edges=new Map<number,number>();
+        let vol=0;meshCount++;
+        const at=(i:number)=>difference(Array.from(mesh.positions.slice(i*3,i*3+3)) as Vec3,b.start);
+        for(let k=0;k<mesh.indices.length;k+=3){
+          const [i,j,l]=mesh.indices.slice(k,k+3),a=at(i),c=at(j),d=at(l);
+          assert.ok(Math.hypot(...cross(difference(c,a),difference(d,a)))>1e-8,'nondegenerate face');
+          vol+=dot(a,cross(c,d));
+          for(const [x,y] of [[i,j],[j,l],[l,i]]){const e=Math.min(x,y)*n+Math.max(x,y);edges.set(e,(edges.get(e)||0)+1);}
+        }
+        assert.ok(vol>0);assert.ok([...edges.values()].every(v=>v===2));assert.equal(n-edges.size+mesh.indices.length/3,2);
+        assert.ok(mesh.positions.every(Number.isFinite));
+        const ys=mesh.positions.filter((_,i)=>i%3===1);minBoneY=Math.min(minBoneY,...ys);
+        if(b.id.endsWith('.talus'))close(Math.max(...ys),f.registration.talarTop[1],.001);
+        if(b.id.endsWith('.calcaneus'))close(Math.min(...ys),t.heelPad,.001);
+        const v=(i:number)=>Array.from(mesh.positions.slice(i*3,i*3+3)) as Vec3;
+        if(b.kind!=='tarsal')close(dist(v(0),v(n-1)),b.lengthMm,.001);
+        else{
+          const z=Array.from({length:n},(_,i)=>dot(difference(v(i),b.start),b.axis)),span=Math.max(...z)-Math.min(...z);
+          if(b.id.endsWith('.cuboid'))maxCuboidAxisDeficit=Math.max(maxCuboidAxisDeficit,1-span/t.cuboid[0]);
+          else close(span,b.lengthMm,.001);
+        }
+        for(const q of b.sections){
+          const o=1+mesh.ringFractions.indexOf(q.t)*mesh.sides;
+          const a=dist(v(o),v(o+mesh.sides/2)),c=dist(v(o+mesh.sides/4),v(o+3*mesh.sides/4));
+          if(b.kind==='metatarsal'&&q.t<.3){
+            assert.ok(a<=q.width+.002&&c<=q.height+.002);
+            maxBasalDeficit=Math.max(maxBasalDeficit,1-a/q.width,1-c/q.height);
+          }else if(b.kind!=='tarsal'){close(a,q.width,.001);close(c,q.height,.001);}
+          else if(b.clip?.length){
+            // Compare projected section spans, since cuboidal oblique
+            // faces naturally have longer Euclidean boundary chords.
+            const diff=(i:number,j:number,n:Vec3)=>Math.abs(dot(difference(v(i),v(j)),n));
+            maxTarsalDeficit=Math.max(maxTarsalDeficit,1-diff(o,o+mesh.sides/2,b.ml)/q.width,1-diff(o+mesh.sides/4,o+3*mesh.sides/4,b.up)/q.height);
+          }
+        }
+        for(const p of [...(b.clip??[]),...(b.axialFacetClip??[])])for(let i=0;i<n;i++)assert.ok(dot(v(i),p.normal)<=p.limit+.002);
+      }
+    }
+    for(let i=0;i<L.bones.length;i++){
+      close(L.bones[i].start[0],-R.bones[i].start[0]);close(L.bones[i].start[1],R.bones[i].start[1]);close(L.bones[i].start[2],R.bones[i].start[2]);
+    }
+  }
+  assert.ok(minBoneY>=0&&maxNavGap<4);assert.ok(maxBasalDeficit<.25&&maxTarsalDeficit<.20&&maxCuboidAxisDeficit<.20);
+  console.log(`Foot pack: ${meshCount} closed surfaces; ground min ${minBoneY.toFixed(3)} mm, max navicular center gap ${maxNavGap.toFixed(3)}, lateral gap ${maxCalcGap.toFixed(3)}, external toe allowance ${maxToeResidual.toFixed(3)}, calcaneal section deficit ${maxCalcDeficit.toFixed(3)} mm, basal/tarsal/cuboid target deficits ${(maxBasalDeficit*100).toFixed(2)}/${(maxTarsalDeficit*100).toFixed(2)}/${(maxCuboidAxisDeficit*100).toFixed(2)}%`);
+});
