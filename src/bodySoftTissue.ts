@@ -11,6 +11,8 @@ import {clavicleMesh,sampleScapula,scapulaWorld} from './shoulder.ts';
 import {sampleVertebra,vertebraWorld} from './spine.ts';
 import {sternumMeshes} from './sternum.ts';
 import {buildBodyCartilage,type CartilageSolid} from './bodyCartilage.ts';
+import {buildBodyWalls,type WallMuscle} from './bodyWall.ts';
+import {localSAT} from './skinFit.ts';
 import {MUSCLE_BONE_REFERENCE,MUSCLE_VOLUME_FIT,LOWER_SHAPE_FIT,LOWER_DTI_FIT,BODY_EXTERNAL_FIT} from './bodySoftFit.ts';
 
 type Side='left'|'right';
@@ -33,7 +35,7 @@ export interface BodySoftTissue {
   externalTargets:Record<keyof typeof BODY_EXTERNAL_FIT.male.targets,number>;
   fatThicknessMm:{upperArm:number;forearm:number;thigh:number;calf:number;torso:number;hip:number;shoulder:number};
   boneMeshes:Map<string,TissueMesh>;
-  cartilageMeshes:CartilageSolid[];
+  cartilageMeshes:CartilageSolid[];wallMuscles:WallMuscle[];
 }
 const clamp=(x:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,x));
 const add=(a:Vec3,b:Vec3)=>move(a,b,1),mul=(a:Vec3,t:number)=>move([0,0,0],a,t);
@@ -408,16 +410,9 @@ function externalTargets(r:AnatomyRig){
  return result;
 }
 function fatThickness(r:AnatomyRig){
- // Source MRI anatomical cross-sectional area (cm²) of muscle and
- // subcutaneous fat; convert to area-equivalent radial shell in mm.
- // DOI 10.1186/s40064-015-1181-6; see SOFT_TISSUE.md.
- const male=r.params.sexProfile==='male',q=r.params.adiposity;
- const shell=(m:number,f:number,sd:number)=>Math.sqrt((m+Math.max(.5,f+q*sd))*100/Math.PI)-Math.sqrt(m*100/Math.PI);
- const upper=shell(male?38.4:21.4,male?12.5:23.5,male?3.5:4);
- const thigh=shell(male?129.7:88.2,male?32.1:67.2,male?10:15.7);
- // Other regional ratios are explicit prototype interpolation priors,
- // not claims of site-specific thickness measurements.
- return {upperArm:upper,forearm:upper*.65,thigh,calf:thigh*.55,torso:(upper+thigh)*.55,hip:thigh*1.1,shoulder:upper*.9};
+ const sex=r.params.sexProfile,q=r.params.adiposity,s=(k:Parameters<typeof localSAT>[1])=>localSAT(sex,k,q);
+ const upper=(s('upperArmFront')+s('upperArmBack'))/2,thigh=(s('thighFront')+s('thighOuter'))/2;
+ return {upperArm:upper,forearm:(s('forearmFront')+s('forearmBack'))/2,thigh,calf:(s('calfMedial')+s('calfLateral'))/2,torso:(s('abdomen')+s('back'))/2,hip:(s('hip')+s('buttock'))/2,shoulder:upper};
 }
 function sourceUpper(r:AnatomyRig,s:Side,map:Map<string,TissueMesh>,volumes:Record<BoneName,BoneVolumeReceipt>,ext:ReturnType<typeof externalTargets>){
  const q=sideSign(s),j=r.body[s],sh=frame(j.shoulder,j.elbow,s),fore=frame(j.elbow,j.wrist,s);
@@ -538,6 +533,7 @@ export function buildBodySoftTissue(r:AnatomyRig):BodySoftTissue{
  const old=softCache.get(r);if(old)return old;
  const boneMeshes=skeletonMeshes(r),volumes=boneVolumes(r,boneMeshes),external=externalTargets(r);
  const muscles=(['left','right'] as const).flatMap(s=>[...sourceLower(r,s,boneMeshes,volumes[s]),...sourceUpper(r,s,boneMeshes,volumes[s],external)]);
- const result={muscles,boneVolumes:volumes,externalTargets:external,fatThicknessMm:fatThickness(r),boneMeshes,cartilageMeshes:buildBodyCartilage(r,boneMeshes)};
+ const cartilageMeshes=buildBodyCartilage(r,boneMeshes),wallMuscles=buildBodyWalls(r,boneMeshes,cartilageMeshes,muscles);
+ const result={muscles,boneVolumes:volumes,externalTargets:external,fatThicknessMm:fatThickness(r),boneMeshes,cartilageMeshes,wallMuscles};
  softCache.set(r,result);return result;
 }

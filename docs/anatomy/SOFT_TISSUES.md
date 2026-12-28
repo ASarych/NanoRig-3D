@@ -7,3 +7,8 @@ regional skin thickness, actual independent muscle/bone support and
 smooth-union envelope generation. The outer fat interface is a display
 layer; the current regional fat shell geometry is retained separately.
 Head tissue fields still inherit the earlier craniofacial implementation.
+
+P25 computes separate skin and adipose interfaces from actual
+bones, cartilage and muscles, using regional measured thicknesses and
+a constrained membrane solver: [SKIN_SURFACE.md](SKIN_SURFACE.md).
+This is a neutral body prototype, not calibrated pose dynamics.

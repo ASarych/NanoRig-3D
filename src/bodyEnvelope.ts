@@ -3,66 +3,58 @@
 import {extractAnatomyLayer,type AnatomyVolume,type AnatomyRig,type Vec3} from './anatomy.ts';
 import {vectorUnit,difference,dot,cross,move} from './postcranial.ts';
 import {handWorld} from './hand.ts';
+import {hyoidMesh} from './kneeHyoid.ts';
+import {ringConstraint,solveSkinRings,navelLandmark,mammaryTargets,mammaryProjection,surfaceLandmarks,sagittalProfile,type RingConstraint} from './skinSurfaceFit.ts';
 import {buildBodySoftTissue,type BodySoftTissue,type TissueMesh,type BodyRegion} from './bodySoftTissue.ts';
 
 type Side='left'|'right';
 export type EnvelopeRegion=BodyRegion|'hand'|'foot';
 type Pt=[number,number];
-export interface EnvelopeRing {p:Vec3;u:Vec3;v:Vec3;axis:Vec3;inner:number[];fat:number[];skin:number[];fatMm:number;skinMm:number;tag?:string;}
-export interface EnvelopePart {id:string;region:EnvelopeRegion;side?:Side;rings:EnvelopeRing[];skinMesh:TissueMesh;fatMesh:TissueMesh;}
-export interface BodyEnvelope {parts:EnvelopePart[];girths:Record<string,number>;sourceTargets:BodySoftTissue['externalTargets'];}
+export interface EnvelopeRing {p:Vec3;u:Vec3;v:Vec3;axis:Vec3;inner:number[];fat:number[];skin:number[];fatMm:number;skinMm:number;target:number[];support:number[];nominalSAT:number[];skinNormal:number[];navelTarget:number;maxSupportResidualMm:number;tag?:string;}
+export interface EnvelopePart {id:string;region:EnvelopeRegion;side?:Side;rings:EnvelopeRing[];skinMesh:TissueMesh;fatMesh:TissueMesh;mammaryMeshes?:TissueMesh[];}
+export interface BodyEnvelope {parts:EnvelopePart[];girths:Record<string,number>;sourceTargets:BodySoftTissue['externalTargets'];landmarks:ReturnType<typeof surfaceLandmarks>;mammary:ReturnType<typeof mammaryTargets>;}
 interface Station {p:Vec3;a:number;b:number;region:EnvelopeRegion;tag?:string;fatScale?:number;}
-const N=40;
+const N=64;
 const mul=(a:Vec3,t:number)=>move([0,0,0],a,t),add=(a:Vec3,b:Vec3)=>move(a,b,1);
 const lerp=(a:Vec3,b:Vec3,t:number)=>move(a,difference(b,a),t);
 const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x));
 const dist=(a:Vec3,b:Vec3)=>Math.hypot(...difference(a,b));
 const qside=(s:Side)=>s==='left'?1:-1;
 function point(m:TissueMesh,i:number):Vec3{return [m.positions[i*3],m.positions[i*3+1],m.positions[i*3+2]];}
-function convexHull(p:Pt[]):Pt[]{
- p.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
- const cross2=(a:Pt,b:Pt,c:Pt)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
- const lower:Pt[]=[],upper:Pt[]=[];
- for(const q of p){while(lower.length>1&&cross2(lower.at(-2)!,lower.at(-1)!,q)<=1e-7)lower.pop();lower.push(q);}
- for(let i=p.length-1;i>=0;i--){const q=p[i];while(upper.length>1&&cross2(upper.at(-2)!,upper.at(-1)!,q)<=1e-7)upper.pop();upper.push(q);}
- return lower.slice(0,-1).concat(upper.slice(0,-1));
-}
-function radialHull(hull:Pt[],angle:number){
- const d:Pt=[Math.cos(angle),Math.sin(angle)];let r=0;
- for(let j=0;j<hull.length;j++){
-  const a=hull[j],b=hull[(j+1)%hull.length],e:Pt=[b[0]-a[0],b[1]-a[1]];
-  const det=d[0]*e[1]-d[1]*e[0];if(Math.abs(det)<1e-9)continue;
-  const t=(a[0]*e[1]-a[1]*e[0])/det,s=(a[0]*d[1]-a[1]*d[0])/det;
-  if(t>=0&&s>=-1e-7&&s<=1+1e-7)r=Math.max(r,t);
+function actualRingSupport(s:Station,axis:Vec3,u:Vec3,v:Vec3,meshes:TissueMesh[],slab:number){
+ const segments:[Pt,Pt][]=[],points:Pt[]=[],limit=Math.max(s.a,s.b)*2.1+24;
+ for(const m of meshes){
+  // Intersect actual triangles separately. Do not build a convex hull
+  // spanning different tissue islands: it erases breast and abdominal
+  // concavities and makes a rigid filling plane.
+  const count=m.positions.length/3,xyz=new Float32Array(count*3);
+  for(let i=0;i<count;i++){
+   const q0=m.positions[i*3]-s.p[0],q1=m.positions[i*3+1]-s.p[1],q2=m.positions[i*3+2]-s.p[2],x=q0*u[0]+q1*u[1]+q2*u[2],y=q0*v[0]+q1*v[1]+q2*v[2],w=q0*axis[0]+q1*axis[1]+q2*axis[2];xyz[i*3]=x;xyz[i*3+1]=y;xyz[i*3+2]=w;
+   if(!m.indices.length&&Math.abs(w)<=Math.min(8,slab)&&Math.hypot(x,y)<limit)points.push([x,y]);
+  }
+  if(!m.indices.length)continue;
+  for(let i=0;i<m.indices.length;i+=3){
+   const ids=[m.indices[i]*3,m.indices[i+1]*3,m.indices[i+2]*3],q:Pt[]=[];
+   for(let k=0;k<3;k++){
+    const a=ids[k],b=ids[(k+1)%3],aw=xyz[a+2],bw=xyz[b+2];if((aw<0)===(bw<0)||Math.abs(aw-bw)<1e-8)continue;
+    const t=aw/(aw-bw),x=xyz[a]+(xyz[b]-xyz[a])*t,y=xyz[a+1]+(xyz[b+1]-xyz[a+1])*t;
+    if(Math.hypot(x,y)<limit)q.push([x,y]);
+   }
+   if(q.length===2)segments.push([q[0],q[1]]);else if(q.length===1)points.push(q[0]);
+  }
  }
- return r;
-}
-const skinThickness:Record<EnvelopeRegion,number>={torso:1.91,shoulder:2.02,upperArm:2.02,forearm:1.7048,thigh:1.55,calf:1.865,hip:1.91,hand:1.55,foot:1.55};
-function fatMm(soft:BodySoftTissue,region:EnvelopeRegion){return region==='hand'||region==='foot'?1.7:soft.fatThicknessMm[region];}
-function neutralFat(r:AnatomyRig,region:EnvelopeRegion){
- const male=r.params.sexProfile==='male',u=male?5.290124977211:11.705426482908,t=male?7.512026957654:17.345828929358;
- const f={upperArm:u,forearm:u*.65,thigh:t,calf:t*.55,torso:(u+t)*.55,hip:t*1.1,shoulder:u*.9,hand:1.7,foot:1.7};
- return f[region];
-}
-function makeRing(rig:AnatomyRig,soft:BodySoftTissue,s:Station,axis:Vec3,u:Vec3,v:Vec3,meshes:TissueMesh[],slab:number){
- const skin=skinThickness[s.region],fat=fatMm(soft,s.region)*(s.fatScale??1),base=neutralFat(rig,s.region)*(s.fatScale??1);
- const a=Math.max(1,s.a-base-skin),b=Math.max(1,s.b-base-skin),p:Pt[]=[];
- for(let j=0;j<N;j++){const q=2*Math.PI*j/N;p.push([a*Math.cos(q),b*Math.sin(q)]);}
- for(const m of meshes)for(let i=0;i<m.positions.length/3;i++){
-  const q=difference(point(m,i),s.p);
-  if(Math.abs(dot(q,axis))>slab)continue;
-  const x=dot(q,u),y=dot(q,v);
-  // A point belongs to the selected region's actual source geometry.
-  // Avoid accepting distant vertices that are geometrically nearer
-  // another joined limb at the axilla / groin.
-  if(Math.hypot(x,y)>Math.max(s.a,s.b)*2.4+35)continue;
-  p.push([x,y]);
+ const radial=new Array<number>(N).fill(0);
+ for(let j=0;j<N;j++){
+  const a=2*Math.PI*j/N,d:Pt=[Math.cos(a),Math.sin(a)];let rr=0;
+  for(const [p,q] of segments){const e:Pt=[q[0]-p[0],q[1]-p[1]],det=d[0]*e[1]-d[1]*e[0];if(Math.abs(det)<1e-9)continue;
+   const t=(p[0]*e[1]-p[1]*e[0])/det,h=(p[0]*d[1]-p[1]*d[0])/det;if(t>=0&&h>=-1e-7&&h<=1+1e-7)rr=Math.max(rr,t);}
+  radial[j]=rr;
  }
- const h=convexHull(p),raw=Array.from({length:N},(_,j)=>radialHull(h,2*Math.PI*j/N));
- // Smooth only outward: never reduce the actual convex support.
- const inner=raw.map((a,j)=>Math.max(a,(a*2+raw[(j+N-1)%N]+raw[(j+1)%N])/4));
- const outerFat=inner.map(x=>x+fat),outerSkin=outerFat.map(x=>x+skin);
- return {p:s.p,u,v,axis,inner,fat:outerFat,skin:outerSkin,fatMm:fat,skinMm:skin,tag:s.tag};
+ // Conservative local angular support at source endpoints only; no
+ // connection across separated anatomical structures. This bounds the
+ // interpolation error for small thin surfaces between sampled rays.
+ for(const p of [...points,...segments.flat()]){const a=((Math.atan2(p[1],p[0])/(2*Math.PI)*N)%N+N)%N,lo=Math.floor(a),hi=(lo+1)%N,r=Math.hypot(...p);radial[lo]=Math.max(radial[lo],r);radial[hi]=Math.max(radial[hi],r);}
+ return radial;
 }
 function surfaceVolume(m:TissueMesh){
  const o=point(m,0);let v=0;
@@ -88,50 +80,46 @@ function surfaceMesh(rings:EnvelopeRing[],layer:'skin'|'fat'):TissueMesh{
   }
  };
  connect(outer,false);
- if(layer==='fat'){
-  const inside=write('inner');connect(inside,true);
+ {
+  const inside=write(layer==='fat'?'inner':'fat');connect(inside,true);
   for(let j=0;j<N;j++){
    const a=j,b=(j+1)%N,c=inside+j,d=inside+(j+1)%N;
    idx.push(a,c,d,a,d,b);
    const e=(n-1)*N+j,f=(n-1)*N+(j+1)%N,g=inside+e,h=inside+f;
    idx.push(e,f,h,e,h,g);
   }
- }else{
-  const lo=p.length/3;p.push(...rings[0].p);const hi=p.length/3;p.push(...rings.at(-1)!.p);
-  for(let j=0;j<N;j++){idx.push(lo,(j+1)%N,j);idx.push(hi,(n-1)*N+j,(n-1)*N+(j+1)%N);}
  }
  const m={positions:new Float32Array(p),indices:new Uint32Array(idx)};
  if(surfaceVolume(m)<0)for(let i=0;i<m.indices.length;i+=3)[m.indices[i+1],m.indices[i+2]]=[m.indices[i+2],m.indices[i+1]];
  return m;
 }
-function refine(stations:Station[],maximum=28){
- const out:Station[]=[stations[0]];
+function refine(stations:Station[],maximum=15){
+ const out:Station[]=[stations[0]],slope=(a:number,b:number)=>a*b<=0?0:2*a*b/(a+b);
  for(let i=1;i<stations.length;i++){
-  const a=stations[i-1],b=stations[i],n=Math.max(1,Math.ceil(dist(a.p,b.p)/maximum));
-  for(let j=1;j<n;j++){const t=j/n;out.push({p:lerp(a.p,b.p,t),a:a.a+(b.a-a.a)*t,b:a.b+(b.b-a.b)*t,
+  const a=stations[i-1],b=stations[i],pre=stations[Math.max(0,i-2)],post=stations[Math.min(stations.length-1,i+1)],n=Math.max(1,Math.ceil(dist(a.p,b.p)/maximum));
+  const cubic=(u:number,v:number,w:number,x:number,t:number)=>{const d=w-v,m0=i>1?slope(v-u,d):d,m1=i<stations.length-1?slope(d,x-w):d;return (2*t**3-3*t*t+1)*v+(t**3-2*t*t+t)*m0+(-2*t**3+3*t*t)*w+(t**3-t*t)*m1;};
+  for(let j=1;j<n;j++){const t=j/n;out.push({p:[a.p[0]+(b.p[0]-a.p[0])*t,a.p[1]+(b.p[1]-a.p[1])*t,cubic(pre.p[2],a.p[2],b.p[2],post.p[2],t)],a:cubic(pre.a,a.a,b.a,post.a,t),b:cubic(pre.b,a.b,b.b,post.b,t),
    region:t<.5?a.region:b.region,fatScale:(a.fatScale??1)+((b.fatScale??1)-(a.fatScale??1))*t});}
   out.push(b);
  }return out;
 }
-function makePart(r:AnatomyRig,soft:BodySoftTissue,id:string,region:EnvelopeRegion,side:Side|undefined,stations:Station[],meshes:TissueMesh[],torso=false){
- const s=refine(stations),rings=s.map((st,i)=>{
+function makePart(r:AnatomyRig,soft:BodySoftTissue,id:string,region:EnvelopeRegion,side:Side|undefined,stations:Station[],meshes:TissueMesh[],torso=false,featureMeshes:TissueMesh[]=[]):EnvelopePart{
+ const s=refine(stations,torso?11:15);
+ if(torso)for(const st of s){const i=stations.findIndex(a=>a.p[1]>=st.p[1]);if(i<=0)continue;const a=stations[i-1],b=stations[i],t=clamp((st.p[1]-a.p[1])/Math.max(.1,b.p[1]-a.p[1]),0,1),q=sagittalProfile(r,st.p[1]),d0=sagittalProfile(r,a.p[1]).depth,d1=sagittalProfile(r,b.p[1]).depth;
+  if(q.depth>1&&d0>1&&d1>1)st.b*=q.depth/(d0+(d1-d0)*t);
+ }
+ const frames=s.map((st,i)=>{
   const prev=s[Math.max(0,i-1)].p,next=s[Math.min(s.length-1,i+1)].p;
   const axis:Vec3=torso?[0,1,0]:vectorUnit(difference(next,prev));
   const ref:Vec3=Math.abs(axis[2])>.92?[0,1,0]:[0,0,1];
   const u:Vec3=torso?[1,0,0]:vectorUnit(cross(ref,axis)),v:Vec3=torso?[0,0,1]:vectorUnit(cross(axis,u));
-  const slab=Math.max(10,Math.min(30,dist(prev,next)*.26+6));
-  return makeRing(r,soft,st,axis,u,v,meshes,slab);
+  const raw=actualRingSupport(st,axis,u,v,meshes,12),feature=featureMeshes.length?actualRingSupport(st,axis,u,v,featureMeshes,12):undefined;
+  if(feature)for(let j=0;j<N;j++)raw[j]=Math.max(raw[j],feature[j]);
+  const constraint:RingConstraint=ringConstraint(r,st,id,side,raw,N,feature);
+  return {st,axis,u,v,constraint};
  });
- // Angular hulls are exact support at emitted stations. Expand between
- // neighboring stations slightly to avoid sharp inter-station creases.
- const lower=rings.map(q=>q.inner.slice());
- for(let pass=0;pass<3;pass++){
-  const prev=rings.map(q=>q.inner.slice());
-  for(let i=1;i<rings.length-1;i++)for(let j=0;j<N;j++){
-   const inner=Math.max(lower[i][j],(prev[i-1][j]+2*prev[i][j]+prev[i+1][j])/4);
-   rings[i].inner[j]=inner;rings[i].fat[j]=inner+rings[i].fatMm;rings[i].skin[j]=rings[i].fat[j]+rings[i].skinMm;
-  }
- }
+ const solved=solveSkinRings(frames.map(f=>f.constraint),s.map(q=>q.p),N),rings:EnvelopeRing[]=frames.map((f,i)=>({...solved[i],p:f.st.p,u:f.u,v:f.v,axis:f.axis,fatMm:solved[i].fatMeanMm,skinMm:solved[i].skinMeanMm,
+  target:f.constraint.target,support:f.constraint.support,nominalSAT:f.constraint.nominalSAT,skinNormal:f.constraint.skinNormal,navelTarget:f.constraint.navelTarget,tag:f.st.tag}));
  return {id,region,side,rings,skinMesh:surfaceMesh(rings,'skin'),fatMesh:surfaceMesh(rings,'fat')};
 }
 function circumference(r:EnvelopeRing){
@@ -141,38 +129,85 @@ function circumference(r:EnvelopeRing){
  }return c;
 }
 function subset(m:TissueMesh,predicate:(p:Vec3)=>boolean):TissueMesh{
- const p:number[]=[];for(let i=0;i<m.positions.length;i+=3){const q:Vec3=[m.positions[i],m.positions[i+1],m.positions[i+2]];if(predicate(q))p.push(...q);}
- return {positions:new Float32Array(p),indices:new Uint32Array(0)};
+ const p:number[]=[],idx:number[]=[],map=new Map<number,number>();
+ const vertex=(i:number)=>{let j=map.get(i);if(j===undefined){j=p.length/3;p.push(...point(m,i));map.set(i,j);}return j;};
+ if(m.indices.length)for(let i=0;i<m.indices.length;i+=3){const ids=[m.indices[i],m.indices[i+1],m.indices[i+2]];if(ids.every(j=>predicate(point(m,j))))idx.push(...ids.map(vertex));}
+ else for(let i=0;i<m.positions.length/3;i++)if(predicate(point(m,i)))vertex(i);
+ return {positions:new Float32Array(p),indices:new Uint32Array(idx)};
 }
 function pointSegmentDistance(p:Vec3,a:Vec3,b:Vec3){const d=difference(b,a),t=clamp(dot(difference(p,a),d)/Math.max(1e-9,dot(d,d)),0,1);return dist(p,move(a,d,t));}
+// Distinct mammary soft-tissue cap, separately generated under the
+// skin from numeric source volume/projection and current chest wall.
+// No nipple geometry, no copied human mesh.
+function mammaryMeshes(r:AnatomyRig,soft:BodySoftTissue):TissueMesh[]{
+ const t=mammaryTargets(r);if(!t)return [];
+ const centerZ=(r.sternum.joint[2]+r.body.thoraxMid[2])/2,a=soft.externalTargets.chestbreadth/2,b=(soft.externalTargets.chestdepth-35)/2;
+ const support=[...soft.boneMeshes.entries()].filter(([id])=>id.includes('.rib')||id.startsWith('sternum')).map(x=>x[1]);
+ support.push(...soft.cartilageMeshes.filter(q=>q.kind==='costal'),...soft.muscles.filter(q=>q.name==='Pectoralis major'||q.name==='Pectoralis minor'));
+ const base=(x:number,y:number)=>{
+  let observed=-Infinity;
+  for(const m of support)for(let i=0;i<m.positions.length;i+=3){const dx=m.positions[i]-x,dy=m.positions[i+1]-y;if(dx*dx+dy*dy<14*14)observed=Math.max(observed,m.positions[i+2]);}
+  const fallback=centerZ+b*Math.sqrt(Math.max(.03,1-(x/a)**2))-9;
+  return Number.isFinite(observed)?Math.max(fallback,observed+1):fallback;
+ };
+ const out:TissueMesh[]=[];
+ for(const side of [-1,1]){
+  const n=40,m=12,p:number[]=[],ix:number[]=[],cx=side*t.x;
+  // One shared boundary, two independently triangulated cap surfaces.
+  for(let j=0;j<n;j++){const a=2*Math.PI*j/n,x=cx+t.radiusMm*Math.cos(a),y=t.y+t.radiusMm*Math.sin(a);p.push(x,y,base(x,y));}
+  for(const surface of [0,1]){
+   const first=p.length/3;
+   for(let k=1;k<m;k++){const radial=1-k/m;for(let j=0;j<n;j++){const a=2*Math.PI*j/n,x=cx+t.radiusMm*radial*Math.cos(a),y=t.y+t.radiusMm*radial*Math.sin(a);p.push(x,y,base(x,y)+surface*mammaryProjection(r,x,y));}}
+   const pole=p.length/3;p.push(cx,t.y,base(cx,t.y)+surface*t.projectionMm);
+   for(let k=0;k<m-1;k++)for(let j=0;j<n;j++){const a=(k===0?0:first+(k-1)*n)+j,b=(k===0?0:first+(k-1)*n)+(j+1)%n,c=first+k*n+j,d=first+k*n+(j+1)%n;const q=[a,b,d,a,d,c];if(surface===0)for(let z=0;z<6;z+=3)[q[z+1],q[z+2]]=[q[z+2],q[z+1]];ix.push(...q);}
+   for(let j=0;j<n;j++){const a=first+(m-2)*n+j,b=first+(m-2)*n+(j+1)%n;ix.push(a,surface===0?pole:b,surface===0?b:pole);}
+  }
+  const mesh={positions:new Float32Array(p),indices:new Uint32Array(ix)};if(surfaceVolume(mesh)<0)for(let i=0;i<mesh.indices.length;i+=3)[mesh.indices[i+1],mesh.indices[i+2]]=[mesh.indices[i+2],mesh.indices[i+1]];out.push(mesh);
+ }return out;
+}
 function torsoPart(r:AnatomyRig,soft:BodySoftTissue){
- const b=r.body,e=soft.externalTargets,hipX=e.hipbreadth/2,hipZ=e.buttockdepth/2,waistX=e.waistbreadth/2,waistZ=e.waistdepth/2,
-  chestX=e.chestbreadth/2,chestZ=e.chestdepth/2,neck=e.neckcircumference/(2*Math.PI);
- const meshes=[...soft.boneMeshes.entries()].filter(([id])=>id.includes('.rib')||id.startsWith('sternum')||id.endsWith('osCoxae')||/^[CTL]\d/.test(id)).map(x=>x[1]);
+ const b=r.body,e=soft.externalTargets,l=surfaceLandmarks(r,e.hipbreadth),mammary=mammaryTargets(r),hipX=e.hipbreadth/2,hipZ=e.buttockdepth/2,waistX=e.waistbreadth/2,waistZ=e.waistdepth/2,
+  chestX=e.chestbreadth/2,chestZ=(e.chestdepth-(mammary?35:0))/2,neck=e.neckcircumference/(2*Math.PI);
+ const meshes=[...soft.boneMeshes.entries()].filter(([id])=>id.includes('.rib')||id.startsWith('sternum')||/^[CTL]\d/.test(id)).map(x=>x[1]);
+ meshes.push(hyoidMesh(r.hyoid),...soft.wallMuscles);
  meshes.push(...soft.cartilageMeshes.filter(m=>m.kind==='costal'||m.kind==='disc'||m.kind==='laryngeal'));
  const muscles=soft.muscles.filter(m=>m.region==='torso'||m.region==='hip'||m.region==='shoulder');
- const pointsForCenter=meshes;
- function centerZ(y:number,fallback:number){
+ const pointsForCenter=[...meshes,...muscles.filter(m=>m.name!=='Deltoid')];
+ function centerZ(y:number,depth:number,width:number,fallback:number){
   let lo=Infinity,hi=-Infinity;
-  for(const m of pointsForCenter)for(let i=0;i<m.positions.length;i+=3){if(Math.abs(m.positions[i+1]-y)<20){lo=Math.min(lo,m.positions[i+2]);hi=Math.max(hi,m.positions[i+2]);}}
-  return Number.isFinite(lo)?(lo+hi)/2:fallback;
+  for(const m of pointsForCenter)for(let i=0;i<m.positions.length;i+=3){if(Math.abs(m.positions[i+1]-y)<16&&Math.abs(m.positions[i])<width*1.05){lo=Math.min(lo,m.positions[i+2]);hi=Math.max(hi,m.positions[i+2]);}}
+  const q=sagittalProfile(r,y),prior=q.skeletalZ+q.offset*depth*2;
+  if(!Number.isFinite(lo))return Number.isFinite(prior)?prior:fallback;
+  const min=hi-depth+5,max=lo+depth-5;
+  // Sourced continuous sagittal center; actual bones and muscles
+  // constrain it when the independent breadth/depth fit permits.
+  return min<=max?clamp(prior,min,max):prior;
  }
  const neckY=b.headOrigin[1]-122*r.sy,neckZ=b.headOrigin[2]-18*r.sz;
  const shoulderX=Math.abs(b.left.shoulder[0]);
  const specs:[number,number,number,EnvelopeRegion,string?,number?][]=[
-  [b.pelvis[1]-78,hipX*.68,hipZ*.76,'hip',undefined,.8],
+  [l.crotchY+8,hipX*.23,hipZ*.34,'hip',undefined,.65],
+  [(l.crotchY+8+b.pelvis[1]-22)/2,hipX*.76,hipZ*.73,'hip',undefined,.85],
   [b.pelvis[1]-22,hipX,hipZ,'hip','buttockcircumference'],
   [b.pelvis[1]+42,hipX*.93,hipZ*.86,'hip'],
-  [b.lumbar[1]+15,waistX,waistZ,'torso','waistcircumference'],
+  [navelLandmark(r).y,waistX,waistZ,'torso','waistcircumference'],
   [b.thoraxLow[1],waistX*.7+chestX*.3,waistZ*.7+chestZ*.3,'torso'],
-  [b.thoraxMid[1]+5,chestX,chestZ,'torso','chestcircumference'],
+  [mammary?.y??b.thoraxMid[1]+5,chestX,chestZ,'torso','chestcircumference'],
   [b.thoraxTop[1]-22,Math.max(chestX*.93,shoulderX*.81),chestZ*.79,'shoulder'],
-  [b.thoraxTop[1]+26,shoulderX*.63,chestZ*.62,'shoulder'],
+  [(b.thoraxTop[1]-22+b.neckBase[1]+10)/2,shoulderX*.66,chestZ*.72,'shoulder'],
   [b.neckBase[1]+10,neck*1.15,neck*1.04,'shoulder'],
   [neckY,neck,neck,'shoulder','neckcircumference',.55],
  ];
- const stations=specs.map(([y,a,z,region,tag,fatScale]):Station=>({p:[0,y,y>=b.neckBase[1]+10?neckZ:centerZ(y,b.pelvis[2])],a,b:z,region,tag,fatScale}))
+ const stations=specs.map(([y,a,z,region,tag,fatScale]):Station=>({p:[0,y,y>=b.neckBase[1]+10?neckZ:centerZ(y,z,a,b.pelvis[2])],a,b:z,region,tag,fatScale}))
   .sort((a,b)=>a.p[1]-b.p[1]);
+ for(let i=1;i<stations.length;i++)if(stations[i].p[1]-stations[i-1].p[1]<5&&!stations[i-1].tag){stations.splice(i-1,1);i--;}
+ // Explicit landmark stations prevent a narrow navel from falling
+ // between numerical slices. No additional imported geometry.
+ const navel=navelLandmark(r);
+ for(const y of [navel.y-navel.height/2,navel.y+navel.height/2]){
+  const i=stations.findIndex(p=>p.p[1]>y);if(i<=0)continue;const a=stations[i-1],b=stations[i],t=(y-a.p[1])/(b.p[1]-a.p[1]);
+  stations.splice(i,0,{p:lerp(a.p,b.p,t),a:a.a+(b.a-a.a)*t,b:a.b+(b.b-a.b)*t,region:'torso'});
+ }
  // Near neck, forearm/shoulder extremity vertices are not a torso
  // surface. Only torso/hip tissue points are used to avoid widening
  // the collar from the deltoid's arm cap.
@@ -181,13 +216,16 @@ function torsoPart(r:AnatomyRig,soft:BodySoftTissue){
  // actual arm shell rather than inflating chest/neck girth.
  const torsoLimit=(y:number)=>{
   if(y>=b.neckBase[1]+8)return neck*1.18;
-  if(y>=b.thoraxTop[1]-35)return shoulderX*.95;
+  if(y>=b.thoraxTop[1]-35){const t=clamp((y-b.thoraxTop[1]+35)/(b.neckBase[1]+8-b.thoraxTop[1]+35),0,1);return shoulderX*.95*(1-t*t*(3-2*t))+neck*1.18*t*t*(3-2*t);}
   if(y>=b.thoraxLow[1])return chestX*1.13+15;
   if(y>=b.lumbar[1])return waistX*1.12+12;
+  if(y<b.pelvis[1]-12){const t=clamp((y-l.crotchY)/(b.pelvis[1]-12-l.crotchY),0,1);return hipX*(.30+.76*t*t*(3-2*t))+8;}
   return hipX*1.12+12;
  };
  const torsoMuscles=muscles.filter(m=>m.name!=='Deltoid').map(m=>subset(m,p=>Math.abs(p[0])<=torsoLimit(p[1])+(m.name==='Latissimus dorsi'?20:0)));
- return makePart(r,soft,'torso','torso',undefined,stations,[...meshes,...torsoMuscles],true);
+ const girdle=[...soft.boneMeshes.entries()].filter(([id])=>id.endsWith('clavicle')||id.endsWith('scapula')||id.endsWith('osCoxae')).map(([,m])=>subset(m,p=>Math.abs(p[0])<=torsoLimit(p[1])));
+ const mammaryMesh=mammaryMeshes(r,soft),part=makePart(r,soft,'torso','torso',undefined,stations,[...meshes,...girdle,...torsoMuscles],true,mammaryMesh);
+ part.mammaryMeshes=mammaryMesh;return part;
 }
 function limbPart(r:AnatomyRig,soft:BodySoftTissue,s:Side,arm:boolean){
  const b=r.body[s],e=soft.externalTargets,side=qside(s);
@@ -198,7 +236,7 @@ function limbPart(r:AnatomyRig,soft:BodySoftTissue,s:Side,arm:boolean){
   const u=circle(e.bicepscircumferenceflexed),f=circle(e.forearmcircumferenceflexed),w=circle(e.wristcircumference);
   const h=r.longBones.find(x=>x.id===s+'.humerus')!;
   const elbow=Math.max(h.distalDiameters[0]/2+5,u*.68);
-  stations=[row(lerp(b.clavicleEnd,b.shoulder,.42),u*.95,u*.88,'shoulder'),
+  stations=[row(move(b.shoulder,vectorUnit(difference(b.shoulder,b.elbow)),r.postcranial.HHD*.44),u*.70,u*.72,'shoulder'),
    row(b.shoulder,u*1.04,u*.94,'shoulder'),row(lerp(b.shoulder,b.elbow,.35),u,u*1.04,'upperArm','bicepscircumferenceflexed'),
    row(lerp(b.shoulder,b.elbow,.72),u*.78,u*.86,'upperArm'),row(b.elbow,elbow,elbow*.9,'upperArm',undefined,.55),
    row(lerp(b.elbow,b.wrist,.27),f,f*.99,'forearm','forearmcircumferenceflexed'),
@@ -215,11 +253,13 @@ function limbPart(r:AnatomyRig,soft:BodySoftTissue,s:Side,arm:boolean){
    row(lerp(upper,b.knee,.72),low,low*1.03,'thigh','lowerthighcircumference'),
    row(knee,Math.max(femur.distalDiameters[0]/2+7,low*.78),(front-back)/2,'thigh',undefined,.42),
    row(lerp(b.knee,b.ankle,.23),calf*.93,calf*1.04,'calf'),row(lerp(b.knee,b.ankle,.36),calf,calf*1.04,'calf','calfcircumference'),
-   row(lerp(b.knee,b.ankle,.73),calf*.66,calf*.68,'calf'),row(b.ankle,ank*1.08,ank*.92,'calf','anklecircumference',.45)];
+   row(lerp(b.knee,b.ankle,.73),calf*.66,calf*.68,'calf'),row(b.ankle,ank*1.08,ank*.92,'calf','anklecircumference',.55),row(add(b.ankle,[0,-19,5]),ank*1.06,ank*.92,'calf',undefined,.6)];
   regions=['thigh','calf'];ids=[s+'.femur',s+'.tibia',s+'.fibula',pat.id];
  }
  // Include exact generated cortical support and named belly geometry.
  const meshes=ids.flatMap(id=>soft.boneMeshes.has(id)?[soft.boneMeshes.get(id)!]:[]);
+ if(arm)for(const key of [s+'.clavicle',s+'.scapula']){const m=soft.boneMeshes.get(key);if(m)meshes.push(subset(m,p=>dist(p,b.shoulder)<Math.max(48,r.postcranial.HHD*1.4)));}
+ else {const m=soft.boneMeshes.get(s+'.osCoxae');if(m)meshes.push(subset(m,p=>p[1]<r.body.pelvis[1]+32&&dist(p,b.hip)<e.hipbreadth*.43));}
  meshes.push(...soft.cartilageMeshes.filter(m=>m.side===s&&(m.kind==='articular'||m.kind==='meniscus')&&m.boneIds.some(id=>ids.includes(id))));
  for(const m of soft.muscles)if(m.side===s){
   if(arm){
@@ -228,10 +268,11 @@ function limbPart(r:AnatomyRig,soft:BodySoftTissue,s:Side,arm:boolean){
     meshes.push(m,...m.tendonMeshes.map(q=>subset(q,near)));
    }
    else if(m.region==='shoulder'||m.region==='torso'){
-    const near=(p:Vec3)=>pointSegmentDistance(p,b.shoulder,b.elbow)<=circle(e.bicepscircumferenceflexed)*1.2+10&&p[1]>=b.elbow[1]-5;
+    const near=(p:Vec3)=>pointSegmentDistance(p,b.shoulder,b.elbow)<=circle(e.bicepscircumferenceflexed)*1.2+10&&p[1]>=b.elbow[1]-5&&p[0]*side>=b.shoulder[0]*side-circle(e.bicepscircumferenceflexed)*.60;
     meshes.push(subset(m,near),...m.tendonMeshes.map(q=>subset(q,near)));
    }
   }else if(regions.includes(m.region))meshes.push(m,...m.tendonMeshes);
+  else if(m.region==='hip'){const near=(p:Vec3)=>p[1]>=b.knee[1]&&pointSegmentDistance(p,b.hip,b.knee)<circle(e.thighcircumference)*1.12+18;meshes.push(subset(m,near),...m.tendonMeshes.map(q=>subset(q,near)));}
  }
  return makePart(r,soft,s+(arm?'.arm':'.leg'),arm?'upperArm':'thigh',s,stations,meshes);
 }
@@ -260,9 +301,10 @@ function extremityParts(r:AnatomyRig,soft:BodySoftTissue,s:Side){
  const ext=foot.targets.external,heel=foot.heel,ball=foot.head[0][2],mid=foot.head[2][0];
  const heelY=foot.targets.heelPad+foot.targets.calcaneus[4]*.45,headY=Math.max(...foot.head.map(p=>p[1]));
  const fmesh=foot.bones.filter(x=>x.kind==='tarsal'||x.kind==='metatarsal').map(x=>soft.boneMeshes.get(x.id)!);
+ fmesh.push(...soft.cartilageMeshes.filter(q=>q.side===s&&q.id.includes('.ankle.')));
  const fs:Station[]=[
   {p:[heel[0],heelY,heel[2]+ext.heelbreadth*.28],a:ext.heelbreadth*.5,b:heelY,region:'foot'},
-  {p:[heel[0],heelY,heel[2]+ext.footlength*.25],a:ext.heelbreadth*.48,b:heelY,region:'foot'},
+  {p:[j.ankle[0],Math.max(heelY,j.ankle[1]*.53),j.ankle[2]],a:Math.max(ext.heelbreadth*.49,ext.footbreadthhorizontal*.34),b:Math.max(heelY,j.ankle[1]*.53),region:'foot'},
   {p:[(heel[0]+mid)/2,heelY*.9,heel[2]+ext.footlength*.49],a:ext.footbreadthhorizontal*.36,b:heelY*.9,region:'foot'},
   {p:[mid,headY,ball-ext.footbreadthhorizontal*.11],a:ext.footbreadthhorizontal*.5,b:headY,region:'foot'},
   {p:[mid,headY*.82,ball+ext.footbreadthhorizontal*.04],a:ext.footbreadthhorizontal*.47,b:headY*.82,region:'foot'},
@@ -285,7 +327,7 @@ export function buildBodyEnvelope(r:AnatomyRig,soft=buildBodySoftTissue(r)):Body
  const parts=[torsoPart(r,soft),...(['left','right'] as const).flatMap(s=>[limbPart(r,soft,s,true),limbPart(r,soft,s,false),...extremityParts(r,soft,s)])];
  const girths:Record<string,number>={};
  for(const p of parts)for(const q of p.rings)if(q.tag&&(!p.side||p.side==='left'))girths[q.tag]=circumference(q);
- return {parts,girths,sourceTargets:soft.externalTargets};
+ return {parts,girths,sourceTargets:soft.externalTargets,landmarks:surfaceLandmarks(r,soft.externalTargets.hipbreadth),mammary:mammaryTargets(r)};
 }
 
 /** Rest-coordinate bindings to the existing 18-bone animation hierarchy.
@@ -334,7 +376,7 @@ function partField(part:EnvelopePart):PartField{
   const a=part.rings[i],dx=b.p[0]-a.p[0],dy=b.p[1]-a.p[1],dz=b.p[2]-a.p[2];
   return {a,b,dx,dy,dz,inv:1/Math.max(1e-6,dx*dx+dy*dy+dz*dz)};
  });
- return {part,segments,lo,hi,blend:part.region==='hand'||part.region==='foot'?7:12};
+ return {part,segments,lo,hi,blend:part.id.endsWith('.foot')||part.id.endsWith('.palm')?14:part.region==='hand'||part.region==='foot'?7:16};
 }
 function fieldsAt(f:PartField,x:number,y:number,z:number):[number,number,number]{
  let best=Infinity,t=0,seg=f.segments[0],qx=0,qy=0,qz=0,raw=0;
@@ -365,7 +407,11 @@ function fieldsAt(f:PartField,x:number,y:number,z:number):[number,number,number]
  const terminal=f.part.id.includes('.finger')||f.part.id.includes('.toe');
  const pad=terminal?Math.min(6,Math.max(...a.skin)*.52):f.part.region==='hand'||f.part.region==='foot'?8:12;
  const calc=(layer:Layer)=>{
-  const radial=(r:EnvelopeRing)=>r[layer][j]+(r[layer][k]-r[layer][j])*h;
+  const radial=(r:EnvelopeRing)=>{
+   const a=r[layer][j],b=r[layer][k],p=r[layer][(j+N-1)%N],q=r[layer][(k+1)%N],d=b-a;
+   const monotone=(x:number,y:number)=>x*y<=0?0:2*x*y/(x+y);
+   return (2*h**3-3*h*h+1)*a+(h**3-2*h*h+h)*monotone(a-p,d)+(-2*h**3+3*h*h)*b+(h**3-h*h)*monotone(d,q-b);
+  };
   const r0=radial(a),r1=radial(b),delta=r1-r0;
   const i=f.segments.indexOf(seg),pre=i>0?radial(f.segments[i-1].a):r0,next=i+1<f.segments.length?radial(f.segments[i+1].b):r1;
   const slope=(d0:number,d1:number)=>d0*d1<=0?0:2*d0*d1/(d0+d1);
@@ -403,10 +449,17 @@ export function buildUnifiedBodyEnvelope(r:AnatomyRig,e:BodyEnvelope,step=5):Uni
  };
  const grid={minX:lo[0],maxX:hi[0],minY:lo[1],maxY:hi[1],minZ:lo[2],maxZ:hi[2],step};
  const empty=new Float32Array(0);
- const extract=(arr:Float32Array)=>{
+ const extract=(arr:Float32Array,filterSmall=false)=>{
   const v:AnatomyVolume={rig:r,grid,nx,ny,nz,fields:{bone:arr,cranium:empty,mandible:empty,muscle:empty,cartilage:empty,fat:empty,skin:empty}};
   const m=extractAnatomyLayer(v,'bone','#ffffff',(x,y,z)=>sample(arr,[x,y,z]));
-  return {positions:m.positions,indices:m.indices};
+  if(!filterSmall)return {positions:m.positions,indices:m.indices};
+  const n=m.positions.length/3,pa=Int32Array.from({length:n},(_,i)=>i),root=(i:number)=>{while(pa[i]!==i){pa[i]=pa[pa[i]];i=pa[i];}return i;};
+  for(let i=0;i<m.indices.length;i+=3){const a=m.indices[i],b=m.indices[i+1],c=m.indices[i+2];pa[root(b)]=root(a);pa[root(c)]=root(a);}
+  const sizes=new Map<number,number>();for(let i=0;i<n;i++){const k=root(i);sizes.set(k,(sizes.get(k)??0)+1);}
+  const max=Math.max(...sizes.values()),limit=Math.min(120,max*.0005),vertices:number[]=[],indices:number[]=[],map=new Map<number,number>();
+  const vertex=(i:number)=>{let j=map.get(i);if(j===undefined){j=vertices.length/3;vertices.push(...point(m,i));map.set(i,j);}return j;};
+  for(let i=0;i<m.indices.length;i+=3){const a=m.indices[i];if((sizes.get(root(a))??0)>=limit)indices.push(vertex(a),vertex(m.indices[i+1]),vertex(m.indices[i+2]));}
+  return {positions:new Float32Array(vertices),indices:new Uint32Array(indices)};
  };
  const binding=(p:Vec3):[string,number][]=>{
   const candidates=fs.filter(f=>p.every((v,j)=>v>=f.lo[j]&&v<=f.hi[j])).map(f=>({f,d:Math.abs(fieldsAt(f,...p)[0])})).sort((a,b)=>a.d-b.d);
@@ -420,5 +473,5 @@ export function buildUnifiedBodyEnvelope(r:AnatomyRig,e:BodyEnvelope,step=5):Uni
   const best=[...out.entries()].sort((a,b)=>b[1]-a[1]).slice(0,4),sum=best.reduce((n,x)=>n+x[1],0);
   return best.map(([id,v])=>[id,v/sum]);
  };
- return {skin:extract(skin),fat:extract(fat),stepMm:step,skinField:p=>sample(skin,p),binding};
+ return {skin:extract(skin),fat:extract(fat,true),stepMm:step,skinField:p=>sample(skin,p),binding};
 }

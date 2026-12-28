@@ -1,4 +1,5 @@
 import {buildBodySoftTissue,type TissueMesh} from './bodySoftTissue.ts';
+import {buildModestyGarments} from './bodyGarment.ts';
 import {buildBodyEnvelope,buildUnifiedBodyEnvelope,bodyBindingWeights,type EnvelopeRegion} from './bodyEnvelope.ts';
 import {patellaMesh,hyoidMesh} from './kneeHyoid.ts';
 import {footBoneMesh,type FootSpec} from './foot.ts';
@@ -588,11 +589,15 @@ export class SkinnedAnatomyHuman {
       this.group.add(m);m.bind(skeleton);objects.push(m);this.disposables.push(geo);
     };
     addTissue('body.skin',unified.skin,bodySkinMat,'torso',undefined,this.skinObjects,true);
+    const garmentMat=new THREE.MeshStandardMaterial({color:0x385268,roughness:.83});this.disposables.push(garmentMat);
+    for(const g of buildModestyGarments(rig,envelope,unified))addTissue(g.id,g,garmentMat,'torso',undefined,this.skinObjects,true);
     addTissue('body.fat.outer',unified.fat,fatMat,'torso',undefined,this.fatObjects,true);
+    for(const p of envelope.parts)for(const [i,m] of (p.mammaryMeshes??[]).entries())addTissue('mammary.support.'+i,m,fatMat,'torso',undefined,this.fatObjects,true);
     for(const m of soft.cartilageMeshes){
       const region:EnvelopeRegion=(m.kind==='articular'||m.kind==='meniscus')?(m.id.includes('.hip.')||m.id.includes('.knee.')||m.id.includes('.patellofemoral.')?'thigh':m.id.includes('.ankle.')?'calf':m.id.includes('.wrist.')?'forearm':'upperArm'):'torso';
       addTissue(m.id,m,cartilageMat,region,m.kind==='articular'||m.kind==='meniscus'?m.side:undefined,this.cartilageObjects);
     }
+    for(const m of soft.wallMuscles)addTissue(m.id,m,muscleMat,'torso',undefined,this.muscleObjects);
     for(const m of soft.muscles){
       addTissue(m.id,m,muscleMat,m.region,m.side,this.muscleObjects);
       for(let i=0;i<m.tendonMeshes.length;i++)addTissue(m.id+'.tendon'+i,m.tendonMeshes[i],tendonMat,m.region,m.side,this.muscleObjects);

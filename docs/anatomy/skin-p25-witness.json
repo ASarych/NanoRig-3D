@@ -1,0 +1,998 @@
+{
+  "package": "P25 neutral adult skin constraints",
+  "units": "mm unless otherwise stated",
+  "method": "actual production exporter; sparse vertex coverage probes at 3 mm threshold, not full intersection validation; girths are generated tagged rings not palpated source instrument measurements",
+  "profiles": {
+    "male": {
+      "coverage": {
+        "samples": 30029,
+        "outside": 26,
+        "bodyOnlyOutside": 136,
+        "maxOutside": 60.325995344978466,
+        "outsideGroups": {
+          "left.muscle.rectus_abdominis": 2,
+          "left.muscle.supraspinatus": 8,
+          "right.muscle.rectus_abdominis": 2,
+          "right.muscle.supraspinatus": 10,
+          "larynx.thyroid": 4
+        }
+      },
+      "skin": {
+        "vertices": 294698,
+        "triangles": 589396,
+        "components": 1,
+        "nonManifold": 0
+      },
+      "fat": {
+        "vertices": 287666,
+        "triangles": 575332,
+        "components": 1,
+        "nonManifold": 0
+      },
+      "wallMuscles": [
+        {
+          "id": "left.wall.intercostal1",
+          "volumeMl": 6.896983521389303,
+          "thicknessMm": 3.575861290322581,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "left.wall.intercostal2",
+          "volumeMl": 8.98938855598862,
+          "thicknessMm": 3.6187645161290325,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "left.wall.intercostal3",
+          "volumeMl": 8.007927379642464,
+          "thicknessMm": 3.7217322580645167,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "left.wall.intercostal4",
+          "volumeMl": 7.405032503878385,
+          "thicknessMm": 3.631422222222222,
+          "topology": {
+            "vertices": 290,
+            "triangles": 576,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "left.wall.intercostal5",
+          "volumeMl": 6.713448499357134,
+          "thicknessMm": 3.3159043010752685,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "left.wall.intercostal6",
+          "volumeMl": 7.327985018858421,
+          "thicknessMm": 3.1945064516129045,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "left.wall.intercostal7",
+          "volumeMl": 9.562789142653545,
+          "thicknessMm": 3.224051612903226,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "left.wall.intercostal8",
+          "volumeMl": 10.73748279339944,
+          "thicknessMm": 3.2535967741935488,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "left.wall.intercostal9",
+          "volumeMl": 11.32077854299658,
+          "thicknessMm": 3.283141935483871,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "left.wall.intercostal10",
+          "volumeMl": 7.204211107198643,
+          "thicknessMm": 3.283141935483871,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "left.wall.intercostal11",
+          "volumeMl": 1.4938445129110223,
+          "thicknessMm": 3.283141935483871,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "left.wall.internal_oblique",
+          "volumeMl": 146.06760173448407,
+          "thicknessMm": 8.5,
+          "topology": {
+            "vertices": 414,
+            "triangles": 824,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "left.wall.transversus_abdominis",
+          "volumeMl": 62.166871307715596,
+          "thicknessMm": 3.8,
+          "topology": {
+            "vertices": 414,
+            "triangles": 824,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.wall.intercostal1",
+          "volumeMl": 6.898392533370848,
+          "thicknessMm": 3.575861290322581,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.wall.intercostal2",
+          "volumeMl": 8.989424140416181,
+          "thicknessMm": 3.6187645161290325,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.wall.intercostal3",
+          "volumeMl": 7.989079647843686,
+          "thicknessMm": 3.7217322580645167,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.wall.intercostal4",
+          "volumeMl": 7.405124540227754,
+          "thicknessMm": 3.631422222222222,
+          "topology": {
+            "vertices": 290,
+            "triangles": 576,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.wall.intercostal5",
+          "volumeMl": 6.727193031641047,
+          "thicknessMm": 3.3159043010752685,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.wall.intercostal6",
+          "volumeMl": 7.313156824543997,
+          "thicknessMm": 3.1945064516129045,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.wall.intercostal7",
+          "volumeMl": 9.541276869770055,
+          "thicknessMm": 3.224051612903226,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.wall.intercostal8",
+          "volumeMl": 10.745758008595732,
+          "thicknessMm": 3.2535967741935488,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.wall.intercostal9",
+          "volumeMl": 11.320767988240462,
+          "thicknessMm": 3.283141935483871,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.wall.intercostal10",
+          "volumeMl": 7.204211107198643,
+          "thicknessMm": 3.283141935483871,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.wall.intercostal11",
+          "volumeMl": 1.4938445129110223,
+          "thicknessMm": 3.283141935483871,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.wall.internal_oblique",
+          "volumeMl": 152.25412209474155,
+          "thicknessMm": 8.9,
+          "topology": {
+            "vertices": 414,
+            "triangles": 824,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.wall.transversus_abdominis",
+          "volumeMl": 72.80933703276884,
+          "thicknessMm": 4.5,
+          "topology": {
+            "vertices": 414,
+            "triangles": 824,
+            "components": 1,
+            "nonManifold": 0
+          }
+        }
+      ],
+      "mammary": [],
+      "navel": {
+        "y": 970.5602137486973,
+        "targetDepressionMm": 9.0082,
+        "actualLocalRadiusMm": 123.86354987369073,
+        "neighborRadiusMm": [
+          136.80406207828025,
+          136.79577749963445
+        ],
+        "supportRadiusMm": 105.75649043568315
+      },
+      "garments": [
+        {
+          "id": "garment.neutralShorts",
+          "frontEaseMm": 0,
+          "sourceFrontArcMm": 251.59787200326036,
+          "uncoveredArcMm": 332.2038868857682,
+          "vertices": 51559
+        }
+      ],
+      "landmarks": {
+        "trochanterProxyY": 838.8763697962094,
+        "crotchY": 787.6590061850097,
+        "navelReferenceY": 983.3031509848593,
+        "chestReferenceY": 1204.7604002715061,
+        "frontCrotchArcMm": 251.59787200326036,
+        "backCrotchArcMm": 333.085850769652
+      },
+      "mammaryTargets": null,
+      "girths": {
+        "buttockcircumference": {
+          "actual": 883.027018582959,
+          "independentReference": 967.5958328808207,
+          "residual": -84.56881429786165
+        },
+        "waistcircumference": {
+          "actual": 951.9875084443659,
+          "independentReference": 894.2774829909796,
+          "residual": 57.710025453386265
+        },
+        "chestcircumference": {
+          "actual": 1076.2424036512105,
+          "independentReference": 1015.5785179782869,
+          "residual": 60.663885672923584
+        },
+        "neckcircumference": {
+          "actual": 391.45724197601487,
+          "independentReference": 387.62051406065365,
+          "residual": 3.836727915361223
+        },
+        "bicepscircumferenceflexed": {
+          "actual": 370.45372635029645,
+          "independentReference": 344.90209363762256,
+          "residual": 25.551632712673893
+        },
+        "forearmcircumferenceflexed": {
+          "actual": 284.6740429147737,
+          "independentReference": 296.8528728867015,
+          "residual": -12.178829971927826
+        },
+        "wristcircumference": {
+          "actual": 180.2395842086912,
+          "independentReference": 167.16901263366515,
+          "residual": 13.070571575026065
+        },
+        "thighcircumference": {
+          "actual": 610.7975651222787,
+          "independentReference": 595.3879582083894,
+          "residual": 15.40960691388932
+        },
+        "lowerthighcircumference": {
+          "actual": 412.5079677616902,
+          "independentReference": 390.20298325954406,
+          "residual": 22.30498450214617
+        },
+        "calfcircumference": {
+          "actual": 426.6761909406959,
+          "independentReference": 376.509206000733,
+          "residual": 50.1669849399629
+        },
+        "anklecircumference": {
+          "actual": 283.0171267174787,
+          "independentReference": 218.56884760799161,
+          "residual": 64.44827910948706
+        }
+      },
+      "regionalRingReceipts": [
+        {
+          "id": "torso",
+          "ringCount": 63,
+          "maxSupportResidualMm": 0,
+          "skinNormalThicknessRangeMm": [
+            1.808819999999998,
+            2.519730000000001
+          ],
+          "realizedSATRangeMm": [
+            0.8233500000000002,
+            7.7524468713635635
+          ],
+          "sourceSATRangeMm": [
+            0.8233499999999995,
+            8.051499999999997
+          ]
+        },
+        {
+          "id": "left.arm",
+          "ringCount": 41,
+          "maxSupportResidualMm": 0,
+          "skinNormalThicknessRangeMm": [
+            1.3572849999999996,
+            1.4019200000000007
+          ],
+          "realizedSATRangeMm": [
+            0.4810422853916347,
+            2.9621173224144957
+          ],
+          "sourceSATRangeMm": [
+            0.5179499999999997,
+            2.9970000000000048
+          ]
+        },
+        {
+          "id": "left.leg",
+          "ringCount": 61,
+          "maxSupportResidualMm": 0,
+          "skinNormalThicknessRangeMm": [
+            1.4086299999999994,
+            1.5068396430946314
+          ],
+          "realizedSATRangeMm": [
+            1.2854600970912158,
+            5.678487924330073
+          ],
+          "sourceSATRangeMm": [
+            1.5400000000000018,
+            5.897165442557682
+          ]
+        }
+      ]
+    },
+    "female": {
+      "coverage": {
+        "samples": 28062,
+        "outside": 19,
+        "bodyOnlyOutside": 124,
+        "maxOutside": 17.844305667275826,
+        "outsideGroups": {
+          "left.muscle.rectus_abdominis": 2,
+          "left.muscle.supraspinatus": 4,
+          "right.muscle.rectus_abdominis": 1,
+          "right.muscle.supraspinatus": 3,
+          "larynx.thyroid": 3,
+          "left.shoulder.scapula.cartilage.2": 3,
+          "right.shoulder.scapula.cartilage.2": 3
+        }
+      },
+      "skin": {
+        "vertices": 261816,
+        "triangles": 523652,
+        "components": 1,
+        "nonManifold": 0
+      },
+      "fat": {
+        "vertices": 256926,
+        "triangles": 513864,
+        "components": 1,
+        "nonManifold": 0
+      },
+      "wallMuscles": [
+        {
+          "id": "left.wall.intercostal1",
+          "volumeMl": 6.527988651588861,
+          "thicknessMm": 3.575861290322581,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "left.wall.intercostal2",
+          "volumeMl": 8.081064644835498,
+          "thicknessMm": 3.6187645161290325,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "left.wall.intercostal3",
+          "volumeMl": 7.2650756931605445,
+          "thicknessMm": 3.7217322580645167,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "left.wall.intercostal4",
+          "volumeMl": 6.126612838576916,
+          "thicknessMm": 3.631422222222222,
+          "topology": {
+            "vertices": 290,
+            "triangles": 576,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "left.wall.intercostal5",
+          "volumeMl": 6.023056658117153,
+          "thicknessMm": 3.3159043010752685,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "left.wall.intercostal6",
+          "volumeMl": 7.795884989564669,
+          "thicknessMm": 3.1945064516129045,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "left.wall.intercostal7",
+          "volumeMl": 7.514786495556337,
+          "thicknessMm": 3.224051612903226,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "left.wall.intercostal8",
+          "volumeMl": 9.589637228743015,
+          "thicknessMm": 3.2535967741935488,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "left.wall.intercostal9",
+          "volumeMl": 11.596127361205038,
+          "thicknessMm": 3.283141935483871,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "left.wall.intercostal10",
+          "volumeMl": 5.729078852059166,
+          "thicknessMm": 3.283141935483871,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "left.wall.intercostal11",
+          "volumeMl": 2.003447141888033,
+          "thicknessMm": 3.283141935483871,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "left.wall.internal_oblique",
+          "volumeMl": 100.25666553346011,
+          "thicknessMm": 5.8,
+          "topology": {
+            "vertices": 414,
+            "triangles": 824,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "left.wall.transversus_abdominis",
+          "volumeMl": 54.9024718853968,
+          "thicknessMm": 3.3,
+          "topology": {
+            "vertices": 414,
+            "triangles": 824,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.wall.intercostal1",
+          "volumeMl": 6.526035892398165,
+          "thicknessMm": 3.575861290322581,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.wall.intercostal2",
+          "volumeMl": 8.08754913177654,
+          "thicknessMm": 3.6187645161290325,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.wall.intercostal3",
+          "volumeMl": 7.26518136345094,
+          "thicknessMm": 3.7217322580645167,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.wall.intercostal4",
+          "volumeMl": 6.095507019812471,
+          "thicknessMm": 3.631422222222222,
+          "topology": {
+            "vertices": 290,
+            "triangles": 576,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.wall.intercostal5",
+          "volumeMl": 6.043890449488402,
+          "thicknessMm": 3.3159043010752685,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.wall.intercostal6",
+          "volumeMl": 7.846714134239664,
+          "thicknessMm": 3.1945064516129045,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.wall.intercostal7",
+          "volumeMl": 7.5050593133489585,
+          "thicknessMm": 3.224051612903226,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.wall.intercostal8",
+          "volumeMl": 9.577713890745557,
+          "thicknessMm": 3.2535967741935488,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.wall.intercostal9",
+          "volumeMl": 11.596148912344495,
+          "thicknessMm": 3.283141935483871,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.wall.intercostal10",
+          "volumeMl": 5.729078852059166,
+          "thicknessMm": 3.283141935483871,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.wall.intercostal11",
+          "volumeMl": 2.003447141888033,
+          "thicknessMm": 3.283141935483871,
+          "topology": {
+            "vertices": 310,
+            "triangles": 616,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.wall.internal_oblique",
+          "volumeMl": 105.26393900699703,
+          "thicknessMm": 6.1,
+          "topology": {
+            "vertices": 414,
+            "triangles": 824,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.wall.transversus_abdominis",
+          "volumeMl": 57.96914599266564,
+          "thicknessMm": 3.5,
+          "topology": {
+            "vertices": 414,
+            "triangles": 824,
+            "components": 1,
+            "nonManifold": 0
+          }
+        }
+      ],
+      "mammary": [
+        {
+          "volumeMl": 324.3950874639466,
+          "topology": {
+            "vertices": 922,
+            "triangles": 1840,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "volumeMl": 324.39508746394296,
+          "topology": {
+            "vertices": 922,
+            "triangles": 1840,
+            "components": 1,
+            "nonManifold": 0
+          }
+        }
+      ],
+      "navel": {
+        "y": 892.925871006613,
+        "targetDepressionMm": 12.7604,
+        "actualLocalRadiusMm": 122.03139097353285,
+        "neighborRadiusMm": [
+          135.64693815476332,
+          135.63905949471854
+        ],
+        "supportRadiusMm": 115.18924097353285
+      },
+      "garments": [
+        {
+          "id": "garment.neutralShorts",
+          "frontEaseMm": 0,
+          "sourceFrontArcMm": 267.0231874337908,
+          "uncoveredArcMm": 322.6421760360562,
+          "vertices": 50315
+        },
+        {
+          "id": "garment.neutralTop",
+          "vertices": 38547
+        }
+      ],
+      "landmarks": {
+        "trochanterProxyY": 768.3282841606526,
+        "crotchY": 705.9307836297309,
+        "navelReferenceY": 892.503096008282,
+        "chestReferenceY": 1076.04432459568,
+        "frontCrotchArcMm": 267.0231874337908,
+        "backCrotchArcMm": 325.68365068881036
+      },
+      "mammaryTargets": {
+        "x": 83.76924008940615,
+        "y": 1076.04432459568,
+        "volumeMl": 325.36,
+        "projectionMm": 35,
+        "radiusMm": 68.40149908415752,
+        "qiaoStraightProxyY": 1034.9217881392485
+      },
+      "girths": {
+        "buttockcircumference": {
+          "actual": 925.4538424262538,
+          "independentReference": 978.4398378221463,
+          "residual": -52.98599539589247
+        },
+        "waistcircumference": {
+          "actual": 938.6314396637341,
+          "independentReference": 826.809113930644,
+          "residual": 111.82232573309011
+        },
+        "chestcircumference": {
+          "actual": 1205.8545213330258,
+          "independentReference": 914.8981250568413,
+          "residual": 290.9563962761845
+        },
+        "neckcircumference": {
+          "actual": 322.8039184122659,
+          "independentReference": 321.36185610271457,
+          "residual": 1.4420623095513179
+        },
+        "bicepscircumferenceflexed": {
+          "actual": 337.7418235703756,
+          "independentReference": 294.230676877479,
+          "residual": 43.511146692896546
+        },
+        "forearmcircumferenceflexed": {
+          "actual": 245.20168129347485,
+          "independentReference": 254.24125442329856,
+          "residual": -9.039573129823708
+        },
+        "wristcircumference": {
+          "actual": 163.50667555723166,
+          "independentReference": 148.4616536012433,
+          "residual": 15.045021955988346
+        },
+        "thighcircumference": {
+          "actual": 611.0574990574167,
+          "independentReference": 589.8480262905545,
+          "residual": 21.20947276686229
+        },
+        "lowerthighcircumference": {
+          "actual": 396.9469792106769,
+          "independentReference": 383.8032175219991,
+          "residual": 13.143761688677785
+        },
+        "calfcircumference": {
+          "actual": 403.0614353268274,
+          "independentReference": 358.7119404039184,
+          "residual": 44.349494922909
+        },
+        "anklecircumference": {
+          "actual": 273.13366715071726,
+          "independentReference": 207.57579882265708,
+          "residual": 65.55786832806018
+        }
+      },
+      "regionalRingReceipts": [
+        {
+          "id": "torso",
+          "ringCount": 64,
+          "maxSupportResidualMm": 0,
+          "skinNormalThicknessRangeMm": [
+            1.598149999999998,
+            2.414050000000002
+          ],
+          "realizedSATRangeMm": [
+            0.8233500000000005,
+            15.06561713087816
+          ],
+          "sourceSATRangeMm": [
+            0.8233499999999995,
+            15.284068419908403
+          ]
+        },
+        {
+          "id": "left.arm",
+          "ringCount": 39,
+          "maxSupportResidualMm": 0,
+          "skinNormalThicknessRangeMm": [
+            1.1413649999999993,
+            1.1566650000000007
+          ],
+          "realizedSATRangeMm": [
+            1.0686072502840982,
+            8.424909936570973
+          ],
+          "sourceSATRangeMm": [
+            1.1460647287048729,
+            11.705426482908004
+          ]
+        },
+        {
+          "id": "left.leg",
+          "ringCount": 56,
+          "maxSupportResidualMm": 0,
+          "skinNormalThicknessRangeMm": [
+            1.2745238837063646,
+            1.286825000000001
+          ],
+          "realizedSATRangeMm": [
+            2.9344702181881424,
+            14.262009940023477
+          ],
+          "sourceSATRangeMm": [
+            3.820479233226841,
+            14.629868901425057
+          ]
+        }
+      ]
+    }
+  },
+  "causal": {
+    "origin": "actual generated cartilage6/7 and same source bone/muscle set",
+    "cartilagePerturbation": {
+      "pointMm": [
+        112.10675811767578,
+        1091.7850341796875,
+        201.8402862548828
+      ],
+      "baselineSkinRadialMarginMm": 2.9835642086504492,
+      "displacementMm": 9.98356420865045,
+      "localRadiusMm": 40,
+      "stats": {
+        "near": {
+          "samples": 153,
+          "meanMm": 3.723411425984036,
+          "maxMm": 8.976309266059861
+        },
+        "far": {
+          "samples": 3128,
+          "meanMm": 3.9969046118634996e-05,
+          "maxMm": 0.004876629575260866
+        },
+        "middle": {
+          "samples": 751,
+          "meanMm": 0.20535898894520926,
+          "maxMm": 4.36047336981274
+        }
+      }
+    },
+    "adiposity": {
+      "q0Girth": 951.9875084443659,
+      "q1Girth": 974.2605534044715,
+      "q0LocalSATMm": 12.34,
+      "q1LocalSATMm": 22.19,
+      "q0SkinNormalMm": 1.80882,
+      "q1SkinNormalMm": 1.80882,
+      "allGirthChanges": {
+        "buttockcircumference": 11.260541601415298,
+        "waistcircumference": 22.273044960105608,
+        "chestcircumference": 7.216984420892004,
+        "neckcircumference": 0.5229374322656781,
+        "bicepscircumferenceflexed": 4.511605539876882,
+        "forearmcircumferenceflexed": 1.9539934489083066,
+        "wristcircumference": 0.6230223659496801,
+        "thighcircumference": 14.659966346603142,
+        "lowerthighcircumference": 12.969182162349284,
+        "calfcircumference": 4.0003292389993135,
+        "anklecircumference": 1.680485216998079
+      }
+    }
+  }
+}

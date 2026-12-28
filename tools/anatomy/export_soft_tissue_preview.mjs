@@ -1,8 +1,9 @@
 // Quiet CPU witness exporter. Uses the exact production generated rest
 // geometry; no imported human model or baked skin texture.
-import {solveAnatomyRig,buildAnatomyHead,buildAnatomyHeadBones,extractAnatomyLayer} from '../../src/anatomy.ts';
+import {solveAnatomyRig,buildAnatomyHead,buildAnatomyHeadBones,extractAnatomyLayer,evaluateTissuesLocal} from '../../src/anatomy.ts';
 import {buildBodySoftTissue} from '../../src/bodySoftTissue.ts';
 import {buildBodyEnvelope,buildUnifiedBodyEnvelope} from '../../src/bodyEnvelope.ts';
+import {buildModestyGarments} from '../../src/bodyGarment.ts';
 import {sacrumMesh} from '../../src/pelvis.ts';
 import {coccyxGeometry} from '../../src/coccyx.ts';
 import {sampleUpperCervical} from '../../src/upperCervical.ts';
@@ -11,18 +12,22 @@ import {hyoidMesh} from '../../src/kneeHyoid.ts';
 const sexProfile=process.argv.includes('female')?'female':'male';
 const femurLength=process.argv.includes('--longer-femur')?1:0;
 const envelopeOnly=process.argv.includes('--envelope-only');
-const r=solveAnatomyRig({sexProfile,femurLength}),soft=buildBodySoftTissue(r),envelope=buildBodyEnvelope(r,soft);
+const adiposity=process.argv.includes('--more-fat')?1:0;
+const r=solveAnatomyRig({sexProfile,femurLength,adiposity}),soft=buildBodySoftTissue(r),envelope=buildBodyEnvelope(r,soft);
 const objects=[];
 const add=(id,m,layer,offset=[0,0,0])=>objects.push({id,layer,p:Array.from(m.positions,(v,i)=>v+offset[i%3]),i:Array.from(m.indices)});
-const head=buildAnatomyHead(r),headBones=buildAnatomyHeadBones(r),origin=r.body.headOrigin;
+const head=buildAnatomyHead(r),origin=r.body.headOrigin;
 add('head.skin',head.skinMesh,'skin',origin);
-add('cranium',headBones.cranium,'bone',origin);add('mandible',headBones.mandible,'bone',origin);
+if(!envelopeOnly){const headBones=buildAnatomyHeadBones(r);add('cranium',headBones.cranium,'bone',origin);add('mandible',headBones.mandible,'bone',origin);
 add('head.muscle',extractAnatomyLayer(head.volume,'muscle'),'muscle',origin);
 add('head.fat',extractAnatomyLayer(head.volume,'fat'),'fat',origin);
-add('head.cartilage',extractAnatomyLayer(head.volume,'cartilage'),'cartilage',origin);
+add('head.cartilage',extractAnatomyLayer(head.volume,'cartilage'),'cartilage',origin);}
 if(!envelopeOnly)for(const m of soft.cartilageMeshes)add(m.id,m,'cartilage');
+if(!envelopeOnly)for(const m of soft.wallMuscles)add(m.id,m,'muscle');
 if(!envelopeOnly)for(const m of soft.muscles){add(m.id,m,'muscle');for(let i=0;i<m.tendonMeshes.length;i++)add(m.id+'.tendon'+i,m.tendonMeshes[i],'tendon');}
 const unified=buildUnifiedBodyEnvelope(r,envelope);add('body.skin',unified.skin,'skin');add('body.fat.outer',unified.fat,'fat');
+const garments=buildModestyGarments(r,envelope,unified);for(const g of garments)add(g.id,g,'garment');
+if(!envelopeOnly)for(const p of envelope.parts)for(const [i,m] of (p.mammaryMeshes??[]).entries())add('mammary.support.'+i,m,'fat');
 if(!envelopeOnly){
 for(const [id,m] of soft.boneMeshes)add(id,m,'bone');
 const scalar=s=>extractAnatomyLayer(s.volume,'bone','#ffffff',s.evaluate);
@@ -55,4 +60,12 @@ for(const s of [-1,1]){
  for(let k=0;k<32;k++)i.push(0,k+1,(k+1)%32+1);
  add('iris.'+s,{positions:p,indices:i},'iris');
 }
-console.log(JSON.stringify({sexProfile,femurLength,objects,girths:envelope.girths,body:r.body}));
+// Numerical witnesses from the exact same generated geometry used by the render.
+const torso=envelope.parts.find(p=>p.id==='torso'),navelRing=torso.rings.reduce((a,b)=>a.navelTarget>b.navelTarget?a:b),nj=navelRing.skin.length/4;
+const support=[...soft.muscles,...soft.wallMuscles,...soft.cartilageMeshes,...envelope.parts.flatMap(p=>p.mammaryMeshes??[])];
+let samples=0,outside=0,maxOutside=0,bodyOnlyOutside=0;const outsideGroups={};
+for(const m of support)for(let i=0;i<m.positions.length;i+=21){const p=Array.from(m.positions.slice(i,i+3));let d=unified.skinField(p);samples++;if(d>3){bodyOnlyOutside++;if(p[1]>r.body.headOrigin[1]-160*r.sy)d=Math.min(d,evaluateTissuesLocal(p[0]-origin[0],p[1]-origin[1],p[2]-origin[2],r).skin);}if(d>3){outside++;maxOutside=Math.max(maxOutside,d);outsideGroups[m.id??'mammary']=(outsideGroups[m.id??'mammary']??0)+1;}}
+const topo=m=>{const n=m.positions.length/3,e=new Map(),pa=Int32Array.from({length:n},(_,i)=>i),root=i=>{while(pa[i]!==i){pa[i]=pa[pa[i]];i=pa[i];}return i};for(let i=0;i<m.indices.length;i+=3){const [a,b,c]=Array.from(m.indices.slice(i,i+3));pa[root(b)]=root(a);pa[root(c)]=root(a);for(const [x,y] of [[a,b],[b,c],[c,a]]){const k=Math.min(x,y)*n+Math.max(x,y);e.set(k,(e.get(k)??0)+1)}}return {vertices:n,triangles:m.indices.length/3,components:new Set(Array.from(pa,(_,i)=>root(i))).size,nonManifold:[...e.values()].filter(q=>q!==2).length};};
+const volume=m=>{let v=0;const p=i=>Array.from(m.positions.slice(i*3,i*3+3));for(let i=0;i<m.indices.length;i+=3){const a=p(m.indices[i]),b=p(m.indices[i+1]),c=p(m.indices[i+2]);v+=a[0]*(b[1]*c[2]-b[2]*c[1])+a[1]*(b[2]*c[0]-b[0]*c[2])+a[2]*(b[0]*c[1]-b[1]*c[0]);}return Math.abs(v/6000);};
+const diagnostics={coverage:{samples,outside,bodyOnlyOutside,maxOutside,outsideGroups},skin:topo(unified.skin),fat:topo(unified.fat),wallMuscles:soft.wallMuscles.map(m=>({id:m.id,volumeMl:m.volumeMl,thicknessMm:m.nominalThicknessMm,topology:topo(m)})),mammary:torso.mammaryMeshes?.map(m=>({volumeMl:volume(m),topology:topo(m)})),navel:{y:navelRing.p[1],targetDepressionMm:navelRing.navelTarget,actualLocalRadiusMm:navelRing.skin[nj],neighborRadiusMm:[navelRing.skin[nj-3],navelRing.skin[nj+3]],supportRadiusMm:navelRing.support[nj]},rings:envelope.parts.filter(p=>['torso','left.arm','left.leg'].includes(p.id)).map(p=>({id:p.id,rings:p.rings.map(q=>({p:q.p,tag:q.tag,skinMm:q.skinMm,fatMm:q.fatMm,sourceSATMeanMm:q.nominalSAT.reduce((a,b)=>a+b,0)/q.nominalSAT.length,maxSupportResidualMm:q.maxSupportResidualMm,radial:q.skin,nominalSAT:q.nominalSAT,support:q.support}))})),garments:garments.map(g=>({id:g.id,frontEaseMm:g.frontEaseMm,sourceFrontArcMm:g.sourceFrontArcMm,uncoveredArcMm:g.uncoveredArcMm,vertices:g.positions.length/3}))};
+console.log(JSON.stringify({sexProfile,femurLength,adiposity,objects,girths:envelope.girths,body:r.body,mammary:envelope.mammary,landmarks:envelope.landmarks,diagnostics}));

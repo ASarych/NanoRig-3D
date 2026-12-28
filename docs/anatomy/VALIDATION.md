@@ -79,3 +79,9 @@ maximum cervical body-envelope Y and both tissue-interface topologies.
 P24 independent cartilage verification and remaining anatomical gaps:
 [CARTILAGE.md](CARTILAGE.md). Sampled contacts and manifold topology are
 separate from clinical morphology or dynamic validation.
+
+P25: [SKIN_SURFACE.md](SKIN_SURFACE.md) and
+[skin-p25-witness.json](skin-p25-witness.json) record independent
+measured regional thicknesses, neutral skin/fat topology, residuals
+against external measurements, and same-body cartilage/adiposity
+controlled tests. Significant shape/packing residuals are open.

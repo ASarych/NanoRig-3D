@@ -171,3 +171,8 @@ human skin model.
 P24 adds independent source-conditioned [cartilage solids](CARTILAGE.md)
 under the existing outer envelope. The P23 skin/fat method and measurements
 above remain a historical preview, not final skin anatomy.
+
+P25 replaces the P23 outer geometry with the independent skin and
+adipose calculation described in [SKIN_SURFACE.md](SKIN_SURFACE.md).
+The source and actual causal witnesses, as well as significant
+remaining external shape residuals, are recorded there.

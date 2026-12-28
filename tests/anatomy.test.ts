@@ -1269,6 +1269,8 @@ test('bone-conditioned muscle attachments and volume respond to anatomy; unified
  const {buildBodyEnvelope,buildUnifiedBodyEnvelope}=await import('../src/bodyEnvelope.ts');
  const r=solveAnatomyRig({sexProfile:'male'}),s=buildBodySoftTissue(r);
  assert.equal(s.muscles.length,126);
+ assert.equal(s.wallMuscles.length,26);
+ for(const m of s.wallMuscles){assert.ok(m.volumeMl>0&&m.nominalThicknessMm>0&&m.positions.every(Number.isFinite),m.id);}
  const cartilage=s.cartilageMeshes;
  assert.equal(cartilage.filter(x=>x.kind==='costal').length,20);
  assert.equal(cartilage.filter(x=>x.kind==='disc').length,23);
@@ -1298,6 +1300,10 @@ test('bone-conditioned muscle attachments and volume respond to anatomy; unified
   }
  }
  const envelope=buildBodyEnvelope(r,s),u=buildUnifiedBodyEnvelope(r,envelope);
+ for(const part of envelope.parts)for(const q of part.rings){
+  assert.ok(q.skinMm>0&&q.fatMm>0&&q.maxSupportResidualMm<.1,part.id);
+  for(let j=0;j<q.skin.length;j++){assert.ok(q.skin[j]>q.fat[j]&&q.fat[j]>q.inner[j],part.id);}
+ }
  const top=envelope.parts.find(p=>p.id==='torso')!.rings.at(-1)!.p[1];
  for(const m of [u.skin,u.fat]){
   const n=m.positions.length/3,edges=new Map<number,number>(),pa=Int32Array.from({length:n},(_,i)=>i);
@@ -1325,4 +1331,20 @@ test('bone-conditioned muscle attachments and volume respond to anatomy; unified
   const w=u.binding([u.skin.positions[i],u.skin.positions[i+1],u.skin.positions[i+2]]);
   assert.ok(w.length<=4&&Math.abs(w.reduce((n,x)=>n+x[1],0)-1)<1e-7);
  }
+});
+
+
+test('site-specific skin and fat sources stay separate; constrained skin responds locally',async()=>{
+ const {localSAT,localSkin}=await import('../src/skinFit.ts');
+ const {solveSkinRings,mammaryTargets,navelLandmark}=await import('../src/skinSurfaceFit.ts');
+ assert.equal(localSAT('male','abdomen',0),12.34);assert.equal(localSAT('male','abdomen',1),22.19);
+ assert.equal(localSAT('female','thighFront',0),15.53);assert.equal(localSAT('female','thighFront',1),20.26);
+ assert.ok(localSkin('male','back')>localSkin('male','abdomen')&&localSkin('female','back')>localSkin('female','abdomen'));
+ const r=solveAnatomyRig({sexProfile:'female'});assert.equal(mammaryTargets(r)!.volumeMl,325.36);
+ assert.equal(navelLandmark(r).y,r.vertebrae.find(v=>v.id==='L4')!.center[1]);
+ const N=32,n=35,pts=Array.from({length:n},(_,i)=>[0,i*11,0] as Vec3),make=()=>Array.from({length:n},()=>({target:Array(N).fill(70),support:Array(N).fill(50),nominalSAT:Array(N).fill(8),skinNormal:Array(N).fill(1.8),lower:Array(N).fill(55),navelTarget:0}));
+ const a=make(),b=make();b[17].lower[8]=84;b[17].support[8]=79;
+ const c=solveSkinRings(a,pts,N),d=solveSkinRings(b,pts,N);
+ assert.ok(d[17].skin[8]-c[17].skin[8]>10);
+ assert.ok(Math.abs(d[0].skin[8]-c[0].skin[8])<1);
 });
