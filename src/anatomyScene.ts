@@ -1,3 +1,4 @@
+import {handBoneMesh,handWorld,type HandSpec} from './hand.ts';
 // Skeleton-driven full-body Human IN SKIN (Three.js):
 // - Driven underneath by solveAnatomyRig() Male / Female skeletal dimensions, landmarks & soft-tissue layers
 // - Bone-first craniofacial head (watertight Marching-Tetrahedra skin + separate glossy eyeballs)
@@ -347,43 +348,40 @@ function buildSkinnedLimbGeometry(stations: LimbStation[], radialSegs = 20): THR
 }
 
 function buildHandGroup(
-  side: 1 | -1,
-  scale: number,
-  mat: THREE.Material,
-  disposables: { dispose(): void }[]
-): THREE.Group {
-  const hand = new THREE.Group();
-  const palmGeo = new THREE.SphereGeometry(0.036 * scale, 14, 10);
-  palmGeo.scale(0.95, 1.32, 0.46);
-  disposables.push(palmGeo);
-  const palm = new THREE.Mesh(palmGeo, mat);
-  palm.position.set(0, -0.044 * scale, 0.004 * scale);
-  palm.castShadow = palm.receiveShadow = true;
-  hand.add(palm);
+  spec:HandSpec, wrist:Vec3, mat:THREE.Material,
+  disposables:{dispose():void}[]
+):THREE.Group{
+  const group=new THREE.Group(),local=(p:Vec3)=>new THREE.Vector3(...p.map((v,i)=>(v-wrist[i])*.001) as Vec3);
+  const {handlength:hl,handbreadth:hb}=spec.targets;
+  // Soft-tissue enclosure is a separate artistic prior, but it follows the
+  // generated wrist frame, MCP anchors and direct digit bones, not old scale.
+  const palm=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),mat);
+  disposables.push(palm.geometry);
+  palm.position.copy(local(handWorld(spec,[0,hl*.24,-hb*.06])));
+  const f=spec.frame;
+  const basis=new THREE.Matrix4().makeBasis(new THREE.Vector3(...f[0]),new THREE.Vector3(...f[1]),new THREE.Vector3(...f[2]));
+  if(basis.determinant()<0)basis.scale(new THREE.Vector3(-1,1,1));
+  palm.quaternion.setFromRotationMatrix(basis);
+  palm.scale.set(hb*.52*.001,hl*.30*.001,hb*.21*.001);
+  palm.castShadow=palm.receiveShadow=true;group.add(palm);
+  const wristBridge=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),mat);
+  disposables.push(wristBridge.geometry);
+  const a=local(wrist),c=local(spec.origin);
+  wristBridge.position.copy(a.add(c).multiplyScalar(.5));
+  wristBridge.quaternion.copy(palm.quaternion);
+  wristBridge.scale.set(hb*.29*.001,Math.max(.025,local(spec.origin).length()*.70),hb*.20*.001);
+  wristBridge.castShadow=wristBridge.receiveShadow=true;group.add(wristBridge);
 
-  const fingerSpecs = [
-    { x: -0.024, len: 0.068, r: 0.0072, z: 0.004 },
-    { x: -0.008, len: 0.078, r: 0.0076, z: 0.006 },
-    { x: 0.009, len: 0.072, r: 0.0072, z: 0.004 },
-    { x: 0.024, len: 0.056, r: 0.0064, z: 0.001 },
-  ];
-  for (const f of fingerSpecs) {
-    const fGeo = new THREE.CapsuleGeometry(f.r * scale, f.len * 0.72 * scale, 4, 8);
-    disposables.push(fGeo);
-    const fm = new THREE.Mesh(fGeo, mat);
-    fm.position.set(side * f.x * scale, (-0.086 - f.len * 0.36) * scale, (f.z + 0.005) * scale);
-    fm.rotation.x = 0.14;
-    fm.castShadow = true;
-    hand.add(fm);
+  for(const b of spec.bones.filter(b=>b.kind!=='carpal'&&(b.digit===0||b.kind!=='metacarpal'))){
+    const a=local(b.start),z=local(b.end),dir=z.clone().sub(a),length=dir.length();
+    const r=Math.max(...b.stations.map(d=>Math.max(d[1],d[2])))*.00060;
+    const geo=new THREE.CapsuleGeometry(r,length,5,12);
+    const mesh=new THREE.Mesh(geo,mat);disposables.push(geo);
+    mesh.position.copy(a.add(z).multiplyScalar(.5));
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
+    mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);
   }
-  const thumbGeo = new THREE.CapsuleGeometry(0.0085 * scale, 0.042 * scale, 4, 8);
-  disposables.push(thumbGeo);
-  const thumb = new THREE.Mesh(thumbGeo, mat);
-  thumb.position.set(-side * 0.036 * scale, -0.055 * scale, 0.018 * scale);
-  thumb.rotation.set(0.32, 0, -side * 0.52);
-  thumb.castShadow = true;
-  hand.add(thumb);
-  return hand;
+  return group;
 }
 
 export class SkinnedAnatomyHuman {
@@ -608,7 +606,7 @@ export class SkinnedAnatomyHuman {
       ];
       addSkinned(buildSkinnedLimbGeometry(armStations, 20));
 
-      const handGrp = buildHandGroup(side, g * hScale, bodySkinMat, this.disposables);
+      const handGrp = buildHandGroup(side>0?rig.hands.left:rig.hands.right,limb.wrist,bodySkinMat,this.disposables);
       bones[`hand${s}`].add(handGrp);
       this.skinObjects.push(handGrp);
     }
@@ -715,6 +713,16 @@ export class SkinnedAnatomyHuman {
       bones[binding].add(obj);this.boneObjects.push(obj);this.disposables.push(geo);
     }
 
+    for(const side of ['left','right'] as const){
+      const binding=side==='left'?'handL':'handR',base=worldPos[binding];
+      for(const spec of rig.hands[side].bones){
+        const source=handBoneMesh(spec),geo=new THREE.BufferGeometry();
+        geo.setAttribute('position',new THREE.BufferAttribute(source.positions.map((v,i)=>v*.001-base[i%3]),3));
+        geo.setIndex(new THREE.BufferAttribute(source.indices,1));geo.computeVertexNormals();
+        const obj=new THREE.Mesh(geo,boneMat);obj.name=spec.id;obj.castShadow=true;
+        bones[binding].add(obj);this.boneObjects.push(obj);this.disposables.push(geo);
+      }
+    }
     // Optional SkeletonHelper (off by default — controlled by top bar 'Скелет' toggle)
     this.skeletonHelper = new THREE.SkeletonHelper(bones.root);
     this.skeletonHelper.visible = this.showSkeleton;

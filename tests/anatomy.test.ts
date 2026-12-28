@@ -11,6 +11,7 @@ import {
   solveAnatomyRig,
   validateAnatomyMesh,
   type AnatomyParams,
+  type Vec3,
 } from '../src/anatomy.ts';
 import { atlasField,axisField,condyleField,foramenMagnumField,sampleUpperCervical } from '../src/upperCervical.ts';
 import { hemipelvisMesh, sampleSacrumField } from '../src/pelvis.ts';
@@ -532,4 +533,84 @@ test('craniovertebral atlas axis and basicranial apertures replace dummy neck bo
       topology(extractAnatomyLayer(sampleAnatomyVolume(r,4.5),'cranium','#ffffff'));
     }
   }
+});
+
+
+test('measured hand size, 27 distinct bones per side, source link coordinates and manifold surfaces',async()=>{
+  const {distalAnthropometry,handLinkage,handBoneMesh,handWorld}=await import('../src/hand.ts');
+  const {difference,dot,cross}=await import('../src/postcranial.ts');
+  const close=(v:number,w:number,t=1e-5)=>assert.ok(Math.abs(v-w)<=t,`${v} != ${w}`);
+  const dist=(a:number[],b:number[])=>Math.hypot(...a.map((x,i)=>x-b[i]));
+  function validateMesh(m:{positions:Float32Array;indices:Uint32Array},origin:Vec3){
+    const n=m.positions.length/3,edges=new Map<number,number>();
+    let vol=0;
+    const at=(i:number)=>difference(Array.from(m.positions.slice(i*3,i*3+3)) as Vec3,origin);
+    for(let k=0;k<m.indices.length;k+=3){
+      const [i,j,l]=m.indices.slice(k,k+3),a=at(i),b=at(j),c=at(l);
+      assert.ok(Math.hypot(...cross(difference(b,a),difference(c,a)))>1e-8,'nondegenerate face');
+      vol+=dot(a,cross(b,c));
+      for(const [x,y] of [[i,j],[j,l],[l,i]]){
+        const e=Math.min(x,y)*n+Math.max(x,y);edges.set(e,(edges.get(e)||0)+1);
+      }
+    }
+    assert.ok(vol>0&&edges.size>0);
+    assert.ok(Array.from(edges.values()).every(v=>v===2));
+    assert.equal(n-edges.size+m.indices.length/3,2);
+  }
+  const h=handLinkage(189,94);
+  close(h[0].points[0][0],-.261*94);close(h[2].points[0][1],.458*189);
+  close(h[4].points[0][2],-.054*189);
+  for(const d of h)for(let i=1;i<4;i++)close(dist(d.points[i],d.points[i-1]),d.lengths[i]);
+  let maxCarpalError=0,maxLinkResidual=0;
+  for(const sexProfile of ['male','female'] as const){
+    const fit=distalAnthropometry(sexProfile,1700);
+    assert.ok(fit.handlength>fit.handbreadth&&fit.footlength>fit.handlength);
+    for(const femurLength of [-1,0,1])for(const humerusLength of [-1,0,1]){
+      const r=solveAnatomyRig({sexProfile,femurLength,humerusLength});
+      const l=r.hands.left,rr=r.hands.right;
+      for(const side of ['left','right'] as const){
+        const h=r.hands[side];
+        assert.equal(h.bones.length,27);assert.equal(new Set(h.bones.map(b=>b.id)).size,27);
+        assert.equal(h.bones.filter(b=>b.kind==='carpal').length,8);
+        assert.equal(h.bones.filter(b=>b.kind==='metacarpal').length,5);
+        assert.equal(h.bones.filter(b=>b.kind==='middle').length,4);
+        assert.ok(h.registration.maxBoneVsLinkResidualMm<4);
+        maxLinkResidual=Math.max(maxLinkResidual,h.registration.maxBoneVsLinkResidualMm);
+        for(const b of h.bones){
+          const m=handBoneMesh(b);validateMesh(m,b.start);
+          const v=(i:number)=>Array.from(m.positions.slice(i*3,i*3+3)) as Vec3;
+          assert.ok(m.positions.every(Number.isFinite));
+          const projected=(n:Vec3)=>Array.from({length:m.positions.length/3},(_,i)=>dot(difference(v(i),b.start),n));
+          if(b.kind==='carpal'){
+            for(const [i,n] of [b.axis,b.ml,b.ap].entries()){
+              const p=projected(n),span=Math.max(...p)-Math.min(...p);
+              maxCarpalError=Math.max(maxCarpalError,Math.abs(span/b.carpalDimensions![i]-1));
+              assert.ok(span>b.carpalDimensions![i]*.65&&span<=b.carpalDimensions![i]+.002);
+            }
+            for(const c of b.clip!)for(let i=0;i<m.positions.length/3;i++)assert.ok(dot(v(i),c.normal)<=c.limit+.001);
+          }else{
+            close(dist(v(0),v(m.positions.length/3-1)),b.lengthMm,.001);
+            for(const [t,ml,ap] of b.stations){
+              const o=1+m.ringFractions.indexOf(t)*m.sides;
+              close(dist(v(o),v(o+m.sides/2)),ml,.001);
+              close(dist(v(o+m.sides/4),v(o+3*m.sides/4)),ap,.001);
+            }
+          }
+        }
+        for(let i=0;i<5;i++){
+          const d=h.bones.filter(b=>b.digit===i);
+          for(let j=1;j<d.length;j++)assert.ok(dist(d[j-1].end,d[j].start)>.8&&dist(d[j-1].end,d[j].start)<1.01);
+          assert.ok(dist(h.registration.tip[i],d[d.length-1].end)<1e-6);
+        }
+        close(dist(h.registration.mcp[2],r.body[side].hand),0);
+        const p=handWorld(h,[0,0,0]);close(dist(p,h.origin),0);
+      }
+      for(let i=0;i<l.bones.length;i++){
+        close(l.bones[i].start[0],-rr.bones[i].start[0]);close(l.bones[i].start[1],rr.bones[i].start[1]);close(l.bones[i].start[2],rr.bones[i].start[2]);
+      }
+      assert.ok((l.registration.tip[0][0]-l.registration.mcp[2][0])>0,'supinated thumb radial/lateral');
+    }
+  }
+  assert.ok(maxCarpalError<.35&&maxLinkResidual<4);
+  console.log(`Hand pack: 972 surfaces; maximum clipped carpal extent deficit ${(100*maxCarpalError).toFixed(2)}%; link/direct residual ${maxLinkResidual.toFixed(3)} mm`);
 });

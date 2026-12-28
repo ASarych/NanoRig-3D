@@ -1,0 +1,240 @@
+{
+  "source": "2012 Anthropometric Survey of U.S. Army Personnel (ANSUR II)",
+  "official_release": "https://www.army.mil/article/188601/for_good_measure_natick_releases_raw_data_from_army_wide_anthropometric_survey",
+  "units": "mm; external anthropometric landmarks, not skeletal lengths",
+  "fit": "sex-specific mean, proportional through origin, centered linear; whole installation holdout",
+  "profiles": {
+    "male": {
+      "records": 4082,
+      "sha256": "0547aea0170e5293de519389981135e75803f02e6d40c77ace740decc0caac64",
+      "sites": 11,
+      "statureMeanMm": 1756.2146006859382,
+      "statureRangeMm": [
+        1601.62,
+        1927.0
+      ],
+      "targets": {
+        "handlength": {
+          "meanMm": 193.27780499755065,
+          "slope": 0.09767304344528711,
+          "rangeMm": [
+            172.0,
+            218.0
+          ],
+          "holdoutRmseMm": {
+            "mean": 9.958025691168626,
+            "proportional": 7.4230036013134955,
+            "linear": 7.3767469272353345
+          }
+        },
+        "handbreadth": {
+          "meanMm": 88.26139147476741,
+          "slope": 0.029847721414443706,
+          "rangeMm": [
+            78.0,
+            99.0
+          ],
+          "holdoutRmseMm": {
+            "mean": 4.391583619333987,
+            "proportional": 4.129097978267007,
+            "linear": 3.8856123767916677
+          }
+        },
+        "palmlength": {
+          "meanMm": 116.45590396864264,
+          "slope": 0.05343568260643276,
+          "rangeMm": [
+            103.0,
+            133.0
+          ],
+          "holdoutRmseMm": {
+            "mean": 6.2527224436482625,
+            "proportional": 5.143643712338562,
+            "linear": 5.070026073586284
+          }
+        },
+        "footlength": {
+          "meanMm": 271.17834394904486,
+          "slope": 0.13725239415504403,
+          "rangeMm": [
+            242.0,
+            302.0
+          ],
+          "holdoutRmseMm": {
+            "mean": 13.103236657828448,
+            "proportional": 9.203798385412952,
+            "linear": 9.128351399804828
+          }
+        },
+        "footbreadthhorizontal": {
+          "meanMm": 101.85913767760913,
+          "slope": 0.034362098867103195,
+          "rangeMm": [
+            91.0,
+            115.0
+          ],
+          "holdoutRmseMm": {
+            "mean": 5.235264678111448,
+            "proportional": 4.94921750861873,
+            "linear": 4.676422164319361
+          }
+        },
+        "balloffootlength": {
+          "meanMm": 200.9350808427245,
+          "slope": 0.10169542982582223,
+          "rangeMm": [
+            178.0,
+            225.0
+          ],
+          "holdoutRmseMm": {
+            "mean": 10.520535501887382,
+            "proportional": 7.961238832669515,
+            "linear": 7.910508879657488
+          }
+        },
+        "heelbreadth": {
+          "meanMm": 72.5056344928956,
+          "slope": 0.01918902287340327,
+          "rangeMm": [
+            61.0,
+            87.0
+          ],
+          "holdoutRmseMm": {
+            "mean": 5.517897139630513,
+            "proportional": 5.568525405596605,
+            "linear": 5.360206359455675
+          }
+        },
+        "bimalleolarbreadth": {
+          "meanMm": 74.78490935815766,
+          "slope": 0.029868547840835407,
+          "rangeMm": [
+            66.0,
+            85.0
+          ],
+          "holdoutRmseMm": {
+            "mean": 4.134594783436517,
+            "proportional": 3.696388249584074,
+            "linear": 3.5932392888445395
+          }
+        }
+      }
+    },
+    "female": {
+      "records": 1986,
+      "sha256": "ed7e800aa97a4d42f8286b988be2fe1883a2e789588169db959864b707d1757a",
+      "sites": 11,
+      "statureMeanMm": 1628.4733131923465,
+      "statureRangeMm": [
+        1482.55,
+        1777.6000000000004
+      ],
+      "targets": {
+        "handlength": {
+          "meanMm": 181.08308157099688,
+          "slope": 0.10122911475628268,
+          "rangeMm": [
+            160.0,
+            207.0
+          ],
+          "holdoutRmseMm": {
+            "mean": 10.107356834621795,
+            "proportional": 7.754575869328099,
+            "linear": 7.734382866582078
+          }
+        },
+        "handbreadth": {
+          "meanMm": 78.15407854984896,
+          "slope": 0.028279770582857043,
+          "rangeMm": [
+            69.85,
+            87.0
+          ],
+          "holdoutRmseMm": {
+            "mean": 3.8504022017156716,
+            "proportional": 3.6193746885417415,
+            "linear": 3.394108855308748
+          }
+        },
+        "palmlength": {
+          "meanMm": 108.69738167170193,
+          "slope": 0.055044888969386745,
+          "rangeMm": [
+            96.0,
+            124.0
+          ],
+          "holdoutRmseMm": {
+            "mean": 5.95185490580544,
+            "proportional": 4.842669855852997,
+            "linear": 4.786095585920928
+          }
+        },
+        "footlength": {
+          "meanMm": 246.29305135951668,
+          "slope": 0.1398828038797353,
+          "rangeMm": [
+            219.0,
+            276.0
+          ],
+          "holdoutRmseMm": {
+            "mean": 12.443063022565472,
+            "proportional": 8.64429739497113,
+            "linear": 8.62052428441921
+          }
+        },
+        "footbreadthhorizontal": {
+          "meanMm": 92.71198388721042,
+          "slope": 0.0306781051298378,
+          "rangeMm": [
+            82.85,
+            104.0
+          ],
+          "holdoutRmseMm": {
+            "mean": 4.781857420332852,
+            "proportional": 4.670105230198271,
+            "linear": 4.358080601013744
+          }
+        },
+        "balloffootlength": {
+          "meanMm": 182.0513595166163,
+          "slope": 0.1033507522440591,
+          "rangeMm": [
+            161.0,
+            204.0
+          ],
+          "holdoutRmseMm": {
+            "mean": 9.659354576584084,
+            "proportional": 7.057582972256281,
+            "linear": 7.042639814737187
+          }
+        },
+        "heelbreadth": {
+          "meanMm": 67.16263846928496,
+          "slope": 0.02142635690999341,
+          "rangeMm": [
+            57.0,
+            80.15000000000009
+          ],
+          "holdoutRmseMm": {
+            "mean": 5.225522656807327,
+            "proportional": 5.203341572961409,
+            "linear": 5.045286992181905
+          }
+        },
+        "bimalleolarbreadth": {
+          "meanMm": 67.0478348439072,
+          "slope": 0.029106270453457293,
+          "rangeMm": [
+            59.85,
+            75.0
+          ],
+          "holdoutRmseMm": {
+            "mean": 3.5036633748432795,
+            "proportional": 3.0639629757464664,
+            "linear": 2.9663029780289736
+          }
+        }
+      }
+    }
+  }
+}

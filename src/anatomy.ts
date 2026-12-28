@@ -1,3 +1,4 @@
+import { buildHand, type HandSpec } from './hand.ts';
 import { buildCraniovertebral, condyleField, foramenMagnumField, type CraniovertebralSpec } from './upperCervical.ts';
 import { buildShoulder, type ShoulderGirdle } from './shoulder.ts';
 import { buildSternum,type SternumSpec } from './sternum.ts';
@@ -301,6 +302,7 @@ export interface AnatomyRig {
   sternum:SternumSpec;
   shoulderGirdle:{left:ShoulderGirdle;right:ShoulderGirdle};
   craniovertebral:CraniovertebralSpec;
+  hands:{left:HandSpec;right:HandSpec};
   statureReferenceMm:number;
   statureProxyMm:number;
 }
@@ -564,6 +566,8 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
   }
 
   const pairedBones=companionLongBones(longBones,params.sexProfile);
+  const hands={left:buildHand(params.sexProfile,1,statureReferenceMm,body.left.elbow,body.left.wrist,long.radius.distalOffset),right:buildHand(params.sexProfile,-1,statureReferenceMm,body.right.elbow,body.right.wrist,long.radius.distalOffset)};
+  body.left.hand=hands.left.registration.mcp[2];body.right.hand=hands.right.registration.mcp[2];
 
   return {
     params,
@@ -579,7 +583,7 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
     left,
     right,
     midline: { nasion, basion, prosthion, infradentale, gnathion, pogonion, symphysis, glabella, noseTip, subnasale, upperLip, lowerLip, menton },
-    body,postcranial,longBones,pairedBones,pelvisAnatomy,vertebrae,statureProxyMm,ribDemographics:ribDemo,ribs,sternum,shoulderGirdle,craniovertebral,statureReferenceMm,
+    body,postcranial,longBones,pairedBones,pelvisAnatomy,vertebrae,statureProxyMm,ribDemographics:ribDemo,ribs,sternum,shoulderGirdle,craniovertebral,statureReferenceMm,hands,
   };
 }
 
