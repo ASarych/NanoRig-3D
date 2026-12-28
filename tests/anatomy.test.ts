@@ -12,6 +12,7 @@ import {
   validateAnatomyMesh,
   type AnatomyParams,
 } from '../src/anatomy.ts';
+import { hemipelvisMesh, sampleSacrumField } from '../src/pelvis.ts';
 import { longBoneMesh, jointSpan } from '../src/postcranial.ts';
 import { cleanMesh } from '../src/mesh.ts';
 
@@ -215,5 +216,46 @@ test('postcranial physical bone dimensions and individual meshes survive extreme
     assert.ok(hi.postcranial.FBL>lo.postcranial.FBL&&hi.body.pelvis[1]>lo.body.pelvis[1]);
     assert.equal(hi.postcranial.HML,lo.postcranial.HML);
     assert.equal(hi.postcranial.BIB,lo.postcranial.BIB);
+  }
+});
+
+
+test('pelvic reference dimensions, measured hip registration and single true obturator opening',()=>{
+  const dist=(a:number[],b:number[])=>Math.hypot(...a.map((x,i)=>x-b[i]));
+  const close=(a:number,b:number,e=1e-7)=>assert.ok(Math.abs(a-b)<e,`${a} != ${b}`);
+  function topology(mesh:{positions:Float32Array;indices:Uint32Array},expectedEuler:number){
+    const n=mesh.positions.length/3;
+    const p=Array.from({length:n},(_,i)=>i);
+    const find=(i:number)=>{while(p[i]!==i){p[i]=p[p[i]];i=p[i]}return i};
+    const edges=new Map<number,number>();
+    for(let i=0;i<mesh.indices.length;i+=3) for(let j=0;j<3;j++){
+      const a=mesh.indices[i+j],b=mesh.indices[i+(j+1)%3],k=Math.min(a,b)*n+Math.max(a,b);
+      assert.ok(a!==b&&a<n&&b<n);p[find(a)]=find(b);edges.set(k,(edges.get(k)||0)+1);
+    }
+    assert.ok(mesh.positions.every(Number.isFinite));
+    assert.equal(new Set(p.map((_,i)=>find(i))).size,1);
+    assert.ok([...edges.values()].every(x=>x===2));
+    assert.equal(n-edges.size+mesh.indices.length/3,expectedEuler);
+  }
+  for(const sexProfile of ['male','female'] as const){
+    for(const pelvicBreadth of [-1,0,1])for(const femurLength of [-1,0,1])for(const humerusLength of [-1,0,1]){
+      const r=solveAnatomyRig({sexProfile,pelvicBreadth,femurLength,humerusLength}),p=r.pelvisAnatomy;
+      close(p.crest[0]*2,p.bib);
+      close(dist(p.asis,p.psis),p.ibl);
+      close(r.body.left.hip[0],p.hip[0]);
+      close(r.body.left.hip[0]-r.body.right.hip[0],p.hip[0]*2);
+      for(const side of [-1,1] as const){
+        const m=hemipelvisMesh(p,side);
+        topology(m,0); // one connected closed surface with exactly one through-hole
+        let max=0;for(let i=0;i<m.positions.length;i+=3)max=Math.max(max,Math.abs(m.positions[i]));
+        assert.ok(Math.abs(2*max-p.bib)<2,'outer mesh breadth within grid resolution');
+      }
+    }
+    for(const pelvicBreadth of [-1,0,1]){
+      const rig=solveAnatomyRig({sexProfile,pelvicBreadth});
+      const {volume,evaluate}=sampleSacrumField(rig);
+      const mesh=extractAnatomyLayer(volume,'bone','#ffffff',evaluate);
+      topology(mesh,2); // continuous sacrum proxy; anatomical foramina not modeled
+    }
   }
 });

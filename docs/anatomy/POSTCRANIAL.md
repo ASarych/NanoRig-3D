@@ -89,3 +89,5 @@ height. Source-local CPU verification: 54 independent control combinations
 diameters within 0.001mm floating rounding; closed two-sided edge incidence,
 finite positions, invariant joint span, BIB right/left crest distance.
 No independent anatomical surface error or full body visual validation yet.
+
+Package 4 supersedes the fixed hipSpacing proxy and unmodeled pelvic surfaces: [PELVIS.md](PELVIS.md). The source-reference H-point now drives hip centers, with independent BIB/IBL constraints and separate procedural pelvic bones.

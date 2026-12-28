@@ -5,3 +5,5 @@ Candidate references to evaluate (not yet consulted or licensed for reuse): Open
 Verified 160 first-observer adult CT mandibular records: [MANDIBLE.md](MANDIBLE.md) contains exact source, checksum, fit and limitations.
 
 Verified Goldman osteometric source (1538 human skeletons), measurement dictionary and fitted aggregates: [POSTCRANIAL.md](POSTCRANIAL.md).
+
+Pelvis: original FAA-AM-82-9 named coordinate means and UMTRI transcription; individual-level source access limitations and group hold-out checks in [PELVIS.md](PELVIS.md).

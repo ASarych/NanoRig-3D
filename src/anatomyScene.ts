@@ -6,6 +6,7 @@
 
 import * as THREE from 'three';
 import { longBoneMesh, postcranialReference } from './postcranial';
+import { hemipelvisMesh, sampleSacrumField } from './pelvis';
 import {
   extractAnatomyLayer,
   buildAnatomyHead,
@@ -387,6 +388,7 @@ export class SkinnedAnatomyHuman {
   private skeletonHelper: THREE.SkeletonHelper | null = null;
   private skinObjects: THREE.Object3D[]=[];
   private boneObjects: THREE.Object3D[]=[];
+  private pelvicPreviewBuilt=false;
   private disposables: { dispose(): void }[] = [];
   private lastSkin: ExtractedMesh | null = null;
   private lastBone: ExtractedMesh | null = null;
@@ -790,8 +792,33 @@ export class SkinnedAnatomyHuman {
     }
   }
 
+  private ensurePelvisPreview():void{
+    const rig=this.lastRig,root=this.bones.root;
+    if(!rig||!root||this.pelvicPreviewBuilt)return;
+    const sacrumField=sampleSacrumField(rig);
+    const meshes=[
+      {id:'left.osCoxae',...hemipelvisMesh(rig.pelvisAnatomy,1)},
+      {id:'right.osCoxae',...hemipelvisMesh(rig.pelvisAnatomy,-1)},
+      {id:'sacrum',...extractAnatomyLayer(sacrumField.volume,'bone','#ffffff',sacrumField.evaluate)},
+    ];
+    const material=new THREE.MeshStandardMaterial({color:'#d8c8a0',roughness:.75});
+    this.disposables.push(material);
+    const zOffset=(rig.body.left.hip[2]-rig.body.pelvis[2])*.001;
+    for(const m of meshes){
+      const geometry=new THREE.BufferGeometry();
+      const positions=m.positions.map((v,i)=>v*.001+(i%3===2?zOffset:0));
+      geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
+      geometry.setIndex(new THREE.BufferAttribute(m.indices,1));geometry.computeVertexNormals();
+      const obj=new THREE.Mesh(geometry,material);
+      obj.name=m.id;obj.castShadow=true;root.add(obj);
+      this.boneObjects.push(obj);this.disposables.push(geometry);
+    }
+    this.pelvicPreviewBuilt=true;
+  }
+
   setSkeletonVisible(v: boolean): void {
     this.showSkeleton = v;
+    if(v)this.ensurePelvisPreview();
     if (this.skeletonHelper) this.skeletonHelper.visible = v;
     for(const obj of this.skinObjects) obj.visible=!v;
     for(const obj of this.boneObjects) obj.visible=v;
@@ -819,7 +846,7 @@ export class SkinnedAnatomyHuman {
     this.group.clear();
     this.bones = {};
     this.boneList = [];
-    this.skinObjects=[];this.boneObjects=[];
+    this.skinObjects=[];this.boneObjects=[];this.pelvicPreviewBuilt=false;
     if (this.skeletonHelper) {
       this.skeletonHelper.dispose();
       this.skeletonHelper = null;

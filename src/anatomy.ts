@@ -1,3 +1,4 @@
+import { pelvisAnchors, type PelvisAnchors } from './pelvis.ts';
 import { postcranialTargets, postcranialReference, longBoneDimensions, jointSpan, vectorUnit, move, type PostcranialMeasurements, type LongBoneSpec } from './postcranial.ts';
 import { mandibleTargets, placeMandible, type MandibleTargets } from './mandible.ts';
 import { cranialTargets, cranialResidual, maxillaryLandmarks, type CranialMeasurements } from './cranial.ts';
@@ -278,6 +279,7 @@ export interface AnatomyRig {
   body: BodyJoints;
   postcranial:PostcranialMeasurements;
   longBones:LongBoneSpec[];
+  pelvisAnatomy:PelvisAnchors;
   statureProxyMm:number;
 }
 
@@ -471,7 +473,8 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
   const long=longBoneDimensions(postcranial);
   const hScale=profile.statureMm/1755; // torso/head/foot sizing only, not limb lengths
   const pelvisScale=postcranial.BIB/reference.BIB;
-  const hipHalf=profile.hipSpacingMm*pelvisScale/2; // CT hip center spacing still not available.
+  const pelvisAnatomy=pelvisAnchors(profile.id,postcranial);
+  const hipHalf=pelvisAnatomy.hip[0]; // source H-point, scaled through measured independent pelvic dimensions.
   // The previous pose implied 16/25.5 mm lateral offsets. Preserve that as a pose prior,
   // not the quadriceps Q-angle, which requires ASIS, patella and tibial tuberosity.
   const kneeHalf=Math.max(35,hipHalf-(profile.id==='male'?16:25.5)*pelvisScale);
@@ -482,7 +485,8 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
   const delta=pelvisY-920*hScale;
   const shoulderY=1435*hScale+delta;
   const neckBaseY=1470*hScale+delta;
-  const shoulderHalf=profile.shoulderWidthMm/2, iliacHalf=postcranial.BIB/2;
+  const shoulderHalf=profile.shoulderWidthMm/2;
+  const pelvicWorld=(p:Vec3,side=1):Vec3=>[side*p[0],pelvisY+p[1],-6*hScale+p[2]];
 
   const buildBodySide=(side:-1|1)=>{
     const shoulder:Vec3=[side*shoulderHalf,shoulderY,-8*hScale];
@@ -491,7 +495,7 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
     return {
       clavicleEnd:[side*shoulderHalf*.92,shoulderY+26*hScale,18*hScale] as Vec3,
       shoulder,elbow,wrist,hand:move(wrist,[side*20,-110,8],hScale),
-      iliacCrest:[side*iliacHalf,pelvisY+72*hScale,-4*hScale] as Vec3,
+      iliacCrest:pelvicWorld(pelvisAnatomy.crest,side),
       hip:[side*hipHalf,pelvisY,-6*hScale] as Vec3,
       trochanter:[side*(hipHalf+34*hScale),pelvisY-12*hScale,-10*hScale] as Vec3,
       knee:[side*kneeHalf,kneeY,8*hScale] as Vec3,
@@ -502,7 +506,7 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
   };
   const body:BodyJoints={
     pelvis:[0,pelvisY,-8*hScale],
-    sacrum:[0,pelvisY+28*hScale,-34*hScale],
+    sacrum:pelvicWorld(pelvisAnatomy.sacralBody),
     lumbar:[0,1085*hScale+delta,2*hScale],
     thoraxLow:[0,1185*hScale+delta,-16*hScale],
     thoraxMid:[0,1305*hScale+delta,-24*hScale],
@@ -536,7 +540,7 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
     left,
     right,
     midline: { nasion, basion, prosthion, infradentale, gnathion, pogonion, symphysis, glabella, noseTip, subnasale, upperLip, lowerLip, menton },
-    body,postcranial,longBones,statureProxyMm:profile.statureMm+delta,
+    body,postcranial,longBones,pelvisAnatomy,statureProxyMm:profile.statureMm+delta,
   };
 }
 
@@ -1189,7 +1193,8 @@ const LAYER_BASE_COLOR: Record<Exclude<TissueLayer, 'skin'>, [number, number, nu
 export function extractAnatomyLayer(
   volume: AnatomyVolume,
   layer: TissueLayer = 'skin',
-  skinColorHex = '#dfb89d'
+  skinColorHex = '#dfb89d',
+  evaluateOverride?: (x:number,y:number,z:number)=>number
 ): ExtractedMesh {
   const { rig, grid, nx, ny, nz } = volume;
   const field = volume.fields[layer];
@@ -1351,6 +1356,7 @@ export function extractAnatomyLayer(
   const normals = new Float32Array(vertexCount * 3);
   const colors = new Uint16Array(vertexCount * 4);
   const eps = Math.max(0.45, step * 0.16);
+  const fieldAt=evaluateOverride??((x:number,y:number,z:number)=>evaluateTissuesLocal(x,y,z,rig)[layer]);
   const min: Vec3 = [Infinity, Infinity, Infinity];
   const max: Vec3 = [-Infinity, -Infinity, -Infinity];
   const rgb: [number, number, number] = [0.85, 0.72, 0.62];
@@ -1367,9 +1373,9 @@ export function extractAnatomyLayer(
     if (py > max[1]) max[1] = py;
     if (pz > max[2]) max[2] = pz;
 
-    const gx = evaluateTissuesLocal(px + eps, py, pz, rig)[layer] - evaluateTissuesLocal(px - eps, py, pz, rig)[layer];
-    const gy = evaluateTissuesLocal(px, py + eps, pz, rig)[layer] - evaluateTissuesLocal(px, py - eps, pz, rig)[layer];
-    const gz = evaluateTissuesLocal(px, py, pz + eps, rig)[layer] - evaluateTissuesLocal(px, py, pz - eps, rig)[layer];
+    const gx = fieldAt(px+eps,py,pz)-fieldAt(px-eps,py,pz);
+    const gy = fieldAt(px,py+eps,pz)-fieldAt(px,py-eps,pz);
+    const gz = fieldAt(px,py,pz+eps)-fieldAt(px,py,pz-eps);
     const len = Math.hypot(gx, gy, gz) || 1;
     normals[i * 3] = gx / len;
     normals[i * 3 + 1] = gy / len;

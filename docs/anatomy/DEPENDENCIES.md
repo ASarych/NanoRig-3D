@@ -8,3 +8,5 @@ Current calibration branch: [CALIBRATION.md](CALIBRATION.md) supersedes the prot
 Lower jaw: [MANDIBLE.md](MANDIBLE.md) defines independent CT-derived dimensions, an intrinsic rigid local frame, predicted attachment landmarks, and explicit registration/pose priors.
 
 Postcranial stage: [POSTCRANIAL.md](POSTCRANIAL.md) measures FBL/HML/BIB independently, predicts other bone dimensions, constructs individual long-bone geometry before skin, and carries explicit joint-center/pose priors. The legacy Q-angle shortcut is superseded.
+
+Pelvic girdle now takes exact BIB and IBL targets into FAA group-reference landmarks, including ASIS/PSIS and H-point, before generating independent os coxae and sacrum shapes. See [PELVIS.md](PELVIS.md).

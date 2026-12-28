@@ -6,3 +6,5 @@ Known status: V16/17 preliminary local reconstructions were not exact checked-ou
 Current calibration branch: exact-source V19 CPU baseline failed two tests. See [CALIBRATION.md](CALIBRATION.md) for the corrected zero-boundary test, adaptive refinement and held-out validation. Topology is not anatomical validation.
 
 Postcranial validation: 54 dimension combinations and 432 individual long-bone meshes, exact measured extent/midshaft dimensions and closed topology, not independent anatomical surface realism. See [POSTCRANIAL.md](POSTCRANIAL.md).
+
+Pelvis: 108 hip-bone meshes with exactly one connected through-hole, six closed sacra, dimensional landmark consistency; see [PELVIS.md](PELVIS.md).
