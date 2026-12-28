@@ -4,10 +4,11 @@ import {extractAnatomyLayer,type AnatomyVolume,type AnatomyRig,type Vec3} from '
 import {vectorUnit,difference,dot,cross,move} from './postcranial.ts';
 import {handWorld} from './hand.ts';
 import {hyoidMesh} from './kneeHyoid.ts';
-import {ringConstraint,solveSkinRings,navelLandmark,axillaLandmark,axillaSeparationReference,mammaryTargets,mammaryProjection,surfaceLandmarks,sagittalProfile,limbCenterOffset,type RingConstraint} from './skinSurfaceFit.ts';
+import {ringConstraint,solveSkinRings,navelLandmark,axillaLandmark,axillaSeparationReference,mammaryTargets,mammaryProjection,mammarySkinTargets,surfaceLandmarks,sagittalProfile,limbCenterOffset,type RingConstraint} from './skinSurfaceFit.ts';
 import {buildBodySoftTissue,type BodySoftTissue,type TissueMesh,type BodyRegion} from './bodySoftTissue.ts';
 import {LIMB_CENTER_FIT} from './skinFit.ts';
 import {solveAbsoluteSkinMembrane} from './absoluteSkinMembrane.ts';
+import {buildMammarySkinDetails,mammaryLocalHeight,type MammarySkinDetail} from './mammarySkin.ts';
 
 type Side='left'|'right';
 export type EnvelopeRegion=BodyRegion|'hand'|'foot';
@@ -173,7 +174,7 @@ function subset(m:TissueMesh,predicate:(p:Vec3)=>boolean):TissueMesh{
 function pointSegmentDistance(p:Vec3,a:Vec3,b:Vec3){const d=difference(b,a),t=clamp(dot(difference(p,a),d)/Math.max(1e-9,dot(d,d)),0,1);return dist(p,move(a,d,t));}
 // Distinct mammary soft-tissue cap, separately generated under the
 // skin from numeric source volume/projection and current chest wall.
-// No nipple geometry, no copied human mesh.
+// External high-resolution anatomical skin details are generated separately after the unified skin solve.
 function mammaryMeshes(r:AnatomyRig,basePart:EnvelopePart):TissueMesh[]{
  const t=mammaryTargets(r);if(!t)return [];
  // Independently solved pre-mammary fascia is the physical contact
@@ -217,7 +218,7 @@ function torsoPart(r:AnatomyRig,soft:BodySoftTissue){
   chestX=e.chestbreadth/2,chestZ=(e.chestdepth-(mammary?35:0))/2,neck=e.neckcircumference/(2*Math.PI);
  const meshes=[...soft.boneMeshes.entries()].filter(([id])=>id.includes('.rib')||id.startsWith('sternum')||/^[CTL]\d/.test(id)).map(x=>x[1]);
  meshes.push(hyoidMesh(r.hyoid),...soft.wallMuscles);
- meshes.push(...soft.cartilageMeshes.filter(m=>m.kind==='costal'||m.kind==='disc'||m.kind==='laryngeal'||m.id.includes('.SI.')||m.id.startsWith('pubic.')));
+ meshes.push(...soft.cartilageMeshes.filter(m=>m.kind==='costal'||m.kind==='disc'||m.kind==='laryngeal'||m.id.includes('.SI.')||m.id.startsWith('pubic.')||m.id.includes('.shoulder.scapula.cartilage.')));
  const muscles=soft.muscles.filter(m=>m.region==='torso'||m.region==='hip'||m.region==='shoulder');
  const pointsForCenter=[...meshes,...muscles.filter(m=>m.name!=='Deltoid')];
  function centerZ(y:number,depth:number,width:number,fallback:number){
@@ -314,7 +315,7 @@ function limbPart(r:AnatomyRig,soft:BodySoftTissue,s:Side,arm:boolean){
  const meshes=ids.flatMap(id=>soft.boneMeshes.has(id)?[soft.boneMeshes.get(id)!]:[]);
  if(arm)for(const key of [s+'.clavicle',s+'.scapula']){const m=soft.boneMeshes.get(key);if(m)meshes.push(subset(m,p=>dist(p,b.shoulder)<Math.max(48,r.postcranial.HHD*1.4)));}
  else {const m=soft.boneMeshes.get(s+'.osCoxae');if(m)meshes.push(subset(m,p=>p[1]<r.body.pelvis[1]+32&&dist(p,b.hip)<e.hipbreadth*.43));}
- meshes.push(...soft.cartilageMeshes.filter(m=>m.side===s&&(m.kind==='articular'||m.kind==='meniscus')&&m.boneIds.some(id=>ids.includes(id))));
+ meshes.push(...soft.cartilageMeshes.filter(m=>m.side===s&&(m.kind==='articular'||m.kind==='meniscus')&&m.boneIds.some(id=>ids.includes(id)||arm&&id===s+'.scapula')));
  for(const m of soft.muscles)if(m.side===s){
   if(arm){
    if(m.region==='upperArm'||m.region==='forearm'||m.name==='Deltoid'){
@@ -501,7 +502,7 @@ function fieldsAt(f:PartField,x:number,y:number,z:number):[number,number,number]
  return [calc('skin'),calc('fat'),calc('inner')];
 }
 const smin=(a:number,b:number,k:number)=>{const h=Math.max(0,k-Math.abs(a-b))/k;return Math.min(a,b)-h*h*k*.25;};
-export interface UnifiedBodyEnvelope {skin:TissueMesh;fat:TissueMesh;stepMm:number;discardedInteriorCavities:{count:number;volumeMm3:number};skinField:(p:Vec3)=>number;binding:(p:Vec3)=>[string,number][];}
+export interface UnifiedBodyEnvelope {skin:TissueMesh;fat:TissueMesh;skinRegions:Uint8Array;mammarySkin:MammarySkinDetail[];mammarySkinFailures:string[];baseSkinField:(p:Vec3)=>number;stepMm:number;discardedInteriorCavities:{count:number;volumeMm3:number};skinField:(p:Vec3)=>number;binding:(p:Vec3)=>[string,number][];}
 /** Join the actual radial sections in rest space using a local smooth
  * union. The extracted fat view is its outer interface; the individual
  * closed fat shells remain available in the part records. */
@@ -565,5 +566,17 @@ export function buildUnifiedBodyEnvelope(r:AnatomyRig,e:BodyEnvelope,step=5):Uni
   const best=[...out.entries()].sort((a,b)=>b[1]-a[1]).slice(0,4),sum=best.reduce((n,x)=>n+x[1],0);
   return best.map(([id,v])=>[id,v/sum]);
  };
- return {skin:extract(skin,'cavity'),fat:extract(fat,'all'),stepMm:step,discardedInteriorCavities,skinField:p=>sample(skin,p),binding};
+ const detail=buildMammarySkinDetails(extract(skin,'cavity'),mammarySkinTargets(r,e.sourceTargets));
+ const baseSkinField=(p:Vec3)=>sample(skin,p);
+ const skinField=(p:Vec3)=>{
+  let d=baseSkinField(p);
+  // Local physical projection is evaluated against the original
+  // continuous skin field; the high-res stitched mesh is authoritative.
+  for(const q of detail.details){
+   const v=difference(p,q.center),h=mammaryLocalHeight(q,Math.hypot(dot(v,q.u),dot(v,q.v)));
+   if(h>0&&Math.abs(dot(v,q.normal))<q.projectionMm+14)d=Math.min(d,baseSkinField(move(p,q.normal,-h)));
+  }
+  return d;
+ };
+ return {skin:detail.mesh,skinRegions:detail.regions,mammarySkin:detail.details,mammarySkinFailures:detail.failed,baseSkinField,fat:extract(fat,'all'),stepMm:step,discardedInteriorCavities,skinField,binding};
 }

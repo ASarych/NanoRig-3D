@@ -555,6 +555,7 @@ export class SkinnedAnatomyHuman {
       wireframe: this.wireframe,
     });
     const bodySkinMat = new THREE.MeshPhysicalMaterial({
+      vertexColors:true,
       color: new THREE.Color(appearance.skinColor),
       roughness: 0.52,
       metalness: 0.0,
@@ -576,7 +577,7 @@ export class SkinnedAnatomyHuman {
     const fatMat=new THREE.MeshStandardMaterial({color:'#d9aa50',roughness:.78,wireframe:this.wireframe});
     const cartilageMat=new THREE.MeshStandardMaterial({color:'#82bac9',roughness:.69,wireframe:this.wireframe});
     this.disposables.push(muscleMat,tendonMat,fatMat,cartilageMat);
-    const addTissue=(id:string,mesh:TissueMesh,material:THREE.Material,region:EnvelopeRegion,side:'left'|'right'|undefined,objects:THREE.Object3D[],unifiedWeights=false)=>{
+    const addTissue=(id:string,mesh:TissueMesh,material:THREE.Material,region:EnvelopeRegion,side:'left'|'right'|undefined,objects:THREE.Object3D[],unifiedWeights=false,regions?:Uint8Array)=>{
       const geo=new THREE.BufferGeometry(),positions=mesh.positions.map(v=>v*.001);
       const n=positions.length/3,si=new Uint16Array(n*4),sw=new Float32Array(n*4);
       for(let i=0;i<n;i++){
@@ -584,12 +585,13 @@ export class SkinnedAnatomyHuman {
         for(let j=0;j<w.length;j++){si[i*4+j]=idx[w[j][0]];sw[i*4+j]=w[j][1];}
       }
       geo.setAttribute('position',new THREE.BufferAttribute(positions,3));
+      if(regions){const color=new Float32Array(n*3);for(let i=0;i<n;i++)color.set(regions[i]===2?[.68,.55,.51]:regions[i]===1?[.73,.64,.61]:[1,1,1],i*3);geo.setAttribute('color',new THREE.BufferAttribute(color,3));}
       geo.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(si,4));geo.setAttribute('skinWeight',new THREE.Float32BufferAttribute(sw,4));
       geo.setIndex(new THREE.BufferAttribute(mesh.indices,1));geo.computeVertexNormals();
       const m=new THREE.SkinnedMesh(geo,material);m.name=id;m.castShadow=m.receiveShadow=true;m.frustumCulled=false;
       this.group.add(m);m.bind(skeleton);objects.push(m);this.disposables.push(geo);
     };
-    addTissue('body.skin',unified.skin,bodySkinMat,'torso',undefined,this.skinObjects,true);
+    addTissue('body.skin',unified.skin,bodySkinMat,'torso',undefined,this.skinObjects,true,unified.skinRegions);
     const garmentMat=new THREE.MeshStandardMaterial({color:0x385268,roughness:.83});this.disposables.push(garmentMat);
     for(const g of buildModestyGarments(rig,envelope,unified))addTissue(g.id,g,garmentMat,'torso',undefined,this.skinObjects,true);
     addTissue('body.fat.outer',unified.fat,fatMat,'torso',undefined,this.fatObjects,true);

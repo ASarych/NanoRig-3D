@@ -124,27 +124,56 @@ function mammaryCap(rho:number){
  return g*(1-t)**2*(1+1.5*t);
 }
 const CAP_INTEGRAL=Array.from({length:256},(_,i)=>mammaryCap((i+.5)/256)).reduce((a,b)=>a+b,0)/256;
-export function mammaryTargets(r:AnatomyRig){
+type MammaryTargets={x:number;y:number;volumeMl:number;projectionMm:number;radiusMm:number;qiaoStraightProxyY:number;sourceInterNippleMm:number;analyticFrontArcMm:number;};
+const mammaryCache=new WeakMap<AnatomyRig,MammaryTargets>();
+export function mammaryTargets(r:AnatomyRig):MammaryTargets|undefined{
  if(r.params.sexProfile!=='female')return;
+ const cached=mammaryCache.get(r);if(cached)return cached;
  // Qiao, 125 young women: mean volume 325.36 ml, forward projection
  // 30–40 mm, notch to projection point 190.5 mm and bilateral span
- // 200 mm. Aggregate tape distance is not a vertical coordinate.
- const q=clamp(r.params.adiposity,-1,1),volume=mix(325.36,q<0?250:350,Math.abs(q)),projection=35*Math.cbrt(volume/325.36),x=Math.min(100,r.body.left.shoulder[0]*.50),dy=Math.sqrt(Math.max(1,190.5**2-x*x));
+ // 200 mm. A surface measurement is not a world X coordinate.
+ const q=clamp(r.params.adiposity,-1,1),volume=r.params.breastVolumeMl||mix(325.36,q<0?250:350,Math.abs(q)),
+  projection=clamp(35*Math.cbrt(volume/325.36),20,60),radius=Math.sqrt(volume*1000/(Math.PI*projection*CAP_INTEGRAL));
  const f=BODY_EXTERNAL_FIT.female,h=clamp(r.statureReferenceMm,f.heightRange[0],f.heightRange[1]),hb=f.targets.hipbreadth,hip=clamp(hb[1]+hb[2]*(h-f.heightMean),hb[5][0],hb[5][1]),landmark=surfaceLandmarks(r,hip);
+ const external=(key:'chestbreadth'|'chestdepth')=>{const k=f.targets[key];return clamp(k[1]+k[2]*(h-f.heightMean),k[5][0],k[5][1]);};
+ // Interpret the anthropometric bilateral span as a front surface arc
+ // on an independently fitted chest, rather than silently treating a
+ // tape measurement as a chord. Qiao does not provide the full
+ // protocol in the available abstract; report both on the actual mesh.
+ const A=external('chestbreadth')/2,B=(external('chestdepth')-35)/2,target=200;
+ const arc=(cx:number)=>{
+  const z=(x:number)=>B*Math.sqrt(Math.max(0,1-(x/A)**2))+projection*(mammaryCap(((x-cx)/radius)**2)+mammaryCap(((x+cx)/radius)**2));
+  let last=-cx,depth=z(last),sum=0;for(let i=1;i<=128;i++){const x=-cx+2*cx*i/128,w=z(x);sum+=Math.hypot(x-last,w-depth);last=x;depth=w;}return sum;
+ };
+ let lo=10,hi=Math.min(100,A*.95);for(let i=0;i<35;i++){const x=(lo+hi)/2;if(arc(x)<target)lo=x;else hi=x;}
+ const x=(lo+hi)/2,dy=Math.sqrt(Math.max(1,190.5**2-x*x));
  // Direct standing ANSUR chest point height locates the cap. The Qiao
  // tape-path distance is an independent reference, not a vertical drop.
- const y=landmark.chestReferenceY;
+ // Measured Qiao volume effect: 10 mm downward per 300 ml larger
+ // volume, relative to neutral reference.
+ const y=landmark.chestReferenceY-(volume-325.36)*10/300;
  // A smooth compact cap has numerical integral over squared radius;
- // its base is derived from the measured volume and projected depth,
- // not an arbitrary breast-size multiplier. The shape exponent and
- // aspect 1 are numerical priors, not measured internal gland layout.
- const radius=Math.sqrt(volume*1000/(Math.PI*projection*CAP_INTEGRAL));
- return {x,y,volumeMl:volume,projectionMm:projection,radiusMm:radius,qiaoStraightProxyY:r.sternum.top[1]-dy};
+ // its base is derived from measured volume and projected depth.
+ const result={x,y,volumeMl:volume,projectionMm:projection,radiusMm:radius,qiaoStraightProxyY:r.sternum.top[1]-dy,sourceInterNippleMm:target,analyticFrontArcMm:arc(x)};
+ mammaryCache.set(r,result);return result;
 }
 export function mammaryProjection(r:AnatomyRig,x:number,y:number){
  const t=mammaryTargets(r);if(!t)return 0;
  const rho=((Math.abs(x)-t.x)/t.radiusMm)**2+((y-t.y)/t.radiusMm)**2;
  return t.projectionMm*mammaryCap(rho);
+}
+export function mammarySkinTargets(r:AnatomyRig,external:Record<string,number>){
+ const f=mammaryTargets(r),p=r.params,female=p.sexProfile==='female';
+ // Sanuki et al. 300 adult women: 40/13/9 mm means.
+ // Suwajo et al. 38 healthy adult males: oval 24.7x19 mm,
+ // nipple diameter 5 mm, projection 1.8 mm. Their supine surface
+ // landmark ratios give a standing skeletal-registration prior only.
+ const width=p.areolaDiameterMm||(female?40:24.7),height=female?width:width*19/24.7,
+  diameter=p.nippleDiameterMm||(female?13:5),projection=p.nippleProjectionMm||(female?9:1.8),
+  x=f?.x??.228*external.chestcircumference/2,
+  y=f?.y??r.sternum.top[1]-.42*(r.sternum.top[1]-navelLandmark(r).y);
+ return ([-1,1] as const).map(s=>({side:s===1?'left' as const:'right' as const,x:s*x,y,
+  areolaRadiusMm:width/2,areolaRadiusVMm:height/2,nippleRadiusMm:diameter/2,projectionMm:projection}));
 }
 export function ringConstraint(r:AnatomyRig,s:SkinStation,id:string,side:Side|undefined,raw:number[],N:number,featureRaw?:number[]):RingConstraint{
  const target:number[]=[],support:number[]=[],sat:number[]=[],skin:number[]=[],lower:number[]=[],anatomicalFeature:number[]=[];

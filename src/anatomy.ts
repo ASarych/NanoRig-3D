@@ -83,6 +83,10 @@ export interface AnatomyParams {
   spineReference:number;
   ribAge:number;
   ribWeight:number;
+  breastVolumeMl:number; // 0 = source-conditioned adult profile
+  areolaDiameterMm:number; // 0 = source profile
+  nippleDiameterMm:number; // 0 = source profile
+  nippleProjectionMm:number; // 0 = source profile
   blink: number; // [0, 1]
   jawOpen: number; // [0, 1]
 }
@@ -114,6 +118,10 @@ export const DEFAULT_ANATOMY_PARAMS: AnatomyParams = {
   spineReference:0,
   ribAge:0,
   ribWeight:0,
+  breastVolumeMl:0,
+  areolaDiameterMm:0,
+  nippleDiameterMm:0,
+  nippleProjectionMm:0,
   blink: 0,
   jawOpen: 0,
 };
@@ -363,6 +371,15 @@ export function validateAnatomyParams(input: Partial<AnatomyParams> = {}): Anato
       throw new Error(`Anatomy morph "${key}" must be finite in [-1, 1], got ${v}`);
     }
   }
+  // Direct physical controls: zero selects a measured cohort reference.
+  // The numerical control limits are operational geometry bounds, not
+  // universal anatomical or clinical limits.
+  const direct={breastVolumeMl:[148,500],areolaDiameterMm:[10,60],nippleDiameterMm:[2,20],nippleProjectionMm:[.1,20]} as const;
+  for(const key of Object.keys(direct) as (keyof typeof direct)[]){
+    const v=merged[key],[lo,hi]=direct[key];if(typeof v!=='number'||!Number.isFinite(v)||v!==0&&(v<lo||v>hi))throw new Error(`Physical anatomy control "${key}" must be 0 (auto) or in [${lo},${hi}], got ${v}`);
+  }
+  const areola=merged.areolaDiameterMm||(merged.sexProfile==='female'?40:24.7),nipple=merged.nippleDiameterMm||(merged.sexProfile==='female'?13:5);
+  if(nipple>=areola)throw new Error('Physical nipple diameter must be smaller than areola diameter');
   for (const key of ['blink', 'jawOpen'] as const) {
     const v = merged[key];
     if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 1) {

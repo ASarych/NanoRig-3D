@@ -5,7 +5,8 @@ import type {AnatomyRig,Vec3} from './anatomy.ts';
 import type {TissueMesh} from './bodySoftTissue.ts';
 import type {BodyEnvelope,UnifiedBodyEnvelope} from './bodyEnvelope.ts';
 import {navelLandmark} from './skinSurfaceFit.ts';
-import {difference,cross,vectorUnit,move} from './postcranial.ts';
+import {difference,cross,dot,vectorUnit,move} from './postcranial.ts';
+import {mammaryLocalHeight} from './mammarySkin.ts';
 export interface GarmentMesh extends TissueMesh {id:string;frontEaseMm?:number;sourceFrontArcMm?:number;uncoveredArcMm?:number;}
 const p=(m:TissueMesh,i:number):Vec3=>[m.positions[i*3],m.positions[i*3+1],m.positions[i*3+2]];
 const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x));
@@ -25,8 +26,20 @@ export function buildModestyGarments(r:AnatomyRig,e:BodyEnvelope,u:UnifiedBodyEn
  const make=(id:string,select:(q:Vec3)=>boolean,pad:(q:Vec3)=>number):GarmentMesh=>{
   const pos:number[]=[],indices:number[]=[],map=new Map<number,number>();
   const vertex=(i:number)=>{let k=map.get(i);if(k!==undefined)return k;const q=p(m,i),raw:Vec3=[n[3*i],n[3*i+1],n[3*i+2]],unit=Math.hypot(...raw)>1e-8?vectorUnit(raw):[0,0,1] as Vec3;
-   const grad=q.map((_,axis)=>{const a=q.slice() as Vec3,b=q.slice() as Vec3;a[axis]+=2;b[axis]-=2;return u.skinField(a)-u.skinField(b);}) as Vec3;
-   const outward=Math.hypot(...grad)>1e-6?vectorUnit(grad):unit,v=move(q,outward,3.0),extra=pad(q);v[2]+=extra;
+   let base=q,localLift:Vec3=[0,0,0];
+   // Fabric bridges the small projecting anatomical detail rather
+   // than reproducing its relief. The broader breast volume remains
+   // the actual tissue-conditioned silhouette beneath it.
+   if(id==='garment.neutralTop')for(const d of u.mammarySkin){
+    const v=difference(q,d.center),radius=Math.hypot(dot(v,d.u),dot(v,d.v)),width=d.areolaRadiusMm+9;
+    if(radius<width&&Math.abs(dot(v,d.normal))<d.projectionMm+15){
+     base=move(q,d.normal,-mammaryLocalHeight(d,radius));
+     const lift=d.projectionMm*Math.max(0,1-(radius/width)**2)**2;
+     localLift=move(localLift,d.normal,lift);
+    }
+   }
+   const grad=base.map((_,axis)=>{const a=base.slice() as Vec3,b=base.slice() as Vec3;a[axis]+=2;b[axis]-=2;return u.baseSkinField(a)-u.baseSkinField(b);}) as Vec3;
+   const outward=Math.hypot(...grad)>1e-6?vectorUnit(grad):unit,v=move(move(base,outward,3.0),localLift,1),extra=pad(q);v[2]+=extra;
    const d=u.skinField(v);if(d<1.5){const adjusted=move(v,outward,1.5-d);v[0]=adjusted[0];v[1]=adjusted[1];v[2]=adjusted[2];}k=pos.length/3;pos.push(...v);map.set(i,k);return k;};
   for(let i=0;i<m.indices.length;i+=3){const ids=[m.indices[i],m.indices[i+1],m.indices[i+2]],vs=ids.map(j=>p(m,j)),q=vs[0].map((x,j)=>(x+vs[1][j]+vs[2][j])/3) as Vec3;if(select(q)&&u.binding(q).filter(x=>/Arm|forearm|hand|shoulder/.test(x[0])).reduce((n,x)=>n+x[1],0)<.40)indices.push(...ids.map(vertex));}
   return {id,positions:new Float32Array(pos),indices:new Uint32Array(indices)};

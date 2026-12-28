@@ -12,11 +12,13 @@ import {sampleVertebra,vertebraWorld} from '../../src/spine.ts';
 import {hyoidMesh} from '../../src/kneeHyoid.ts';
 const sexProfile=process.argv.includes('female')?'female':'male';
 const femurLength=process.argv.includes('--longer-femur')?1:0;
-const envelopeOnly=process.argv.includes('--envelope-only'),glutealWitness=process.argv.includes('--gluteal-witness');
+const skinOnly=process.argv.includes('--skin-only'),metricsOnly=process.argv.includes('--metrics-only');
+const envelopeOnly=skinOnly||metricsOnly||process.argv.includes('--envelope-only'),glutealWitness=process.argv.includes('--gluteal-witness');
 const adiposity=process.argv.includes('--more-fat')?1:0;
-const r=solveAnatomyRig({sexProfile,femurLength,adiposity}),soft=buildBodySoftTissue(r),envelope=buildBodyEnvelope(r,soft);
+const breastVolumeMl=Number(process.argv.find(q=>q.startsWith('--breast-volume='))?.split('=')[1]??0);
+const r=solveAnatomyRig({sexProfile,femurLength,adiposity,breastVolumeMl}),soft=buildBodySoftTissue(r),envelope=buildBodyEnvelope(r,soft);
 const objects=[];
-const add=(id,m,layer,offset=[0,0,0])=>objects.push({id,layer,p:Array.from(m.positions,(v,i)=>v+offset[i%3]),i:Array.from(m.indices)});
+const add=(id,m,layer,offset=[0,0,0])=>{if(!metricsOnly)objects.push({id,layer,p:Array.from(m.positions,(v,i)=>v+offset[i%3]),i:Array.from(m.indices)});};
 const head=buildAnatomyHead(r),origin=r.body.headOrigin;
 add('head.skin',head.skinMesh,'skin',origin);
 if(!envelopeOnly){const headBones=buildAnatomyHeadBones(r);add('cranium',headBones.cranium,'bone',origin);add('mandible',headBones.mandible,'bone',origin);
@@ -30,7 +32,7 @@ if(envelopeOnly&&glutealWitness){
  for(const [id,m] of soft.boneMeshes)if(id==='sacrum'||id.endsWith('.osCoxae')||id.endsWith('.femur'))add(id,m,'bone');
  for(const m of soft.muscles.filter(x=>['Gluteus maximus','Gluteus medius','Gluteus minimus','Tensor fasciae latae','Biceps femoris long head','Semimembranosus','Semitendinosus'].includes(x.name)))add(m.id,m,'muscle');
 }
-const unified=buildUnifiedBodyEnvelope(r,envelope);add('body.skin',unified.skin,'skin');add('body.fat.outer',unified.fat,'fat');
+const unified=buildUnifiedBodyEnvelope(r,envelope);add('body.skin',unified.skin,'skin');if(!skinOnly)add('body.fat.outer',unified.fat,'fat');
 const garments=buildModestyGarments(r,envelope,unified);for(const g of garments)add(g.id,g,'garment');
 if(!envelopeOnly)for(const p of envelope.parts)for(const [i,m] of (p.mammaryMeshes??[]).entries())add('mammary.support.'+i,m,'fat');
 if(!envelopeOnly){
@@ -83,5 +85,33 @@ const axilla={...envelope.axilla,maxRingConflictMm:Math.max(...envelope.parts.fl
 midline.minLowerMuscleHalfGapMm=Math.min(...soft.muscles.filter(m=>['thigh','calf'].includes(m.region)).map(m=>{let d=Infinity;for(let i=0;i<m.positions.length;i+=3)if(m.positions[i+1]<envelope.landmarks.crotchY-12)d=Math.min(d,m.positions[i]*(m.side==='left'?1:-1));return d;}));
 const muscles={count:soft.muscles.length,maxVolumeRelativeError:Math.max(...soft.muscles.map(m=>Math.abs(m.actualVolumeMl/m.volumeTargetMl-1))),sourceTrunk:soft.muscles.filter(m=>m.side==='left'&&['Rectus abdominis','Supraspinatus','Latissimus dorsi','Serratus anterior','Infraspinatus','Teres minor'].includes(m.name)).map(m=>({name:m.name,targetMl:m.volumeTargetMl,actualMl:m.actualVolumeMl,maxSupportShiftMm:m.maxBellyShiftMm,topology:topo(m),origin:m.origin,insertion:m.insertion}))};
 const gluteal=soft.muscles.filter(m=>['Gluteus maximus','Gluteus medius'].includes(m.name)).map(m=>({id:m.id,volumeMl:m.actualVolumeMl,targetMl:m.volumeTargetMl,reference:m.reference,topology:topo(m),origin:m.origin,insertion:m.insertion,maxBellyShiftMm:m.maxBellyShiftMm}));
-const diagnostics={midline,axilla,muscles,gluteal,coverage:{samples,outside,bodyOnlyOutside,maxOutside,outsideGroups,outsideWorst},skin:{...topo(unified.skin),discardedInteriorCavities:unified.discardedInteriorCavities},fat:topo(unified.fat),wallMuscles:soft.wallMuscles.map(m=>({id:m.id,volumeMl:m.volumeMl,thicknessMm:m.nominalThicknessMm,topology:topo(m)})),mammary:torso.mammaryMeshes?.map(m=>({volumeMl:volume(m),topology:topo(m)})),navel:{y:navelRing.p[1],targetDepressionMm:navelRing.navelTarget,actualLocalRadiusMm:navelRing.skin[nj],neighborRadiusMm:[navelRing.skin[nj-3],navelRing.skin[nj+3]],supportRadiusMm:navelRing.support[nj]},rings:envelope.parts.filter(p=>['torso','left.arm','left.leg'].includes(p.id)).map(p=>({id:p.id,rings:p.rings.map(q=>({p:q.p,u:q.u,v:q.v,axis:q.axis,tag:q.tag,skinMm:q.skinMm,fatMm:q.fatMm,sourceSATMeanMm:q.nominalSAT.reduce((a,b)=>a+b,0)/q.nominalSAT.length,maxSupportResidualMm:q.maxSupportResidualMm,maxMidlineConflictMm:q.maxMidlineConflictMm,maxAxillaConflictMm:q.maxAxillaConflictMm,radial:q.skin,nominalSAT:q.nominalSAT,skinNormal:q.skinNormal,support:q.support}))})),garments:garments.map(g=>({id:g.id,frontEaseMm:g.frontEaseMm,sourceFrontArcMm:g.sourceFrontArcMm,uncoveredArcMm:g.uncoveredArcMm,vertices:g.positions.length/3}))};
-console.log(JSON.stringify({sexProfile,femurLength,adiposity,objects,girths:envelope.girths,body:r.body,mammary:envelope.mammary,landmarks:envelope.landmarks,diagnostics}));
+// Independent actual triangle-ray clearance over each local anatomical
+// skin region. This is a geometric cover witness, not a garment simulation.
+const sub=(a,b)=>a.map((q,i)=>q-b[i]),dot=(a,b)=>a.reduce((n,q,i)=>n+q*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const top=garments.find(g=>g.id==='garment.neutralTop');
+const detailWitness=unified.mammarySkin.map(d=>{
+ const distance=(a,b)=>Math.hypot(...sub(a,b)),projected=(p,q,axis)=>Math.abs(dot(sub(p,q),axis)),a=d.areaRing.length/2,b=d.nippleRing.length/2,
+  geometry={areolaProjectedWidthMm:projected(d.areaRing[0],d.areaRing[a],d.u),areolaProjectedHeightMm:projected(d.areaRing[a/2],d.areaRing[a+a/2],d.v),
+   areolaChordWidthMm:distance(d.areaRing[0],d.areaRing[a]),nippleProjectedDiameterMm:projected(d.nippleRing[0],d.nippleRing[b],d.u),nippleProjectionMm:dot(sub(d.apex,d.center),d.normal)};
+ const probes=[d.apex,...d.nippleRing.filter((_,i)=>i%4===0),...d.areaRing.filter((_,i)=>i%4===0)];
+ let hits=0,minimum=Infinity;
+ if(top){
+  const point=i=>Array.from(top.positions.slice(i*3,i*3+3)),near=[];
+  for(let i=0;i<top.indices.length;i+=3){const a=point(top.indices[i]),b=point(top.indices[i+1]),c=point(top.indices[i+2]);if([a,b,c].some(p=>distance(p,d.center)<d.areolaRadiusMm+45))near.push([a,b,c]);}
+  for(const p of probes){
+   let min=Infinity;
+   for(const [a,b,c] of near){const e=sub(b,a),f=sub(c,a),h=cross(d.normal,f),det=dot(e,h);if(Math.abs(det)<1e-8)continue;const s=sub(p,a),u=dot(s,h)/det;if(u< -1e-7||u>1.0000001)continue;const q=cross(s,e),v=dot(d.normal,q)/det;if(v< -1e-7||u+v>1.0000001)continue;const t=dot(f,q)/det;if(t>0)min=Math.min(min,t);}
+   if(Number.isFinite(min)){hits++;minimum=Math.min(minimum,min);}
+  }
+ }
+ return {side:d.side,center:d.center,normal:d.normal,apex:d.apex,boundaryVertices:d.boundaryVertices,geometry,garment:top?{probes:probes.length,covered:hits,minPositiveRayClearanceMm:Number.isFinite(minimum)?minimum:null}:null};
+});
+let mammaryInterNipple;
+if(envelope.mammary){
+ const t=envelope.mammary,r=torso.rings.reduce((a,b)=>Math.abs(a.p[1]-t.y)<Math.abs(b.p[1]-t.y)?a:b),N=r.skin.length,front=Array.from({length:N/2+1},(_,i)=>{const a=2*Math.PI*i/N;return [r.skin[i]*Math.cos(a),r.p[2]+r.skin[i]*Math.sin(a)];});
+ const z=x=>{let q=-Infinity;for(let i=0;i<front.length-1;i++){const a=front[i],b=front[i+1];if((a[0]-x)*(b[0]-x)<=0&&Math.abs(a[0]-b[0])>1e-8)q=Math.max(q,a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]));}return q;};
+ let x=-t.x,w=z(x),arc=0;for(let i=1;i<=256;i++){const q=-t.x+2*t.x*i/256,v=z(q);arc+=Math.hypot(q-x,v-w);x=q;w=v;}
+ mammaryInterNipple={sourceTargetMm:t.sourceInterNippleMm,analyticFrontArcMm:t.analyticFrontArcMm,actualRegionalFrontArcMm:arc,actualBaseChordMm:unified.mammarySkin.length===2?Math.hypot(...sub(unified.mammarySkin[0].center,unified.mammarySkin[1].center)):null,actualApexChordMm:unified.mammarySkin.length===2?Math.hypot(...sub(unified.mammarySkin[0].apex,unified.mammarySkin[1].apex)):null};
+}
+const diagnostics={midline,axilla,muscles,gluteal,mammaryInterNipple,mammarySkinWitness:detailWitness,mammarySkin:unified.mammarySkin,mammarySkinFailures:unified.mammarySkinFailures,coverage:{samples,outside,bodyOnlyOutside,maxOutside,outsideGroups,outsideWorst},skin:{...topo(unified.skin),discardedInteriorCavities:unified.discardedInteriorCavities},fat:topo(unified.fat),wallMuscles:soft.wallMuscles.map(m=>({id:m.id,volumeMl:m.volumeMl,thicknessMm:m.nominalThicknessMm,topology:topo(m)})),mammary:torso.mammaryMeshes?.map(m=>({volumeMl:volume(m),topology:topo(m)})),navel:{y:navelRing.p[1],targetDepressionMm:navelRing.navelTarget,actualLocalRadiusMm:navelRing.skin[nj],neighborRadiusMm:[navelRing.skin[nj-3],navelRing.skin[nj+3]],supportRadiusMm:navelRing.support[nj]},rings:envelope.parts.filter(p=>['torso','left.arm','left.leg'].includes(p.id)).map(p=>({id:p.id,rings:p.rings.map(q=>({p:q.p,u:q.u,v:q.v,axis:q.axis,tag:q.tag,skinMm:q.skinMm,fatMm:q.fatMm,sourceSATMeanMm:q.nominalSAT.reduce((a,b)=>a+b,0)/q.nominalSAT.length,maxSupportResidualMm:q.maxSupportResidualMm,maxMidlineConflictMm:q.maxMidlineConflictMm,maxAxillaConflictMm:q.maxAxillaConflictMm,radial:q.skin,nominalSAT:q.nominalSAT,skinNormal:q.skinNormal,support:q.support}))})),garments:garments.map(g=>({id:g.id,frontEaseMm:g.frontEaseMm,sourceFrontArcMm:g.sourceFrontArcMm,uncoveredArcMm:g.uncoveredArcMm,vertices:g.positions.length/3}))};
+console.log(JSON.stringify({sexProfile,femurLength,adiposity,breastVolumeMl,objects,girths:envelope.girths,body:r.body,mammary:envelope.mammary,landmarks:envelope.landmarks,diagnostics}));

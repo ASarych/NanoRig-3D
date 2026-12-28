@@ -1321,6 +1321,14 @@ test('bone-conditioned muscle attachments and volume respond to anatomy; unified
   }
  }
  const envelope=buildBodyEnvelope(r,s),u=buildUnifiedBodyEnvelope(r,envelope);
+ assert.equal(u.mammarySkinFailures.length,0);
+ assert.equal(u.mammarySkin.length,2);
+ assert.equal(u.skinRegions.length,u.skin.positions.length/3);
+ for(const d of u.mammarySkin){
+  assert.ok(Math.abs(Math.hypot(...difference(d.center,d.apex))-1.8)<1e-6);
+  assert.equal(d.areolaRadiusMm,12.35);assert.equal(d.areolaRadiusVMm,9.5);assert.equal(d.nippleRadiusMm,2.5);
+ }
+
  // Keep every other tissue and bone fixed. Generate only the changed
  // left abdominal wall from the source SD muscle control, then recompute
  // the physically constrained skin support to test an actual causal path.
@@ -1486,4 +1494,14 @@ test('posterior gluteal geometry has measured distinct source sections',async()=
   for(const row of rows)for(const [a,b] of row[3])assert.ok(a>=0&&b>=0);
  }
  assert.ok(f.reference.sourceIliacCrestY>f.reference.sourceHipY&&f.reference.sourceHipY>f.reference.sourceKneeYProxy);
+});
+
+test('direct adult local breast measurements remain physical and independent of bone geometry',async()=>{
+ const {mammaryTargets,mammarySkinTargets}=await import('../src/skinSurfaceFit.ts');
+ const a=solveAnatomyRig({sexProfile:'female'}),b=solveAnatomyRig({sexProfile:'female',breastVolumeMl:450,areolaDiameterMm:45,nippleDiameterMm:12,nippleProjectionMm:8});
+ assert.deepEqual(a.body,b.body);assert.equal(mammaryTargets(a)!.volumeMl,325.36);assert.equal(mammaryTargets(b)!.volumeMl,450);
+ assert.ok(Math.abs(mammaryTargets(a)!.y-mammaryTargets(b)!.y-(450-325.36)/30)<1e-8);
+ const target=mammarySkinTargets(b,{chestcircumference:900});assert.equal(target[0].areolaRadiusMm,22.5);assert.equal(target[0].nippleRadiusMm,6);assert.equal(target[0].projectionMm,8);
+ assert.throws(()=>solveAnatomyRig({sexProfile:'female',breastVolumeMl:900}));
+ assert.throws(()=>solveAnatomyRig({sexProfile:'female',areolaDiameterMm:12,nippleDiameterMm:13}));
 });

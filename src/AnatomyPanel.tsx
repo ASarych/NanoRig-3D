@@ -10,6 +10,7 @@ import {
   type SexProfile,
 } from './anatomy';
 import { cranialTargets } from './cranial';
+import { mammaryTargets } from './skinSurfaceFit';
 import { type HumanAppearance } from './anatomyScene';
 import { StudioSlider } from './StudioSlider';
 
@@ -90,7 +91,8 @@ export function AnatomyPanel({
   const profile = SEX_PROFILES[params.sexProfile];
   const cranial = cranialTargets(params.sexProfile, params);
   const bodyRig=solveAnatomyRig(params);
-  const m=bodyRig.postcranial;
+  const m=bodyRig.postcranial,mammary=mammaryTargets(bodyRig),female=params.sexProfile==='female';
+  const areola=params.areolaDiameterMm||(female?40:24.7),nipple=params.nippleDiameterMm||(female?13:5),projection=params.nippleProjectionMm||(female?9:1.8);
   const hip=bodyRig.body.left.hip,knee=bodyRig.body.left.knee;
   const humerus=bodyRig.longBones.find(b=>b.id==='left.humerus')!,elbow=humerus.elbowHumerus!,head=humerus.humeralHead!;
   const wrist=bodyRig.longBones.find(b=>b.id==='left.radius')!.wrist!.t;
@@ -318,6 +320,17 @@ export function AnatomyPanel({
                 defaultValue={0}
                 onChange={(v) => onPatch({ age: v })}
               />
+            </div>
+            <div className="space-y-1 pt-3 border-t border-white/8">
+              <div className="flex justify-between items-center text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Геометрия груди · мм / мл
+                <button className="text-[10px] normal-case text-amber-300" onClick={()=>onPatch({breastVolumeMl:0,areolaDiameterMm:0,nippleDiameterMm:0,nippleProjectionMm:0})}>Авто</button>
+              </div>
+              {female&&mammary&&<StudioSlider label={`Объём одной груди · ${mammary.volumeMl.toFixed(0)} мл`} value={mammary.volumeMl} min={148} max={500} step={1} defaultValue={325.36} onChange={v=>onPatch({breastVolumeMl:v})}/>}
+              <StudioSlider label={`Ареола · ${areola.toFixed(1)} мм`} value={areola} min={Math.max(10,nipple+1)} max={60} step={.5} defaultValue={female?40:24.7} onChange={v=>onPatch({areolaDiameterMm:v})}/>
+              <StudioSlider label={`Сосок: диаметр · ${nipple.toFixed(1)} мм`} value={nipple} min={2} max={Math.min(20,areola-1)} step={.5} defaultValue={female?13:5} onChange={v=>onPatch({nippleDiameterMm:v})}/>
+              <StudioSlider label={`Сосок: высота · ${projection.toFixed(1)} мм`} value={projection} min={.1} max={20} step={.1} defaultValue={female?9:1.8} onChange={v=>onPatch({nippleProjectionMm:v})}/>
+              <div className="text-[10px] text-slate-400">Непосредственные размеры локальной анатомии, не текстура. Авто — измеренный взрослый референс. Границы управления не клинические нормы.</div>
             </div>
           </>
         )}
