@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-TARGETS = ('handlength','handbreadth','palmlength','footlength','footbreadthhorizontal',
+TARGETS = ('handlength','handbreadth','palmlength','handcircumference','wristcircumference','footlength','footbreadthhorizontal',
            'balloffootlength','heelbreadth','bimalleolarbreadth')
 p=argparse.ArgumentParser()
 p.add_argument('male',type=Path);p.add_argument('female',type=Path);p.add_argument('--out',type=Path,required=True);p.add_argument('--ts-out',type=Path)

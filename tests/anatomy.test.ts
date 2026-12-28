@@ -1566,3 +1566,22 @@ test('visceral cavity fit retains source split and closed occupancy around actua
  const groups=[...s.muscles.filter(m=>['Rectus abdominis','External oblique','Quadratus lumborum','Psoas major','Iliacus'].includes(m.name)),...s.wallMuscles.filter(m=>['Internal oblique','Transversus abdominis'].includes(m.name)),...Array.from(s.boneMeshes.entries()).filter(([id])=>id.endsWith('.osCoxae')||id==='sacrum'||/^[LT]\d/.test(id)||id.includes('.rib')).map(([id,m])=>({id,...m}))];
  for(const m of groups)for(let i=0;i<m.positions.length;i+=3){const p=Array.from(m.positions.slice(i,i+3)) as Vec3;assert.ok(c.field(p)>=-1,m.id);}
 });
+
+test('measured hand chart and intrinsic support use actual bones, with conforming local seam',async()=>{
+ const {handBoneMesh}=await import('../src/hand.ts'),{measuredPalmStations,handSkinMeasurements,buildIntrinsicHandTissues}=await import('../src/handSkin.ts'),{replaceDistalHand}=await import('../src/handPatch.ts');
+ const r=solveAnatomyRig(FEMALE_90_60_90_PARAMS),h=r.hands.left,bones=new Map(h.bones.map(b=>[b.id,handBoneMesh(b)]));
+ const q=handSkinMeasurements(r,'left'),rows=measuredPalmStations(r,'left',bones),m=buildIntrinsicHandTissues(r,'left',bones);
+ assert.ok(Math.abs(q.thenarSkinMm-q.cap*.43)<1e-8);assert.ok(q.hypothenarSkinMm>q.thenarSkinMm&&q.palmCircumferenceMm>q.wristCircumferenceMm);
+ assert.ok(rows.length>16&&rows.every(s=>s.radialShape?.length===64&&s.a>0&&s.b>0));
+ assert.equal(m.length,2);assert.ok(m.every(x=>x.actualVolumeMl>0&&x.attachmentBones.every(id=>bones.has(id))));
+ const cyl=(n:number,ys:number[])=>{
+  const p:number[]=[],ix:number[]=[];for(const y of ys)for(let j=0;j<n;j++){const a=j*2*Math.PI/n;p.push(10*Math.cos(a),y,8*Math.sin(a));}
+  p.push(0,ys[0],0,0,ys.at(-1)!,0);for(let j=0;j<n;j++){const k=(j+1)%n;ix.push(n*ys.length,k,j);for(let i=0;i<ys.length-1;i++){const a=i*n+j,b=i*n+k,c=a+n,d=b+n;ix.push(a,b,d,a,d,c);}ix.push(n*ys.length+1,(ys.length-1)*n+j,(ys.length-1)*n+k);}
+  return {positions:Float32Array.from(p),indices:Uint32Array.from(ix)};
+ };
+ const patch=replaceDistalHand(cyl(16,[-20,-10,0,10,20]),cyl(48,[-20,-10,0,10,20]),[0,-.37,0],[0,1,0],()=>true);
+ assert.ok(patch.receipt.applied);assert.equal(patch.receipt.seamTriangles,128);
+ const edges=new Map<string,[number,number]>(),ix=patch.mesh.indices;
+ for(let i=0;i<ix.length;i+=3)for(let j=0;j<3;j++){const a=ix[i+j],b=ix[i+(j+1)%3],k=Math.min(a,b)+':'+Math.max(a,b),old=edges.get(k)??[0,0];edges.set(k,[old[0]+1,old[1]+(a<b?1:-1)]);}
+ assert.ok([...edges.values()].every(v=>v[0]===2&&v[1]===0));
+});

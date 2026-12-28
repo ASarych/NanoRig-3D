@@ -9,7 +9,7 @@ import {HIP_SKIN_TRANSITION} from './hipSkinTransitionFit.ts';
 import {superiorIliacCrestY} from './bodyInverse.ts';
 type Side='left'|'right';
 export type Region='torso'|'shoulder'|'upperArm'|'forearm'|'thigh'|'calf'|'hip'|'hand'|'foot';
-export interface SkinStation {p:Vec3;a:number;b:number;region:Region;tag?:string;fatScale?:number;}
+export interface SkinStation {p:Vec3;a:number;b:number;region:Region;tag?:string;fatScale?:number;radialShape?:number[];}
 export interface RingConstraint {target:number[];support:number[];nominalSAT:number[];skinNormal:number[];lower:number[];navelTarget:number;upper?:number[];anatomicalFeature?:number[];slopeLimit?:number;tensionScale?:number;angularTension?:number[];}
 const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x));
 const mix=(a:number,b:number,t:number)=>a+(b-a)*clamp(t,0,1);
@@ -117,7 +117,7 @@ function layerValues(r:AnatomyRig,s:SkinStation,id:string,side:Side|undefined,an
   const abdomen=blend(pelvis,trunk,smooth((y-b.pelvis[1]-18)/70));
   return blend(abdomen,v('neck'),smooth((y-b.neckBase[1]+25)/50));
  }
- if(s.region==='hand')return v('hand');if(s.region==='foot')return v('foot');
+ if(s.region==='hand'){const q0=v('hand'),palmar=smooth(Math.max(0,-Math.sin(angle)));return [q0[0],q0[1],mix(1.4,(.601/.446+.637/.406)/2,palmar)];}if(s.region==='foot')return v('foot');
  const b=r.body[side!];
  if(id.includes('.arm')){
   const u=blend(v('upperArmBack'),v('upperArmFront'),smooth(f)),d=blend(v('forearmBack'),v('forearmFront'),smooth(f));
@@ -214,13 +214,13 @@ export function mammarySkinTargets(r:AnatomyRig,external:Record<string,number>){
 export function ringConstraint(r:AnatomyRig,s:SkinStation,id:string,side:Side|undefined,raw:number[],N:number,featureRaw?:number[]):RingConstraint{
  const target:number[]=[],support:number[]=[],sat:number[]=[],skin:number[]=[],lower:number[]=[],anatomicalFeature:number[]=[];
  const q=clamp(r.params.adiposity,-1,1),torso=id==='torso',limb=!!side&&(id.includes('.arm')||id.includes('.leg'));
- const basis=Array.from({length:N},(_,j)=>{const a=2*Math.PI*j/N;if(torso)return ellipse(s.a,s.b,a)*torsoShape(r,s.p[1],a);
+ const basis=Array.from({length:N},(_,j)=>{const a=2*Math.PI*j/N;if(s.radialShape)return ellipse(s.a,s.b,a)*(s.radialShape[j]??1);if(torso)return ellipse(s.a,s.b,a)*torsoShape(r,s.p[1],a);
   if(limb){const [ratio,shape]=limbShape(r,s,id,side!,a),av=Math.sqrt(s.a*s.b*ratio),bv=Math.sqrt(s.a*s.b/ratio);return ellipse(av,bv,a)*shape;}
-  return ellipse(s.a,s.b,a);});
+  return ellipse(s.a,s.b,a)*(s.radialShape?.[j]??1);});
  // For limb profiles retain the reference girth while changing its
  // dimensionless shape. Torso breadth and depth are independent direct
  // anthropometric controls, so do not normalize its whole perimeter.
- if(limb||(torso&&s.p[1]>=r.body.neckBase[1]+7)){const g=circumference(Array.from({length:N},(_,j)=>ellipse(s.a,s.b,2*Math.PI*j/N))),h=circumference(basis);for(let j=0;j<N;j++)basis[j]*=g/Math.max(1,h);}
+ if(limb&&!s.radialShape||(torso&&s.p[1]>=r.body.neckBase[1]+7)){const g=circumference(Array.from({length:N},(_,j)=>ellipse(s.a,s.b,2*Math.PI*j/N))),h=circumference(basis);for(let j=0;j<N;j++)basis[j]*=g/Math.max(1,h);}
  let navelTarget=0;
  for(let j=0;j<N;j++){
   const a=2*Math.PI*j/N,[satAt,neutralAt,thickness]=layerValues(r,s,id,side,a,q),f=s.fatScale??1;

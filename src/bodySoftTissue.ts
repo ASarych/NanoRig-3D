@@ -14,6 +14,7 @@ import {buildBodyCartilage,type CartilageSolid} from './bodyCartilage.ts';
 import {buildBodyWalls,type WallMuscle} from './bodyWall.ts';
 import {buildAbdominalLayers} from './abdominalWall.ts';
 import {buildVisceralCavity,type VisceralVolume} from './visceralCavity.ts';
+import {buildIntrinsicHandTissues,type HandIntrinsic} from './handSkin.ts';
 import {buildGlutealLayers} from './glutealSheet.ts';
 import {localSAT,localSkin} from './skinFit.ts';
 import {LOWER_EXACT_SHAPES} from './lowerMuscleShape.ts';
@@ -41,7 +42,7 @@ export interface BodySoftTissue {
   externalTargets:Record<keyof typeof BODY_EXTERNAL_FIT.male.targets,number>;
   fatThicknessMm:{upperArm:number;forearm:number;thigh:number;calf:number;torso:number;hip:number;shoulder:number};
   boneMeshes:Map<string,TissueMesh>;
-  cartilageMeshes:CartilageSolid[];wallMuscles:WallMuscle[];viscera:VisceralVolume;
+  cartilageMeshes:CartilageSolid[];wallMuscles:WallMuscle[];viscera:VisceralVolume;handIntrinsic:HandIntrinsic[];
 }
 const clamp=(x:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,x));
 const add=(a:Vec3,b:Vec3)=>move(a,b,1),mul=(a:Vec3,t:number)=>move([0,0,0],a,t);
@@ -722,6 +723,7 @@ export function buildBodySoftTissue(r:AnatomyRig):BodySoftTissue{
   viscera=buildVisceralCavity(r,external,boneMeshes,cartilageMeshes,[...lower.flat(),...deep]),upper=sides.map((s,i)=>sourceUpper(r,s,boneMeshes,volumes[s],external,lower[i],viscera,deep[i]));
  const muscles=sides.flatMap((s,i)=>[...lower[i],...upper[i].muscles]);
  const wallMuscles=[...buildBodyWalls(r,boneMeshes,cartilageMeshes),...upper.flatMap(q=>q.abdominalWalls)];
- const result={muscles,boneVolumes:volumes,externalTargets:external,fatThicknessMm:fatThickness(r),boneMeshes,cartilageMeshes,wallMuscles,viscera};
+ const handIntrinsic=sides.flatMap(s=>buildIntrinsicHandTissues(r,s,boneMeshes));
+ const result={muscles,boneVolumes:volumes,externalTargets:external,fatThicknessMm:fatThickness(r),boneMeshes,cartilageMeshes,wallMuscles,viscera,handIntrinsic};
  softCache.set(r,result);return result;
 }

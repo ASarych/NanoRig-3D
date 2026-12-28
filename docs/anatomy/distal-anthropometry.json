@@ -53,6 +53,32 @@
             "linear": 5.070026073586284
           }
         },
+        "handcircumference": {
+          "meanMm": 212.28368446839775,
+          "slope": 0.06948064243509154,
+          "rangeMm": [
+            189.0,
+            237.0
+          ],
+          "holdoutRmseMm": {
+            "mean": 10.26689812336104,
+            "proportional": 9.750335333915128,
+            "linear": 9.094561930870913
+          }
+        },
+        "wristcircumference": {
+          "meanMm": 175.91670749632533,
+          "slope": 0.06400346091420579,
+          "rangeMm": [
+            156.0,
+            198.0
+          ],
+          "holdoutRmseMm": {
+            "mean": 8.999208420442768,
+            "proportional": 8.232412320129962,
+            "linear": 7.855051660065996
+          }
+        },
         "footlength": {
           "meanMm": 271.17834394904486,
           "slope": 0.13725239415504403,
@@ -167,6 +193,32 @@
             "mean": 5.95185490580544,
             "proportional": 4.842669855852997,
             "linear": 4.786095585920928
+          }
+        },
+        "handcircumference": {
+          "meanMm": 186.55035246727095,
+          "slope": 0.06478244959596911,
+          "rangeMm": [
+            167.0,
+            207.0
+          ],
+          "holdoutRmseMm": {
+            "mean": 8.836542793193363,
+            "proportional": 8.417834001099154,
+            "linear": 7.793866029027856
+          }
+        },
+        "wristcircumference": {
+          "meanMm": 154.79254783484382,
+          "slope": 0.06623249925541437,
+          "rangeMm": [
+            138.0,
+            174.0
+          ],
+          "holdoutRmseMm": {
+            "mean": 7.852153378231591,
+            "proportional": 6.83686765893002,
+            "linear": 6.589599197827117
           }
         },
         "footlength": {
