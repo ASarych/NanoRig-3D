@@ -6,6 +6,7 @@
 
 import * as THREE from 'three';
 import { longBoneMesh, postcranialReference } from './postcranial';
+import { sampleVertebra } from './spine';
 import { hemipelvisMesh, sampleSacrumField } from './pelvis';
 import {
   extractAnatomyLayer,
@@ -389,6 +390,7 @@ export class SkinnedAnatomyHuman {
   private skinObjects: THREE.Object3D[]=[];
   private boneObjects: THREE.Object3D[]=[];
   private pelvicPreviewBuilt=false;
+  private spinePreviewBuilt=false;
   private disposables: { dispose(): void }[] = [];
   private lastSkin: ExtractedMesh | null = null;
   private lastBone: ExtractedMesh | null = null;
@@ -816,9 +818,32 @@ export class SkinnedAnatomyHuman {
     this.pelvicPreviewBuilt=true;
   }
 
+  private ensureSpinePreview():void{
+    const rig=this.lastRig;
+    if(!rig||this.spinePreviewBuilt)return;
+    const material=new THREE.MeshStandardMaterial({color:'#d8c8a0',roughness:.75});
+    this.disposables.push(material);
+    for(const spec of rig.vertebrae){
+      const level=Number(spec.id.slice(1)),region=spec.id[0];
+      const binding=region==='L'?(level>=4?'root':'spine1'):region==='T'?(level>=7?'spine2':'chest'):'neck';
+      const parent=this.bones[binding];
+      // Build relative to rest skeletal coordinates, independent of current animation.
+      const base=binding==='root'?rig.body.pelvis:binding==='spine1'?rig.body.lumbar:
+        binding==='spine2'?rig.body.thoraxLow:binding==='chest'?rig.body.thoraxTop:rig.body.neckBase;
+      const {volume,evaluate}=sampleVertebra(rig,spec);
+      const source=extractAnatomyLayer(volume,'bone','#ffffff',evaluate);
+      const geo=new THREE.BufferGeometry();
+      geo.setAttribute('position',new THREE.BufferAttribute(source.positions.map((v,i)=>(v+spec.center[i%3]-base[i%3])*.001),3));
+      geo.setIndex(new THREE.BufferAttribute(source.indices,1));geo.computeVertexNormals();
+      const obj=new THREE.Mesh(geo,material);obj.name=spec.id;obj.castShadow=true;
+      parent.add(obj);this.boneObjects.push(obj);this.disposables.push(geo);
+    }
+    this.spinePreviewBuilt=true;
+  }
+
   setSkeletonVisible(v: boolean): void {
     this.showSkeleton = v;
-    if(v)this.ensurePelvisPreview();
+    if(v){this.ensurePelvisPreview();this.ensureSpinePreview();}
     if (this.skeletonHelper) this.skeletonHelper.visible = v;
     for(const obj of this.skinObjects) obj.visible=!v;
     for(const obj of this.boneObjects) obj.visible=v;
@@ -846,7 +871,7 @@ export class SkinnedAnatomyHuman {
     this.group.clear();
     this.bones = {};
     this.boneList = [];
-    this.skinObjects=[];this.boneObjects=[];this.pelvicPreviewBuilt=false;
+    this.skinObjects=[];this.boneObjects=[];this.pelvicPreviewBuilt=false;this.spinePreviewBuilt=false;
     if (this.skeletonHelper) {
       this.skeletonHelper.dispose();
       this.skeletonHelper = null;

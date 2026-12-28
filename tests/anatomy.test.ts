@@ -13,6 +13,7 @@ import {
   type AnatomyParams,
 } from '../src/anatomy.ts';
 import { hemipelvisMesh, sampleSacrumField } from '../src/pelvis.ts';
+import { spineTargets, bodyHeight, sampleVertebra } from '../src/spine.ts';
 import { longBoneMesh, jointSpan } from '../src/postcranial.ts';
 import { cleanMesh } from '../src/mesh.ts';
 
@@ -258,4 +259,50 @@ test('pelvic reference dimensions, measured hip registration and single true obt
       topology(mesh,2); // continuous sacrum proxy; anatomical foramina not modeled
     }
   }
+});
+
+test('named vertebral bodies preserve measured profile, axial spacing and one open central canal',()=>{
+  const close=(a:number,b:number,e=1e-6)=>assert.ok(Math.abs(a-b)<e,`${a} != ${b}`);
+  for(const spineReference of [-1,0,1]){
+    const r=solveAnatomyRig({spineReference});
+    const refs=spineTargets(spineReference);
+    assert.equal(r.vertebrae.length,22);
+    for(let k=0;k<r.vertebrae.length;k++){
+      const b=r.vertebrae[k],d=b.dimensions;
+      assert.deepEqual(d,refs[b.id]);
+      assert.ok(b.discBelowMm>0&&Object.values(d).every(x=>x>0));
+      if(k){
+        const p=r.vertebrae[k-1];
+        close(b.center[1]-p.center[1],(bodyHeight(p.dimensions)+bodyHeight(d))/2+b.discBelowMm);
+        assert.ok(b.center[1]-p.center[1]>(Math.max(p.dimensions.VBHa,p.dimensions.VBHp)+Math.max(d.VBHa,d.VBHp))/2);
+      }
+      const {volume,evaluate}=sampleVertebra(r,b);
+      const depth=(d.EPDu+d.EPDl)/2,cz=-depth/2-d.SCD/2;
+      for(const y of [-15,0,15])assert.ok(evaluate(0,y,cz)>0,'central lumen must remain empty');
+      close(evaluate(d.SCW/2,0,cz),0,0.1);
+      const m=extractAnatomyLayer(volume,'bone','#ffffff',evaluate);
+      const n=m.positions.length/3,p=Array.from({length:n},(_,i)=>i),edges=new Map<number,number>();
+      const find=(i:number)=>{while(p[i]!==i){p[i]=p[p[i]];i=p[i]}return i};
+      for(let i=0;i<m.indices.length;i+=3)for(let j=0;j<3;j++){
+        const a=m.indices[i+j],c=m.indices[i+(j+1)%3],key=Math.min(a,c)*n+Math.max(a,c);
+        assert.ok(a!==c&&a<n&&c<n);p[find(a)]=find(c);edges.set(key,(edges.get(key)||0)+1);
+      }
+      assert.ok(m.positions.every(Number.isFinite));
+      assert.equal(new Set(p.map((_,i)=>find(i))).size,1);
+      assert.ok([...edges.values()].every(x=>x===2));
+      assert.equal(n-edges.size+m.indices.length/3,0);
+      // Process span is close to the observed target. Incompatible cohort mean AP
+      // sums can require a longer bone to preserve the central lumen and cortical wall.
+      close(m.bounds.max[0]-m.bounds.min[0],d.TPW,1.2);
+      const minimumAdmissible=depth+d.SCD+2;
+      const ap=m.bounds.max[2]-m.bounds.min[2];
+      close(ap,Math.max(d.SPL,minimumAdmissible),2.2);
+    }
+  }
+  const f=solveAnatomyRig({sexProfile:'female',spineReference:1,femurLength:-1});
+  assert.equal(f.vertebrae.length,22);
+  assert.ok(f.body.headOrigin[1]>f.body.neckBase[1]&&f.body.neckBase[1]>f.body.pelvis[1]);
+  const a=solveAnatomyRig({spineReference:-1}),b=solveAnatomyRig({spineReference:1});
+  assert.notEqual(a.body.headOrigin[1],b.body.headOrigin[1]);
+  assert.deepEqual(a.postcranial,b.postcranial);
 });

@@ -34,3 +34,6 @@ Units: millimetres (`mm`), `Y` up (floor `Y = 0`, head origin `Y_head` derived f
 
 ## Validation Status (v18)
 - V17's detached surface islands were resolved by anchoring a continuous orbital bone backing + smooth bounded anterior palpebral aperture and verifying single connected skin component across all QA morph presets (neutral, wide, long, paired, ridge, older, jaw+midface, narrow/wide jaw, female baseline, blink 0/0.5/1, jawOpen 0/0.5).
+
+## Active calibrated implementation
+The above V18 engineering baselines are historical. The current feature branch uses the [cranial calibration](CALIBRATION.md), [mandibular model](MANDIBLE.md), [postcranial fits](POSTCRANIAL.md), [pelvic reference](PELVIS.md), and [22-level vertebral model](SPINE.md). In particular the displayed pelvic width is skeletal BIB, not a sex stereotype; the displayed inclination is not a clinical Q-angle. The physical spinal chain sets neck and torso heights; the old profile stature is an envelope prior.

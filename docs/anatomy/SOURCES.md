@@ -7,3 +7,5 @@ Verified 160 first-observer adult CT mandibular records: [MANDIBLE.md](MANDIBLE.
 Verified Goldman osteometric source (1538 human skeletons), measurement dictionary and fitted aggregates: [POSTCRANIAL.md](POSTCRANIAL.md).
 
 Pelvis: original FAA-AM-82-9 named coordinate means and UMTRI transcription; individual-level source access limitations and group hold-out checks in [PELVIS.md](PELVIS.md).
+
+Axial skeleton: measured C3–L5 reference geometry, failed independent published polynomial transfer, measured level-specific disc intervals, and explicit unresolved parts: [SPINE.md](SPINE.md).

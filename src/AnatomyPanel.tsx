@@ -253,6 +253,7 @@ export function AnatomyPanel({
                 ['femurLength', `Бедренная FBL · ${m.FBL.toFixed(0)}`],
                 ['humerusLength', `Плечевая HML · ${m.HML.toFixed(0)}`],
                 ['pelvicBreadth', `Таз BIB · ${m.BIB.toFixed(0)}`],
+                ['spineReference','Позвоночник: между средними групп'],
               ] as const).map(([key,label])=>(
                 <StudioSlider key={key} label={label} value={params[key]} min={-1} max={1} step={0.02}
                   defaultValue={0} onChange={(value)=>onPatch({[key]:value})}/>

@@ -1,3 +1,4 @@
+import { vertebralChain, type VertebraSpec } from './spine.ts';
 import { pelvisAnchors, type PelvisAnchors } from './pelvis.ts';
 import { postcranialTargets, postcranialReference, longBoneDimensions, jointSpan, vectorUnit, move, type PostcranialMeasurements, type LongBoneSpec } from './postcranial.ts';
 import { mandibleTargets, placeMandible, type MandibleTargets } from './mandible.ts';
@@ -34,6 +35,7 @@ export const ANATOMY_MORPH_KEYS = [
   'femurLength',
   'humerusLength',
   'pelvicBreadth',
+  'spineReference',
 ] as const;
 
 export type AnatomyMorphKey = (typeof ANATOMY_MORPH_KEYS)[number];
@@ -62,6 +64,7 @@ export interface AnatomyParams {
   femurLength:number;
   humerusLength:number;
   pelvicBreadth:number;
+  spineReference:number;
   blink: number; // [0, 1]
   jawOpen: number; // [0, 1]
 }
@@ -90,6 +93,7 @@ export const DEFAULT_ANATOMY_PARAMS: AnatomyParams = {
   femurLength:0,
   humerusLength:0,
   pelvicBreadth:0,
+  spineReference:0,
   blink: 0,
   jawOpen: 0,
 };
@@ -280,6 +284,7 @@ export interface AnatomyRig {
   postcranial:PostcranialMeasurements;
   longBones:LongBoneSpec[];
   pelvisAnatomy:PelvisAnchors;
+  vertebrae:VertebraSpec[];
   statureProxyMm:number;
 }
 
@@ -482,11 +487,16 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
   const ankleY=78*hScale;
   const kneeY=ankleY+Math.sqrt(jointSpan(long.tibia)**2-(kneeHalf-ankleHalf)**2-(18*hScale)**2);
   const pelvisY=kneeY+Math.sqrt(jointSpan(long.femur)**2-(hipHalf-kneeHalf)**2-(14*hScale)**2);
-  const delta=pelvisY-920*hScale;
-  const shoulderY=1435*hScale+delta;
-  const neckBaseY=1470*hScale+delta;
+
   const shoulderHalf=profile.shoulderWidthMm/2;
   const pelvicWorld=(p:Vec3,side=1):Vec3=>[side*p[0],pelvisY+p[1],-6*hScale+p[2]];
+  const sacrumTop:Vec3=pelvicWorld(pelvisAnatomy.points[177].map((v,i)=>(v+pelvisAnatomy.points[216][i])/2) as Vec3);
+  const vertebrae=vertebralChain(params.spineReference,sacrumTop);
+  const vc=(id:string)=>vertebrae.find(v=>v.id===id)!.center;
+  const neckBaseY=vc('C7')[1];
+  const shoulderY=neckBaseY-35*hScale;
+  // Upper cervical C1/C2 remain a gap prior; the head follows the generated C3.
+  const headOriginY=vc('C3')[1]+(profile.headOriginY-1470*hScale)-40*hScale;
 
   const buildBodySide=(side:-1|1)=>{
     const shoulder:Vec3=[side*shoulderHalf,shoulderY,-8*hScale];
@@ -507,12 +517,12 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
   const body:BodyJoints={
     pelvis:[0,pelvisY,-8*hScale],
     sacrum:pelvicWorld(pelvisAnatomy.sacralBody),
-    lumbar:[0,1085*hScale+delta,2*hScale],
-    thoraxLow:[0,1185*hScale+delta,-16*hScale],
-    thoraxMid:[0,1305*hScale+delta,-24*hScale],
-    thoraxTop:[0,1415*hScale+delta,-18*hScale],
-    neckBase:[0,neckBaseY,-12*hScale],
-    headOrigin:[0,profile.headOriginY+delta,0],
+    lumbar:vc('L3'),
+    thoraxLow:vc('T12'),
+    thoraxMid:vc('T6'),
+    thoraxTop:vc('T1'),
+    neckBase:vc('C7'),
+    headOrigin:[0,headOriginY,0],
     left:buildBodySide(1),right:buildBodySide(-1),
   };
   const longBones:LongBoneSpec[]=[];
@@ -540,7 +550,7 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
     left,
     right,
     midline: { nasion, basion, prosthion, infradentale, gnathion, pogonion, symphysis, glabella, noseTip, subnasale, upperLip, lowerLip, menton },
-    body,postcranial,longBones,pelvisAnatomy,statureProxyMm:profile.statureMm+delta,
+    body,postcranial,longBones,pelvisAnatomy,vertebrae,statureProxyMm:profile.statureMm+(headOriginY-profile.headOriginY),
   };
 }
 
