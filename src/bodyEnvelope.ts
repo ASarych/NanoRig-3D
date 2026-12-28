@@ -7,6 +7,7 @@ import {hyoidMesh} from './kneeHyoid.ts';
 import {ringConstraint,solveSkinRings,navelLandmark,axillaLandmark,axillaSeparationReference,mammaryTargets,mammaryProjection,surfaceLandmarks,sagittalProfile,limbCenterOffset,type RingConstraint} from './skinSurfaceFit.ts';
 import {buildBodySoftTissue,type BodySoftTissue,type TissueMesh,type BodyRegion} from './bodySoftTissue.ts';
 import {LIMB_CENTER_FIT} from './skinFit.ts';
+import {solveAbsoluteSkinMembrane} from './absoluteSkinMembrane.ts';
 
 type Side='left'|'right';
 export type EnvelopeRegion=BodyRegion|'hand'|'foot';
@@ -94,18 +95,28 @@ function surfaceMesh(rings:EnvelopeRing[],layer:'skin'|'fat'):TissueMesh{
  if(surfaceVolume(m)<0)for(let i=0;i<m.indices.length;i+=3)[m.indices[i+1],m.indices[i+2]]=[m.indices[i+2],m.indices[i+1]];
  return m;
 }
-function refine(stations:Station[],maximum=15){
- const out:Station[]=[stations[0]],slope=(a:number,b:number)=>a*b<=0?0:2*a*b/(a+b);
+// Weighted harmonic PCHIP derivative at an actual physical knot.
+// Equal-index tangents produce visible horizontal seams whenever
+// anatomical stations are nonuniform (notably navel +/- height).
+function physicalSlope(d0:number,h0:number,d1:number,h1:number){
+ if(d0*d1<=0)return 0;const a=2*h1+h0,b=h1+2*h0;return (a+b)/(a/d0+b/d1);
+}
+function refine(stations:Station[],maximum=15,vertical=false){
+ const out:Station[]=[stations[0]];
  for(let i=1;i<stations.length;i++){
   const a=stations[i-1],b=stations[i],pre=stations[Math.max(0,i-2)],post=stations[Math.min(stations.length-1,i+1)],n=Math.max(1,Math.ceil(dist(a.p,b.p)/maximum));
-  const cubic=(u:number,v:number,w:number,x:number,t:number)=>{const d=w-v,m0=i>1?slope(v-u,d):d,m1=i<stations.length-1?slope(d,x-w):d;return (2*t**3-3*t*t+1)*v+(t**3-2*t*t+t)*m0+(-2*t**3+3*t*t)*w+(t**3-t*t)*m1;};
+  const spacing=(p:Station,q:Station)=>Math.max(.001,vertical?Math.abs(p.p[1]-q.p[1]):dist(p.p,q.p)),h=spacing(a,b),h0=spacing(pre,a),h2=spacing(b,post);
+  const cubic=(u:number,v:number,w:number,x:number,t:number)=>{
+   const d=(w-v)/h,m0=(i>1?physicalSlope((v-u)/h0,h0,d,h):d)*h,m1=(i<stations.length-1?physicalSlope(d,h,(x-w)/h2,h2):d)*h;
+   return (2*t**3-3*t*t+1)*v+(t**3-2*t*t+t)*m0+(-2*t**3+3*t*t)*w+(t**3-t*t)*m1;
+  };
   for(let j=1;j<n;j++){const t=j/n;out.push({p:[a.p[0]+(b.p[0]-a.p[0])*t,a.p[1]+(b.p[1]-a.p[1])*t,cubic(pre.p[2],a.p[2],b.p[2],post.p[2],t)],a:cubic(pre.a,a.a,b.a,post.a,t),b:cubic(pre.b,a.b,b.b,post.b,t),
    region:t<.5?a.region:b.region,fatScale:(a.fatScale??1)+((b.fatScale??1)-(a.fatScale??1))*t});}
   out.push(b);
  }return out;
 }
 function makePart(r:AnatomyRig,soft:BodySoftTissue,id:string,region:EnvelopeRegion,side:Side|undefined,stations:Station[],meshes:TissueMesh[],torso=false,featureMeshes:TissueMesh[]=[],precomputed?:EnvelopePart):EnvelopePart{
- const s=refine(stations,torso?11:15);
+ const s=refine(stations,torso?11:15,torso);
  if(torso)for(const st of s){const i=stations.findIndex(a=>a.p[1]>=st.p[1]);if(i<=0)continue;const a=stations[i-1],b=stations[i],t=clamp((st.p[1]-a.p[1])/Math.max(.1,b.p[1]-a.p[1]),0,1),q=sagittalProfile(r,st.p[1]),d0=sagittalProfile(r,a.p[1]).depth,d1=sagittalProfile(r,b.p[1]).depth;
   if(q.depth>1&&d0>1&&d1>1)st.b*=q.depth/(d0+(d1-d0)*t);
  }
@@ -139,7 +150,10 @@ function makePart(r:AnatomyRig,soft:BodySoftTissue,id:string,region:EnvelopeRegi
   }
   return {st,axis,u,v,constraint};
  });
- const solved=solveSkinRings(frames.map(f=>f.constraint),s.map(q=>q.p),N),rings:EnvelopeRing[]=frames.map((f,i)=>({...solved[i],p:f.st.p,u:f.u,v:f.v,axis:f.axis,fatMm:solved[i].fatMeanMm,skinMm:solved[i].skinMeanMm,
+ const constraints=frames.map(f=>f.constraint),physicalFrames=frames.map(f=>({p:f.st.p,u:f.u,v:f.v,axis:f.axis})),
+  initial=solveSkinRings(constraints,physicalFrames.map(f=>f.p),N),
+  solved=torso||id.endsWith('.arm')||id.endsWith('.leg')?solveAbsoluteSkinMembrane(constraints,physicalFrames,initial):initial,
+  rings:EnvelopeRing[]=frames.map((f,i)=>({...solved[i],p:f.st.p,u:f.u,v:f.v,axis:f.axis,fatMm:solved[i].fatMeanMm,skinMm:solved[i].skinMeanMm,
   target:f.constraint.target,support:f.constraint.support,nominalSAT:f.constraint.nominalSAT,skinNormal:f.constraint.skinNormal,navelTarget:f.constraint.navelTarget,maxMidlineConflictMm:id.endsWith('.leg')&&f.constraint.upper?Math.max(0,...solved[i].skin.map((z,j)=>z-f.constraint.upper![j])):0,maxAxillaConflictMm:(id==='torso'||id.endsWith('.arm'))&&f.constraint.upper?Math.max(0,...solved[i].skin.map((z,j)=>z-f.constraint.upper![j])):0,tag:f.st.tag}));
  return {id,region,side,rings,skinMesh:surfaceMesh(rings,'skin'),fatMesh:surfaceMesh(rings,'fat')};
 }
@@ -408,7 +422,7 @@ export function bodyBindingWeights(r:AnatomyRig,p:Vec3,region:EnvelopeRegion,sid
 }
 
 type Layer='skin'|'fat'|'inner';
-interface Segment {a:EnvelopeRing;b:EnvelopeRing;dx:number;dy:number;dz:number;inv:number;}
+interface Segment {a:EnvelopeRing;b:EnvelopeRing;dx:number;dy:number;dz:number;inv:number;length:number;index:number;}
 interface PartField {part:EnvelopePart;segments:Segment[];lo:Vec3;hi:Vec3;blend:number;}
 function partField(part:EnvelopePart):PartField{
  const lo:Vec3=[Infinity,Infinity,Infinity],hi:Vec3=[-Infinity,-Infinity,-Infinity];
@@ -418,7 +432,7 @@ function partField(part:EnvelopePart):PartField{
  }
  const segments=part.rings.slice(1).map((b,i)=>{
   const a=part.rings[i],dx=b.p[0]-a.p[0],dy=b.p[1]-a.p[1],dz=b.p[2]-a.p[2];
-  return {a,b,dx,dy,dz,inv:1/Math.max(1e-6,dx*dx+dy*dy+dz*dz)};
+  const chord=Math.max(.001,Math.hypot(dx,dy,dz)),length=part.id==='torso'?Math.max(.001,Math.abs(dy)):chord;return {a,b,dx,dy,dz,inv:1/(chord*chord),length,index:i};
  });
  return {part,segments,lo,hi,blend:part.id.endsWith('.foot')||part.id.endsWith('.palm')?14:part.region==='hand'||part.region==='foot'?7:16};
 }
@@ -431,7 +445,15 @@ function fieldsAt(f:PartField,x:number,y:number,z:number):[number,number,number]
   // can lift the chest field through the neck when Z changes sharply.
   seg=f.segments.find(s=>y<=s.b.p[1])??f.segments.at(-1)!;
   raw=(y-seg.a.p[1])/Math.max(.001,seg.dy);t=clamp(raw,0,1);
-  qx=x-seg.a.p[0]-seg.dx*t;qy=y-seg.a.p[1]-seg.dy*t;qz=z-seg.a.p[2]-seg.dz*t;
+  // The ring's Cartesian sagittal chart must have the same physical
+  // C1 interpolation as its radius. A piecewise-linear center path
+  // otherwise prints horizontal normal seams even with smooth radii.
+  const i=seg.index,h=seg.length,prev=i>0?f.segments[i-1]:undefined,next=i+1<f.segments.length?f.segments[i+1]:undefined,
+   z0=seg.a.p[2],z1=seg.b.p[2],dz=(z1-z0)/h,
+   m0=(prev?physicalSlope((z0-prev.a.p[2])/prev.length,prev.length,dz,h):dz)*h,
+   m1=(next?physicalSlope(dz,h,(next.b.p[2]-z1)/next.length,next.length):dz)*h,
+   centerZ=(2*t**3-3*t*t+1)*z0+(t**3-2*t*t+t)*m0+(-2*t**3+3*t*t)*z1+(t**3-t*t)*m1;
+  qx=x-seg.a.p[0]-seg.dx*t;qy=y-seg.a.p[1]-seg.dy*t;qz=z-centerZ;
  }else if(f.part.id.endsWith('.leg')||f.part.id.endsWith('.arm')){
   // Source skin-section centers are offset from the bone axis. Their
   // measured plane orientation stays attached to the skeleton, not the
@@ -468,10 +490,10 @@ function fieldsAt(f:PartField,x:number,y:number,z:number):[number,number,number]
    const monotone=(x:number,y:number)=>x*y<=0?0:2*x*y/(x+y);
    return (2*h**3-3*h*h+1)*a+(h**3-2*h*h+h)*monotone(a-p,d)+(-2*h**3+3*h*h)*b+(h**3-h*h)*monotone(d,q-b);
   };
-  const r0=radial(a),r1=radial(b),delta=r1-r0;
-  const i=f.segments.indexOf(seg),pre=i>0?radial(f.segments[i-1].a):r0,next=i+1<f.segments.length?radial(f.segments[i+1].b):r1;
-  const slope=(d0:number,d1:number)=>d0*d1<=0?0:2*d0*d1/(d0+d1);
-  const m0=i>0?slope(r0-pre,delta):delta,m1=i+1<f.segments.length?slope(delta,next-r1):delta;
+  const r0=radial(a),r1=radial(b),span=seg.length,delta=(r1-r0)/span;
+  const i=seg.index,prior=i>0?f.segments[i-1]:undefined,following=i+1<f.segments.length?f.segments[i+1]:undefined,pre=prior?radial(prior.a):r0,next=following?radial(following.b):r1;
+  const m0=(prior?physicalSlope((r0-pre)/prior.length,prior.length,delta,span):delta)*span,
+   m1=(following?physicalSlope(delta,span,(next-r1)/following.length,following.length):delta)*span;
   const rr=(2*t**3-3*t*t+1)*r0+(t**3-2*t*t+t)*m0+(-2*t**3+3*t*t)*r1+(t**3-t*t)*m1;
   if(axial<=0)return radius-rr;
   return Math.hypot(radius/Math.max(.1,rr),axial/pad)*rr-rr;

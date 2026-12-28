@@ -16,7 +16,7 @@ const mix=(a:number,b:number,t:number)=>a+(b-a)*t;
 const smooth=(x:number)=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 const pt=(m:TissueMesh,i:number):Vec3=>[m.positions[3*i],m.positions[3*i+1],m.positions[3*i+2]];
 const dist=(a:Vec3,b:Vec3)=>Math.hypot(...difference(a,b));
-function volume(m:TissueMesh){
+export function volume(m:TissueMesh){
  const o=pt(m,0);let v=0;
  for(let i=0;i<m.indices.length;i+=3)v+=dot(difference(pt(m,m.indices[i]),o),cross(difference(pt(m,m.indices[i+1]),o),difference(pt(m,m.indices[i+2]),o)));
  return v/6000;
@@ -44,9 +44,9 @@ function sourceAt(name:Layer,y:number,a:number){
 // two independent bones or treat the whole pelvis as one solid.
 type Tri={v:[Vec3,Vec3,Vec3];lo:number;hi:number;};
 const BIN=4;
-type ObstacleKind='bone'|'deep'|'rectus'|'overlying'|'adjacent';
-type Obstacle={mesh:TissueMesh;kind:ObstacleKind};
-function corticalBins(meshes:Obstacle[]){
+export type ObstacleKind='bone'|'deep'|'rectus'|'overlying'|'adjacent';
+export type RadialObstacle={mesh:TissueMesh;kind:ObstacleKind};
+export function corticalBins(meshes:RadialObstacle[]){
  return meshes.map(({mesh:m,kind})=>{
   const bins=new Map<number,Tri[]>();
   for(let i=0;i<m.indices.length;i+=3){
@@ -57,8 +57,9 @@ function corticalBins(meshes:Obstacle[]){
   return {bins,kind};
  });
 }
-type Interval=[number,number,ObstacleKind];
-function cortexAt(bins:ReturnType<typeof corticalBins>,y:number,z:number,xDir:number,zDir:number):Interval[]{
+export type RadialInterval=[number,number,ObstacleKind];
+type Interval=RadialInterval;
+export function cortexAt(bins:ReturnType<typeof corticalBins>,y:number,z:number,xDir:number,zDir:number):Interval[]{
  const intervals:Interval[]=[];
  for(const {bins:bin,kind} of bins){
   const hits:number[]=[];
@@ -77,10 +78,12 @@ function cortexAt(bins:ReturnType<typeof corticalBins>,y:number,z:number,xDir:nu
  }
  return intervals.sort((a,b)=>a[0]-b[0]);
 }
-type Cell={y:number;z:number;dx:number;dz:number;metric:number;sourceY:number;sourceAngle:number;cortex:Interval[];};
-type Node={inner:number;thickness:number;prior:number;cell:Cell;};
-function point(n:Node,outer:boolean):Vec3{const x=n.inner+(outer?n.thickness:0),c=n.cell;return [c.dx*x,c.y,c.z+c.dz*x];}
-function shell(nodes:(Node|undefined)[][]){
+export type RadialSheetCell={y:number;z:number;dx:number;dz:number;metric:number;sourceY:number;sourceAngle:number;cortex:Interval[];};
+type Cell=RadialSheetCell;
+export type RadialSheetNode={inner:number;thickness:number;prior:number;cell:Cell;};
+type Node=RadialSheetNode;
+export function point(n:Node,outer:boolean):Vec3{const x=n.inner+(outer?n.thickness:0),c=n.cell;return [c.dx*x,c.y,c.z+c.dz*x];}
+export function shell(nodes:(Node|undefined)[][]){
  const h=nodes.length,w=nodes[0].length,tri:number[][]=[],id=(i:number,j:number)=>i*w+j,valid=(i:number,j:number)=>!!nodes[i][j];
  for(let i=0;i<h-1;i++)for(let j=0;j<w-1;j++){
   const a=id(i,j),b=id(i,j+1),c=id(i+1,j+1),d=id(i+1,j),v=[valid(i,j),valid(i,j+1),valid(i+1,j+1),valid(i+1,j)];
@@ -176,8 +179,8 @@ export function buildAbdominalLayers(r:AnatomyRig,side:Side,bones:Map<string,Tis
   lateral:[[number,number],...[number,number][]]=[[ref.sourceSuperiorPubicY,pubY],[ref.sourceIliacCrestY,crest],...ref.sourceBodyAnchors.slice(3).map((q,i)=>[q[1],yTargets[i+2]] as [number,number])];
  const pelvis=bones.get(side+'.osCoxae')!,rib=bones.get(side+'.rib6')!,px=maxAbs(pelvis,0)/ref.sourcePelvisHalfBreadthMm,pz=span(pelvis,2)/ref.sourcePelvisAPSpanMm,rx=maxAbs(rib,0)/ref.sourceRib6LateralExtentMm,rz=span(rib,2)/ref.sourceRib6APExtentMm;
  const site=ultrasoundSite(r,side,bones,ext,pectoral);
- const boneObstacles:Obstacle[]=[...bones.entries()].filter(([id])=>id===side+'.osCoxae'||id==='sacrum'||id.startsWith(side+'.rib')&&Number(id.split('rib')[1])>=6||/^L[1-5]$|^T1[0-2]$/.test(id)).map(x=>({mesh:x[1],kind:'bone'})),
-  nearObstacles:Obstacle[]=neighbors.map(m=>({mesh:m,kind:m.name==='Quadratus lumborum'?'deep':m.name==='Rectus abdominis'?'rectus':['Latissimus dorsi','Pectoralis major'].includes(m.name)?'overlying':'adjacent'}));
+ const boneObstacles:RadialObstacle[]=[...bones.entries()].filter(([id])=>id===side+'.osCoxae'||id==='sacrum'||id.startsWith(side+'.rib')&&Number(id.split('rib')[1])>=6||/^L[1-5]$|^T1[0-2]$/.test(id)).map(x=>({mesh:x[1],kind:'bone'})),
+  nearObstacles:RadialObstacle[]=neighbors.map(m=>({mesh:m,kind:m.name==='Quadratus lumborum'?'deep':m.name==='Rectus abdominis'?'rectus':['Latissimus dorsi','Pectoralis major'].includes(m.name)?'overlying':'adjacent'}));
  const cortical=corticalBins([...boneObstacles,...nearObstacles]);
  const low=Math.min(...LAYERS.map(k=>sources[k][0][0])),high=Math.max(...LAYERS.map(k=>sources[k].at(-1)![0])),H=Math.ceil((high-low)/7)+1,ys=Array.from({length:H},(_,i)=>mix(low,high,i/(H-1)));
  const grid:Cell[][]=ys.map(sy=>Array.from({length:N+1},(_,j)=>{

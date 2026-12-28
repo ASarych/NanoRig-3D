@@ -1274,6 +1274,14 @@ test('bone-conditioned muscle attachments and volume respond to anatomy; unified
  const r=solveAnatomyRig({sexProfile:'male'}),s=buildBodySoftTissue(r);
  assert.equal(s.muscles.length,128);
  assert.equal(s.wallMuscles.length,26);
+ const gluteal=s.muscles.filter(q=>['Gluteus maximus','Gluteus medius'].includes(q.name));
+ assert.equal(gluteal.length,4);
+ for(const q of gluteal){
+  assert.ok(q.reference&&Number.isFinite(Number(q.reference.externalReferenceExpansionMm)));
+  assert.ok(Math.abs(q.actualVolumeMl/q.volumeTargetMl-1)<1e-5,q.id);
+  assert.ok(Number(q.reference.maxActualLateralExtentMm)<Number(q.reference.sourceExternalHipHalfBreadthMm)+25,q.id+' pelvic frame lateral bound');
+  assert.ok(Number(q.reference.sourceThicknessFactor)<=Number(q.reference.sourceVolumeRatioThicknessLimit)+.001,q.id);
+ }
  const abdomen=s.wallMuscles.filter(q=>['Internal oblique','Transversus abdominis'].includes(q.name));
  assert.equal(abdomen.length,4);
  for(const q of abdomen){
@@ -1456,4 +1464,26 @@ test('abdominal source has distinct measured wall domains and pelvic/spinal anch
  assert.deepEqual(Object.keys(q.layers).sort(),['External oblique','Internal oblique','Transversus abdominis']);
  for(const rows of Object.values(q.layers)){assert.equal(rows.length,22);for(const row of rows){assert.ok(row[1]<row[2]);assert.equal(row[3].length,17);assert.ok(row[3].every(x=>x[0]>0&&x[1]>0));}}
  assert.ok(q.reference.sourceSuperiorPubicY<q.reference.sourceIliacCrestY&&q.reference.sourcePelvisAPSpanMm>100);
+});
+
+test('absolute skin membrane reduces a displaced ring artifact without erasing a local navel or independent cutis',async()=>{
+ const {solveAbsoluteSkinMembrane}=await import('../src/absoluteSkinMembrane.ts');
+ const N=32,ys=[0,8,19,23,35,50,57,70,83,94,110],frames=ys.map((y,i)=>({p:[0,y,i===4?8:0] as Vec3,u:[1,0,0] as Vec3,v:[0,0,1] as Vec3,axis:[0,1,0] as Vec3}));
+ const constraints=ys.map((y,i)=>({target:Array.from({length:N},(_,j)=>50+(i===5&&j===8?-8:0)),support:Array(N).fill(35),nominalSAT:Array(N).fill(9),skinNormal:Array(N).fill(1.5),lower:Array(N).fill(39),navelTarget:i===5?8:0,anatomicalFeature:Array.from({length:N},(_,j)=>i===5&&j===8?-8:0)}));
+ const initial=ys.map((y,i)=>({skin:Array.from({length:N},(_,j)=>50+(i===4?7:0)+(i===5&&j===8?-8:0)),fat:Array(N).fill(48.5),inner:Array(N).fill(39),skinMeanMm:1.5,fatMeanMm:9,maxSupportResidualMm:0}));
+ const q=solveAbsoluteSkinMembrane(constraints,frames,initial),j=7,peak=(r:typeof initial)=>Math.max(...r.map((x,i)=>x.skin[j]+frames[i].p[2]*Math.sin(j*2*Math.PI/N)))-50;
+ assert.ok(peak(q)<peak(initial)*.40,'absolute world-coordinate ring peak reduced');
+ assert.ok(q[5].skin[7]-q[5].skin[8]>7,'localized navel retained');
+ for(const row of q){assert.ok(Math.abs(row.skinMeanMm-1.5)<1e-6);assert.ok(row.maxSupportResidualMm<.001);for(let j=0;j<N;j++)assert.ok(row.skin[j]>row.fat[j]&&row.fat[j]>row.inner[j]);}
+});
+
+test('posterior gluteal geometry has measured distinct source sections',async()=>{
+ const {GLUTEAL_SHEET_FIT:f}=await import('../src/glutealSheetFit.ts');
+ assert.equal(Object.keys(f.muscles).length,2);
+ for(const rows of Object.values(f.muscles)){
+  assert.equal(rows.length,25);
+  assert.ok(rows.every((row,i)=>row[3].length===25&&row[1]<row[2]&&(!i||row[0]>rows[i-1][0])));
+  for(const row of rows)for(const [a,b] of row[3])assert.ok(a>=0&&b>=0);
+ }
+ assert.ok(f.reference.sourceIliacCrestY>f.reference.sourceHipY&&f.reference.sourceHipY>f.reference.sourceKneeYProxy);
 });

@@ -13,6 +13,7 @@ import {sternumMeshes} from './sternum.ts';
 import {buildBodyCartilage,type CartilageSolid} from './bodyCartilage.ts';
 import {buildBodyWalls,type WallMuscle} from './bodyWall.ts';
 import {buildAbdominalLayers} from './abdominalWall.ts';
+import {buildGlutealLayers} from './glutealSheet.ts';
 import {localSAT,localSkin} from './skinFit.ts';
 import {LOWER_EXACT_SHAPES} from './lowerMuscleShape.ts';
 import {TRUNK_MUSCLE_FIT,TRUNK_SHEET_FIT,CUFF_SOURCE_VOLUME_SPLIT} from './trunkMuscleFit.ts';
@@ -365,10 +366,10 @@ function lowerAnchors(r:AnatomyRig,s:Side,map:Map<string,TissueMesh>,thigh:Frame
  entries.lumbar=bone('L1',add(lumbar.center,[q*(lumbar.dimensions.EPWu*.35),0,lumbar.dimensions.EPDu*.45]));
  return entries;
 }
-function sourceLower(r:AnatomyRig,s:Side,map:Map<string,TissueMesh>,volumes:Record<BoneName,BoneVolumeReceipt>){
+function sourceLower(r:AnatomyRig,s:Side,map:Map<string,TissueMesh>,volumes:Record<BoneName,BoneVolumeReceipt>,ext:Record<string,number>){
  const j=r.body[s],thigh=frame(j.hip,j.knee,s),calf=frame(j.knee,j.ankle,s),length=thigh.length+calf.length;
  const anchors=lowerAnchors(r,s,map,thigh,calf),k=r.params.sexProfile==='male'?0:1;
- return lowerDefs.map(def=>{
+ const old=lowerDefs.filter(def=>def.name!=='Gluteus maximus'&&def.name!=='Gluteus medius').map(def=>{
   const [region,srcVolume,srcLength,stations]=LOWER_SHAPE_FIT.muscles[def.shape];
   const f=region==='thigh'?thigh:calf,baseline=region==='thigh'?LOWER_SHAPE_FIT.femurMm:LOWER_SHAPE_FIT.tibiaMm;
   const scale=f.length/baseline,target=targetVolume(r,def.name,volumes,length);
@@ -389,6 +390,12 @@ function sourceLower(r:AnatomyRig,s:Side,map:Map<string,TissueMesh>,volumes:Reco
     {mesh:combinedSupport(map.get(s+'.tibia')!,map.get(s+'.fibula')!),frame:f,individual:[map.get(s+'.tibia')!,map.get(s+'.fibula')!],midlineMarginMm}:undefined;
   return makeMuscle(def.name,s,def.region,rings,anchors[def.start],anchors[def.end],target.volume,target.model,target.r2,clear);
  });
+ const gluteal=buildGlutealLayers(r,s,map,ext,{
+  'Gluteus maximus':{origin:anchors.posteriorIlium,insertion:anchors.glutealTuberosity,target:targetVolume(r,'Gluteus maximus',volumes,length)},
+  'Gluteus medius':{origin:anchors.iliacCrest,insertion:anchors.greaterTrochanter,target:targetVolume(r,'Gluteus medius',volumes,length)}
+ },old);
+ for(const m of gluteal){const a=tendon(m.origin.point,nearest(m,m.origin.point),2.2),b=tendon(nearest(m,m.insertion.point),m.insertion.point,2.2);m.tendonMeshes=[a,b].filter((x):x is TissueMesh=>!!x);}
+ const all=[...gluteal,...old];return lowerDefs.map(def=>all.find(m=>m.name===def.name)!);
 }
 
 export function measureBodyBoneVolumes(r:AnatomyRig){const map=skeletonMeshes(r);return boneVolumes(r,map);}
@@ -690,7 +697,7 @@ const softCache=new WeakMap<AnatomyRig,BodySoftTissue>();
 export function buildBodySoftTissue(r:AnatomyRig):BodySoftTissue{
  const old=softCache.get(r);if(old)return old;
  const boneMeshes=skeletonMeshes(r),volumes=boneVolumes(r,boneMeshes),external=externalTargets(r);
- const sides=['left','right'] as const,lower=sides.map(s=>sourceLower(r,s,boneMeshes,volumes[s])),upper=sides.map((s,i)=>sourceUpper(r,s,boneMeshes,volumes[s],external,lower[i]));
+ const sides=['left','right'] as const,lower=sides.map(s=>sourceLower(r,s,boneMeshes,volumes[s],external)),upper=sides.map((s,i)=>sourceUpper(r,s,boneMeshes,volumes[s],external,lower[i]));
  const muscles=sides.flatMap((s,i)=>[...lower[i],...upper[i].muscles]);
  const cartilageMeshes=buildBodyCartilage(r,boneMeshes),wallMuscles=[...buildBodyWalls(r,boneMeshes,cartilageMeshes),...upper.flatMap(q=>q.abdominalWalls)];
  const result={muscles,boneVolumes:volumes,externalTargets:external,fatThicknessMm:fatThickness(r),boneMeshes,cartilageMeshes,wallMuscles};
