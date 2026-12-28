@@ -276,6 +276,8 @@ export function AnatomyPanel({
                 ['femurLength', `Бедренная FBL · ${m.FBL.toFixed(0)}`],
                 ['humerusLength', `Плечевая HML · ${m.HML.toFixed(0)}`],
                 ['pelvicBreadth', `Таз BIB · ${m.BIB.toFixed(0)}`],
+                ['acetabularVersion', `Впадина: антеверсия APP · ${bodyRig.pelvisAnatomy.acetabulum.app.anteversionDeg.toFixed(1)}°`],
+                ['acetabularInclination', `Впадина: наклон APP · ${bodyRig.pelvisAnatomy.acetabulum.app.inclinationDeg.toFixed(1)}°`],
                 ['spineReference','Позвоночник: между средними групп'],
                 ['ribAge', `Рёбра: возраст · ${bodyRig.ribDemographics.ageYears.toFixed(0)} лет`],
                 ['ribWeight', `Рёбра: масса · ${bodyRig.ribDemographics.weightKg.toFixed(1)} кг`],

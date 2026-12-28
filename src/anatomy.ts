@@ -49,6 +49,8 @@ export const ANATOMY_MORPH_KEYS = [
   'femurLength',
   'humerusLength',
   'pelvicBreadth',
+  'acetabularVersion',
+  'acetabularInclination',
   'spineReference',
   'ribAge',
   'ribWeight',
@@ -80,6 +82,8 @@ export interface AnatomyParams {
   femurLength:number;
   humerusLength:number;
   pelvicBreadth:number;
+  acetabularVersion:number;
+  acetabularInclination:number;
   spineReference:number;
   ribAge:number;
   ribWeight:number;
@@ -115,6 +119,8 @@ export const DEFAULT_ANATOMY_PARAMS: AnatomyParams = {
   femurLength:0,
   humerusLength:0,
   pelvicBreadth:0,
+  acetabularVersion:0,
+  acetabularInclination:0,
   spineReference:0,
   ribAge:0,
   ribWeight:0,
@@ -527,7 +533,7 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
   const long=longBoneDimensions(postcranial,params.sexProfile);
   const hScale=profile.statureMm/1755; // torso/head/foot sizing only, not limb lengths
   const pelvisScale=postcranial.BIB/reference.BIB;
-  const pelvisAnatomy=pelvisAnchors(profile.id,postcranial);
+  const pelvisAnatomy=pelvisAnchors(profile.id,postcranial,params.acetabularVersion,params.acetabularInclination);
   const hipHalf=pelvisAnatomy.hip[0]; // source H-point, scaled through measured independent pelvic dimensions.
   // The previous pose implied 16/25.5 mm lateral offsets. Preserve that as a pose prior,
   // not the quadriceps Q-angle, which requires ASIS, patella and tibial tuberosity.

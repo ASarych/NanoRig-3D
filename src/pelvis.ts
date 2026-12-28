@@ -1,4 +1,5 @@
 import { PELVIC_REFERENCE } from './pelvisFit.ts';
+import {acetabularRim,stitchAcetabularCup,type AcetabularRim} from './acetabularRim.ts';
 import {pubicFacet,sacroiliacFacet} from './pelvicJointGeometry.ts';
 import { sacralNeuralGeometry,sacralEnvelope } from './sacralNeural.ts';
 import { vertebraField,vertebraLocal } from './spine.ts';
@@ -18,13 +19,14 @@ export interface PelvisAnchors {
   socketHeight:number;
   headRadius:number;
   socketRadius:number;
+  acetabulum:AcetabularRim;
 }
 type Field=(x:number,y:number,z:number)=>number;
 const d=(a:Vec3,b:Vec3)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
 
 /** The reference is in ASIS-midpoint frame; map anatomical dimensions before generation.
  * Pelvis height remains a source-group reference, not a learned individual prediction. */
-export function pelvisAnchors(profile:SexProfile,m:PostcranialMeasurements):PelvisAnchors {
+export function pelvisAnchors(profile:SexProfile,m:PostcranialMeasurements,version=0,inclination=0):PelvisAnchors {
   const r=PELVIC_REFERENCE[profile==='male'?'mediumMale':'smallFemale'];
   const sx=m.BIB/r.dimensionsMm.BIB;
   const dx=(r.asis[0]-r.psis[0])*sx,dy=r.asis[1]-r.psis[1];
@@ -33,13 +35,14 @@ export function pelvisAnchors(profile:SexProfile,m:PostcranialMeasurements):Pelv
   const sz=Math.sqrt(dep2)/Math.abs(r.asis[2]-r.psis[2]);
   const local=(p:readonly number[]):Vec3=>[p[0]*sx,p[1]-r.hip[1],(p[2]-r.hip[2])*sz];
   const points=Object.fromEntries(Object.entries(r.points).map(([id,p])=>[id,local(p)]));
-  return {sex:profile,points,asis:local(r.asis),psis:local(r.psis),hip:local(r.hip),
+  const hip=local(r.hip),socketRadius=Math.max(m.AcH/2,m.FHD/2+4.19);
+  return {sex:profile,points,asis:local(r.asis),psis:local(r.psis),hip,
     crest:local(r.points[String(r.dimensionsMm.crestId) as keyof typeof r.points]),
     sacralBody:points[291],bib:m.BIB,ibl:m.IBL,socketHeight:m.AcH,headRadius:m.FHD/2,
     // 223 normal adult pelvis radiographs: apical JSW mean 4.19 mm.
     // Independent AcH remains the rim-height target; radius sets deeper
     // spherical cavity, not scaling the pelvis or the head.
-    socketRadius:Math.max(m.AcH/2,m.FHD/2+4.19)};
+    socketRadius,acetabulum:acetabularRim(profile,points,hip,m.AcH,socketRadius,version,inclination)};
 }
 
 // Signed sagittal contour, extruded only between measured medial/lateral surfaces.
@@ -147,23 +150,24 @@ export function hemipelvisMesh(p:PelvisAnchors,side:1|-1=1,step=2.5){
     const a=iy*nz+iz,b=a+nz,c=b+1,d=a+1;
     clip([a,b,c]);clip([a,c,d]);
   }
-  const n=points.length,positions=new Float32Array(n*6),indices:number[]=[];
+  const n=points.length,positions=new Float32Array(n*6);
   for(let i=0;i<n;i++){
     const [y,z]=points[i], [hi,lo]=xBounds(y,z);
-    positions.set([side*hi,y,z],i*3);positions.set([side*lo,y,z],(n+i)*3);
+    positions.set([hi,y,z],i*3);positions.set([lo,y,z],(n+i)*3);
   }
-  const edge=new Map<number,[number,number,number]>();
-  for(let i=0;i<front.length;i+=3){
-    const [a,b,c]=front.slice(i,i+3);
-    indices.push(a,b,c,a+n,c+n,b+n);
-    for(const [u,v] of [[a,b],[b,c],[c,a]]){
-      const key=Math.min(u,v)*n+Math.max(u,v),old=edge.get(key);
-      edge.set(key,old?[old[0],old[1],old[2]+1]:[u,v,1]);
-    }
+  // A true 3-D cup is generated in a local numerical chart, not
+  // the single sagittal X-axis projection used for the old cavity.
+  // The surrounding legacy clearance field is retained as a
+  // conservative cortical bound while the oriented rim, dome and
+  // transition are independently generated and stitched.
+  const result=stitchAcetabularCup(p.acetabulum,points,front,positions,surface,2*r,step,p.headRadius);
+  if(!result)throw new Error('Acetabular orientation cannot be stitched inside this pelvic contour without closing an anatomical boundary');
+  if(side<0){
+   for(let i=0;i<result.positions.length;i+=3)result.positions[i]*=-1;
+   for(let i=0;i<result.indices.length;i+=3)[result.indices[i+1],result.indices[i+2]]=[result.indices[i+2],result.indices[i+1]];
+   for(const q of [...result.acetabularWitness.rimPoints,result.acetabularWitness.domePoint])q[0]*=-1;
   }
-  for(const [a,b,count] of edge.values())if(count===1)indices.push(b,a,a+n,b,a+n,b+n);
-  if(side<0)for(let i=0;i<indices.length;i+=3)[indices[i+1],indices[i+2]]=[indices[i+2],indices[i+1]];
-  return {positions,indices:new Uint32Array(indices)};
+  return result;
 }
 
 /** Actual parametric sacral envelope and branched neural spaces. */

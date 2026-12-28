@@ -26,7 +26,7 @@ import { spineTargets, bodyHeight, sampleVertebra,vertebralEndplates,vertebraWor
 import { ribDemographics,ribTargets,ribCurve,ribBasis,ribMesh } from '../src/ribs.ts';
 import { clavicleMesh, clavicleCenterline, sampleScapula, scapulaWorld, scapulaField } from '../src/shoulder.ts';
 import { sternumMeshes } from '../src/sternum.ts';
-import { longBoneMesh, jointSpan, ulnaLength, fibulaLength, difference } from '../src/postcranial.ts';
+import { longBoneMesh, jointSpan, ulnaLength, fibulaLength, difference,dot,cross,vectorUnit } from '../src/postcranial.ts';
 import { cleanMesh } from '../src/mesh.ts';
 
 test('male vs female skeletal profiles enforce osteological dimorphism and coronoid landmark', () => {
@@ -284,6 +284,22 @@ test('pelvic reference dimensions, measured hip registration, obturator and sacr
       for(const side of [-1,1] as const){
         const m=hemipelvisMesh(p,side);
         topology(m,0); // one connected closed surface with exactly one through-hole
+        const w=m.acetabularWitness,q=p.acetabulum,actualVertices=new Set<string>();
+        for(let i=0;i<m.positions.length;i+=3)actualVertices.add([m.positions[i],m.positions[i+1],m.positions[i+2]].join(','));
+        const rp=w.rimPoints.map(v=>v.map(Math.fround) as Vec3);
+        assert.equal(rp.length,64);for(const v of rp)assert.ok(actualVertices.has(v.join(',')),'exact emitted 3D rim vertex');
+        assert.ok(actualVertices.has(w.domePoint.map(Math.fround).join(',')));
+        close(dist(rp[0],rp[32]),2*q.radiusAP,.0001);close(dist(rp[16],rp[48]),p.socketHeight,.0001);
+        let n=vectorUnit(cross(difference(rp[0],rp[32]),difference(rp[16],rp[48]))),expected=q.normal.map((v,j)=>j===0?v*side:v) as Vec3;
+        if(dot(n,expected)<0)n=n.map(v=>-v) as Vec3;
+        assert.ok(dot(n,expected)>.99999999,'actual emitted cup plane orientation');
+        const lateral=q.app.lateral.map((v,j)=>j===0?v*side:v) as Vec3;
+        close(Math.atan2(dot(n,q.app.anterior),dot(n,lateral))*180/Math.PI,q.app.anteversionDeg,.0002);
+        close(Math.acos(-dot(n,q.app.up))*180/Math.PI,q.app.inclinationDeg,.0002);
+        const hip=p.hip.map((v,j)=>j===0?v*side:v) as Vec3;
+        close(dist(w.domePoint,hip),p.socketRadius,.0001);
+        assert.ok(w.chartMarginMm>2&&w.minNewWallMm>0&&w.capFaces>1000);
+
         let max=0;for(let i=0;i<m.positions.length;i+=3)max=Math.max(max,Math.abs(m.positions[i]));
         assert.ok(Math.abs(2*max-p.bib)<2,'outer mesh breadth within grid resolution');
       }
@@ -1504,4 +1520,18 @@ test('direct adult local breast measurements remain physical and independent of 
  const target=mammarySkinTargets(b,{chestcircumference:900});assert.equal(target[0].areolaRadiusMm,22.5);assert.equal(target[0].nippleRadiusMm,6);assert.equal(target[0].projectionMm,8);
  assert.throws(()=>solveAnatomyRig({sexProfile:'female',breastVolumeMl:900}));
  assert.throws(()=>solveAnatomyRig({sexProfile:'female',areolaDiameterMm:12,nippleDiameterMm:13}));
+});
+
+test('independent measured acetabular APP angle controls rotate the actual rim, not the femoral neck or whole pelvis',()=>{
+ for(const sexProfile of ['female','male'] as const){
+  const a=solveAnatomyRig({sexProfile}),b=solveAnatomyRig({sexProfile,acetabularVersion:1,acetabularInclination:-1});
+  assert.deepEqual(a.body,b.body);assert.deepEqual(a.hips,b.hips);
+  assert.deepEqual(a.pelvisAnatomy.points,b.pelvisAnatomy.points);
+  const q=a.pelvisAnatomy.acetabulum,t=b.pelvisAnatomy.acetabulum;
+  assert.ok(Math.abs(t.app.anteversionDeg-q.app.anteversionDeg-(sexProfile==='female'?3.45:3.65))<1e-9);
+  assert.ok(Math.abs(q.app.inclinationDeg-t.app.inclinationDeg-(sexProfile==='female'?3.60:2.90))<1e-9);
+  const m0=hemipelvisMesh(a.pelvisAnatomy),m1=hemipelvisMesh(b.pelvisAnatomy);
+  assert.ok(m0.acetabularWitness.rimPoints.some((p,i)=>Math.hypot(...difference(p,m1.acetabularWitness.rimPoints[i]))>1));
+  assert.ok(m0.acetabularWitness.rimPoints.length===m1.acetabularWitness.rimPoints.length);
+ }
 });

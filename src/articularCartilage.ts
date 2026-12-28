@@ -7,6 +7,8 @@ import type {CartilageSolid} from './bodyCartilage.ts';
 import {MCP_RECIPROCAL_PRIOR,PIP_CARTILAGE,SI_CARTILAGE,THUMB_CMC_CARTILAGE,TOE3_CARTILAGE,mcpHeadThickness} from './smallJointCartilageFit.ts';
 import {sacroiliacFacet} from './pelvicJointGeometry.ts';
 import {sacralEnvelope} from './sacralNeural.ts';
+import {lunateDomain} from './hipCartilageFit.ts';
+import {acetabularCapPoint} from './acetabularRim.ts';
 import {difference,dot,cross,move,vectorUnit} from './postcranial.ts';
 type Side='left'|'right';
 const sub=difference,add=(a:Vec3,b:Vec3)=>move(a,b,1),mul=(a:Vec3,t:number)=>move([0,0,0],a,t);
@@ -63,6 +65,26 @@ class SurfaceIndex{
    if(boxDist(q,l)<boxDist(q,r)){walk(l);walk(r);}else{walk(r);walk(l);}
   };
   walk(this.tree);return point?{point,distance:Math.sqrt(best)}:undefined;
+ }
+ ray(o:Vec3,d:Vec3,maxDistance:number,preferred?:number){
+  let best=Infinity,hit:{distance:number;point:Vec3;normal:Vec3}|undefined;
+  const walk=(n:Bvh)=>{
+   let lo=0,hi=maxDistance;
+   for(let k=0;k<3;k++){
+    if(Math.abs(d[k])<1e-9){if(o[k]<n.lo[k]||o[k]>n.hi[k])return;}
+    else {const a=(n.lo[k]-o[k])/d[k],b=(n.hi[k]-o[k])/d[k];lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b));}
+   }
+   if(hi<lo)return;
+   if(n.tris)for(const t of n.tris){
+    const e=sub(t.b,t.a),g=sub(t.c,t.a),h=cross(d,g),det=dot(e,h);if(Math.abs(det)<1e-10)continue;
+    const v=sub(o,t.a),u=dot(v,h)/det;if(u< -1e-7||u>1.0000001)continue;
+    const w=cross(v,e),b=dot(d,w)/det;if(b< -1e-7||u+b>1.0000001)continue;
+    const distance=dot(g,w)/det;if(distance<=1e-7||distance>maxDistance)continue;
+    const score=preferred===undefined?distance:Math.abs(distance-preferred);
+    if(score<best){best=score;hit={distance,point:move(o,d,distance),normal:unit(cross(e,g))};}
+   }else{walk(n.left!);walk(n.right!);}
+  };
+  walk(this.tree);return hit;
  }
  contains(q:Vec3){
   // Full-mesh odd ray parity, independent from the patch's interpolated
@@ -220,6 +242,55 @@ function generatePatch(m:TissueMesh,op:{target:number;index:SurfaceIndex}[],s:Pa
  if(out.length)for(const c of out)c.reference!.rejectedBoundaryPatches=rejected;
  return out;
 }
+/** One connected oriented lunate shell, sampled from actual emitted
+ * cup triangles. The base and top use identical physical rays, so
+ * independent generic patches cannot overlap each other. */
+function buildLunateCartilage(r:AnatomyRig,pelvis:TissueMesh,femur:TissueMesh,s:PatchSpec):CartilageSolid {
+ const q=r.pelvisAnatomy.acetabulum,d=lunateDomain(q,r.params.sexProfile),hip=r.body[s.side].hip,sign=s.side==='left'?1:-1,
+  origin:Vec3=[0,r.body.pelvis[1],r.body.left.hip[2]],localHip=r.pelvisAnatomy.hip,pIndex=new SurfaceIndex(pelvis,hip,65),fIndex=new SurfaceIndex(femur,hip,65),
+  world=(p:Vec3)=>add(origin,[sign*p[0],p[1],p[2]]),A=88.5,half=d.notchDegrees/2;
+ // Numerical sub-degree margin from the sharp actual rim. The
+ // source depth becomes zero at each horn; omit zero-area rows.
+ let start=half,end=360-half;
+ while(d.depth(start)<90-A+.6&&start<180)start+=.25;
+ while(d.depth(end)<90-A+.6&&end>180)end-=.25;
+ const N=Math.ceil((end-start)*Math.PI/180*Math.max(q.radiusAP,q.radiusSI)/1.4),M=24,
+  base:Vec3[]=[],outer:Vec3[]=[],thickness:number[]=[],targetThickness=s.target,opposed=1.6;
+ let minGap=Infinity,maxRayResidual=0,constrained=0,maxFirstCortexDifference=0,occludedRays=0;
+ for(let i=0;i<=N;i++){
+  const angle=start+(end-start)*i/N,theta=angle*Math.PI/180,tangent=add(mul(d.down,Math.cos(theta)),mul(d.posterior,Math.sin(theta))),
+   u=dot(tangent,q.u),v=dot(tangent,q.v),R=1/Math.hypot(u/q.radiusAP,v/q.radiusSI),inner=90-d.depth(angle);
+  for(let j=0;j<=M;j++){
+   const fraction=j/M,alpha=(inner+(A-inner)*fraction)*Math.PI/180,rr=Math.sin(alpha)*R,point=acetabularCapPoint(q,u*rr,v*rr),
+    dir=unit(sub(world(point),hip)),expected=dist(point,localHip),bone=pIndex.ray(hip,dir,80,expected),fem=fIndex.ray(hip,dir,80);
+   if(!bone||!fem||Math.abs(bone.distance-expected)>.85)throw new Error(s.id+' actual oriented cartilage base ray missing');
+   maxRayResidual=Math.max(maxRayResidual,Math.abs(bone.distance-expected));
+   const first=pIndex.ray(hip,dir,80);
+   if(first){const difference=bone.distance-first.distance;maxFirstCortexDifference=Math.max(maxFirstCortexDifference,difference);if(difference>.10)occludedRays++;}
+   const gap=bone.distance-fem.distance;minGap=Math.min(minGap,gap);
+   const cosine=Math.max(.70,Math.abs(dot(bone.normal,dir))),
+    edge=Math.min(i,N-i,j,M-j),taper=.48+.52*clamp(edge/3,0,1),
+    nominal=targetThickness*taper,radialCap=Math.max(.04,(gap-.20)*targetThickness/(targetThickness+opposed)),
+    radial=Math.min(nominal/cosine,radialCap);
+   if(radial*cosine<nominal-.05)constrained++;
+   // The actual bone interface is sampled at its emitted triangle;
+   // the new layer occupies only the intervening real joint space.
+   base.push(bone.point);outer.push(move(bone.point,dir,-radial));thickness.push(radial*cosine);
+  }
+ }
+ const points=base.concat(outer),positions=new Float32Array(points.flat()),ix:number[]=[],K=base.length,W=M+1,edges=new Map<string,{a:number;b:number;n:number}>();
+ const tri=(a:number,b:number,c:number)=>{
+  ix.push(a,b,c,a+K,c+K,b+K);
+  for(const [u,v]of [[a,b],[b,c],[c,a]]){const key=Math.min(u,v)+':'+Math.max(u,v),old=edges.get(key);if(old)old.n++;else edges.set(key,{a:u,b:v,n:1});}
+ };
+ for(let i=0;i<N;i++)for(let j=0;j<M;j++){const a=i*W+j,b=(i+1)*W+j,c=b+1,t=a+1;tri(a,b,c);tri(a,c,t);}
+ for(const e of edges.values())if(e.n===1)ix.push(e.b,e.a,e.a+K,e.b,e.a+K,e.b+K);
+ const mesh={positions,indices:new Uint32Array(ix)},volume=signedVol(mesh);
+ if(volume<0)for(let i=0;i<mesh.indices.length;i+=3)[mesh.indices[i+1],mesh.indices[i+2]]=[mesh.indices[i+2],mesh.indices[i+1]];
+ let area=0;for(let i=0;i<N;i++)for(let j=0;j<M;j++){const a=base[i*W+j],b=base[(i+1)*W+j],c=base[(i+1)*W+j+1],v=base[i*W+j+1];area+=(norm(cross(sub(b,a),sub(c,a)))+norm(cross(sub(c,a),sub(v,a))))/2;}
+ return {id:s.id+'.1',kind:'articular',side:s.side,...mesh,boneIds:[s.bone,...s.opponents.map(o=>o.id)],source:s.source,centerline:[hip],volumeMl:Math.abs(volume),
+  reference:{targetThicknessMm:targetThickness,meanEmittedThicknessMm:thickness.reduce((s,x)=>s+x,0)/thickness.length,maxEmittedThicknessMm:Math.max(...thickness),minEmittedThicknessMm:Math.min(...thickness),areaMm2:area,constrainedVertices:constrained,sourceVertices:base.length,rejectedBoundaryPatches:0,sourceNotchDegrees:d.notchDegrees,actualExcludedClockDegrees:start+(360-end),sourceLunateAreaFraction:d.targetAreaFraction,maxActualBaseRayResidualMm:maxRayResidual,minActualRadialBoneGapMm:minGap,maxFirstCortexDifferenceMm:maxFirstCortexDifference,occludedRays}};
+}
 function smallJointSpecs(r:AnatomyRig,s:Side):PatchSpec[]{
  const out:PatchSpec[]=[],side=s,sign=s==='left'?1:-1,hand=r.hands[s],foot=r.feet[s];
  const mid=(a:Vec3,b:Vec3)=>mul(add(a,b),.5);
@@ -277,7 +348,7 @@ function jointSpecs(r:AnatomyRig,s:Side):PatchSpec[]{
  const srcWrist='Distal radius three-dimensional cadaver cartilage .70/.75/.64 mm PMID32860992; reciprocal bone thickness is explicit prior';
  return [
   opts('hip',femur,[opp(pelvis,1.4)],hip,r.postcranial.FHD*.63,12,1.6,srcHip),
-  opts('hip',pelvis,[opp(femur,1.6)],hip,r.postcranial.FHD*.8,12,1.4,srcHip),
+  opts('hip',pelvis,[opp(femur,1.6)],hip,r.postcranial.FHD*.8,12,1.4,srcHip+'; Köhnlein 2009 measured lunate angular domain / Šalamon 2004 measured area reference'),
   {...opts('knee',femur,[opp(tibia,2),opp(pat.id,3.3)],knee,58,15,2.2,srcKnee,(p,n)=>dot(sub(p,knee),fAxis)>-fSpec.distalOffset*.32&&(dot(n,fAxis)>.14||Math.abs(n[2])>.44)&&(Math.abs(n[0])<.82||dot(n,fAxis)>.5)),unopposed:true,targetAt:(p:Vec3)=>p[2]>knee[2]+3?2.2:1.86},
   {...opts('knee',tibia,[opp(femur,2.2)],knee,50,12,2.09,srcKnee,(p,n)=>n[1]>.03),targetAt:(p:Vec3)=>(p[0]-knee[0])*(s==='left'?1:-1)<0?1.73:2.09},
   opts('patellofemoral',pat.id,[opp(femur,2.2)],pat.center,34,12,3.3,srcKnee+'; Cohen 14 normal patellofemoral surfaces patella 3.3±.6 mm',(p,n)=>n[2]<.2),
@@ -298,6 +369,9 @@ export function buildArticularCartilage(r:AnatomyRig,bones:Map<string,TissueMesh
  const out:CartilageSolid[]=[];
  for(const s of ['left','right'] as const)for(const spec of [...jointSpecs(r,s),...smallJointSpecs(r,s)]){
   if(only&&!only(spec.id))continue;const m=bones.get(spec.bone);if(!m)continue;
+  if(spec.id.includes('.hip.osCoxae.cartilage')){
+   const opposing=bones.get(spec.opponents[0].id);if(opposing)out.push(buildLunateCartilage(r,m,opposing,spec));continue;
+  }
   const op=spec.opponents.flatMap(o=>{const m=bones.get(o.id);return m?[{target:o.target,index:new SurfaceIndex(m,spec.center,spec.radius+spec.gap+6)}]:[];});
   if(op.length)out.push(...generatePatch(m,op,spec));
  }
