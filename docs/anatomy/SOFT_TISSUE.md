@@ -176,3 +176,5 @@ P25 replaces the P23 outer geometry with the independent skin and
 adipose calculation described in [SKIN_SURFACE.md](SKIN_SURFACE.md).
 The source and actual causal witnesses, as well as significant
 remaining external shape residuals, are recorded there.
+
+P30 abdominal wall generation and independent local thickness/whole-volume validation: [ABDOMINAL_WALL.md](ABDOMINAL_WALL.md).

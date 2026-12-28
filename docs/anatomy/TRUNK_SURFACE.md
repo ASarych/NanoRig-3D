@@ -135,3 +135,5 @@ python tools/anatomy/fit_axilla_landmarks.py <ANSUR-M.csv> <ANSUR-F.csv> \
 node --experimental-strip-types tools/anatomy/export_soft_tissue_preview.mjs female --envelope-only > /tmp/neutral-f.json
 python tools/anatomy/check_chest_measurement.py /tmp/neutral-f.json --reference 914.8981250568413
 ```
+
+P30 abdominal wall generation and independent local thickness/whole-volume validation: [ABDOMINAL_WALL.md](ABDOMINAL_WALL.md).

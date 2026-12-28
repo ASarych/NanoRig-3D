@@ -1,11 +1,11 @@
 // Separate source-measured thoracic and abdominal wall muscle supports.
 // These are neutral combined-layer wall solids, not a respiratory solver.
 import type {AnatomyRig,Vec3} from './anatomy.ts';
-import type {TissueMesh,MuscleGeometry} from './bodySoftTissue.ts';
+import type {TissueMesh} from './bodySoftTissue.ts';
 import type {CartilageSolid} from './bodyCartilage.ts';
 import {dot,cross,difference,move,vectorUnit} from './postcranial.ts';
 type Side='left'|'right';
-export interface WallMuscle extends TissueMesh {id:string;name:string;side:Side;boneIds:string[];source:string;nominalThicknessMm:number;volumeMl:number;}
+export interface WallMuscle extends TissueMesh {id:string;name:string;side:Side;boneIds:string[];source:string;nominalThicknessMm:number;volumeMl:number;reference?:Record<string,number|string>;}
 const add=(a:Vec3,b:Vec3)=>move(a,b,1),mul=(p:Vec3,t:number)=>move([0,0,0],p,t),lerp=(a:Vec3,b:Vec3,t:number)=>move(a,difference(b,a),t);
 const norm=(p:Vec3)=>Math.hypot(...p),dist=(a:Vec3,b:Vec3)=>norm(difference(a,b)),unit=(p:Vec3)=>norm(p)>1e-8?vectorUnit(p):[0,1,0] as Vec3;
 const pt=(m:TissueMesh,i:number):Vec3=>[m.positions[i*3],m.positions[i*3+1],m.positions[i*3+2]];
@@ -30,7 +30,7 @@ function actualFacing(meshes:TissueMesh[],p:Vec3,dir:Vec3,tangent:Vec3){
  return q;
 }
 function levelValue(level:number,values:number[]){return level<=3?values[0]:level>=9?values[2]:level<=6?values[0]+(values[1]-values[0])*(level-3)/3:values[1]+(values[2]-values[1])*(level-6)/3;}
-export function buildBodyWalls(r:AnatomyRig,bones:Map<string,TissueMesh>,cart:CartilageSolid[],muscles:MuscleGeometry[]):WallMuscle[]{
+export function buildBodyWalls(r:AnatomyRig,bones:Map<string,TissueMesh>,cart:CartilageSolid[]):WallMuscle[]{
  const out:WallMuscle[]=[];
  for(const side of ['left','right'] as const){
   const s=side==='left'?1:-1;
@@ -53,25 +53,7 @@ export function buildBodyWalls(r:AnatomyRig,bones:Map<string,TissueMesh>,cart:Ca
    if(rows.length<4)continue;
    const m=shell(rows);out.push({id:side+'.wall.intercostal'+level,name:'Combined intercostal wall '+level,side,...m,boneIds:[a.id,b.id,...(ca&&cb?[ca.id,cb.id]:[])],source:'Yoshida et al. 2019 Table 2, 12 healthy young men resting ultrasound 1–6 anterior, 3/6/9 lateral/posterior; combined wall and female transfer prior',nominalThicknessMm:nom.reduce((a,b)=>a+b,0)/nom.length,volumeMl:Math.abs(volume(m))});
   }
-  // Deep abdominal muscular wall: actual iliac crest, lower rib and
-  // external oblique centerline supply spatial anchors. Thickness is
-  // independently measured at the lateral abdominal wall, not a new
-  // arbitrary volume fit from the external superficial muscle.
-  const eo=muscles.find(m=>m.side===side&&m.name==='External oblique')!,crest=r.body[side].iliacCrest,rb=r.ribs.find(x=>x.side===s&&x.level===10)!;
-  const io=r.params.sexProfile==='male'?(side==='left'?8.5:8.9):(side==='left'?5.8:6.1),ta=r.params.sexProfile==='male'?(side==='left'?3.8:4.5):(side==='left'?3.3:3.5),outer=r.params.sexProfile==='male'?(side==='left'?5.4:5.7):4.8;
-  for(const [name,th,depth] of [['Internal oblique',io,outer+io/2],['Transversus abdominis',ta,outer+io+ta/2]] as const){
-   const rows:{p:Vec3;n:Vec3;th:number}[][]=[];
-   for(let i=0;i<=22;i++){
-    const t=i/22,c=pathAt(eo.centerline,t),start=lerp(pathAt(rb.centers,.64),c,.65),end=lerp(crest,c,.75),mid=lerp(start,end,t);
-    // Independent sheet follows the bony rib-to-ilium span, remaining
-    // deeper than the external oblique at the lateral ultrasound site.
-    rows.push(Array.from({length:9},(_,j)=>{
-     const f=j/8,theta=(f-.5)*1.34,n:Vec3=[s*Math.cos(theta),0,Math.sin(theta)],width=Math.max(15,Math.abs(mid[0])),p:Vec3=[s*(width-depth)*Math.cos(theta),mid[1],mid[2]+(width-depth)*Math.sin(theta)];
-     const edge=Math.sin(Math.PI*f)**.45*Math.sin(Math.PI*t)**.32;return {p,n,th:Math.max(.19,th*edge)};
-    }));
-   }
-   const m=shell(rows);out.push({id:side+'.wall.'+name.toLowerCase().replace(' ','_'),name,side,...m,boneIds:[rb.id,side+'.osCoxae'],source:'Tahan 2016 ultrasound 156 healthy, sex- and side-specific lateral thickness, rib/iliac geometry registration and sheet extent prior',nominalThicknessMm:th,volumeMl:Math.abs(volume(m))});
-  }
+
  }
  return out;
 }

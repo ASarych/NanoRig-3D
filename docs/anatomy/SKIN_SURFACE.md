@@ -195,3 +195,5 @@ limb-separation constraints, and pre-mammary fascia calculation:
 P27 independent vertebral-body and axillary registration, individual trunk muscle contours and actual same-height tape proxy: [TRUNK_SURFACE.md](TRUNK_SURFACE.md).
 
 P28 independent craniofacial membrane, recorded actual facial muscle source sections and seven explicit cartilage panels: [HEAD_SURFACE.md](HEAD_SURFACE.md).
+
+P30 abdominal wall generation and independent local thickness/whole-volume validation: [ABDOMINAL_WALL.md](ABDOMINAL_WALL.md).

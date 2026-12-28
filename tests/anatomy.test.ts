@@ -1274,6 +1274,13 @@ test('bone-conditioned muscle attachments and volume respond to anatomy; unified
  const r=solveAnatomyRig({sexProfile:'male'}),s=buildBodySoftTissue(r);
  assert.equal(s.muscles.length,128);
  assert.equal(s.wallMuscles.length,26);
+ const abdomen=s.wallMuscles.filter(q=>['Internal oblique','Transversus abdominis'].includes(q.name));
+ assert.equal(abdomen.length,4);
+ for(const q of abdomen){
+  assert.ok(q.reference&&Number.isFinite(Number(q.reference.localNormalProxyMm))&&Number(q.reference.localMeasurementSamples)>0,q.id);
+  if(q.reference.localSiteReached==='yes')assert.ok(Math.abs(Number(q.reference.localNormalProxyMm)-q.nominalThicknessMm)<.30,q.id+' local normal thickness');
+ }
+ for(const q of s.muscles.filter(q=>q.name==='External oblique'))assert.ok(q.reference&&Number(q.reference.localMeasurementSamples)>0&&Math.abs(q.actualVolumeMl/q.volumeTargetMl-1)<.001,q.id);
  for(const m of s.wallMuscles){assert.ok(m.volumeMl>0&&m.nominalThicknessMm>0&&m.positions.every(Number.isFinite),m.id);}
  const cartilage=s.cartilageMeshes;
  assert.equal(cartilage.filter(x=>x.kind==='costal').length,20);
@@ -1306,6 +1313,28 @@ test('bone-conditioned muscle attachments and volume respond to anatomy; unified
   }
  }
  const envelope=buildBodyEnvelope(r,s),u=buildUnifiedBodyEnvelope(r,envelope);
+ // Keep every other tissue and bone fixed. Generate only the changed
+ // left abdominal wall from the source SD muscle control, then recompute
+ // the physically constrained skin support to test an actual causal path.
+ const {buildAbdominalLayers}=await import('../src/abdominalWall.ts');
+ const {MUSCLE_VOLUME_FIT}=await import('../src/bodySoftFit.ts');
+ const eo=s.muscles.find(m=>m.side==='left'&&m.name==='External oblique')!,pe=s.muscles.find(m=>m.side==='left'&&m.name==='Pectoralis major')!;
+ const nearby=s.muscles.filter(m=>m.side==='left'&&['Rectus abdominis','Quadratus lumborum','Pectoralis major','Latissimus dorsi','Serratus anterior','Gluteus medius','Gluteus maximus'].includes(m.name));
+ const mr=solveAnatomyRig({sexProfile:'male',muscleMass:1}),fit=MUSCLE_VOLUME_FIT['External oblique'],vtarget=eo.volumeTargetMl+fit[2][0]*Math.sqrt(1-fit[5]);
+ assert.deepEqual(mr.body.pelvis,r.body.pelvis);
+ const abd=buildAbdominalLayers(mr,'left',s.boneMeshes,s.externalTargets,eo.origin,eo.insertion,{volume:vtarget,model:eo.volumeModel,r2:eo.sourceR2},pe,nearby);
+ assert.ok(Math.abs(abd.external.actualVolumeMl-vtarget)<.02&&abd.external.actualVolumeMl>eo.actualVolumeMl+10);
+ for(const m of abd.deep){const old=s.wallMuscles.find(q=>q.id===m.id)!;assert.ok(m.nominalThicknessMm>old.nominalThicknessMm+.5&&Number(m.reference?.localNormalProxyMm)>Number(old.reference?.localNormalProxyMm)+.5);}
+ const substituted={...s,muscles:s.muscles.map(q=>q.id===eo.id?abd.external:q),wallMuscles:s.wallMuscles.map(q=>abd.deep.find(x=>x.id===q.id)??q)};
+ const afterAbd=buildBodyEnvelope(r,substituted),beforeTorso=envelope.parts.find(q=>q.id==='torso')!,afterTorso=afterAbd.parts.find(q=>q.id==='torso')!;
+ let supportChange=0,skinChange=0,farChange=0;
+ for(let i=0;i<beforeTorso.rings.length;i++){const a=beforeTorso.rings[i],b=afterTorso.rings[i];
+  if(a.p[1]>=r.body.pelvis[1]+30&&a.p[1]<=r.body.thoraxLow[1]+25)for(let j=0;j<a.skin.length;j++){supportChange=Math.max(supportChange,Math.abs(a.support[j]-b.support[j]));skinChange=Math.max(skinChange,Math.abs(a.skin[j]-b.skin[j]));}
+  if(a.p[1]>=r.body.thoraxTop[1])for(let j=0;j<a.skin.length;j++)farChange=Math.max(farChange,Math.abs(a.skin[j]-b.skin[j]));
+ }
+ assert.ok(supportChange>.15&&skinChange>.05,'actual local skin reacts to changed abdominal supports');
+ assert.ok(farChange<skinChange+.5,'remote upper contour does not dominate the local response');
+ console.log('Abdominal causal witness: EO',eo.actualVolumeMl.toFixed(3),'→',abd.external.actualVolumeMl.toFixed(3),'ml; local support/skin/remote',supportChange.toFixed(3),skinChange.toFixed(3),farChange.toFixed(3),'mm');
  for(const part of envelope.parts)for(const q of part.rings){
   assert.ok(q.skinMm>0&&q.fatMm>0&&q.maxSupportResidualMm<.1,part.id);
   for(let j=0;j<q.skin.length;j++){assert.ok(q.skin[j]>q.fat[j]&&q.fat[j]>q.inner[j],part.id);}
@@ -1421,3 +1450,10 @@ test('source-conditioned nonelliptical muscle sections and skeletal-center offse
  assert.ok(si.projectedAreaMm2>400&&si.distance(si.center[1],si.center[2])<3);
  assert.ok(Math.abs(pub.centralGapTargetMm-3.8)<1e-8);
  });
+
+test('abdominal source has distinct measured wall domains and pelvic/spinal anchors',async()=>{
+ const {ABDOMINAL_WALL_FIT:q}=await import('../src/abdominalWallFit.ts');
+ assert.deepEqual(Object.keys(q.layers).sort(),['External oblique','Internal oblique','Transversus abdominis']);
+ for(const rows of Object.values(q.layers)){assert.equal(rows.length,22);for(const row of rows){assert.ok(row[1]<row[2]);assert.equal(row[3].length,17);assert.ok(row[3].every(x=>x[0]>0&&x[1]>0));}}
+ assert.ok(q.reference.sourceSuperiorPubicY<q.reference.sourceIliacCrestY&&q.reference.sourcePelvisAPSpanMm>100);
+});

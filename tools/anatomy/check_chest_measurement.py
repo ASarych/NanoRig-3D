@@ -36,14 +36,14 @@ def section(v,f,y):
   except Exception:pass
  return sorted(out,key=lambda x:-x['tapeProxyMm'])
 def main():
- a=argparse.ArgumentParser();a.add_argument('input',type=Path);a.add_argument('--reference',type=float);p=a.parse_args()
+ a=argparse.ArgumentParser();a.add_argument('input',type=Path);a.add_argument('--reference',type=float);a.add_argument('--landmark',choices=['chest','waist'],default='chest');p=a.parse_args()
  with (gzip.open(p.input,'rt') if p.input.suffix=='.gz' else p.input.open()) as f:j=json.load(f)
- y=j['landmarks']['chestReferenceY'];rings=next(x['rings']for x in j['diagnostics']['rings']if x['id']=='torso')
+ landmark=p.landmark;key='chestReferenceY' if landmark=='chest' else 'navelReferenceY';y=j['landmarks'][key];rings=next(x['rings']for x in j['diagnostics']['rings']if x['id']=='torso')
  k=next(i for i,q in enumerate(rings) if q['p'][1]>=y);a,b=rings[k-1],rings[k];t=(y-a['p'][1])/(b['p'][1]-a['p'][1]);r=(1-t)*np.array(a['radial'])+t*np.array(b['radial']);z=(1-t)*a['p'][2]+t*b['p'][2];angles=2*np.pi*np.arange(len(r))/len(r);q=r[:,None]*np.c_[np.cos(angles),np.sin(angles)]+[0,z]
  regional={**measure(q),'rawLoopPerimeterMm':perim(q)}
  m=next(o for o in j['objects']if o['id']=='body.skin');loops=section(np.array(m['p']).reshape(-1,3),np.array(m['i']).reshape(-1,3),y)
  center=next((v for v in loops if v['boundsXZMm'][0][0]<0<v['boundsXZMm'][1][0]),None)
- print(json.dumps({'sexProfile':j['sexProfile'],'sourceChestPointY':y,'previousTaggedRawLoopMm':j['girths']['chestcircumference'],'independentANSURReferenceMm':p.reference,
-  'regionalTorsoAtChestPoint':regional,'actualUnifiedCentralComponent':center,'allUnifiedSectionComponents':loops,
+ print(json.dumps({'sexProfile':j['sexProfile'],'sourceChestPointY' if landmark=='chest' else 'sourceWaistPointY':y,'previousTaggedRawLoopMm':j['girths'][landmark+'circumference'],'independentANSURReferenceMm':p.reference,
+  'regionalTorsoAtChestPoint' if landmark=='chest' else 'regionalTorsoAtWaistPoint':regional,'actualUnifiedCentralComponent':center,'allUnifiedSectionComponents':loops,
   'interpretation':'tape proxy is convex hull perimeter of horizontal torso section, not skin support hull; unified central component may include arms if cross-section components are merged; no source bra, pressure, posture or breathing equivalence'}))
 if __name__=='__main__':main()

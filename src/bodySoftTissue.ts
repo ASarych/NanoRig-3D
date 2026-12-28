@@ -12,6 +12,7 @@ import {sampleVertebra,vertebraWorld} from './spine.ts';
 import {sternumMeshes} from './sternum.ts';
 import {buildBodyCartilage,type CartilageSolid} from './bodyCartilage.ts';
 import {buildBodyWalls,type WallMuscle} from './bodyWall.ts';
+import {buildAbdominalLayers} from './abdominalWall.ts';
 import {localSAT,localSkin} from './skinFit.ts';
 import {LOWER_EXACT_SHAPES} from './lowerMuscleShape.ts';
 import {TRUNK_MUSCLE_FIT,TRUNK_SHEET_FIT,CUFF_SOURCE_VOLUME_SPLIT} from './trunkMuscleFit.ts';
@@ -30,7 +31,7 @@ export interface MuscleGeometry extends TissueMesh{
   id:string;side:Side;name:string;region:BodyRegion;volumeTargetMl:number;actualVolumeMl:number;
   volumeModel:string;sourceR2:number|null;bellyLengthMm:number;
   origin:MuscleAttachment;insertion:MuscleAttachment;centerline:Vec3[];
-  tendonMeshes:TissueMesh[];maxBellyShiftMm:number;
+  tendonMeshes:TissueMesh[];maxBellyShiftMm:number;reference?:Record<string,number|string>;
 }
 export interface BoneVolumeReceipt {rawMl:number;sourceReferenceMl:number;predictorMl:number;relativeRatio:number;normalization:string;}
 export interface BodySoftTissue {
@@ -562,7 +563,7 @@ function trunkSheet(r:AnatomyRig,s:Side,name:keyof typeof TRUNK_SHEET_FIT,origin
  return {id:s+'.muscle.'+name.toLowerCase().replace(/[^a-z0-9]+/g,'_'),name,side:s,region:'torso',...m,volumeTargetMl:target.volume,actualVolumeMl:Math.abs(volume(m)),volumeModel:target.model+' + direct atlas radial sheet',sourceR2:target.r2,origin,insertion,centerline,bellyLengthMm:centerline.slice(1).reduce((n,p,i)=>n+dist(p,centerline[i]),0),tendonMeshes:[t0,t1].filter((x):x is TissueMesh=>!!x),maxBellyShiftMm:Math.max(...rows.flatMap(row=>row.section.map(a=>a.shift)))};
 }
 
-function sourceUpper(r:AnatomyRig,s:Side,map:Map<string,TissueMesh>,volumes:Record<BoneName,BoneVolumeReceipt>,ext:ReturnType<typeof externalTargets>){
+function sourceUpper(r:AnatomyRig,s:Side,map:Map<string,TissueMesh>,volumes:Record<BoneName,BoneVolumeReceipt>,ext:ReturnType<typeof externalTargets>,lower:MuscleGeometry[]){
  const q=sideSign(s),j=r.body[s],sh=frame(j.shoulder,j.elbow,s),fore=frame(j.elbow,j.wrist,s);
  const body=r.body,k=r.params.sexProfile==='male'?0:1;
  const len=dist(j.hip,j.knee)+dist(j.knee,j.ankle);
@@ -641,10 +642,12 @@ function sourceUpper(r:AnatomyRig,s:Side,map:Map<string,TissueMesh>,volumes:Reco
   const t=targetVolume(r,'Rectus abdominis',volumes,len),rings=atlasUpperRings('Rectus abdominis',s,pub,sternumLow);
   out.push(makeMuscle('Rectus abdominis',s,'torso',rings,pub,sternumLow,t.volume,t.model+' + direct atlas sections',t.r2));
  }
- addMuscle('External oblique','torso',bone(rib8.id,ribPoint(rib8,.53)),crest,
-  [[q*chestX*.84,body.thoraxLow[1]+35,chestCenterZ+chestZ*.26],[q*waistX*.85,body.lumbar[1]+8,waistCenterZ+waistZ*.23],
-   [q*waistX*.72,body.pelvis[1]+25,waistCenterZ+waistZ*.18],add(crest.point,[q*7,0,0])],Z,1,[30,55,38,9]);
  addMuscle('Quadratus lumborum','torso',crest,t12,[add(crest.point,[-q*15,0,-8]),[q*53,body.lumbar[1]+15,v('L3')[2]-22],t12.point],X,1.2);
+ const neighbors=[...out.filter(m=>['Rectus abdominis','Quadratus lumborum','Pectoralis major','Latissimus dorsi','Serratus anterior'].includes(m.name)),...lower.filter(m=>['Gluteus medius','Gluteus maximus'].includes(m.name))];
+ const abdominalOrigin=bone(rib8.id,ribPoint(rib8,.53)),abdomen=buildAbdominalLayers(r,s,map,ext,abdominalOrigin,crest,targetVolume(r,'External oblique',volumes,len),out.find(m=>m.name==='Pectoralis major')!,neighbors);
+ const eo=abdomen.external,eo0=tendon(abdominalOrigin.point,nearest(eo,abdominalOrigin.point),1.7),eo1=tendon(nearest(eo,crest.point),crest.point,1.6);
+ eo.tendonMeshes=[eo0,eo1].filter((x):x is TissueMesh=>!!x);out.push(eo);
+
  // Deltoid, rotator cuff and independent upper-arm attachments.
  out.push(deltoidSector(r,s,sh,map.get(humerus)!,acro,deltInsert,targetVolume(r,'Deltoid',volumes,len)));
  {
@@ -681,14 +684,15 @@ function sourceUpper(r:AnatomyRig,s:Side,map:Map<string,TissueMesh>,volumes:Reco
  ];
  for(const f of foreDefs)addMuscle(f.name,'forearm',f.start,f.end,
   [at(fore,.06,f.ml*.62,f.ap*.64),at(fore,.24,f.ml,f.ap),at(fore,f.endT*.7,f.ml*.85,f.ap*.75),at(fore,f.endT,f.ml*.45,f.ap*.4)],fore.lat,f.aspect,undefined,fore);
- return out;
+ return {muscles:out,abdominalWalls:abdomen.deep};
 }
 const softCache=new WeakMap<AnatomyRig,BodySoftTissue>();
 export function buildBodySoftTissue(r:AnatomyRig):BodySoftTissue{
  const old=softCache.get(r);if(old)return old;
  const boneMeshes=skeletonMeshes(r),volumes=boneVolumes(r,boneMeshes),external=externalTargets(r);
- const muscles=(['left','right'] as const).flatMap(s=>[...sourceLower(r,s,boneMeshes,volumes[s]),...sourceUpper(r,s,boneMeshes,volumes[s],external)]);
- const cartilageMeshes=buildBodyCartilage(r,boneMeshes),wallMuscles=buildBodyWalls(r,boneMeshes,cartilageMeshes,muscles);
+ const sides=['left','right'] as const,lower=sides.map(s=>sourceLower(r,s,boneMeshes,volumes[s])),upper=sides.map((s,i)=>sourceUpper(r,s,boneMeshes,volumes[s],external,lower[i]));
+ const muscles=sides.flatMap((s,i)=>[...lower[i],...upper[i].muscles]);
+ const cartilageMeshes=buildBodyCartilage(r,boneMeshes),wallMuscles=[...buildBodyWalls(r,boneMeshes,cartilageMeshes),...upper.flatMap(q=>q.abdominalWalls)];
  const result={muscles,boneVolumes:volumes,externalTargets:external,fatThicknessMm:fatThickness(r),boneMeshes,cartilageMeshes,wallMuscles};
  softCache.set(r,result);return result;
 }
