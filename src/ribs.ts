@@ -1,6 +1,6 @@
 import { RIB_COEFS,RIB_EXPONENTS,RIB_NAMES } from './ribFit.ts';
 import type { SexProfile, Vec3 } from './anatomy.ts';
-import type { VertebraSpec } from './spine.ts';
+import { vertebraField,vertebraLocal,type VertebraSpec } from './spine.ts';
 
 export type RibTargets=Record<(typeof RIB_NAMES)[number],number>;
 type Vec2=[number,number];
@@ -10,7 +10,7 @@ export interface RibDemographics {
 export interface RibSpec {
   id:string;level:number;side:-1|1;targets:RibTargets;centers:Vec3[];
   local:Vec2[];peakIndex:number;proximalAngleUsed:number;normal:Vec3;
-  proximalTangentLengthMm:number;distalTurnDeg:number;
+  proximalTangentLengthMm:number;distalTurnDeg:number;registrationOffsetMm:number;registrationAPMm:number;headSupportFieldMm:number;
 }
 const rad=(deg:number)=>deg*Math.PI/180;
 const deg=(r:number)=>r*180/Math.PI;
@@ -114,16 +114,89 @@ export function buildRibs(vertebrae:VertebraSpec[],demographics:RibDemographics)
     if(!v)throw new Error('No thoracic vertebral anchor');
     const targets=ribTargets(level,demographics);
     const curve=ribCurve(targets);
+    const pair:RibSpec[]=[];
     for(const side of [-1,1] as const){
       const {x,y,normal}=ribBasis(targets,side),d=v.dimensions;
-      // Rib head at a posterolateral body surface proxy. Costal facet landmarks
-      // and intervertebral contact measured in same subject are not available.
+      // Initial posterolateral head anchor; register the complete
+      // emitted proximal rib against actual adjacent vertebral fields.
       const origin:Vec3=add(v.center,[side*(d.EPWu+d.EPWl)*.22,0,-(d.EPDu+d.EPDl)*.20]);
       const centers=curve.local.map(([u,w])=>add(origin,add(scale(x,u),scale(y,w))));
-      ribs.push({id:(side===1?'left':'right')+'.rib'+level,level,side,targets,centers,normal,...curve});
+      pair.push({id:(side===1?'left':'right')+'.rib'+level,level,side,targets,centers,normal,...curve,registrationOffsetMm:0,registrationAPMm:0,headSupportFieldMm:0});
     }
+    const adjacent=vertebrae.filter(b=>b.id.startsWith('T')&&Math.abs(Number(b.id.slice(1))-level)<=1);
+    const offset=registerRibPair(pair,adjacent,v);
+    for(const b of pair){b.registrationOffsetMm=offset.ml;b.registrationAPMm=offset.ap;b.headSupportFieldMm=offset.head;b.centers=b.centers.map(p=>add(p,[b.side*offset.ml,0,offset.ap]));ribs.push(b);}
   }
   return ribs;
+}
+// Intrinsic rib parameters are held fixed. This is a minimal rigid
+// lateral registration against the actual posterior rib/head/neck
+// surfaces, not an artificial scaling of the fitted logarithmic arc.
+// A 1.2 mm field margin is a geometric construction clearance, not
+// a measured costal cartilage/facet spacing.
+const registrationCache=new Map<string,{ml:number;ap:number;head:number}>();
+function registerRibPair(pair:RibSpec[],bones:VertebraSpec[],center:VertebraSpec){
+  const localGeometry=pair.map(b=>[b.targets,b.normal,b.centers[0].map((v,i)=>v-center.center[i])]);
+  const key=JSON.stringify([localGeometry,bones.map(b=>[b.id,b.dimensions,b.pitchRad,sub(b.center,center.center)])],(_,v)=>typeof v==='number'?Math.round(v*1e5)/1e5:v);
+  const old=registrationCache.get(key);if(old!==undefined){registrationCache.delete(key);registrationCache.set(key,old);return old;}
+  const fields=bones.map(b=>({b,f:vertebraField(b.dimensions,b.id),limit:Math.max(b.dimensions.TPW,b.dimensions.EPWu,b.dimensions.EPWl)/2+8}));
+  const pts=pair.map(b=>{
+    const mesh=ribMesh(b),out:Vec3[]=[];
+    for(let i=0;i<mesh.positions.length;i+=3){
+      const p=Array.from(mesh.positions.slice(i,i+3)) as Vec3;
+      if(Math.abs(p[0])<Math.max(...fields.map(f=>f.limit))+4)out.push(p);
+    }
+    // The measured proximal tangent may be long; checking only its
+    // terminal vertices missed reverse vertebral penetrations through
+    // the side of a triangle. Test all nearby face centroids as well.
+    const lim=Math.max(...fields.map(f=>f.limit))+4;
+    for(let i=0;i<mesh.indices.length;i+=3){
+      const v=Array.from(mesh.indices.slice(i,i+3),j=>Array.from(mesh.positions.slice(j*3,j*3+3)) as Vec3);
+      const p=scale(v.reduce(add,[0,0,0]),1/3);if(Math.abs(p[0])<lim)out.push(p);
+    }
+    const head=[b.centers[0],...Array.from({length:12},(_,i)=>Array.from(mesh.positions.slice(3*i,3*i+3)) as Vec3)];
+    return {side:b.side,pts:out,head};
+  });
+  const queries=pts.flatMap(row=>fields.map(({b,f,limit})=>{
+    const list=row.pts.filter(p=>Math.abs(p[1]-b.center[1])<Math.max(b.dimensions.VBHa,b.dimensions.VBHp,b.dimensions.PDHl,b.dimensions.PDHr)+18)
+      .map(p=>vertebraLocal(b,p));
+    return {side:row.side,b,f,limit,list};
+  }));
+  const feasible=(s:number,ap:number)=>{
+    for(const q of queries){
+      const dy=-ap*Math.sin(q.b.pitchRad),dz=ap*Math.cos(q.b.pitchRad);
+      for(const p of q.list){
+        const x=p[0]+q.side*s;
+        if(Math.abs(x)>q.limit)continue;
+        if(q.f(x,p[1]+dy,p[2]+dz)<1.2)return false;
+      }
+    }
+    return true;
+  };
+  const headGap=(s:number,ap:number)=>{
+    const q=fields.find(q=>q.b.id===center.id)!;
+    let min=Infinity;
+    for(const row of pts)for(const p of row.head)
+      min=Math.min(min,q.f(...vertebraLocal(q.b,add(p,[row.side*s,0,ap]))));
+    return min;
+  };
+  // A single lateral translation can move the articular head far
+  // from its own vertebral surface just to clear the transverse
+  // process. Search a bounded common sagittal placement too and
+  // choose the near-head solution with minimum rigid displacement.
+  let best:{ml:number;ap:number;head:number}|undefined,score=Infinity;
+  for(const ap of [0,3,6,9,12,-3,-6]){
+    if(Math.abs(ap)>=score)continue; // Lower bound on the unchanged objective.
+    let hi=0,lo=0;
+    while(hi<18&&!feasible(hi,ap))hi+=2;
+    if(hi>=18&&!feasible(hi,ap))continue;
+    if(hi>0){lo=hi-2;for(let i=0;i<10;i++){const m=(lo+hi)/2;if(!feasible(m,ap))lo=m;else hi=m;}}
+    const head=headGap(hi,ap),cost=Math.hypot(hi,ap)+8*Math.max(0,head-2.0);
+    if(cost<score){score=cost;best={ml:hi,ap,head};}
+  }
+  if(!best)throw new Error('Rib registration outside bounded articular neighborhood');
+  registrationCache.set(key,best);if(registrationCache.size>512)registrationCache.delete(registrationCache.keys().next().value!);
+  return best;
 }
 /** Cross-sectional outer shape is an explicit rendering prior, independent of the fitted centerline.
  * The numeric corridor still needs the primary sectional spreadsheet; no cortical material model. */
@@ -136,7 +209,15 @@ export function ribSection(level:number,fraction:number):[number,number]{
   return [widths[level-1]*flare*distal,heights[level-1]*flare*distal];
 }
 export function ribMesh(b:RibSpec,sides=12){
-  const points=b.centers,n=points.length,positions:number[]=[],indices:number[]=[];
+  // Resample the already solved intrinsic curve along long straight
+  // sections. This never changes its endpoint or centerline geometry;
+  // it allows true cross-sectional variation and robust contact samples.
+  const points:Vec3[]=[b.centers[0]];
+  for(let i=1;i<b.centers.length;i++){
+    const a=b.centers[i-1],v=sub(b.centers[i],a),n=Math.max(1,Math.ceil(Math.hypot(...v)/3));
+    for(let j=1;j<=n;j++)points.push(add(a,scale(v,j/n)));
+  }
+  const n=points.length,positions:number[]=[],indices:number[]=[];
   const distances=[0];for(let i=1;i<n;i++)distances.push(distances[i-1]+Math.hypot(...sub(points[i],points[i-1])));
   const total=distances[n-1];
   for(let i=0;i<n;i++){

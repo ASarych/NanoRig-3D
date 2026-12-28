@@ -1,5 +1,6 @@
 import { PELVIC_REFERENCE } from './pelvisFit.ts';
 import { sacralNeuralGeometry,sacralEnvelope } from './sacralNeural.ts';
+import { vertebraField,vertebraLocal } from './spine.ts';
 import { extractAnatomyLayer,type SexProfile,type Vec3,type AnatomyRig,type GridSpec,type AnatomyVolume,type TissueLayer } from './anatomy.ts';
 import type { PostcranialMeasurements } from './postcranial.ts';
 
@@ -68,7 +69,21 @@ export function hemipelvisMesh(p:PelvisAnchors,side:1|-1=1,step=2.5){
   const surface=(y:number,z:number)=>Math.max(outer(y,z),-hole(y,z));
   const cortex=[330,333,339,342,351,357,363,366,369,372,375,378,381,384,390,393,402,399,
     414,423,426,183,432,435,444,492,489,486,498,501,504,507,510,513,516].map(i=>q[i]);
-  const hip=p.hip,cavity=p.socketHeight/2;
+  const hip=p.hip,cavity=p.socketHeight/2,sacrum=sacralEnvelope(p);
+  // 288 asymptomatic pelvic CTs: younger adult mean SIJ gap 2.3 mm.
+  // Joint-space width is not purely transverse. A sampled Euclidean
+  // offset of the generated lateral sacral cortex gives the medial
+  // iliac surface target without moving the H-point or sacral contour.
+  const sjGap=2.3;
+  const offsets:[number,number,number][]=[[0,0,sjGap]];
+  for(const fraction of [.55,.88])for(let j=0;j<8;j++){
+    const a=2*Math.PI*j/8,r=sjGap*fraction;
+    offsets.push([r*Math.cos(a),r*Math.sin(a),Math.sqrt(sjGap*sjGap-r*r)]);
+  }
+  const jointMedial=(y:number,z:number)=>{
+    let x=0;for(const [dy,dz,dx] of offsets){const s=sacrum.lateralExtent(y+dy,z+dz);if(s>0)x=Math.max(x,s+dx);}
+    return x;
+  };
   const xBounds=(y:number,z:number)=>{
     let weight=0,lat=0;
     for(const a of cortex){
@@ -79,8 +94,15 @@ export function hemipelvisMesh(p:PelvisAnchors,side:1|-1=1,step=2.5){
     const radial=Math.hypot(y-hip[1],z-hip[2]);
     const gate=Math.max(0,Math.min(1,(cavity+2*r-radial)/(2*r)));
     const depth=Math.sqrt(Math.max(0,p.socketRadius*p.socketRadius-radial*radial));
-    const lateral=Math.max(r,baseLat+gate*(hip[0]-depth-baseLat));
-    const medial=Math.max(0,Math.min(baseMed,lateral-2*r));
+    let lateral=Math.max(r,baseLat+gate*(hip[0]-depth-baseLat));
+    let medial=Math.max(0,Math.min(baseMed,lateral-2*r));
+    // Only the adjacent posterior iliac cortex is altered. Away from
+    // the real sacral sagittal support, this term is identically zero.
+    if(medial<75&&y>Math.min(p.points[312][1],p.points[249][1])-8&&
+      y<Math.max(p.points[210][1],p.points[213][1])+12&&z<Math.max(p.points[177][2],p.points[210][2])+8){
+      medial=Math.max(medial,jointMedial(y,z));
+      lateral=Math.max(lateral,medial+2*r);
+    }
     return [lateral,medial];
   };
   const minY=Math.floor(Math.min(...rim.map(q=>q[1]))/step)*step-step;
@@ -142,6 +164,19 @@ export function sacrumField(p:PelvisAnchors):Field{return sacralNeuralGeometry(p
  * not a mesh deformation. */
 export function sampleSacrumField(rig:AnatomyRig,step=1.05){
   const p=rig.pelvisAnatomy,env=sacralEnvelope(p),g=sacralNeuralGeometry(p,p.sex);
+  const l5=rig.vertebrae.find(b=>b.id==='L5')!,vf=vertebraField(l5.dimensions,l5.id);
+  const origin:Vec3=[rig.body.pelvis[0],rig.body.pelvis[1],rig.body.left.hip[2]];
+  // At the two dorsal S1 facet regions, generate a reciprocal surface
+  // from the independently positioned L5 inferior facets. 3-D CT
+  // asymptomatic L5/S1 mean facet space 1.63±.41 mm.
+  const facetGap=1.63,posteriorBody=env.L(216)[2];
+  const evaluateLocal:Field=(x,s,v)=>{
+    const base=g.localField(x,s,v),window=Math.min(v-posteriorBody-1.5,14-s,Math.abs(x)-6.5);
+    if(window<=0||base>4)return base;
+    const q=env.world([x,s,v]),w=q.map((x,i)=>x+origin[i]) as Vec3;
+    return Math.max(base,Math.min(window,facetGap-vf(...vertebraLocal(l5,w))));
+  };
+  const evaluate:Field=(x,y,z)=>evaluateLocal(...env.local([x,y,z]));
   const sacral=[177,210,213,216,234,240,243,246,249,252,255,291,294,297,300,303,306,309,312,315,318].map(i=>env.local(p.points[i]));
   const margin=5,bounds=(a:number,b:number)=>[Math.floor((a-margin)/step)*step,Math.ceil((b+margin)/step)*step];
   const w=Math.max(...sacral.map(v=>Math.abs(v[0])));
@@ -150,10 +185,10 @@ export function sampleSacrumField(rig:AnatomyRig,step=1.05){
   const grid:GridSpec={minX,maxX,minY,maxY,minZ,maxZ,step};
   const nx=Math.round((maxX-minX)/step)+1,ny=Math.round((maxY-minY)/step)+1,nz=Math.round((maxZ-minZ)/step)+1;
   const field=new Float32Array(nx*ny*nz);let pos=0;
-  for(let x=0;x<nx;x++)for(let y=0;y<ny;y++)for(let z=0;z<nz;z++)field[pos++]=g.localField(minX+x*step,minY+y*step,minZ+z*step);
+  for(let x=0;x<nx;x++)for(let y=0;y<ny;y++)for(let z=0;z<nz;z++)field[pos++]=evaluateLocal(minX+x*step,minY+y*step,minZ+z*step);
   const fields={bone:field} as Record<TissueLayer,Float32Array>;
   const volume:AnatomyVolume={rig,grid,nx,ny,nz,fields};
-  return {volume,evaluate:g.field,localEvaluate:g.localField,world:env.world};
+  return {volume,evaluate,localEvaluate:evaluateLocal,world:env.world};
 }
 export function sacrumMesh(rig:AnatomyRig,step=1.05){
   const s=sampleSacrumField(rig,step),m=extractAnatomyLayer(s.volume,'bone','#ffffff',s.localEvaluate),positions=m.positions.slice();

@@ -1,5 +1,5 @@
 import type { AnatomyRig, AnatomyVolume, GridSpec, SexProfile, TissueLayer, Vec3 } from './anatomy.ts';
-import type { SternumSpec } from './sternum.ts';
+import { sternumMeshes,type SternumSpec } from './sternum.ts';
 import { cross,dot,difference,move,vectorUnit } from './postcranial.ts';
 import {humeralHeadTargets,capExtreme} from './humeralHead.ts';
 import { SCAPULA_TARGETS,CLAVICLE_LENGTH,CLAVICLE_TARGETS } from './shoulderFit.ts';
@@ -34,7 +34,7 @@ export interface ScapulaSpec {
   origin:Vec3;axes:[Vec3,Vec3,Vec3];glenoid:Vec3;glenoidNormal:Vec3;
 }
 export interface ShoulderGirdle {
-  clavicle:ClavicleSpec;scapula:ScapulaSpec;humeralCenter:Vec3;humeralSupport:number;referenceGap:number;glenoidDepth:number;acReferenceGap:number;acLandmarkOffset:number;
+  clavicle:ClavicleSpec;scapula:ScapulaSpec;humeralCenter:Vec3;humeralSupport:number;referenceGap:number;glenoidDepth:number;acReferenceGap:number;acLandmarkOffset:number;scReferenceGap:number;scRegistrationOffset:number;
 }
 /** Use upright cohort reference angles, same standing anatomical triad as
  * scapula data. Surface joint landmarks are still registration proxies. */
@@ -50,10 +50,16 @@ export function buildShoulder(sex:SexProfile,side:Side,statureMm:number,sternum:
   // Reference the superior lateral end, not the previous fixed shoulder width.
   const referenceLength=clavicleTargets(male?1714:1570).chord;
   const scRise=(male?16.9:12.5)-referenceLength*Math.sin(elevation)/2;
-  const sc:Vec3=[side*sternum.dimensions.manubriumWidth*.34,sternum.top[1]+scRise,sternum.top[2]+sternum.dimensions.manubriumThickness[0]*.25];
-  const ac=move(sc,axis,targets.chord);
+  let sc:Vec3=[side*sternum.dimensions.manubriumWidth*.34,sternum.top[1]+scRise,sternum.top[2]+sternum.dimensions.manubriumThickness[0]*.25];
+  let ac=move(sc,axis,targets.chord);
   const id=side===1?'left':'right';
   const clavicle:ClavicleSpec={id:id+'.clavicle',side,sc,ac,targets,axis,up,anterior};
+  // Upright 4D CT, 12 healthy subjects, mean nearest SC bone
+  // distance 2.2±1.1 mm. Preserve the full measured clavicular chord,
+  // angles, and connected shoulder by one minimal rigid displacement.
+  const scReferenceGap=2.2,scRegistrationOffset=scRegistration(sternum,clavicle,scReferenceGap);
+  sc=move(sc,axis,scRegistrationOffset);ac=move(ac,axis,scRegistrationOffset);
+  clavicle.sc=sc;clavicle.ac=ac;
 
   // Anatomical plane orientation: upward rotation about posterior/anterior axis,
   // then anterior tilt about the lateral axis, followed by internal rotation
@@ -85,7 +91,63 @@ export function buildShoulder(sex:SexProfile,side:Side,statureMm:number,sternum:
   const humeralSupport=dot(capExtreme(head,localDirection),localDirection),referenceGap=4.5; // 175 normal radiographs, mean integral JSW 4–5mm
   const glenoidDepth=Math.max(.6,-dot(difference(world[18],glenoid),n));
   const humeralCenter=move(glenoid,n,humeralSupport+referenceGap-glenoidDepth);
-  return {clavicle,scapula:{id:id+'.scapula',side,local,world,origin,axes,glenoid,glenoidNormal:n},humeralCenter,humeralSupport,referenceGap,glenoidDepth,acReferenceGap,acLandmarkOffset};
+  return {clavicle,scapula:{id:id+'.scapula',side,local,world,origin,axes,glenoid,glenoidNormal:n},humeralCenter,humeralSupport,referenceGap,glenoidDepth,acReferenceGap,acLandmarkOffset,scReferenceGap,scRegistrationOffset};
+}
+
+// Exact triangle-distance witness for the small sternal surface.
+// A field value is not Euclidean distance, and over-separated the
+// original SC registration by >3 mm. Sign comes from independent
+// ray parity on the actual closed manubrial triangle surface.
+const scRegistrationCache=new Map<string,number>();
+function scRegistration(sternum:SternumSpec,c:ClavicleSpec,gap:number){
+  // The neutral bilateral sternum and clavicle targets have no measured
+  // side asymmetry. Solve in one canonical left frame and reflect the
+  // result; opposite triangulation diagonals must not introduce a
+  // numerical whole-arm length or position asymmetry.
+  if(c.side===-1){
+    const mirror=(v:Vec3):Vec3=>[-v[0],v[1],v[2]];
+    return scRegistration(sternum,{...c,side:1,sc:mirror(c.sc),ac:mirror(c.ac),
+      axis:mirror(c.axis),up:mirror(c.up),anterior:mirror(c.anterior)},gap);
+  }
+  const key=JSON.stringify([c.side,c.targets,c.axis,c.up,c.anterior,sternum.dimensions,
+    difference(c.sc,sternum.top),difference(sternum.joint,sternum.top),gap],(_,v)=>typeof v==='number'?Math.round(v*1e5)/1e5:v);
+  const cached=scRegistrationCache.get(key);if(cached!==undefined)return cached;
+  const m=clavicleMesh(c,32,20),pts:Vec3[]=[];
+  for(let i=0;i<m.positions.length;i+=3){
+    const p=Array.from(m.positions.slice(i,i+3)) as Vec3;
+    if(dot(difference(p,c.sc),c.axis)<40)pts.push(p);
+  }
+  const man=sternumMeshes(sternum)[0],verts=Array.from({length:man.positions.length/3},(_,i)=>Array.from(man.positions.slice(i*3,i*3+3)) as Vec3);
+  const ray:Vec3=[1,.019,.031],triangles=[];
+  for(let i=0;i<man.indices.length;i+=3){
+    const [a,b,d]=Array.from(man.indices.slice(i,i+3),j=>verts[j]),e=difference(b,a),g=difference(d,a),n=cross(e,g);
+    const ee=dot(e,e),gg=dot(g,g),eg=dot(e,g),nn=dot(n,n),h=cross(ray,g),det=dot(e,h);
+    triangles.push({a,b,d,e,g,n,ee,gg,eg,nn,h,det});
+  }
+  const seg2=(p:Vec3,a:Vec3,b:Vec3)=>{const v=difference(b,a),r=difference(p,a),t=clamp(dot(r,v)/dot(v,v),0,1),q=move(r,v,-t);return dot(q,q);};
+  const signed=(p:Vec3)=>{
+    let best=Infinity,hits=0;
+    for(const tr of triangles){
+      const {a,b,d,e,g,n,ee,gg,eg,nn,h,det}=tr,r=difference(p,a),den=ee*gg-eg*eg;
+      const re=dot(r,e),rg=dot(r,g),u=(re*gg-rg*eg)/den,v=(rg*ee-re*eg)/den;
+      if(u>=0&&v>=0&&u+v<=1)best=Math.min(best,dot(r,n)**2/nn);
+      else best=Math.min(best,seg2(p,a,b),seg2(p,b,d),seg2(p,d,a));
+      if(Math.abs(det)>1e-9){
+        const ru=dot(r,h)/det,q=cross(r,e),rv=dot(ray,q)/det,t=dot(g,q)/det;
+        if(ru>=0&&rv>=0&&ru+rv<=1&&t>1e-6)hits++;
+      }
+    }
+    return (hits%2?-1:1)*Math.sqrt(best);
+  };
+  const feasible=(s:number)=>pts.every(p=>signed(move(p,c.axis,s))>=gap);
+  let lo=0,hi=0;
+  if(!feasible(0)){
+    while(hi<20&&!feasible(hi))hi++;
+    if(hi===20&&!feasible(hi))throw new Error('SC registration outside bounded neighborhood');
+    lo=hi-1;for(let j=0;j<15;j++){const m=(lo+hi)/2;if(feasible(m))hi=m;else lo=m;}
+  }
+  scRegistrationCache.set(key,hi);if(scRegistrationCache.size>64)scRegistrationCache.delete(scRegistrationCache.keys().next().value!);
+  return hi;
 }
 
 // Cache geometry-only source profiles, never a person's actual world

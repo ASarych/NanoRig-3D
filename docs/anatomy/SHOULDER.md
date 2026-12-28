@@ -185,3 +185,5 @@ shaft and distal articular shapes. Actual acromioclavicular
 position is separated by a source-informed neutral gap instead
 of overlapping the two bone centers. The source 29 landmark
 coordinates and clavicular chord remain unchanged.
+
+Current package-20 cross-bone articulation and independent global witness: [ARTICULATION.md](ARTICULATION.md). Earlier local measurements and their limitations above remain provenance; global contact status is [ASSEMBLY.md](ASSEMBLY.md).

@@ -158,3 +158,5 @@ cartilage-gap claim. The same pelvic test preserves the 108
 independent hemipelvis topology/BIB/IBL witnesses. Local focused
 test passed 1/1 (47.7 s) on the final source; full branch CI is the
 separate regression gate.
+
+Current package-20 cross-bone articulation and independent global witness: [ARTICULATION.md](ARTICULATION.md). Earlier local measurements and their limitations above remain provenance; global contact status is [ASSEMBLY.md](ASSEMBLY.md).

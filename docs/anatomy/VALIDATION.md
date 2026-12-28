@@ -33,3 +33,18 @@ has separate Co1 and fused Co2–4 geometry. The whole-body
 [ASSEMBLY.md](ASSEMBLY.md) screen identifies still-unresolved
 articular overlap in 32 pairs of each neutral sex profile. Do not
 interpret the local manifold tests as completion of the global model.
+
+Package 20: static assembly screen reduces 32 to zero credible
+penetrating pairs in *each* neutral sex profile (120,335 sampled
+vertices across the same protocol). SIJ and vertebral surface
+registration, rib head/neck, SC, CMC and shared sternum plane
+are in [ARTICULATION.md](ARTICULATION.md). This is not a
+clinical or dynamic collision guarantee.
+
+Local package-20 regression: 32/34 full CPU checks initially passed.
+The remaining two strict mirror-symmetry checks detected sub-micrometre
+SC triangulation discretization differences propagated into the hands.
+A canonical reflected SC registration corrected the geometry without
+loosening either tolerance; both affected checks then passed (972 hand
+solids, original extent/link tolerances retained). Full CI still checks
+the corrected immutable tree.

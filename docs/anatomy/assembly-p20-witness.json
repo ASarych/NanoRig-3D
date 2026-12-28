@@ -1,0 +1,572 @@
+[
+  {
+    "case": "male",
+    "objects": 182,
+    "vertices": 955636,
+    "candidatePairs": 365,
+    "sampled": 60055,
+    "eligible": 602203,
+    "hits": [],
+    "candidateGaps": [
+      {
+        "a": "left.hand.index.metacarpal",
+        "b": "left.hand.trapezium",
+        "distanceMm": 1.104
+      },
+      {
+        "a": "right.hand.index.metacarpal",
+        "b": "right.hand.trapezium",
+        "distanceMm": 1.104
+      },
+      {
+        "a": "left.osCoxae",
+        "b": "sacrum",
+        "distanceMm": 2.115
+      },
+      {
+        "a": "right.osCoxae",
+        "b": "sacrum",
+        "distanceMm": 2.112
+      },
+      {
+        "a": "sacrum",
+        "b": "coccyx.Co1",
+        "distanceMm": 1.311
+      },
+      {
+        "a": "sacrum",
+        "b": "L5",
+        "distanceMm": 1.63
+      },
+      {
+        "a": "coccyx.Co1",
+        "b": "coccyx.Co2-Co4",
+        "distanceMm": 0.798
+      },
+      {
+        "a": "L5",
+        "b": "L4",
+        "distanceMm": 1.937
+      },
+      {
+        "a": "L4",
+        "b": "L3",
+        "distanceMm": 7.077
+      },
+      {
+        "a": "L3",
+        "b": "L2",
+        "distanceMm": 6.807
+      },
+      {
+        "a": "L2",
+        "b": "L1",
+        "distanceMm": 5.404
+      },
+      {
+        "a": "L1",
+        "b": "T12",
+        "distanceMm": 5.002
+      },
+      {
+        "a": "T12",
+        "b": "T11",
+        "distanceMm": 3.77
+      },
+      {
+        "a": "T12",
+        "b": "right.rib12",
+        "distanceMm": 1.325,
+        "headDistanceMm": 1.325
+      },
+      {
+        "a": "T12",
+        "b": "left.rib12",
+        "distanceMm": 1.246,
+        "headDistanceMm": 1.246
+      },
+      {
+        "a": "T11",
+        "b": "T10",
+        "distanceMm": 3.165
+      },
+      {
+        "a": "T11",
+        "b": "right.rib11",
+        "distanceMm": 2.298,
+        "headDistanceMm": 2.298
+      },
+      {
+        "a": "T11",
+        "b": "left.rib11",
+        "distanceMm": 1.24,
+        "headDistanceMm": 1.24
+      },
+      {
+        "a": "T10",
+        "b": "T9",
+        "distanceMm": 1.544
+      },
+      {
+        "a": "T10",
+        "b": "right.rib10",
+        "distanceMm": 1.398,
+        "headDistanceMm": 2.03
+      },
+      {
+        "a": "T10",
+        "b": "left.rib10",
+        "distanceMm": 1.235,
+        "headDistanceMm": 1.235
+      },
+      {
+        "a": "T9",
+        "b": "T8",
+        "distanceMm": 2.925
+      },
+      {
+        "a": "T9",
+        "b": "right.rib9",
+        "distanceMm": 1.501,
+        "headDistanceMm": 1.501
+      },
+      {
+        "a": "T9",
+        "b": "left.rib9",
+        "distanceMm": 1.265,
+        "headDistanceMm": 1.265
+      },
+      {
+        "a": "T8",
+        "b": "T7",
+        "distanceMm": 2.412
+      },
+      {
+        "a": "T8",
+        "b": "right.rib8",
+        "distanceMm": 1.217,
+        "headDistanceMm": 1.239
+      },
+      {
+        "a": "T8",
+        "b": "left.rib8",
+        "distanceMm": 1.441,
+        "headDistanceMm": 1.486
+      },
+      {
+        "a": "T7",
+        "b": "T6",
+        "distanceMm": 2.565
+      },
+      {
+        "a": "T7",
+        "b": "right.rib7",
+        "distanceMm": 1.212,
+        "headDistanceMm": 1.229
+      },
+      {
+        "a": "T7",
+        "b": "left.rib7",
+        "distanceMm": 1.46,
+        "headDistanceMm": 1.46
+      },
+      {
+        "a": "T6",
+        "b": "T5",
+        "distanceMm": 2.713
+      },
+      {
+        "a": "T6",
+        "b": "right.rib6",
+        "distanceMm": 1.263,
+        "headDistanceMm": 1.263
+      },
+      {
+        "a": "T6",
+        "b": "left.rib6",
+        "distanceMm": 1.258,
+        "headDistanceMm": 1.258
+      },
+      {
+        "a": "T5",
+        "b": "T4",
+        "distanceMm": 2.421
+      },
+      {
+        "a": "T5",
+        "b": "right.rib5",
+        "distanceMm": 1.182,
+        "headDistanceMm": 1.182
+      },
+      {
+        "a": "T5",
+        "b": "left.rib5",
+        "distanceMm": 1.247,
+        "headDistanceMm": 1.247
+      },
+      {
+        "a": "T4",
+        "b": "T3",
+        "distanceMm": 2.209
+      },
+      {
+        "a": "T4",
+        "b": "right.rib4",
+        "distanceMm": 1.387,
+        "headDistanceMm": 1.387
+      },
+      {
+        "a": "T4",
+        "b": "left.rib4",
+        "distanceMm": 1.245,
+        "headDistanceMm": 1.245
+      },
+      {
+        "a": "T3",
+        "b": "T2",
+        "distanceMm": 2.37
+      },
+      {
+        "a": "T3",
+        "b": "right.rib3",
+        "distanceMm": 1.408,
+        "headDistanceMm": 1.408
+      },
+      {
+        "a": "T3",
+        "b": "left.rib3",
+        "distanceMm": 1.356,
+        "headDistanceMm": 1.414
+      },
+      {
+        "a": "T2",
+        "b": "T1",
+        "distanceMm": 3.276
+      },
+      {
+        "a": "T2",
+        "b": "right.rib2",
+        "distanceMm": 1.335,
+        "headDistanceMm": 1.606
+      },
+      {
+        "a": "T2",
+        "b": "left.rib2",
+        "distanceMm": 1.326,
+        "headDistanceMm": 1.657
+      },
+      {
+        "a": "T1",
+        "b": "right.rib1",
+        "distanceMm": 1.393,
+        "headDistanceMm": 1.393
+      },
+      {
+        "a": "T1",
+        "b": "left.rib1",
+        "distanceMm": 1.242,
+        "headDistanceMm": 1.242
+      },
+      {
+        "a": "sternum.manubrium",
+        "b": "sternum.body",
+        "distanceMm": 0.0
+      },
+      {
+        "a": "sternum.manubrium",
+        "b": "left.clavicle",
+        "distanceMm": 3.628
+      },
+      {
+        "a": "sternum.manubrium",
+        "b": "right.clavicle",
+        "distanceMm": 3.814
+      }
+    ]
+  },
+  {
+    "case": "female",
+    "objects": 182,
+    "vertices": 856630,
+    "candidatePairs": 367,
+    "sampled": 60280,
+    "eligible": 530227,
+    "hits": [],
+    "candidateGaps": [
+      {
+        "a": "left.hand.index.metacarpal",
+        "b": "left.hand.trapezium",
+        "distanceMm": 1.047
+      },
+      {
+        "a": "right.hand.index.metacarpal",
+        "b": "right.hand.trapezium",
+        "distanceMm": 1.047
+      },
+      {
+        "a": "left.osCoxae",
+        "b": "sacrum",
+        "distanceMm": 1.862
+      },
+      {
+        "a": "right.osCoxae",
+        "b": "sacrum",
+        "distanceMm": 1.875
+      },
+      {
+        "a": "sacrum",
+        "b": "coccyx.Co1",
+        "distanceMm": 1.533
+      },
+      {
+        "a": "sacrum",
+        "b": "L5",
+        "distanceMm": 1.842
+      },
+      {
+        "a": "coccyx.Co1",
+        "b": "coccyx.Co2-Co4",
+        "distanceMm": 0.956
+      },
+      {
+        "a": "L5",
+        "b": "L4",
+        "distanceMm": 1.944
+      },
+      {
+        "a": "L4",
+        "b": "L3",
+        "distanceMm": 7.252
+      },
+      {
+        "a": "L3",
+        "b": "L2",
+        "distanceMm": 6.7
+      },
+      {
+        "a": "L2",
+        "b": "L1",
+        "distanceMm": 5.505
+      },
+      {
+        "a": "L1",
+        "b": "T12",
+        "distanceMm": 5.732
+      },
+      {
+        "a": "T12",
+        "b": "T11",
+        "distanceMm": 4.097
+      },
+      {
+        "a": "T12",
+        "b": "right.rib12",
+        "distanceMm": 1.402,
+        "headDistanceMm": 1.402
+      },
+      {
+        "a": "T12",
+        "b": "left.rib12",
+        "distanceMm": 1.341,
+        "headDistanceMm": 1.341
+      },
+      {
+        "a": "T11",
+        "b": "T10",
+        "distanceMm": 3.212
+      },
+      {
+        "a": "T11",
+        "b": "right.rib11",
+        "distanceMm": 2.295,
+        "headDistanceMm": 2.295
+      },
+      {
+        "a": "T11",
+        "b": "left.rib11",
+        "distanceMm": 1.324,
+        "headDistanceMm": 1.324
+      },
+      {
+        "a": "T10",
+        "b": "T9",
+        "distanceMm": 1.4
+      },
+      {
+        "a": "T10",
+        "b": "right.rib10",
+        "distanceMm": 1.608,
+        "headDistanceMm": 2.082
+      },
+      {
+        "a": "T10",
+        "b": "left.rib10",
+        "distanceMm": 1.302,
+        "headDistanceMm": 1.302
+      },
+      {
+        "a": "T9",
+        "b": "T8",
+        "distanceMm": 1.436
+      },
+      {
+        "a": "T9",
+        "b": "right.rib9",
+        "distanceMm": 1.461,
+        "headDistanceMm": 1.461
+      },
+      {
+        "a": "T9",
+        "b": "left.rib9",
+        "distanceMm": 1.306,
+        "headDistanceMm": 1.315
+      },
+      {
+        "a": "T8",
+        "b": "T7",
+        "distanceMm": 1.546
+      },
+      {
+        "a": "T8",
+        "b": "right.rib8",
+        "distanceMm": 1.217,
+        "headDistanceMm": 1.245
+      },
+      {
+        "a": "T8",
+        "b": "left.rib8",
+        "distanceMm": 1.377,
+        "headDistanceMm": 1.402
+      },
+      {
+        "a": "T7",
+        "b": "T6",
+        "distanceMm": 1.593
+      },
+      {
+        "a": "T7",
+        "b": "right.rib7",
+        "distanceMm": 1.242,
+        "headDistanceMm": 1.243
+      },
+      {
+        "a": "T7",
+        "b": "left.rib7",
+        "distanceMm": 1.409,
+        "headDistanceMm": 1.409
+      },
+      {
+        "a": "T6",
+        "b": "T5",
+        "distanceMm": 2.714
+      },
+      {
+        "a": "T6",
+        "b": "right.rib6",
+        "distanceMm": 1.243,
+        "headDistanceMm": 1.243
+      },
+      {
+        "a": "T6",
+        "b": "left.rib6",
+        "distanceMm": 1.204,
+        "headDistanceMm": 1.233
+      },
+      {
+        "a": "T5",
+        "b": "T4",
+        "distanceMm": 2.422
+      },
+      {
+        "a": "T5",
+        "b": "right.rib5",
+        "distanceMm": 1.19,
+        "headDistanceMm": 1.19
+      },
+      {
+        "a": "T5",
+        "b": "left.rib5",
+        "distanceMm": 1.232,
+        "headDistanceMm": 1.232
+      },
+      {
+        "a": "T4",
+        "b": "T3",
+        "distanceMm": 2.212
+      },
+      {
+        "a": "T4",
+        "b": "right.rib4",
+        "distanceMm": 1.664,
+        "headDistanceMm": 2.425
+      },
+      {
+        "a": "T4",
+        "b": "left.rib4",
+        "distanceMm": 1.773,
+        "headDistanceMm": 2.02
+      },
+      {
+        "a": "T3",
+        "b": "T2",
+        "distanceMm": 2.373
+      },
+      {
+        "a": "T3",
+        "b": "right.rib3",
+        "distanceMm": 1.402,
+        "headDistanceMm": 1.402
+      },
+      {
+        "a": "T3",
+        "b": "left.rib3",
+        "distanceMm": 1.414,
+        "headDistanceMm": 1.414
+      },
+      {
+        "a": "T2",
+        "b": "T1",
+        "distanceMm": 3.259
+      },
+      {
+        "a": "T2",
+        "b": "right.rib2",
+        "distanceMm": 1.21,
+        "headDistanceMm": 1.21
+      },
+      {
+        "a": "T2",
+        "b": "left.rib2",
+        "distanceMm": 1.263,
+        "headDistanceMm": 1.275
+      },
+      {
+        "a": "T1",
+        "b": "right.rib1",
+        "distanceMm": 1.378,
+        "headDistanceMm": 1.378
+      },
+      {
+        "a": "T1",
+        "b": "left.rib1",
+        "distanceMm": 1.221,
+        "headDistanceMm": 1.221
+      },
+      {
+        "a": "sternum.manubrium",
+        "b": "sternum.body",
+        "distanceMm": 0.0
+      },
+      {
+        "a": "sternum.manubrium",
+        "b": "left.clavicle",
+        "distanceMm": 2.2
+      },
+      {
+        "a": "sternum.manubrium",
+        "b": "right.clavicle",
+        "distanceMm": 2.199
+      }
+    ]
+  }
+]

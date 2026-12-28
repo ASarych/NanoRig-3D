@@ -171,6 +171,18 @@ export function buildHand(sex:SexProfile,side:Side,stature:number,elbow:Vec3,wri
    const t=clamp((L+support(a)-support(b))/2,L*.2,L*.8),p=dot(move(ca,n,t),n),gap=Math.min(.5,L*.1);
    a.clip!.push({normal:n,limit:p-gap/2});b.clip!.push({normal:scale(n,-1),limit:-p-gap/2});
  }
+ // The actual index metacarpal base can overlap the radial corner of
+ // the trapezium even when all carpal boxes are separated. Derive its
+ // facing support plane from the emitted independent MC2 surface,
+ // preserving MC2 length/sections and retaining a local .5 mm prior
+ // for the shared joint margin.
+ const trapezium=carpal[4],index=bones.find(b=>b.kind==='metacarpal'&&b.digit===1)!;
+ const tc=avg(trapezium.start,trapezium.end),normal=vectorUnit(difference(index.start,tc));
+ const indexMesh=handBoneMesh(index);
+ let support=Infinity;
+ for(let j=0;j<indexMesh.positions.length;j+=3)support=Math.min(support,dot(normal,Array.from(indexMesh.positions.slice(j,j+3)) as Vec3));
+ const limit=support-.5;
+ if(limit>dot(tc,normal)+1)trapezium.clip!.push({normal,limit});
  return {side,origin,frame,targets,links:l,bones,registration:{cmc:cmc.map(p=>handWorld(transform,p)),mcp:mcp.map(p=>handWorld(transform,p)),tip:tip.map(p=>handWorld(transform,p)),maxBoneVsLinkResidualMm}};
 }
 /** Independently generate closed longitudinal rings with exact section

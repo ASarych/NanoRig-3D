@@ -17,7 +17,7 @@ import { atlasField,axisField,condyleField,foramenMagnumField,sampleUpperCervica
 import { hemipelvisMesh, sacrumMesh } from '../src/pelvis.ts';
 import { sacralEnvelope,sacralNeuralGeometry } from '../src/sacralNeural.ts';
 import { coccyxGeometry } from '../src/coccyx.ts';
-import { spineTargets, bodyHeight, sampleVertebra } from '../src/spine.ts';
+import { spineTargets, bodyHeight, sampleVertebra,vertebralEndplates,vertebraWorld,vertebraLocal,vertebraField } from '../src/spine.ts';
 import { ribDemographics,ribTargets,ribCurve,ribBasis,ribMesh } from '../src/ribs.ts';
 import { clavicleMesh, clavicleCenterline, sampleScapula, scapulaWorld, scapulaField } from '../src/shoulder.ts';
 import { sternumMeshes } from '../src/sternum.ts';
@@ -284,7 +284,17 @@ test('pelvic reference dimensions, measured hip registration, obturator and sacr
     for(const pelvicBreadth of [-1,0,1]){
       const rig=solveAnatomyRig({sexProfile,pelvicBreadth});
       const mesh=sacrumMesh(rig);
-      topology(mesh,-32); // 16 foramina + superior canal + hiatus on one communicating lumen
+      topology(mesh,-32);
+      const iliac=hemipelvisMesh(rig.pelvisAnatomy,1);
+      for(let j=0;j<iliac.positions.length;j+=3)
+        assert.ok(mesh.evaluate(iliac.positions[j],iliac.positions[j+1],iliac.positions[j+2])>-.05,'sacroiliac medial wall clears actual sacrum');
+      const l5=rig.vertebrae[0],l5Sample=sampleVertebra(rig,l5),l5Mesh=extractAnatomyLayer(l5Sample.volume,'bone','#ffffff',l5Sample.evaluate);
+      const origin=[rig.body.pelvis[0],rig.body.pelvis[1],rig.body.left.hip[2]];
+      for(let j=0;j<l5Mesh.positions.length;j+=3){
+        const w=vertebraWorld(l5,Array.from(l5Mesh.positions.slice(j,j+3)) as Vec3);
+        const q=w.map((v,i)=>v-origin[i]) as Vec3;
+        assert.ok(mesh.evaluate(...q)>-.05,'reciprocal L5/S1 facets clear actual generated bone');
+      } // 16 foramina + superior canal + hiatus on one communicating lumen
       const p=rig.pelvisAnatomy,g=sacralNeuralGeometry(p,sexProfile),env=sacralEnvelope(p);
       assert.equal(g.openings.length,16);
       for(const o of g.openings){
@@ -353,10 +363,20 @@ test('named vertebral bodies preserve measured profile, axial spacing and one op
       const b=r.vertebrae[k],d=b.dimensions;
       assert.deepEqual(d,refs[b.id]);
       assert.ok(b.discBelowMm>0&&Object.values(d).every(x=>x>0));
-      if(k){
+      if(b.discRegistration){
+        const p=b.discRegistration,e=vertebralEndplates(b),diff=e.lower.map((x,i)=>x-p.below[i]);
+        close(diff.reduce((s,x,i)=>s+x*p.normal[i],0),p.target[1],.001);
+        const angle=Math.acos(Math.max(-1,Math.min(1,e.lowerAP.reduce((s,x,i)=>s+x*p.ap[i],0))));
+        close(Math.tan(angle)*p.chord,p.target[0]-p.target[2],.001);
+      }else if(k){
         const p=r.vertebrae[k-1];
-        close(b.center[1]-p.center[1],(bodyHeight(p.dimensions)+bodyHeight(d))/2+b.discBelowMm);
-        assert.ok(b.center[1]-p.center[1]>(Math.max(p.dimensions.VBHa,p.dimensions.VBHp)+Math.max(d.VBHa,d.VBHp))/2);
+        if(p.pitchRad){
+          const pe=vertebralEndplates(p),be=vertebralEndplates(b),diff=be.lower.map((x,i)=>x-pe.upper[i]);
+          close(diff.reduce((s,x,i)=>s+x*pe.upperNormal[i],0),b.discBelowMm,.001);
+        }else{
+          close(b.center[1]-p.center[1],(bodyHeight(p.dimensions)+bodyHeight(d))/2+b.discBelowMm);
+          assert.ok(b.center[1]-p.center[1]>(Math.max(p.dimensions.VBHa,p.dimensions.VBHp)+Math.max(d.VBHa,d.VBHp))/2);
+        }
       }
       const {volume,evaluate}=sampleVertebra(r,b);
       const depth=(d.EPDu+d.EPDl)/2,cz=-depth/2-d.SCD/2;
@@ -449,6 +469,17 @@ test('published demographic ribs preserve intrinsic spiral geometry and articula
           close(a.centers[j][0],-b.centers[j][0]);close(a.centers[j][1],b.centers[j][1]);close(a.centers[j][2],b.centers[j][2]);
         }
         if(ribAge===0||ribWeight===0){closed(ribMesh(a));closed(ribMesh(b));}
+        assert.ok(a.registrationOffsetMm===b.registrationOffsetMm&&a.registrationOffsetMm>=0&&a.registrationOffsetMm<18);
+        if(ribAge===0&&ribWeight===0)for(const rb of [a,b]){
+          const adjacent=r.vertebrae.filter(v=>v.id.startsWith('T')&&Math.abs(Number(v.id.slice(1))-rb.level)<=1),m=ribMesh(rb);
+          for(const v of adjacent){const f=vertebraField(v.dimensions,v.id);
+            for(let j=0;j<m.positions.length;j+=3){
+              const p=Array.from(m.positions.slice(j,j+3)) as Vec3;
+              if(Math.abs(p[0])<Math.max(v.dimensions.TPW,v.dimensions.EPWu,v.dimensions.EPWl)/2+5)
+                assert.ok(f(...vertebraLocal(v,p))>-.05,'registered rib does not penetrate actual adjacent vertebra field');
+            }
+          }
+        }
       }
       const s=r.sternum,d=s.dimensions;
       close(dist(s.top,s.joint),d.manubriumLength);

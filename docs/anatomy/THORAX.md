@@ -32,3 +32,5 @@ The sternum is generated as three separate surfaces from 100 Greek adult MDCT ob
 - 18 full demographic shape profiles, 432 bilateral rib curves; test verifies mirror registration and physical chord. 240 swept rib meshes, 54 sternum component meshes: connected, watertight, manifold, Euler characteristic 2, positive signed volume. Sternum MBL, SBL, XPL and angle exactly reproduced in landmarks.
 - 72 combined extreme body/rib profiles in additional CPU pass had minimum adjacent same-side sampled centerline distance 12.84 mm. This is a geometric preflight, not verified mesh collision/contact.
 - Still needed: measured cross-section stations and out-of-plane rib curve; costal cartilage dimensions and topology, sternum and costal facets placement, independent subject-level whole-thorax validation, shoulder girdle etc. Do not call this a complete biomechanical or medical skeleton.
+
+Current package-20 cross-bone articulation and independent global witness: [ARTICULATION.md](ARTICULATION.md). Earlier local measurements and their limitations above remain provenance; global contact status is [ASSEMBLY.md](ASSEMBLY.md).

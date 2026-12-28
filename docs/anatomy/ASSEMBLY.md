@@ -49,3 +49,26 @@ remaining joint overlap is **not accepted as finished anatomy**; isolated
 local joint passes and dimensional validation remain useful but must not
 be substituted for this assembly-level gate. The next package addresses
 the observed actual interfaces and reruns the same global screen.
+
+## Package 20 corrected static screen
+
+| Neutral profile | Objects | Total vertices | AABB candidates | Eligible (pair-counted) | Sampled | Credible penetration pairs |
+|---|---:|---:|---:|---:|---:|---:|
+| Male | 182 | 955,636 | 365 | 602,203 | 60,055 | **0** |
+| Female | 182 | 856,630 | 367 | 530,227 | 60,280 | **0** |
+
+The named assembly changes, primary sources, and candidate spacing
+residuals are in [ARTICULATION.md](ARTICULATION.md). Complete results
+are in [assembly-p20-witness.json](assembly-p20-witness.json), not
+an assertion that all triangle intersections or dynamic positions
+have been ruled out. The corrected source explicitly preserves
+both the package-19 baseline and this independent result.
+
+To reproduce the same screen including the optional candidate
+triangle distances and the rib head-specific distances:
+```
+node tools/anatomy/export_assembly_witness.mjs | python3 tools/anatomy/check_assembly_contacts.py --gaps
+```
+The gap option needs SciPy as well as NumPy. Candidate gap estimates
+are upper bounds from a limited selection of closest vertices;
+they can overestimate the true triangle-to-triangle distance.

@@ -97,3 +97,5 @@ depth radius max(AcH/2,FHD/2+4.19), driven by the 223-radiograph
 apical JSW observation and actual new spherical head. Hip offset
 and the source-conditioned neck are generated as one bone.
 Actual point/triangle clearance is checked, not assumed.
+
+Current package-20 cross-bone articulation and independent global witness: [ARTICULATION.md](ARTICULATION.md). Earlier local measurements and their limitations above remain provenance; global contact status is [ASSEMBLY.md](ASSEMBLY.md).

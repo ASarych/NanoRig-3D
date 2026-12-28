@@ -48,7 +48,17 @@ export function sacralEnvelope(p:PelvisAnchors){
   return Math.max(k*Math.min(w,r),cap-s,s-tip);
  };
  const outer:Field=(x,y,z)=>fieldLocal(...local([x,y,z]));
- return {origin,caudal,posterior,local,world,L,front,back,width,fieldLocal,outer,floor,roof,bottomA,bottomP};
+ // Exact transverse support of the generated rounded section. The
+ // cap slope is monotonic towards the elevated alae, so the lateral
+ // extremum also determines whether that sagittal section exists.
+ const lateralExtent=(y:number,z:number)=>{
+  const [,s,v]=local([0,y,z]),f=front(s),b=back(s),r=Math.max(2,(b-f)/2);
+  const n=Math.abs((v-(f+b)/2)/r);
+  if(n>=1)return 0;
+  const x=width(s)*Math.pow(1-Math.pow(n,4),.25);
+  return fieldLocal(x*(1-1e-6),s,v)>1e-4?0:x;
+ };
+ return {origin,caudal,posterior,local,world,L,front,back,width,fieldLocal,outer,lateralExtent,floor,roof,bottomA,bottomP};
 }
 /** Saluja 108 dry sacra first/second apertures and 2016 sex-specific
  * posterior heights. The smaller lower-section width and ventral

@@ -540,7 +540,7 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
 
   const pelvicWorld=(p:Vec3,side=1):Vec3=>[side*p[0],pelvisY+p[1],-6*hScale+p[2]];
   const sacrumTop:Vec3=pelvicWorld(pelvisAnatomy.points[177].map((v,i)=>(v+pelvisAnatomy.points[216][i])/2) as Vec3);
-  const vertebrae=vertebralChain(params.spineReference,sacrumTop);
+  const vertebrae=vertebralChain(params.spineReference,sacrumTop,params.sexProfile,pelvicWorld(pelvisAnatomy.points[177]),pelvicWorld(pelvisAnatomy.points[216]));
   const vc=(id:string)=>vertebrae.find(v=>v.id===id)!.center;
   const neckBaseY=vc('C7')[1];
   const craniovertebral=buildCraniovertebral(params.sexProfile,vertebrae.find(v=>v.id==='C3')!,basion);

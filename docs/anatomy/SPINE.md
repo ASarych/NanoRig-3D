@@ -27,3 +27,5 @@ have separate fields with measured transverse foramina and dens;
 and the remaining posture/soft-tissue integration gaps. The older
 head-local fake neck bone is removed; current C1/C2 share the neck
 animation binding.
+
+Current package-20 cross-bone articulation and independent global witness: [ARTICULATION.md](ARTICULATION.md). Earlier local measurements and their limitations above remain provenance; global contact status is [ASSEMBLY.md](ASSEMBLY.md).

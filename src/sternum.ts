@@ -38,11 +38,11 @@ export function buildSternum(sex:SexProfile,ribs:RibSpec[]):SternumSpec{
   return {dimensions:d,top,joint,lowerJoint,tip};
 }
 type Station=[number,number,number]; // t, ML full width, AP full thickness
-function sternumSegment(id:string,start:Vec3,end:Vec3,stations:Station[],sides=16){
-  const axis=unit(sub(end,start)),ml:Vec3=[1,0,0],ap:Vec3=[0,-axis[2],axis[1]];
+function sternumSegment(id:string,start:Vec3,end:Vec3,stations:Station[],sides=16,startAxis?:Vec3,endAxis?:Vec3){
+  const axis=unit(sub(end,start)),ml:Vec3=[1,0,0];
   const positions:number[]=[],indices:number[]=[];
   for(const [t,w,h] of stations){
-    const c=add(start,scale(sub(end,start),t));
+    const c=add(start,scale(sub(end,start),t)),a0=t===0&&startAxis?startAxis:t===1&&endAxis?endAxis:axis,ap:Vec3=[0,-a0[2],a0[1]];
     for(let j=0;j<sides;j++){
       const a=2*Math.PI*j/sides;
       const p=add(c,add(scale(ml,w/2*Math.cos(a)),scale(ap,h/2*Math.sin(a))));
@@ -59,13 +59,14 @@ function sternumSegment(id:string,start:Vec3,end:Vec3,stations:Station[],sides=1
 }
 export function sternumMeshes(s:SternumSpec){
   const d=s.dimensions,[w1,w2,w3]=d.bodyWidths,[mt1,mt2]=d.manubriumThickness,[t1,t2]=d.bodyThickness;
+  const common=unit(add(unit(sub(s.joint,s.top)),unit(sub(s.lowerJoint,s.joint))));
   return [
     sternumSegment('sternum.manubrium',s.top,s.joint,[
       [0,d.manubriumWidth*.68,mt1],[.23,d.manubriumWidth,mt1],[.50,d.manubriumWidth*.76,mt2],[1,w1*1.18,t1],
-    ]),
+    ],16,undefined,common),
     sternumSegment('sternum.body',s.joint,s.lowerJoint,[
       [0,w1*1.18,t1],[.18,w1,t1],[.42,w2,t1],[.67,w3,t2],[.86,w3*.91,t2],[1,w3*.65,t2],
-    ]),
+    ],16,common),
     sternumSegment('sternum.xiphoid',s.lowerJoint,s.tip,[
       [0,w3*.5,d.xiphoidThickness],[.30,w3*.40,d.xiphoidThickness],[.8,w3*.16,d.xiphoidThickness*.52],[1,1.2,1.2],
     ]),

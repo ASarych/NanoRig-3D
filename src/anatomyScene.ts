@@ -13,7 +13,7 @@ import { clavicleMesh, sampleScapula, scapulaWorld } from './shoulder';
 import { sternumMeshes } from './sternum';
 import { ribMesh } from './ribs';
 import { sampleUpperCervical } from './upperCervical';
-import { sampleVertebra } from './spine';
+import { sampleVertebra,vertebraWorld } from './spine';
 import { hemipelvisMesh, sacrumMesh } from './pelvis';
 import { coccyxGeometry } from './coccyx';
 import {
@@ -916,7 +916,9 @@ export class SkinnedAnatomyHuman {
       const {volume,evaluate}=sampleVertebra(rig,spec);
       const source=extractAnatomyLayer(volume,'bone','#ffffff',evaluate);
       const geo=new THREE.BufferGeometry();
-      geo.setAttribute('position',new THREE.BufferAttribute(source.positions.map((v,i)=>(v+spec.center[i%3]-base[i%3])*.001),3));
+      const positions=source.positions.slice();
+      for(let i=0;i<positions.length;i+=3){const p=vertebraWorld(spec,[positions[i],positions[i+1],positions[i+2]]);positions.set(p.map((v,j)=>(v-base[j])*.001),i);}
+      geo.setAttribute('position',new THREE.BufferAttribute(positions,3));
       geo.setIndex(new THREE.BufferAttribute(source.indices,1));geo.computeVertexNormals();
       const obj=new THREE.Mesh(geo,material);obj.name=spec.id;obj.castShadow=true;
       parent.add(obj);this.boneObjects.push(obj);this.disposables.push(geo);
