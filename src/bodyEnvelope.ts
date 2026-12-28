@@ -4,7 +4,7 @@ import {extractAnatomyLayer,type AnatomyVolume,type AnatomyRig,type Vec3} from '
 import {vectorUnit,difference,dot,cross,move} from './postcranial.ts';
 import {measuredPalmStations,measuredFingerStations,measuredWristStation,thenarSkinStations} from './handSkin.ts';
 import {hyoidMesh} from './kneeHyoid.ts';
-import {ringConstraint,solveSkinRings,navelLandmark,axillaLandmark,axillaSeparationReference,mammaryTargets,mammaryProjection,mammarySkinTargets,surfaceLandmarks,sagittalProfile,limbCenterOffset,hipLateralReference,naturalWaistLandmarkY,buttockTapeLandmarkY,underbustDimensions,type RingConstraint} from './skinSurfaceFit.ts';
+import {ringConstraint,solveSkinRings,navelLandmark,axillaLandmark,axillaSeparationReference,mammaryTargets,mammarySkinTargets,surfaceLandmarks,sagittalProfile,limbCenterOffset,hipLateralReference,naturalWaistLandmarkY,buttockTapeLandmarkY,underbustDimensions,type RingConstraint} from './skinSurfaceFit.ts';
 import {buildBodySoftTissue,type BodySoftTissue,type TissueMesh,type BodyRegion} from './bodySoftTissue.ts';
 import {LIMB_CENTER_FIT} from './skinFit.ts';
 import {solveAbsoluteSkinMembrane} from './absoluteSkinMembrane.ts';
@@ -12,12 +12,13 @@ import {buildMammarySkinDetails,mammaryLocalHeight,type MammarySkinDetail} from 
 import {superiorIliacCrestY} from './bodyInverse.ts';
 import {fitDirectGirths,type DirectGirthWitness} from './bodyGirthFit.ts';
 import {replaceDistalHand,type HandPatchReceipt} from './handPatch.ts';
+import {buildCurvedMammary,type MammaryGeometry} from './mammaryGeometry.ts';
 
 type Side='left'|'right';
 export type EnvelopeRegion=BodyRegion|'hand'|'foot';
 type Pt=[number,number];
 export interface EnvelopeRing {p:Vec3;u:Vec3;v:Vec3;axis:Vec3;inner:number[];fat:number[];skin:number[];fatMm:number;skinMm:number;target:number[];support:number[];nominalSAT:number[];minimumSAT?:number[];skinNormal:number[];navelTarget:number;maxSupportResidualMm:number;maxMidlineConflictMm:number;maxAxillaConflictMm:number;tag?:string;}
-export interface EnvelopePart {id:string;region:EnvelopeRegion;side?:Side;rings:EnvelopeRing[];skinMesh:TissueMesh;fatMesh:TissueMesh;mammaryMeshes?:TissueMesh[];girthFit?:DirectGirthWitness[];}
+export interface EnvelopePart {id:string;region:EnvelopeRegion;side?:Side;rings:EnvelopeRing[];skinMesh:TissueMesh;fatMesh:TissueMesh;mammaryMeshes?:MammaryGeometry[];girthFit?:DirectGirthWitness[];}
 export interface BodyEnvelope {parts:EnvelopePart[];girths:Record<string,number>;sourceTargets:BodySoftTissue['externalTargets'];landmarks:ReturnType<typeof surfaceLandmarks>;axilla:ReturnType<typeof axillaLandmark>;mammary:ReturnType<typeof mammaryTargets>;directGirthFit:DirectGirthWitness[];}
 interface Station {p:Vec3;a:number;b:number;region:EnvelopeRegion;tag?:string;fatScale?:number;radialShape?:number[];axisFrame?:[Vec3,Vec3,Vec3];}
 const N=64;
@@ -197,43 +198,10 @@ function pointSegmentDistance(p:Vec3,a:Vec3,b:Vec3){const d=difference(b,a),t=cl
 // Distinct mammary soft-tissue cap, separately generated under the
 // skin from numeric source volume/projection and current chest wall.
 // External high-resolution anatomical skin details are generated separately after the unified skin solve.
-function mammaryMeshes(r:AnatomyRig,basePart:EnvelopePart):TissueMesh[]{
+function mammaryMeshes(r:AnatomyRig,basePart:EnvelopePart):MammaryGeometry[]{
  const t=mammaryTargets(r);if(!t)return [];
- // Independently solved pre-mammary fascia is the physical contact
- // interface. It already includes current chest-wall bones, cartilage,
- // pectoral muscle, regional fat and smooth spatial constraints. The
- // deep fascia, not uncorrelated external skin or a nearest rib sample,
- // supplies anterior attachment. The cap adds its own volume.
- const rr=basePart.rings;
- const base=(x:number,y:number)=>{
-  const j=Math.max(1,rr.findIndex(q=>q.p[1]>=y)),u=rr[j-1],v=rr[j],h=clamp((y-u.p[1])/Math.max(.001,v.p[1]-u.p[1]),0,1);
-  const points=Array.from({length:N},(_,k)=>{
-   const a=2*Math.PI*k/N,rad=u.inner[k]+(v.inner[k]-u.inner[k])*h;
-   return [rad*Math.cos(a),u.p[2]+(v.p[2]-u.p[2])*h+rad*Math.sin(a)] as Pt;
-  });
-  let z=-Infinity,nearest=points[0];
-  for(let i=0;i<N;i++){
-   const a=points[i],b=points[(i+1)%N];
-   if(Math.abs(a[0]-x)<Math.abs(nearest[0]-x))nearest=a;
-   if((a[0]-x)*(b[0]-x)>0||Math.abs(a[0]-b[0])<1e-8)continue;
-   z=Math.max(z,a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]));
-  }
-  return (Number.isFinite(z)?z:nearest[1])+.05;
- };
- const out:TissueMesh[]=[];
- for(const side of [-1,1]){
-  const n=40,m=12,p:number[]=[],ix:number[]=[],cx=side*t.x;
-  // One shared boundary, two independently triangulated cap surfaces.
-  for(let j=0;j<n;j++){const a=2*Math.PI*j/n,x=cx+t.radiusMm*Math.cos(a),y=t.y+t.radiusMm*Math.sin(a);p.push(x,y,base(x,y));}
-  for(const surface of [0,1]){
-   const first=p.length/3;
-   for(let k=1;k<m;k++){const radial=1-k/m;for(let j=0;j<n;j++){const a=2*Math.PI*j/n,x=cx+t.radiusMm*radial*Math.cos(a),y=t.y+t.radiusMm*radial*Math.sin(a);p.push(x,y,base(x,y)+surface*mammaryProjection(r,x,y));}}
-   const pole=p.length/3;p.push(cx,t.y,base(cx,t.y)+surface*t.projectionMm);
-   for(let k=0;k<m-1;k++)for(let j=0;j<n;j++){const a=(k===0?0:first+(k-1)*n)+j,b=(k===0?0:first+(k-1)*n)+(j+1)%n,c=first+k*n+j,d=first+k*n+(j+1)%n;const q=[a,b,d,a,d,c];if(surface===0)for(let z=0;z<6;z+=3)[q[z+1],q[z+2]]=[q[z+2],q[z+1]];ix.push(...q);}
-   for(let j=0;j<n;j++){const a=first+(m-2)*n+j,b=first+(m-2)*n+(j+1)%n;ix.push(a,surface===0?pole:b,surface===0?b:pole);}
-  }
-  const mesh={positions:new Float32Array(p),indices:new Uint32Array(ix)};if(surfaceVolume(mesh)<0)for(let i=0;i<mesh.indices.length;i+=3)[mesh.indices[i+1],mesh.indices[i+2]]=[mesh.indices[i+2],mesh.indices[i+1]];out.push(mesh);
- }return out;
+ const lower=naturalWaistLandmarkY(r)+5,upper=r.body.thoraxTop[1]-15;
+ return ([-1,1] as const).map(s=>buildCurvedMammary(basePart.rings,t,s,[Math.min(lower,t.y-10),Math.max(upper,t.y+10)]));
 }
 function torsoPart(r:AnatomyRig,soft:BodySoftTissue){
  const b=r.body,e=soft.externalTargets,l=surfaceLandmarks(r,e.hipbreadth),mammary=mammaryTargets(r),hipX=e.hipbreadth/2,hipZ=e.buttockdepth/2,waistX=e.naturalWaistBreadth/2,waistZ=e.naturalWaistDepth/2,
@@ -272,7 +240,7 @@ function torsoPart(r:AnatomyRig,soft:BodySoftTissue){
  ];
  if(r.bodyInverse){
   const omph=navelLandmark(r).y;if(Math.abs(waistY-omph)>8)specs.push([omph,e.waistbreadth/2,e.waistdepth/2,'torso']);
-  if(mammary){const y=mammary.y-mammary.radiusMm,q=underbustDimensions(r,e.chestbreadth,e.chestdepth-mammary.projectionMm);
+  if(mammary){const y=mammary.y-mammary.rootLowerRadiusMm,q=underbustDimensions(r,e.chestbreadth,e.chestdepth-mammary.projectionMm);
    if(q.targetMm&&y>waistY+12&&y<mammary.y-12)specs.push([y,q.breadth/2,q.depth/2,'torso','underbustcircumference']);}
  }
  const stations=specs.map(([y,a,z,region,tag,fatScale]):Station=>({p:[0,y,y>=b.neckBase[1]+10?neckZ:centerZ(y,z,a,b.pelvis[2])],a,b:z,region,tag,fatScale}))

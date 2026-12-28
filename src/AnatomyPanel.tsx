@@ -295,6 +295,7 @@ export function AnatomyPanel({
                 ['acetabularInclination', `Впадина: наклон APP · ${bodyRig.pelvisAnatomy.acetabulum.app.inclinationDeg.toFixed(1)}°`],
                 ['spineReference','Позвоночник: между средними групп'],
                 ['ribAge', `Рёбра: возраст · ${bodyRig.ribDemographics.ageYears.toFixed(0)} лет`],
+                ['costalArchAttachment', 'Нижние рёберные хрящи: свободные / соединённые'],
                 ['ribWeight', `Рёбра: масса · ${bodyRig.ribDemographics.weightKg.toFixed(1)} кг`],
               ] as const).map(([key,label])=>(
                 <StudioSlider key={key} label={label} value={params[key]} min={-1} max={1} step={0.02}

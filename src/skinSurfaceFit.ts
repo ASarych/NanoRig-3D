@@ -10,6 +10,7 @@ import {superiorIliacCrestY} from './bodyInverse.ts';
 import {FEMALE_SKIN_REFERENCE as FEMALE_SURFACE} from './femaleSkinFit.ts';
 import {convexTape} from './bodyGirthFit.ts';
 import {femaleTrunkCoverage} from './femaleTrunkCoverage.ts';
+import {mammaryRootDimensions} from './mammaryGeometry.ts';
 type Side='left'|'right';
 export type Region='torso'|'shoulder'|'upperArm'|'forearm'|'thigh'|'calf'|'hip'|'hand'|'foot';
 export interface SkinStation {p:Vec3;a:number;b:number;region:Region;tag?:string;fatScale?:number;radialShape?:number[];}
@@ -66,7 +67,7 @@ export function underbustDimensions(r:AnatomyRig,breadth:number,baseDepth:number
 }
 export function externalTorsoDepthAt(r:AnatomyRig,e:Record<string,number>,y:number){
  const a=navelLandmark(r).y,b=naturalWaistLandmarkY(r),c=r.body.thoraxLow[1],o=e.waistdepth,n=e.naturalWaistDepth??o;
- const m=r.bodyInverse?mammaryTargets(r):undefined,base=e.chestdepth-(m?.projectionMm??0),under=m?underbustDimensions(r,e.chestbreadth,base):undefined,underY=m?Math.max(b+8,m.y-m.radiusMm):c;
+ const m=r.bodyInverse?mammaryTargets(r):undefined,base=e.chestdepth-(m?.projectionMm??0),under=m?underbustDimensions(r,e.chestbreadth,base):undefined,underY=m?Math.max(b+8,m.y-m.rootLowerRadiusMm):c;
  if(y<=a)return o;if(y<=b)return mix(o,n,smooth((y-a)/Math.max(1,b-a)));
  if(y<=underY)return mix(n,under?.depth??base,smooth((y-b)/Math.max(1,underY-b)));
  return mix(under?.depth??base,base,smooth((y-underY)/Math.max(1,(m?.y??c)-underY)));
@@ -206,7 +207,7 @@ function mammaryCap(rho:number){
  return g*(1-t)**2*(1+1.5*t);
 }
 const CAP_INTEGRAL=Array.from({length:256},(_,i)=>mammaryCap((i+.5)/256)).reduce((a,b)=>a+b,0)/256;
-type MammaryTargets={x:number;y:number;volumeMl:number;projectionMm:number;radiusMm:number;qiaoStraightProxyY:number;sourceInterNippleMm:number;sourceInterNippleProtocol:'straight transverse breadth'|'front arc';analyticFrontArcMm:number;};
+type MammaryTargets={x:number;y:number;volumeMl:number;projectionMm:number;radiusMm:number;rootLowerRadiusMm:number;qiaoStraightProxyY:number;sourceInterNippleMm:number;sourceInterNippleProtocol:'straight transverse breadth'|'front arc';analyticFrontArcMm:number;};
 const mammaryCache=new WeakMap<AnatomyRig,MammaryTargets>();
 export function mammaryTargets(r:AnatomyRig):MammaryTargets|undefined{
  if(r.params.sexProfile!=='female')return;
@@ -238,7 +239,7 @@ export function mammaryTargets(r:AnatomyRig):MammaryTargets|undefined{
  const y=landmark.chestReferenceY-(volume-325.36)*10/300;
  // A smooth compact cap has numerical integral over squared radius;
  // its base is derived from measured volume and projected depth.
- const result={x,y,volumeMl:volume,projectionMm:projection,radiusMm:radius,qiaoStraightProxyY:r.sternum.top[1]-dy,sourceInterNippleMm:paired??target,sourceInterNippleProtocol:paired?'straight transverse breadth' as const:'front arc' as const,analyticFrontArcMm:arc(x)};
+ const result={x,y,volumeMl:volume,projectionMm:projection,radiusMm:radius,rootLowerRadiusMm:mammaryRootDimensions(volume,projection).inferiorMm,qiaoStraightProxyY:r.sternum.top[1]-dy,sourceInterNippleMm:paired??target,sourceInterNippleProtocol:paired?'straight transverse breadth' as const:'front arc' as const,analyticFrontArcMm:arc(x)};
  mammaryCache.set(r,result);return result;
 }
 export function mammaryProjection(r:AnatomyRig,x:number,y:number){
@@ -274,7 +275,7 @@ export function ringConstraint(r:AnatomyRig,s:SkinStation,id:string,side:Side|un
   const a=2*Math.PI*j/N,[satAt,neutralAt,thickness]=layerValues(r,s,id,side,a,q),f=s.fatScale??1;
   let nominal=satAt*f,minSAT=Math.max(.12,nominal*.30);const neutral=neutralAt*f;
   if(torso&&r.params.sexProfile==='female'&&r.bodyInverse){
-   const m=mammaryTargets(r)!,coverage=femaleTrunkCoverage(s.p[1],a,m.y-m.radiusMm,naturalWaistLandmarkY(r),navelLandmark(r).y,buttockTapeLandmarkY(r,r.bodyInverse.predicted.hipbreadth),m.y);
+   const m=mammaryTargets(r)!,coverage=femaleTrunkCoverage(s.p[1],a,m.y-m.rootLowerRadiusMm,naturalWaistLandmarkY(r),navelLandmark(r).y,buttockTapeLandmarkY(r,r.bodyInverse.predicted.hipbreadth),m.y);
    if(coverage){const sourceMean=Math.max(.12,coverage.meanTotalMm-thickness),sourceLow=Math.max(.12,coverage.meanTotalMm-coverage.sdTotalMm-thickness);
     nominal=mix(nominal,Math.max(nominal,sourceMean),coverage.weight);minSAT=mix(minSAT,Math.max(minSAT,sourceLow),coverage.weight);}
   }

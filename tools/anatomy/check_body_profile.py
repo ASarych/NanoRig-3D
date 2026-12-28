@@ -25,6 +25,10 @@ def main():
     waist=[q for y in np.arange(crest+5,body['thoraxLow'][1]-15,3)if(q:=central(y)) and not q['possibleJoinedArms']]
     hip=[q for y in np.arange(j['landmarks']['crotchY']+6,crest+5,3)if(q:=central(y)) and not q['possibleJoinedArms']]
     w=min(waist,key=lambda q:q['tapeProxyMm'])if waist else None
+    registered=next((q['p'][1] for q in rings if q.get('tag')=='waistcircumference'),None)
+    cv=d.get('surfaceProtocol',{}).get('cvRMSE',{}).get('naturalHeightAboveOmphalionMm') if d.get('surfaceProtocol') else None
+    registeredSections=[q for q in waist if registered is not None and cv is not None and abs(q['yMm']-registered)<=cv]
+    rw=min(registeredSections,key=lambda q:q['tapeProxyMm'])if registeredSections else None
     h=max(hip,key=lambda q:q['tapeProxyMm'])if hip else None
     chestY=j['mammary']['y']if j.get('mammary')else j['landmarks']['chestReferenceY']
     b=regional(rings,chestY);u=central(chestY)
@@ -33,7 +37,7 @@ def main():
     joined=bool(u and u['possibleJoinedArms'])
     result={'profile':j.get('directProfile'),'targetMm':{q['tag']:q['targetMm']for q in d.get('directGirthFit',[])},
       'actualBust':b if joined or not u else u,'bustRegional':b,'unifiedBustSection':u,'bustJoinedArms':joined,
-      'actualNaturalWaist':w,'actualHipMaximum':h,'hipRegionalReference':regional(rings,next(q['p'][1] for q in rings if q.get('tag')=='buttockcircumference')),'sourceRingFit':d.get('directGirthFit'),
+      'actualNaturalWaist':w,'actualRegisteredNaturalWaist':rw,'registeredWaistProtocol':{'centerYmm':registered,'radiusMm':cv},'actualHipMaximum':h,'hipRegionalReference':regional(rings,next(q['p'][1] for q in rings if q.get('tag')=='buttockcircumference')),'sourceRingFit':d.get('directGirthFit'),
       'supportAtTarget':d.get('supportAtTarget'),'actualBoneCoverage':d.get('boneCoverage'),'actualSoftTissueCoverage':d.get('coverage'),'skin':d['skin'],'fat':d['fat'],
       'statureMm':j.get('statureMm'),'statureReferenceMm':j.get('statureReferenceMm'),'mammarySkinFailures':d.get('mammarySkinFailures')}
     print(json.dumps(result,indent=2))

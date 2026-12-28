@@ -390,8 +390,9 @@ test('named vertebral bodies preserve measured profile, axial spacing and one op
       if(b.discRegistration){
         const p=b.discRegistration,e=vertebralEndplates(b),diff=e.lower.map((x,i)=>x-p.below[i]);
         close(diff.reduce((s,x,i)=>s+x*p.normal[i],0),p.target[1],.001);
-        const angle=Math.acos(Math.max(-1,Math.min(1,e.lowerAP.reduce((s,x,i)=>s+x*p.ap[i],0))));
+        const angle=Math.atan2(e.lowerAP[1],e.lowerAP[2])-Math.atan2(p.ap[1],p.ap[2]);
         close(Math.tan(angle)*p.chord,p.target[0]-p.target[2],.001);
+        assert.ok(p.target[0]>0&&p.target[2]>0,'standing anterior/posterior disc clearance');
       }else if(k){
         const p=r.vertebrae[k-1];
         if(p.pitchRad){
@@ -1595,4 +1596,41 @@ test('measured hand chart and intrinsic support use actual bones, with conformin
  const edges=new Map<string,[number,number]>(),ix=patch.mesh.indices;
  for(let i=0;i<ix.length;i+=3)for(let j=0;j<3;j++){const a=ix[i+j],b=ix[i+(j+1)%3],k=Math.min(a,b)+':'+Math.max(a,b),old=edges.get(k)??[0,0];edges.set(k,[old[0]+1,old[1]+(a<b?1:-1)]);}
  assert.ok([...edges.values()].every(v=>v[0]===2&&v[1]===0));
+});
+
+test('standing sagittal balance and lower costal choices remain physical and independently sourced',async()=>{
+ const {FEMALE_90_60_90_PARAMS}=await import('../src/anatomy.ts'),{costal}=await import('../src/bodyCartilage.ts');
+ const r=solveAnatomyRig(FEMALE_90_60_90_PARAMS),a=r.standingAlignment;
+ assert.ok(Math.abs(a.actualSVAmm-a.sourceSVAmm)<23);
+ assert.ok(Math.abs(a.actualT7RelativeHipMm-a.sourceT7RelativeHipMm)<23);
+ assert.ok(Math.abs(a.actualL1S1Deg-a.sourceL1S1TargetDeg)<11);
+ assert.ok(a.minDiscEdgeGapMm>.6);
+ const compare=(x:number,y:number,e=.01)=>assert.ok(Math.abs(x-y)<e,`${x} != ${y}`);
+ for(let i=1;i<r.vertebrae.length;i++){
+  const d=r.vertebrae[i].discRegistration!,p=vertebralEndplates(r.vertebrae[i-1]),q=vertebralEndplates(r.vertebrae[i]);
+  compare(Math.hypot(...difference(p.upper,d.below)),0);
+  for(const sign of [-1,1]){
+   const end=q.lower.map((x,j)=>x+q.lowerAP[j]*sign*d.chord/2) as Vec3,reference=p.upper.map((x,j)=>x+p.upperAP[j]*sign*d.chord/2) as Vec3;
+   assert.ok(d.normal.reduce((v,n,j)=>v+n*(end[j]-reference[j]),0)>.5);
+  }
+ }
+ const c=costal(r);
+ for(const side of ['left','right']){
+  const get=(level:number)=>c.find(q=>q.id===side+'.costalCartilage'+level)!;
+  for(const i of [8,9,10]){
+   const q=get(i),ref=q.reference!;
+   assert.equal(ref.attachmentMode,i===8?'terminal joined':'free terminal');
+   assert.equal(q.boneIds.length,i===8?2:1);
+   assert.ok(Math.abs(Number(ref.actualArcMm)-Number(ref.sourceArcMm))<Number(ref.sourceArcSDMm));
+   const b=r.ribs.find(x=>x.id===q.boneIds[0])!;
+   compare(Math.hypot(...difference(b.centers.at(-1)!,q.centerline[0])),0);
+   assert.ok(q.volumeMl>0&&q.positions.every(Number.isFinite));
+  }
+  compare(Number(get(9).reference!.midSIHalfMm),4.5);
+  compare(Number(get(10).reference!.midAPHalfMm),2.55);
+  compare(Number(get(10).reference!.actualChordMm),64.1);
+ }
+ const joined=costal({...r,params:{...r.params,costalArchAttachment:1}}),free=costal({...r,params:{...r.params,costalArchAttachment:-1}});
+ assert.ok(joined.filter(q=>Number(q.reference!.level)>=8).every(q=>q.boneIds.length===2));
+ assert.ok(free.filter(q=>Number(q.reference!.level)>=8).every(q=>q.boneIds.length===1));
 });

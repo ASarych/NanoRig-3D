@@ -13,6 +13,7 @@ import { buildCraniovertebral, condyleField, foramenMagnumField, type Craniovert
 import { buildShoulder, type ShoulderGirdle } from './shoulder.ts';
 import { buildSternum,type SternumSpec } from './sternum.ts';
 import { buildRibs,ribDemographics,type RibDemographics,type RibSpec } from './ribs.ts';
+import {solveStandingSpine,type StandingAlignmentReceipt} from './standingSpine.ts';
 import { vertebralChain, type VertebraSpec } from './spine.ts';
 import { pelvisAnchors, type PelvisAnchors } from './pelvis.ts';
 import { postcranialTargets, postcranialReference, longBoneDimensions, companionLongBones, jointSpan, vectorUnit, move, tibialRegistration, radialRegistration, femurHipWorld, type PostcranialMeasurements, type LongBoneSpec } from './postcranial.ts';
@@ -55,6 +56,7 @@ export const ANATOMY_MORPH_KEYS = [
   'spineReference',
   'ribAge',
   'ribWeight',
+  'costalArchAttachment',
 ] as const;
 
 export type AnatomyMorphKey = (typeof ANATOMY_MORPH_KEYS)[number];
@@ -88,6 +90,7 @@ export interface AnatomyParams {
   spineReference:number;
   ribAge:number;
   ribWeight:number;
+  costalArchAttachment:number; // -1 free 8–10, 0 modal 8 joined / 9–10 free, +1 joined 8–10
   chestCircumferenceMm:number; // 0 = source reference
   waistCircumferenceMm:number;
   hipCircumferenceMm:number;
@@ -132,6 +135,7 @@ export const DEFAULT_ANATOMY_PARAMS: AnatomyParams = {
   spineReference:0,
   ribAge:0,
   ribWeight:0,
+  costalArchAttachment:0,
   chestCircumferenceMm:0,
   waistCircumferenceMm:0,
   hipCircumferenceMm:0,
@@ -353,6 +357,7 @@ export interface AnatomyRig {
   statureProxyMm:number;
   anthropometryStatureMm:number;
   bodyInverse?:BodyInverseReceipt;
+  standingAlignment:StandingAlignmentReceipt;
 }
 
 export interface TissueSample {
@@ -595,7 +600,11 @@ function assembleAnatomyRig(requested:AnatomyParams,bodyInverse?:BodyInverseRece
 
   const pelvicWorld=(p:Vec3,side=1):Vec3=>[side*p[0],pelvisY+p[1],-6*hScale+p[2]];
   const sacrumTop:Vec3=pelvicWorld(pelvisAnatomy.points[177].map((v,i)=>(v+pelvisAnatomy.points[216][i])/2) as Vec3);
-  const vertebrae=vertebralChain(params.spineReference,sacrumTop,params.sexProfile,pelvicWorld(pelvisAnatomy.points[177]),pelvicWorld(pelvisAnatomy.points[216]),bodyInverse?.spineAxialScale??1);
+  const template=vertebralChain(params.spineReference,sacrumTop,params.sexProfile,undefined,undefined,bodyInverse?.spineAxialScale??1),
+    standing=solveStandingSpine(template,pelvicWorld(pelvisAnatomy.points[177]),pelvicWorld(pelvisAnatomy.points[216]),[0,pelvisY,-6*hScale],params.sexProfile,bodyInverse?.predicted.ageYears??40),
+    vertebrae=standing.vertebrae;
+  // Actual balanced standing joint chain; no carried-over translation of
+  // the upper thorax from a recumbent disc wedge construction.
   const vc=(id:string)=>vertebrae.find(v=>v.id===id)!.center;
   const neckBaseY=vc('C7')[1];
   const craniovertebral=buildCraniovertebral(params.sexProfile,vertebrae.find(v=>v.id==='C3')!,basion);
@@ -686,7 +695,7 @@ function assembleAnatomyRig(requested:AnatomyParams,bodyInverse?:BodyInverseRece
     left,
     right,
     midline: { nasion, basion, prosthion, infradentale, gnathion, pogonion, symphysis, glabella, noseTip, subnasale, upperLip, lowerLip, menton },
-    body,postcranial,longBones,pairedBones,pelvisAnatomy,vertebrae,statureProxyMm,ribDemographics:ribDemo,ribs,sternum,shoulderGirdle,craniovertebral,statureReferenceMm,anthropometryStatureMm,bodyInverse,hands,feet,patellae,hyoid,hips,
+    body,postcranial,longBones,pairedBones,pelvisAnatomy,vertebrae,statureProxyMm,ribDemographics:ribDemo,ribs,sternum,shoulderGirdle,craniovertebral,statureReferenceMm,anthropometryStatureMm,bodyInverse,standingAlignment:standing.alignment,hands,feet,patellae,hyoid,hips,
   };
   orbit.depth=cranialCavities(rig).orbit.depth;
   if(orbit.depth<2*orbit.radius)throw new Error('Fitted orbital depth cannot contain the globe');

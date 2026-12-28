@@ -38,8 +38,9 @@ export function buildBodyWalls(r:AnatomyRig,bones:Map<string,TissueMesh>,cart:Ca
    const a=r.ribs.find(x=>x.side===s&&x.level===level)!,b=r.ribs.find(x=>x.side===s&&x.level===level+1)!,ca=cart.find(x=>x.id===side+'.costalCartilage'+level),cb=cart.find(x=>x.id===side+'.costalCartilage'+(level+1));
    // Floating tips do not have a false anterior attachment. The
    // common bony arc is used down to their naturally free ends.
-   const pa=ca&&cb?[...a.centers,...ca.centerline.slice(1)]:a.centers,pb=ca&&cb?[...b.centers,...cb.centerline.slice(1)]:b.centers;
-   const ma=[bones.get(a.id)!,...(ca&&cb?[ca]:[])],mb=[bones.get(b.id)!,...(ca&&cb?[cb]:[])];
+   const joined=ca&&cb&&ca.reference?.attachmentMode!=='free terminal'&&cb.reference?.attachmentMode!=='free terminal';
+   const pa=joined?[...a.centers,...ca.centerline.slice(1)]:a.centers,pb=joined?[...b.centers,...cb.centerline.slice(1)]:b.centers;
+   const ma=[bones.get(a.id)!,...(joined?[ca]:[])],mb=[bones.get(b.id)!,...(joined?[cb]:[])];
    const rows:{p:Vec3;n:Vec3;th:number}[][]=[],nom:number[]=[];
    for(let i=0;i<=30;i++){
     const t=.07+.85*i/30,aa=pathAt(pa,t),bb=pathAt(pb,t),ta=unit(difference(pathAt(pa,Math.min(1,t+.015)),pathAt(pa,Math.max(0,t-.015)))),tb=unit(difference(pathAt(pb,Math.min(1,t+.015)),pathAt(pb,Math.max(0,t-.015))));
@@ -51,7 +52,7 @@ export function buildBodyWalls(r:AnatomyRig,bones:Map<string,TissueMesh>,cart:Ca
     rows.push(Array.from({length:5},(_,j)=>{const u=j/4;return {p:lerp(move(q0,d,.25),move(q1,d,-.25),u),n,th:Math.max(.17,th*Math.sin(Math.PI*u)**.55)};}));
    }
    if(rows.length<4)continue;
-   const m=shell(rows);out.push({id:side+'.wall.intercostal'+level,name:'Combined intercostal wall '+level,side,...m,boneIds:[a.id,b.id,...(ca&&cb?[ca.id,cb.id]:[])],source:'Yoshida et al. 2019 Table 2, 12 healthy young men resting ultrasound 1–6 anterior, 3/6/9 lateral/posterior; combined wall and female transfer prior',nominalThicknessMm:nom.reduce((a,b)=>a+b,0)/nom.length,volumeMl:Math.abs(volume(m))});
+   const m=shell(rows);out.push({id:side+'.wall.intercostal'+level,name:'Combined intercostal wall '+level,side,...m,boneIds:[a.id,b.id,...(joined?[ca.id,cb.id]:[])],source:'Yoshida et al. 2019 Table 2, 12 healthy young men resting ultrasound 1–6 anterior, 3/6/9 lateral/posterior; combined wall and female transfer prior',nominalThicknessMm:nom.reduce((a,b)=>a+b,0)/nom.length,volumeMl:Math.abs(volume(m))});
   }
 
  }
@@ -72,18 +73,24 @@ export function buildLineaAlba(r:AnatomyRig,left:TissueMesh,right:TissueMesh,cav
  const bounds=(m:TissueMesh)=>{let lo=Infinity,hi=-Infinity;for(let i=1;i<m.positions.length;i+=3){lo=Math.min(lo,m.positions[i]);hi=Math.max(hi,m.positions[i]);}return [lo,hi];};
  const [la,lb]=bounds(left),[ra,rb]=bounds(right),lo=Math.max(la,ra),hi=Math.min(lb,rb),nominal=3;
  const edge=(m:TissueMesh,y:number,sign:number)=>{
-  let best:Vec3|undefined,med=Infinity,front=-Infinity;
+  let best:Vec3|undefined,med=Infinity,front=-Infinity,attached:Vec3|undefined,attachedMed=Infinity;
   for(let i=0;i<m.indices.length;i+=3){const p=Array.from(m.indices.slice(i,i+3),j=>pt(m,j));for(let k=0;k<3;k++){
    const a=p[k],b=p[(k+1)%3],u=a[1]-y,v=b[1]-y;if((u<0)===(v<0)||Math.abs(u-v)<1e-8)continue;
    const q=lerp(a,b,u/(u-v));front=Math.max(front,q[2]);if(q[0]*sign<med){med=q[0]*sign;best=q;}
-  }}return best?{p:best,front}:undefined;
+   // Choose the actual anterior-facing medial rectus edge. Its
+   // fascia should not attach at the deep cavity-facing flank.
+   if(q[2]>=cavity.frontZAt(q[0],y)+nominal/2+.35&&q[0]*sign<attachedMed){attachedMed=q[0]*sign;attached=q;}
+  }}return best?{p:attached??best,front,deepFallback:!attached}:undefined;
  };
- const ylist=[...Array.from({length:Math.max(3,Math.ceil((hi-lo)/5))},(_,i)=>lo+(hi-lo)*(i+.5)/Math.max(3,Math.ceil((hi-lo)/5))),navel-20,navel,navel+30].filter(y=>y>lo&&y<hi).sort((a,b)=>a-b).filter((y,i,a)=>!i||y-a[i-1]>.25),rows:{p:Vec3;n:Vec3;th:number}[][]=[],measurements:Record<string,number|string>={};
+ const ylist=[...Array.from({length:Math.max(3,Math.ceil((hi-lo)/5))},(_,i)=>lo+(hi-lo)*(i+.5)/Math.max(3,Math.ceil((hi-lo)/5))),navel-20,navel,navel+30].filter(y=>y>lo&&y<hi).sort((a,b)=>a-b).filter((y,i,a)=>!i||y-a[i-1]>.25),rows:{p:Vec3;n:Vec3;th:number}[][]=[],measurements:Record<string,number|string>={};let packingShift=0,unmatched=0;
  for(const y of ylist){const a=edge(left,y,1),b=edge(right,y,-1);if(!a||!b)continue;const width=a.p[0]-b.p[0];if(width<.5)continue;
   const center=(a.p[2]+b.p[2])/2,z0=cavity.frontZAt(0,y),cz=Math.max(Number.isFinite(z0)?z0+nominal/2+.5:-Infinity,center);
-  rows.push(Array.from({length:7},(_,j)=>{const t=j/6,x=b.p[0]+width*t,z=b.p[2]+(a.p[2]-b.p[2])*t+(cz-center)*Math.sin(Math.PI*t);return {p:[x,y,z],n:[0,0,1],th:nominal};}));
+  if(a.deepFallback||b.deepFallback)unmatched++;
+  rows.push(Array.from({length:7},(_,j)=>{const t=j/6,x=b.p[0]+width*t,z=b.p[2]+(a.p[2]-b.p[2])*t+(cz-center)*Math.sin(Math.PI*t),front=cavity.frontZAt(x,y);
+   const corrected=Math.max(z,front+nominal/2+.65);
+   packingShift=Math.max(packingShift,corrected-z);return {p:[x,y,corrected],n:[0,0,1],th:nominal};}));
   for(const [label,offset]of [['below',-20],['navel',0],['above',30]] as const)if(Math.abs(y-(navel+offset))<.3)measurements[label+'ActualGapMm']=width;
  }
- if(rows.length<3)return;const m=shell(rows);
+ if(rows.length<3)return;measurements.maxCavityPackingShiftMm=packingShift;measurements.rowsWithoutAnteriorMedialEdge=unmatched;const m=shell(rows);
  return {id:'center.wall.linea_alba',name:'Linea alba (connective fascia)',side:'left',...m,boneIds:['sternum.xiphoid','left.osCoxae','right.osCoxae'],source:'Beer 2009 n150 width; Woxnerud 2023 n71 thickness/umbilical gap; attached to current bilateral rectus edge',nominalThicknessMm:nominal,volumeMl:Math.abs(volume(m)),reference:measurements};
 }

@@ -4,7 +4,7 @@ import type {AnatomyRig} from './anatomy.ts';
 import type {RingConstraint,SurfaceRingResult} from './skinSurfaceFit.ts';
 import {superiorIliacCrestY} from './bodyInverse.ts';
 import {solveAbsoluteSkinMembrane,type SkinMembraneFrame} from './absoluteSkinMembrane.ts';
-export interface DirectGirthWitness {tag:string;targetMm:number;actualRegionalTapeMm:number;ringLowerBoundTapeMm:number;residualMm:number;yMm:number;}
+export interface DirectGirthWitness {tag:string;targetMm:number;actualRegionalTapeMm:number;ringLowerBoundTapeMm:number;residualMm:number;yMm:number;globalActualTapeMm?:number;globalYmm?:number;}
 type Pt=[number,number];
 export function convexTape(radii:readonly number[]){
  const n=radii.length,points=radii.map((r,i)=>[r*Math.cos(2*Math.PI*i/n),r*Math.sin(2*Math.PI*i/n)] as Pt).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
@@ -24,7 +24,8 @@ export function fitDirectGirths(r:AnatomyRig,constraints:RingConstraint[],frames
  if(!active.length)return {solved:initial,witness:[] as DirectGirthWitness[]};
  let solved=initial;
  const crest=r.bodyInverse?superiorIliacCrestY(r):(r.body.left.iliacCrest[1]+r.body.right.iliacCrest[1])/2;
- const range=active.map(a=>a.tag==='waistcircumference'?frames.flatMap((f,i)=>f.p[1]>=crest+5&&f.p[1]<=r.body.thoraxLow[1]-15?[i]:[]):a.tag==='buttockcircumference'?frames.flatMap((f,i)=>f.p[1]>=frames[0].p[1]&&f.p[1]<=crest+5?[i]:[]):[a.i]);
+ const globalWaist=frames.flatMap((f,i)=>f.p[1]>=crest+5&&f.p[1]<=r.body.thoraxLow[1]-15?[i]:[]);
+ const range=active.map(a=>a.tag==='waistcircumference'?(r.bodyInverse?globalWaist.filter(i=>Math.abs(frames[i].p[1]-frames[a.i].p[1])<=r.bodyInverse!.surfaceProtocol.cvRMSE.naturalHeightAboveOmphalionMm):globalWaist):a.tag==='buttockcircumference'?frames.flatMap((f,i)=>f.p[1]>=frames[0].p[1]&&f.p[1]<=crest+5?[i]:[]):[a.i]);
  const select=(x:SurfaceRingResult[],k:number)=>{const a=active[k],idx=range[k];if(!idx.length)return a.i;
   return idx.reduce((best,i)=>{const p=convexTape(x[i].skin),q=convexTape(x[best].skin);return (a.tag==='waistcircumference'?p<q:p>q)?i:best;},a.i);};
  // Retain each independently accepted correction and use measured
@@ -50,6 +51,6 @@ export function fitDirectGirths(r:AnatomyRig,constraints:RingConstraint[],frames
   if(!improved||loss(solved)<3)break;
  }
  const witness=active.map((a,k)=>{const i=select(solved,k),actual=convexTape(solved[i].skin);return {tag:a.tag,targetMm:a.target,actualRegionalTapeMm:actual,
-  ringLowerBoundTapeMm:convexTape(constraints[i].lower),residualMm:actual-a.target,yMm:frames[i].p[1]};});
+  ringLowerBoundTapeMm:convexTape(constraints[i].lower),residualMm:actual-a.target,yMm:frames[i].p[1],...(a.tag==='waistcircumference'?(()=>{const j=globalWaist.reduce((best,j)=>convexTape(solved[j].skin)<convexTape(solved[best].skin)?j:best,i);return {globalActualTapeMm:convexTape(solved[j].skin),globalYmm:frames[j].p[1]};})():{})};});
  return {solved,witness};
 }

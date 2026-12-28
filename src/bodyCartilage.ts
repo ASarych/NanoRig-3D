@@ -5,7 +5,7 @@ import {buildArticularCartilage} from './articularCartilage.ts';
 import {buildPubicCartilage} from './pubicCartilage.ts';
 import {COSTAL_SHAPE,COSTAL_MOMENTS,MENISCUS_REFERENCE} from './cartilageFit.ts';
 import {dot,cross,difference,vectorUnit,move,boneFrame} from './postcranial.ts';
-import {ribSection} from './ribs.ts';
+import {ribSection,type RibSpec} from './ribs.ts';
 import {sternumMeshes} from './sternum.ts';
 import {vertebralEndplates} from './spine.ts';
 import {plateauHalfAP} from './tibialPlateau.ts';
@@ -74,24 +74,75 @@ function sternumTarget(r:AnatomyRig,level:number,s:1|-1){
  if(Math.abs(normal[0])<.25)normal=[s,0,0];
  return {point:contact,id:mesh.id,fraction:t,normal};
 }
-function costal(r:AnatomyRig):CartilageSolid[]{
+// Adult lower-arch anatomical variation, Patel et al. 30 cadavers
+// (PMID 37982795): free terminal eighth 45%, ninth 60%, tenth 52%.
+// The three settings are selectable topologies, not probabilities of
+// combinations. Hwang (25933152) measured tenth curved and straight
+// lengths; Yeo (36877627) gives independent ninth/tenth cross sections.
+const LOWER_COSTAL=[
+ {level:8,arc:89.5,sd:19.9,source:'PMID 24046275, age-20 CT endpoint transfer; adjacent atlas section prior',sections:undefined},
+ {level:9,arc:99.1,sd:25.,source:'PMID 36877627, cadaver cartilage length proxy and three SI/AP sections',sections:[[11.8,8.4],[9,6.4],[2.5,2.4]]},
+ {level:10,arc:69.6,sd:21.,source:'PMID 25933152 adult curved length; PMID 36877627 cadaver sections',sections:[[9.9,7],[7.1,5.1],[2.7,2.3]]}
+] as const;
+function lowerCostal(rb:RibSpec,parent:CartilageSolid,lastRings:Ring[]|undefined,attachment:number,side:Side){
+ const level=rb.level,s=rb.side,ref=LOWER_COSTAL[level-8],p0=rb.centers.at(-1)!,t0=unit(difference(p0,rb.centers.at(-2)!)),joined=attachment>.5||(attachment>=-.5&&level===8);
+ const n=24,arcOf=(ps:Vec3[])=>ps.slice(1).reduce((a,p,i)=>a+dist(p,ps[i]),0),pAt=(a:Vec3,b:Vec3,c:Vec3,d:Vec3,t:number)=>add(add(scale(a,(1-t)**3),scale(b,3*t*(1-t)**2)),add(scale(c,3*t*t*(1-t)),scale(d,t**3)));
+ const [rw,rh]=ribSection(level,1),source7=COSTAL_SHAPE[6][5],source7Mid=source7[4];
+ const radii:[number,number][]=Array.from({length:n+1},(_,i)=>{
+  const t=i/n,src=ref.sections,blend=clamp(t/.20,0,1);
+  let v:[number,number];
+  if(src){const j=t<=.5?0:1,k=2*t-j;v=[(src[j][0]+(src[j+1][0]-src[j][0])*k)/2,(src[j][1]+(src[j+1][1]-src[j][1])*k)/2];}
+  else {const d=source7[Math.min(source7.length-1,Math.round(t*(source7.length-1)))],z=Math.sqrt(rw*rh/(4*source7Mid[3]*source7Mid[4])),tip=clamp((t-.7)/.3,0,1);
+   v=[(d[3]*z*(1-tip)+1.5*tip),(d[4]*z*(1-tip)+1.3*tip)];}
+  return [rh/2*(1-blend)+v[0]*blend,rw/2*(1-blend)+v[1]*blend];
+ });
+ // Source tenth mean arc/chord determines a circular bend angle;
+ // use only the dimensionless curvature as a prior for 8/9.
+ let lo=.001,hi=Math.PI;for(let i=0;i<35;i++){const a=(lo+hi)/2;if(a/(2*Math.sin(a/2))<69.6/64.1)lo=a;else hi=a;}
+ const theta=(lo+hi)/2,priorN=unit(difference([-s,1,0],scale(t0,dot([-s,1,0],t0)))),perp=unit(cross(t0,priorN));
+ const other=lastRings??[],clearance=(ps:Vec3[],allowTerminal:boolean)=>ps.reduce((cost,p,i)=>{
+  if(i<2)return cost;
+  const radius=Math.max(...radii[i]),endRelax=allowTerminal?clamp((n-i)/4,0,1):1;
+  const min=other.reduce((d,r)=>Math.min(d,dist(p,r.p)-Math.max(r.a,r.b)*.85),Infinity);
+  const deficit=Math.max(0,radius+.45-min)*endRelax,midline=Math.max(0,radius+1-p[0]*s);
+  return cost+(deficit**2+midline**2)/n;
+ },0);
+ let best:Vec3[]|undefined,bestCost=Infinity,endAxis:Vec3|undefined,contactIndex=-1;
+ if(joined&&other.length){
+  // Register to a real parent ring, then choose its feasible facing
+  // surface and handle lengths. The source length is optimized, not
+  // imposed on incompatible skeletal endpoints.
+  for(let j=2;j<other.length-2;j++){
+   const q=other[j],towards=difference(p0,q.p),a=dot(towards,q.u),b=dot(towards,q.v),den=Math.max(.001,Math.hypot(a*q.a,b*q.b)),
+     normal=unit(add(scale(q.u,a*q.a*q.a/den),scale(q.v,b*q.b*q.b/den))),end=add(q.p,add(scale(q.u,a*q.a*q.a/den),scale(q.v,b*q.b*q.b/den))),chord=dist(p0,end);
+   if(chord<8)continue;
+   for(const h0 of [.25,.40,.55])for(const h1 of [.20,.33,.46]){
+    const ps=Array.from({length:n+1},(_,k)=>pAt(p0,move(p0,t0,chord*h0),move(end,normal,chord*h1),end,k/n)),arc=arcOf(ps),bend=clearance(ps,true),loss=(arc-ref.arc)**2/ref.sd**2+4*bend/(Math.max(...radii[0])**2)+Math.max(0,(j/(other.length-1)-.92))*5;
+    if(loss<bestCost){best=ps;bestCost=loss;endAxis=scale(normal,-1);contactIndex=j;}
+   }
+  }
+ }
+ if(!best){
+  for(let j=-8;j<=8;j++){
+   const angle=j*Math.PI/36,normal=add(scale(priorN,Math.cos(angle)),scale(perp,Math.sin(angle))),radius=ref.arc/theta,
+    ps=Array.from({length:n+1},(_,i)=>{const a=theta*i/n;return add(p0,add(scale(t0,radius*Math.sin(a)),scale(normal,radius*(1-Math.cos(a)))));}),
+    end=ps[n],loss=clearance(ps,false)*4/(Math.max(...radii[0])**2)+Math.max(0,(end[0]-p0[0])*s)**2/100+Math.max(0,p0[1]-end[1])**2/100+.10*(angle/(Math.PI/4))**2;
+   if(loss<bestCost){best=ps;bestCost=loss;}
+  }
+ }
+ const path=best!,rings=stationFrames(path,radii,t0,endAxis);rings[0].u=unit(difference(rb.normal,scale(t0,dot(rb.normal,t0))));rings[0].v=unit(cross(rb.normal,t0));
+ const mode=contactIndex>=0?'terminal joined':'free terminal',mesh=ringSolid(rings);
+ return {rings,solid:wrap(side+'.costalCartilage'+level,'costal',mesh,[rb.id,...(contactIndex>=0?[parent.id]:[])],path,ref.source+'; adult topology PMID 37982795',side,
+  {level,attachmentMode:mode,sourceArcMm:ref.arc,sourceArcSDMm:ref.sd,actualArcMm:arcOf(path),actualChordMm:dist(p0,path[n]),midlineArcRatio:arcOf(path)/dist(p0,path[n]),midSIHalfMm:radii[n/2][0],midAPHalfMm:radii[n/2][1],terminalSIHalfMm:radii[n][0],terminalAPHalfMm:radii[n][1],parentContactIndex:contactIndex,contactPackingObjective:bestCost,interchondralBodyConnection:'not reconstructed without observed local joint geometry'})};
+}
+export function costal(r:AnatomyRig):CartilageSolid[]{
  const out:CartilageSolid[]=[];
  for(const s of [-1,1] as const){
   const side=s===1?'left':'right';let prev:CartilageSolid|undefined,previousRings:Ring[]|undefined;
   for(let level=1;level<=10;level++){
    const rb=r.ribs.find(b=>b.side===s&&b.level===level)!,p0=rb.centers.at(-1)!,t0=unit(difference(p0,rb.centers.at(-2)!));
-   let p1:Vec3,endNormal:Vec3,bone2:string,source:string,rawRef:number|undefined,ratio:number,section:readonly (readonly number[])[];
-   if(level<=7){
-    const ref=COSTAL_SHAPE[level-1],q=sternumTarget(r,level,s);p1=q.point;endNormal=q.normal;bone2=q.id;source='BodyParts3D 4.0 bilateral numerical profile; Goh area moments where available';rawRef=ref[3];section=ref[5];ratio=ref[3]/ref[2];
-   }else{
-    // True costal cartilages 8–10 reach the cartilage superior to
-    // them, not the sternum. The midpoint is a labelled topology
-    // prior; lower-arch attachment variation is not fitted.
-    const parent=prev!,target=parent.centerline[Math.floor(parent.centerline.length*.48)];
-    const near:Vec3[]=Array.from({length:parent.positions.length/3},(_,i)=>pt(parent,i)).filter(p=>dist(p,target)<18);
-    p1=near.reduce((a,b)=>dist(a,p0)<dist(b,p0)?a:b,target);endNormal=unit(difference(p1,target));bone2=parent.id;source='costal arch adjacency prior + measured level 6/7 section transfer';ratio=COSTAL_SHAPE[6][3]/COSTAL_SHAPE[6][2];section=COSTAL_SHAPE[6][5];
-   }
-   p1=move(p1,endNormal,level>=8?.56:level===2?.26:.12);
+   if(level>=8){const q=lowerCostal(rb,prev!,previousRings,r.params.costalArchAttachment,side);prev=q.solid;previousRings=q.rings;out.push(prev);continue;}
+   const ref=COSTAL_SHAPE[level-1],q=sternumTarget(r,level,s),endNormal=q.normal,bone2=q.id,source='BodyParts3D 4.0 bilateral numerical profile; Goh area moments where available',rawRef=ref[3],section=ref[5],ratio=ref[3]/ref[2],p1=move(q.point,endNormal,level===2?.26:.12);
    const chord=dist(p0,p1),axis=unit(difference(p1,p0)),up=unit(difference([0,1,0],scale(axis,axis[1])));let ap=unit(cross(axis,up));if(ap[2]<0)ap=scale(ap,-1);
    const j=Math.max(0,Math.min(3,level-3)),mom=COSTAL_MOMENTS[r.params.sexProfile][j],targetRadii=areaMomentRadii(mom[0],mom[1]);
    const mid=section[4],profile:readonly (readonly number[])[]=section.flatMap((row,i)=>i===section.length-1?[row]:[row,row.map((v,j)=>(v+section[i+1][j])*.5)]),maleRadii=areaMomentRadii(COSTAL_MOMENTS.male[j][0],COSTAL_MOMENTS.male[j][1]);
@@ -185,12 +236,12 @@ function costal(r:AnatomyRig):CartilageSolid[]{
     if(Number.isFinite(ceiling)&&q[1]>ceiling-.45){const d=q[1]-ceiling+.45;m.positions[i*3+1]-=d;localSurfacePackingMm=Math.max(localSurfacePackingMm,d);locallyAdjustedVertices++;}
    }
    const arc=path.slice(1).reduce((n,p,i)=>n+dist(path[i],p),0);
-   const ref={level,actualChordMm:chord,actualArcMm:arc,sourceArcMm:rawRef??'not measured',midlineArcRatio:ratio,
+   const receipt={level,actualChordMm:chord,actualArcMm:arc,sourceArcMm:rawRef??'not measured',midlineArcRatio:ratio,
     sourceMomentAP:mom[0],sourceMomentSI:mom[1],midSIHalfMm:si0,midAPHalfMm:ap0,
     controlCostalArcMm:control?.[1]??'not measured',controlRatioTargetArcMm:conditioned??'not measured',
     chordOverTargetMm:conditioned===undefined?'not measured':Math.max(0,chord-conditioned),curvatureMultiplier:shape,packingShiftMm:packingShift,localSurfacePackingMm,locallyAdjustedVertices,
     thicknessModel:measured?'direct level-by-sex ellipse area moment':'single atlas SI/AP dimensions with adjacent sex ratio; lower arch radius prior'};
-   prev=wrap(side+'.costalCartilage'+level,'costal',m,[rb.id,bone2],path,source,side,ref);out.push(prev);
+   prev=wrap(side+'.costalCartilage'+level,'costal',m,[rb.id,bone2],path,source,side,receipt);out.push(prev);
   }
  }
  return out;
