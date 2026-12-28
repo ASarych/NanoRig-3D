@@ -1634,3 +1634,35 @@ test('standing sagittal balance and lower costal choices remain physical and ind
  assert.ok(joined.filter(q=>Number(q.reference!.level)>=8).every(q=>q.boneIds.length===2));
  assert.ok(free.filter(q=>Number(q.reference!.level)>=8).every(q=>q.boneIds.length===1));
 });
+
+test('regional composition, independently selected breadths, pubic support and skin curvature share physical controls',async()=>{
+ const {solveDXAComposition,regionalAdiposity,regionalMuscularity}=await import('../src/bodyComposition.ts'),
+  {projectSkinBending}=await import('../src/skinBending.ts'),{palmDistalProfile}=await import('../src/handSkin.ts'),
+  {pubicFrontRay}=await import('../src/pelvicFront.ts');
+ const n=solveDXAComposition('female',1608.598,52.903,900,27)!;
+ assert.equal(n.sourceN,962);assert.equal(n.sourceStrata,15);
+ assert.ok(n.predicted.bodyFatPercent>29&&n.predicted.bodyFatPercent<32&&n.cvRMSE.bodyFatPercent<4.2);
+ assert.ok(n.predicted.appendicularLeanMassIndex>5.5&&n.predicted.appendicularLeanMassIndex<6.2);
+ assert.ok(Math.abs(n.estimatedFatKg+n.estimatedFatFreeKg-52.903)<1e-8);
+ assert.ok(!n.extrapolated&&solveDXAComposition('female',1600,52,900,70)===undefined);
+ const base=solveAnatomyRig({...FEMALE_90_60_90_PARAMS,shoulderBreadthControl:0,hipBreadthControl:0}),r=solveAnatomyRig(FEMALE_90_60_90_PARAMS);
+ const a=base.bodyInverse!,b=r.bodyInverse!,s=r.shoulderGirdle.left.widthCalibration!;
+ assert.equal(a.predicted.stature,b.predicted.stature);assert.equal(a.predicted.weightkg,b.predicted.weightkg);
+ assert.ok(b.predicted.biacromialbreadth<a.predicted.biacromialbreadth-15&&b.predicted.hipbreadth>a.predicted.hipbreadth+8);
+ assert.ok(b.predicted.buttockdepth<a.predicted.buttockdepth);
+ assert.ok(Math.abs(s.residualMm)<1&&s.actualChordMm>=112.8&&s.actualChordMm<s.sourceChordMm);
+ assert.ok(r.body.left.shoulder[0]<base.body.left.shoulder[0]);
+ assert.ok(Math.abs(regionalAdiposity(r,'thighFront'))<.15&&regionalAdiposity(r,'abdomen')!==regionalAdiposity(r,'thighFront'));
+ assert.ok(regionalMuscularity(r,'arm')!==regionalMuscularity(r,'leg')&&Math.abs(regionalMuscularity(r,'trunk'))<1e-8);
+ const d=palmDistalProfile(r,'left');assert.ok(d.knots[0][1]>d.knots.at(-1)![1]+8);
+ assert.equal(d.webSplits.length,3);assert.ok(d.webSplits.every(q=>q.spanMm>8&&q.spanMm<30));
+ const y=r.body.left.hip[1]-23,probe=pubicFrontRay(r,[0,y,r.body.pelvis[2]],Math.PI/2,70);
+ assert.ok(probe&&probe.radiusMm>40&&probe.weight>.5);
+ const N=64,frames=[] as {p:Vec3;axis:Vec3;u:Vec3;v:Vec3}[];
+ for(let i=0;i<15;i++)frames.push({p:[0,i*10,0],axis:[0,1,0],u:[1,0,0],v:[0,0,1]});
+ const reference=frames.map(()=>Array(N).fill(80)),values=reference.map(q=>q.slice()),upper=reference.map(q=>q.map(()=>Infinity));
+ values[7][4]=100;const before=values[7][4]-(values[7][3]+values[7][5])/2,receipt=projectSkinBending(values,reference,upper,frames,'femaleTorso');
+ assert.equal(values[7][4],100);assert.ok(values[7][3]>80+3&&values[7][5]>80+3);
+ assert.ok(values[7][4]-(values[7][3]+values[7][5])/2<before*.4);
+ assert.ok(receipt.projectedConstraints>0&&receipt.meanAddedMm<8);
+});

@@ -8,6 +8,7 @@ import numpy as np
 INPUTS=['chestcircumference','waistcircumference','buttockcircumference','stature','weightkg','ageYears']
 TARGETS=['femurLandmarkLength','humerusLandmarkLength','bicristalbreadth','biacromialbreadth','tibialLandmarkLength','radialestylionlength','torsoLandmarkLength','headbreadth','headlength','chestbreadth','chestdepth','waistbreadth','waistdepth','hipbreadth','buttockdepth','bicepscircumferenceflexed','forearmcircumferenceflexed','thighcircumference','lowerthighcircumference','calfcircumference','anklecircumference','wristcircumference','neckcircumference','trochanterionheight','crotchheight','waistheightomphalion','chestheight','acromialheight','axillaheight','crotchlengthomphalion','crotchlengthposterioromphalion','iliocristaleheight','cervicaleheight','lateralfemoralepicondyleheight','lateralmalleolusheight','bmi']
 KEYS=INPUTS+TARGETS
+SHAPE_INPUTS=INPUTS+['biacromialbreadth','hipbreadth']
 
 def values(r):
  def f(k):return float(r[k])
@@ -22,12 +23,12 @@ def conditional(m,s,c,data,ix):
  w=np.linalg.solve(c[np.ix_(ix,ix)],c[ix,:]);return m+((data[:,ix]-m[ix])/s[ix])@w*s
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('male',type=Path);p.add_argument('female',type=Path);p.add_argument('report',type=Path);p.add_argument('runtime',type=Path);a=p.parse_args();report={'source':'ANSUR II (US Army public data, 2012; official DCPH download)','keys':KEYS,'inputs':INPUTS,'profiles':{}};runtime={}
+ p=argparse.ArgumentParser();p.add_argument('male',type=Path);p.add_argument('female',type=Path);p.add_argument('report',type=Path);p.add_argument('runtime',type=Path);a=p.parse_args();report={'source':'ANSUR II (US Army public data, 2012; official DCPH download)','keys':KEYS,'inputs':INPUTS,'shapeConditionedInputs':SHAPE_INPUTS,'profiles':{}};runtime={}
  for sex,path in [('male',a.male),('female',a.female)]:
   rows=list(csv.DictReader(path.open(encoding='latin1',newline='')));x=np.asarray([values(r)for r in rows]);g=np.array([r['Installation']for r in rows]);good=np.isfinite(x).all(1)&(x>0).all(1)&(x[:,5]>=18);x=x[good];g=g[good];m,s,c=model(x);quant=np.quantile(x,[0,.01,.05,.5,.95,.99,1],axis=0).T
   folds=[(g!=q,g==q,model(x[g!=q]))for q in sorted(set(g))];cv={};use={};md95={}
-  for mask in range(1,1<<len(INPUTS)):
-   ix=[j for j in range(len(INPUTS))if(mask>>j)&1];e=np.zeros_like(x);base=np.zeros_like(x)
+  for mask in range(1,1<<len(SHAPE_INPUTS)):
+   ix=[KEYS.index(k) for j,k in enumerate(SHAPE_INPUTS) if(mask>>j)&1];e=np.zeros_like(x);base=np.zeros_like(x)
    for tr,te,(mu,sd,co)in folds:
     e[te]=x[te]-conditional(mu,sd,co,x[te],ix);base[te]=x[te]-mu
    rmse=np.sqrt(np.mean(e*e,0));baseline=np.sqrt(np.mean(base*base,0));selected=(rmse<=baseline+1e-8)

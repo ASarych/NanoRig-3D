@@ -2,7 +2,7 @@
 // Source anthropometry is an external reference, not a mesh deformation.
 import {extractAnatomyLayer,type AnatomyVolume,type AnatomyRig,type Vec3} from './anatomy.ts';
 import {vectorUnit,difference,dot,cross,move} from './postcranial.ts';
-import {measuredPalmStations,measuredFingerStations,measuredWristStation,thenarSkinStations} from './handSkin.ts';
+import {measuredPalmStations,measuredFingerStations,measuredWristStation,thenarSkinStations,palmDistalProfile,type PalmDistalProfile} from './handSkin.ts';
 import {hyoidMesh} from './kneeHyoid.ts';
 import {ringConstraint,solveSkinRings,navelLandmark,axillaLandmark,axillaSeparationReference,mammaryTargets,mammarySkinTargets,surfaceLandmarks,sagittalProfile,limbCenterOffset,hipLateralReference,naturalWaistLandmarkY,buttockTapeLandmarkY,underbustDimensions,type RingConstraint} from './skinSurfaceFit.ts';
 import {buildBodySoftTissue,type BodySoftTissue,type TissueMesh,type BodyRegion} from './bodySoftTissue.ts';
@@ -13,12 +13,13 @@ import {superiorIliacCrestY} from './bodyInverse.ts';
 import {fitDirectGirths,type DirectGirthWitness} from './bodyGirthFit.ts';
 import {replaceDistalHand,type HandPatchReceipt} from './handPatch.ts';
 import {buildCurvedMammary,type MammaryGeometry} from './mammaryGeometry.ts';
+import type {BendingReceipt} from './skinBending.ts';
 
 type Side='left'|'right';
 export type EnvelopeRegion=BodyRegion|'hand'|'foot';
 type Pt=[number,number];
 export interface EnvelopeRing {p:Vec3;u:Vec3;v:Vec3;axis:Vec3;inner:number[];fat:number[];skin:number[];fatMm:number;skinMm:number;target:number[];support:number[];nominalSAT:number[];minimumSAT?:number[];skinNormal:number[];navelTarget:number;maxSupportResidualMm:number;maxMidlineConflictMm:number;maxAxillaConflictMm:number;tag?:string;}
-export interface EnvelopePart {id:string;region:EnvelopeRegion;side?:Side;rings:EnvelopeRing[];skinMesh:TissueMesh;fatMesh:TissueMesh;mammaryMeshes?:MammaryGeometry[];girthFit?:DirectGirthWitness[];}
+export interface EnvelopePart {id:string;region:EnvelopeRegion;side?:Side;rings:EnvelopeRing[];skinMesh:TissueMesh;fatMesh:TissueMesh;mammaryMeshes?:MammaryGeometry[];girthFit?:DirectGirthWitness[];bending?:BendingReceipt;palmEnd?:PalmDistalProfile;webBlendSpanMm?:number;}
 export interface BodyEnvelope {parts:EnvelopePart[];girths:Record<string,number>;sourceTargets:BodySoftTissue['externalTargets'];landmarks:ReturnType<typeof surfaceLandmarks>;axilla:ReturnType<typeof axillaLandmark>;mammary:ReturnType<typeof mammaryTargets>;directGirthFit:DirectGirthWitness[];}
 interface Station {p:Vec3;a:number;b:number;region:EnvelopeRegion;tag?:string;fatScale?:number;radialShape?:number[];axisFrame?:[Vec3,Vec3,Vec3];}
 const N=64;
@@ -156,13 +157,18 @@ function makePart(r:AnatomyRig,soft:BodySoftTissue,id:string,region:EnvelopeRegi
   if(torso||id.endsWith('.leg')){
    const reference=hipLateralReference(r,soft.externalTargets.hipbreadth,st.p[1]);
    if(reference&&reference.weight>.001){
-    constraint.upper=Array.from({length:N},(_,j)=>{
-     const angle=2*Math.PI*j/N,d=u[0]*Math.cos(angle)+v[0]*Math.sin(angle),sign=side?qside(side):Math.sign(d),outward=sign*d,previous=constraint.upper?.[j]??Infinity;
-     if(outward<.001)return previous;
+    // A single atlas exterior silhouette is a soft target, NOT an
+    // impenetrable geometric obstacle. If local real bone/muscle
+    // exceeds it, surrounding skin must remain free to bridge that
+    // support smoothly. Only the actual contralateral/axillary and
+    // registered local pubic boundaries above remain hard.
+    for(let j=0;j<N;j++){
+     const angle=2*Math.PI*j/N,d=u[0]*Math.cos(angle)+v[0]*Math.sin(angle),sign=side?qside(side):Math.sign(d),outward=sign*d;
+     if(outward<.001)continue;
      const ref=reference.halfBreadthMm,prior=sign*st.p[0]+constraint.target[j]*outward,
       cap=ref+(1-reference.weight)*Math.max(0,prior-ref),limit=Math.max(1,(cap-sign*st.p[0])/outward);
-     return Math.min(previous,limit);
-    });
+     constraint.target[j]=Math.min(constraint.target[j],limit);
+    }
    }
   }
   return {st,axis,u,v,constraint};
@@ -179,7 +185,7 @@ function makePart(r:AnatomyRig,soft:BodySoftTissue,id:string,region:EnvelopeRegi
   solved=fit.solved,
   rings:EnvelopeRing[]=frames.map((f,i)=>({...solved[i],p:f.st.p,u:f.u,v:f.v,axis:f.axis,fatMm:solved[i].fatMeanMm,skinMm:solved[i].skinMeanMm,
   target:f.constraint.target,support:f.constraint.support,nominalSAT:f.constraint.nominalSAT,minimumSAT:f.constraint.minimumSAT,skinNormal:f.constraint.skinNormal,navelTarget:f.constraint.navelTarget,maxMidlineConflictMm:id.endsWith('.leg')&&f.constraint.upper?Math.max(0,...solved[i].skin.map((z,j)=>z-f.constraint.upper![j])):0,maxAxillaConflictMm:(id==='torso'||id.endsWith('.arm'))&&f.constraint.upper?Math.max(0,...solved[i].skin.map((z,j)=>z-f.constraint.upper![j])):0,tag:f.st.tag}));
- return {id,region,side,rings,skinMesh:surfaceMesh(rings,'skin'),fatMesh:surfaceMesh(rings,'fat'),girthFit:fit.witness};
+ return {id,region,side,rings,skinMesh:surfaceMesh(rings,'skin'),fatMesh:surfaceMesh(rings,'fat'),girthFit:fit.witness,bending:solved[0]?.bendingReceipt};
 }
 function circumference(r:EnvelopeRing){
  let c=0;
@@ -335,15 +341,20 @@ function extremityParts(r:AnatomyRig,soft:BodySoftTissue,s:Side){
  const region='hand';
  const handBones=h.bones.filter(b=>b.kind==='carpal'||b.kind==='metacarpal'&&b.digit!==0),handMeshes=handBones.map(b=>soft.boneMeshes.get(b.id)!);
  handMeshes.push(...soft.cartilageMeshes.filter(q=>q.side===s&&q.boneIds.some(id=>handBones.some(b=>b.id===id))),...soft.handIntrinsic.filter(m=>m.side===s&&m.id.endsWith('.hypothenar')));
- const palm=measuredPalmStations(r,s,soft.boneMeshes);
- parts.push(makePart(r,soft,s+'.palm','hand',s,palm,handMeshes));
+ const palm=measuredPalmStations(r,s,soft.boneMeshes),distal=palmDistalProfile(r,s),palmPart=makePart(r,soft,s+'.palm','hand',s,palm,handMeshes);
+ palmPart.palmEnd=distal;parts.push(palmPart);
  const thenar=soft.handIntrinsic.find(m=>m.side===s&&m.id.endsWith('.thenar'))!;
  parts.push(makePart(r,soft,s+'.thenar','hand',s,thenarSkinStations(r,thenar),[thenar]));
  for(let d=0;d<5;d++){
   const bones=h.bones.filter(b=>b.digit===d&&(d===0||b.kind!=='metacarpal')),meshes=bones.map(b=>soft.boneMeshes.get(b.id)!);
   meshes.push(...soft.cartilageMeshes.filter(q=>q.side===s&&q.boneIds.some(id=>bones.some(b=>b.id===id))));
   const st=measuredFingerStations(r,s,d,bones);
-  if(st.length>1)parts.push(makePart(r,soft,s+'.finger'+d,'hand',s,st,meshes));
+  if(st.length>1){
+   const part=makePart(r,soft,s+'.finger'+d,'hand',s,st,meshes);
+   if(d>0){const adjacent=distal.webSplits.filter(q=>q.pair===d||q.pair===d-1),start=dot(difference(st[0].p,distal.origin),distal.axis);
+    part.webBlendSpanMm=Math.max(4,...adjacent.map(q=>q.targetAxialMm-start));}
+   parts.push(part);
+  }
  }
  const ext=foot.targets.external,heel=foot.heel,ball=foot.head[0][2],mid=foot.head[2][0];
  const heelY=foot.targets.heelPad+foot.targets.calcaneus[4]*.45,headY=Math.max(...foot.head.map(p=>p[1]));
@@ -427,7 +438,7 @@ function partField(part:EnvelopePart):PartField{
   const a=part.rings[i],dx=b.p[0]-a.p[0],dy=b.p[1]-a.p[1],dz=b.p[2]-a.p[2];
   const chord=Math.max(.001,Math.hypot(dx,dy,dz)),length=part.id==='torso'?Math.max(.001,Math.abs(dy)):chord;return {a,b,dx,dy,dz,inv:1/(chord*chord),length,index:i};
  });
- return {part,segments,lo,hi,blend:part.id.endsWith('.palm')?3:part.id.endsWith('.thenar')?3:part.id.includes('.finger')?1.5:part.id.endsWith('.foot')?14:part.region==='foot'?7:16,proxBlend:Math.min(...part.rings[0].skin),proxSpan:Math.max(1,dist(part.rings[0].p,part.rings[Math.min(3,part.rings.length-1)].p))};
+ return {part,segments,lo,hi,blend:part.id.endsWith('.palm')?3:part.id.endsWith('.thenar')?3:part.id.includes('.finger')?1.5:part.id.endsWith('.foot')?14:part.region==='foot'?7:16,proxBlend:Math.min(...part.rings[0].skin),proxSpan:part.webBlendSpanMm??Math.max(1,dist(part.rings[0].p,part.rings[Math.min(3,part.rings.length-1)].p))};
 }
 function fieldsAt(f:PartField,x:number,y:number,z:number):[number,number,number]{
  let best=Infinity,t=0,seg=f.segments[0],qx=0,qy=0,qz=0,raw=0;
@@ -472,7 +483,16 @@ function fieldsAt(f:PartField,x:number,y:number,z:number):[number,number,number]
  const first=f.part.rings[0],last=f.part.rings.at(-1)!;
  // Enforce both global anatomical end planes regardless of which
  // bent centerline segment supplied the radial interpolation.
- const axial=Math.max(-dot(difference([x,y,z],first.p),first.axis),dot(difference([x,y,z],last.p),last.axis));
+ let distal=dot(difference([x,y,z],last.p),last.axis);
+ if(f.part.palmEnd){
+  const p=f.part.palmEnd,q=difference([x,y,z],p.origin),xx=dot(q,p.transverse),yy=dot(q,p.axis),rows=p.knots;
+  let j=1;while(j<rows.length-1&&xx>rows[j][0])j++;
+  const a=rows[j-1],b=rows[j],t=clamp((xx-a[0])/Math.max(.001,b[0]-a[0]),0,1),end=a[1]+(b[1]-a[1])*t;
+  // Actual MCP arc drops toward little finger. A single end plane
+  // across all four bases generated the old rectangular palm shelf.
+  distal=yy-end;
+ }
+ const axial=Math.max(-dot(difference([x,y,z],first.p),first.axis),distal);
  // Extend endcaps modestly at anatomical joins. At distal tips a
  // rounded cap follows the section instead of a planar exposed disk.
  const terminal=f.part.id.includes('.finger')||f.part.id.includes('.toe');

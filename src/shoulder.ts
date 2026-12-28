@@ -3,6 +3,7 @@ import { sternumMeshes,type SternumSpec } from './sternum.ts';
 import { cross,dot,difference,move,vectorUnit } from './postcranial.ts';
 import {humeralHeadTargets,capExtreme} from './humeralHead.ts';
 import { SCAPULA_TARGETS,CLAVICLE_LENGTH,CLAVICLE_TARGETS } from './shoulderFit.ts';
+import {ribMesh,type RibSpec} from './ribs.ts';
 
 type Side=1|-1;
 type Field=(x:number,y:number,z:number)=>number;
@@ -19,9 +20,9 @@ export const scapulaLocal=(sex:SexProfile,statureMm:number)=>{
   return q.landmarksMm.map(p=>p.map(v=>v*height/q.meanHeightMm) as Vec3);
 };
 
-export function clavicleTargets(statureMm:number){
+export function clavicleTargets(statureMm:number,chordOverride?:number){
   const p=CLAVICLE_LENGTH,h=clamp(statureMm,...p.heightRange);
-  const chord=clamp(p.lengthMean+p.slope*(h-p.heightMean),...p.lengthRange);
+  const chord=clamp(chordOverride??(p.lengthMean+p.slope*(h-p.heightMean)),...p.lengthRange);
   const dimensions=Object.fromEntries(Object.entries(CLAVICLE_TARGETS).map(([name,v])=>[name,v.mean+v.slope*(chord-p.lengthMean)])) as Record<keyof typeof CLAVICLE_TARGETS,number>;
   return {chord,...dimensions};
 }
@@ -35,17 +36,23 @@ export interface ScapulaSpec {
 }
 export interface ShoulderGirdle {
   clavicle:ClavicleSpec;scapula:ScapulaSpec;humeralCenter:Vec3;humeralSupport:number;referenceGap:number;glenoidDepth:number;acReferenceGap:number;acLandmarkOffset:number;scReferenceGap:number;scRegistrationOffset:number;
+  scapulaPacking?:{upwardDeg:number;anteriorTiltDeg:number;internalRotationDeg:number;initialIntrusionVertices:number;actualIntrusionVertices:number;initialMaxIntrusionMm:number;actualMaxIntrusionMm:number;sampledRibVertices:number;minFieldMarginMm:number;};
+  widthCalibration?:{targetBiacromialMm:number;actualBiacromialProxyMm:number;residualMm:number;sourceChordMm:number;actualChordMm:number;retractionDeg:number;sourceChordSDMm:number;sourceRetractionSDDeg:number;bounded:boolean;};
 }
 /** Use upright cohort reference angles, same standing anatomical triad as
  * scapula data. Surface joint landmarks are still registration proxies. */
-export function buildShoulder(sex:SexProfile,side:Side,statureMm:number,sternum:SternumSpec,humeralHeadDiameter:number):ShoulderGirdle{
+const scapulaAngles=(sex:SexProfile):[number,number,number]=>sex==='male'?[10,10,29]:[11,7,31];
+function scapulaAxes(side:Side,angles:[number,number,number]):[Vec3,Vec3,Vec3]{
+ const [ur,at,ir]=angles.map(rad),x:Vec3=[1,0,0],y:Vec3=[0,1,0],z:Vec3=[0,0,1],orient=(p:Vec3)=>{const a=rotate(rotate(rotate(p,x,at),z,ur),y,-ir);return [side*a[0],a[1],a[2]] as Vec3;};return [orient(x),orient(y),orient(z)];
+}
+function buildShoulderAt(sex:SexProfile,side:Side,statureMm:number,sternum:SternumSpec,humeralHeadDiameter:number,chord?:number,retractionDeg=23,angles=scapulaAngles(sex)):ShoulderGirdle{
   const male=sex==='male';
   const mirror=(p:Vec3):Vec3=>[side*p[0],p[1],p[2]];
-  const elevation=rad(male?8:6),retraction=rad(23);
+  const elevation=rad(male?8:6),retraction=rad(retractionDeg);
   const axis=mirror([Math.cos(elevation)*Math.cos(retraction),Math.sin(elevation),-Math.cos(elevation)*Math.sin(retraction)]);
   const anterior=vectorUnit(mirror([Math.sin(retraction),0,Math.cos(retraction)]));
   const up=vectorUnit(mirror([-Math.sin(elevation)*Math.cos(retraction),Math.cos(elevation),Math.sin(elevation)*Math.sin(retraction)]));
-  const targets=clavicleTargets(statureMm);
+  const targets=clavicleTargets(statureMm,chord);
   // Our manubrial top is a center rather than the SC articular facet.
   // Reference the superior lateral end, not the previous fixed shoulder width.
   const referenceLength=clavicleTargets(male?1714:1570).chord;
@@ -64,10 +71,7 @@ export function buildShoulder(sex:SexProfile,side:Side,statureMm:number,sternum:
   // Anatomical plane orientation: upward rotation about posterior/anterior axis,
   // then anterior tilt about the lateral axis, followed by internal rotation
   // about superior axis, mirrored for the right side. Cohort angles are posture priors.
-  const ur=rad(male?10:11),at=rad(male?10:7),ir=rad(male?29:31);
-  const x:Vec3=[1,0,0],y:Vec3=[0,1,0],z:Vec3=[0,0,1];
-  const orient=(p:Vec3)=>mirror(rotate(rotate(rotate(p,x,at),z,ur),y,-ir));
-  const axes:[Vec3,Vec3,Vec3]=[orient(x),orient(y),orient(z)];
+  const axes=scapulaAxes(side,angles);
   const local=scapulaLocal(sex,statureMm);
   const map=(p:Vec3)=>add(add(scale(axes[0],p[0]),scale(axes[1],p[1])),scale(axes[2],p[2]));
   // #26 is the medial inner acromial angle, a dorsal AC attachment proxy.
@@ -92,6 +96,79 @@ export function buildShoulder(sex:SexProfile,side:Side,statureMm:number,sternum:
   const glenoidDepth=Math.max(.6,-dot(difference(world[18],glenoid),n));
   const humeralCenter=move(glenoid,n,humeralSupport+referenceGap-glenoidDepth);
   return {clavicle,scapula:{id:id+'.scapula',side,local,world,origin,axes,glenoid,glenoidNormal:n},humeralCenter,humeralSupport,referenceGap,glenoidDepth,acReferenceGap,acLandmarkOffset,scReferenceGap,scRegistrationOffset};
+}
+
+/** Match the living biacromial measurement to the actual acromial
+ * landmark. Bony proxy differs from surface palpation; all residuals
+ * are reported. Chord varies inside independently observed ranges;
+ * retraction varies within the standing CT cohort 23±5°.
+ * Yang et al. 2017 CT n50/sex, F chord SD13mm, M SD9mm.
+ */
+export function buildShoulder(sex:SexProfile,side:Side,statureMm:number,sternum:SternumSpec,humeralHeadDiameter:number,targetBreadthMm?:number,widthControl=0,ribs?:RibSpec[]):ShoulderGirdle{
+ const base=buildShoulderAt(sex,side,statureMm,sternum,humeralHeadDiameter);
+ if(targetBreadthMm===undefined&&!widthControl)return base;
+ const actual=(g:ShoulderGirdle)=>Math.abs(g.scapula.world[24][0])*2,L0=base.clavicle.targets.chord,baseline=actual(base),target=targetBreadthMm??(baseline+2*widthControl*(sex==='female'?13:9)*Math.cos(rad(23))),
+  sigma=sex==='female'?13:9,angleSD=5,e=rad(sex==='male'?8:6),Lmin=Math.max(CLAVICLE_LENGTH.lengthRange[0],L0-1.644854*sigma),Lmax=Math.min(CLAVICLE_LENGTH.lengthRange[1],L0+1.644854*sigma),
+  Rmin=23-1.644854*angleSD,Rmax=23+1.644854*angleSD;
+ const optimize=(origin:ShoulderGirdle,originRet:number)=>{
+  const baseActual=actual(origin),originL=origin.clavicle.targets.chord,baseProjected=originL*Math.cos(e)*Math.cos(rad(originRet));
+  let best=Infinity,ret=23,L=L0;
+  for(let q=Rmin;q<=Rmax+.25;q+=.5){
+   const c=Math.cos(e)*Math.cos(rad(q)),l=clamp((baseProjected+(target-baseActual)/2)/c,Lmin,Lmax),
+     error=baseActual+2*(c*l-baseProjected)-target,loss=(error/2)**2+((l-L0)/sigma)**2+((q-23)/angleSD)**2;
+   if(loss<best){best=loss;ret=q;L=l;}
+  }return {ret,L};
+ };
+ let g=base,rotation=23,bestResidual=Math.abs(baseline-target);
+ for(let i=0;i<3&&bestResidual>.40;i++){
+  const q=optimize(g,rotation),candidate=buildShoulderAt(sex,side,statureMm,sternum,humeralHeadDiameter,q.L,q.ret),error=Math.abs(actual(candidate)-target);
+  if(error>=bestResidual-.04)break;
+  g=candidate;rotation=q.ret;bestResidual=error;
+ }
+ if(ribs?.length){
+  // The scapulothoracic articulation has no direct bony joint. Vary
+  // the true scapula orientation around its registered AC contact,
+  // inside standing CT normal angle ranges, against actual rib meshes.
+  const defaults=scapulaAngles(sex),sd=[5,5,6],local=g.scapula.local,field=scapulaField(local),
+   nearMin=g.scapula.world.reduce((a,p)=>a.map((x,i)=>Math.min(x,p[i])) as Vec3,[Infinity,Infinity,Infinity]),
+   nearMax=g.scapula.world.reduce((a,p)=>a.map((x,i)=>Math.max(x,p[i])) as Vec3,[-Infinity,-Infinity,-Infinity]),
+   all:Vec3[]=[],sample:Vec3[]=[];
+  for(const rib of ribs.filter(q=>q.side===side&&q.level<=9)){
+   const mesh=ribMesh(rib);
+   for(let i=0;i<mesh.positions.length/3;i++){
+    const p=Array.from(mesh.positions.slice(i*3,i*3+3)) as Vec3;
+    if(!p.every((x,j)=>x>=nearMin[j]-45&&x<=nearMax[j]+45))continue;
+    all.push(p);if(i%3===0)sample.push(p);
+   }
+  }
+  const evalAt=(axes:[Vec3,Vec3,Vec3],origin:Vec3,points:Vec3[])=>{
+   let intr=0,worst=0,min=Infinity,deficit=0;for(const p of points){
+    const d=field(...axes.map(a=>dot(difference(p,origin),a)) as Vec3);min=Math.min(min,d);
+    if(d<-.5){intr++;worst=Math.max(worst,-d);}
+    deficit+=Math.max(0,.75-d)**2;
+   }return {intr,worst,min,deficit};
+  };
+  const start=evalAt(g.scapula.axes,g.scapula.origin,all);
+  let angles=defaults.slice() as [number,number,number],selectedAngles=angles.slice() as [number,number,number];
+  for(let cycle=0;cycle<2;cycle++){
+   const pivot=move(g.clavicle.ac,g.clavicle.axis,g.acLandmarkOffset),
+    receipt=(a:[number,number,number])=>{const axes=scapulaAxes(side,a),q=local[25],origin=difference(pivot,add(add(scale(axes[0],q[0]),scale(axes[1],q[1])),scale(axes[2],q[2]))),v=evalAt(axes,origin,sample);
+     return 40*Math.max(0,.75-v.min)**2+v.deficit/Math.max(1,sample.length)*30+a.reduce((n,x,i)=>n+((x-defaults[i])/sd[i])**2,0);};
+   let best=receipt(angles);
+   for(const step of [4,2,1,.5])for(let pass=0;pass<2;pass++)for(let j=0;j<3;j++)for(const sign of [-1,1]){
+    const a=angles.slice() as [number,number,number];a[j]=clamp(a[j]+sign*step,defaults[j]-1.644854*sd[j],defaults[j]+1.644854*sd[j]);const loss=receipt(a);
+    if(loss<best-.0001){best=loss;angles=a;}
+   }
+   const candidate=buildShoulderAt(sex,side,statureMm,sternum,humeralHeadDiameter,g.clavicle.targets.chord,rotation,angles),actual=evalAt(candidate.scapula.axes,candidate.scapula.origin,all);
+   if(actual.worst<=evalAt(g.scapula.axes,g.scapula.origin,all).worst+.01){g=candidate;selectedAngles=angles.slice() as [number,number,number];}else angles=selectedAngles.slice() as [number,number,number];
+   if(actual.min>.5)break;
+  }
+  const end=evalAt(g.scapula.axes,g.scapula.origin,all);
+  g.scapulaPacking={upwardDeg:selectedAngles[0],anteriorTiltDeg:selectedAngles[1],internalRotationDeg:selectedAngles[2],initialIntrusionVertices:start.intr,actualIntrusionVertices:end.intr,initialMaxIntrusionMm:start.worst,actualMaxIntrusionMm:end.worst,sampledRibVertices:all.length,minFieldMarginMm:end.min};
+ }
+ g.widthCalibration={targetBiacromialMm:target,actualBiacromialProxyMm:actual(g),residualMm:actual(g)-target,sourceChordMm:L0,actualChordMm:g.clavicle.targets.chord,retractionDeg:rotation,
+  sourceChordSDMm:sigma,sourceRetractionSDDeg:angleSD,bounded:Math.abs(g.clavicle.targets.chord-Lmin)<.1||Math.abs(g.clavicle.targets.chord-Lmax)<.1||Math.abs(rotation-Rmin)<.25||Math.abs(rotation-Rmax)<.25};
+ return g;
 }
 
 // Exact triangle-distance witness for the small sternal surface.
@@ -157,7 +234,7 @@ function scRegistration(sternum:SternumSpec,c:ClavicleSpec,gap:number){
 // a universal offset or an arbitrarily padded shoulder width.
 const acOffsetCache=new Map<string,number>();
 function acRegistrationOffset(c:ClavicleSpec,local:Vec3[],axes:[Vec3,Vec3,Vec3],gap:number){
-  const key=JSON.stringify([c.side,local,c.targets,gap]),old=acOffsetCache.get(key);
+  const key=JSON.stringify([c.side,local,c.targets,c.axis,c.up,c.anterior,axes,gap]),old=acOffsetCache.get(key);
   if(old!==undefined)return old;
   const field=scapulaField(local),m=clavicleMesh(c,32,16),a=axes.map(v=>dot(v,c.axis)) as Vec3;
   const pts:Vec3[]=[];

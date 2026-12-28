@@ -5,6 +5,7 @@
 import type {Vec3} from './anatomy.ts';
 import type {RingConstraint,SurfaceRingResult} from './skinSurfaceFit.ts';
 import {difference,dot,cross,move} from './postcranial.ts';
+import {projectSkinBending,type BendingReceipt} from './skinBending.ts';
 export interface SkinMembraneFrame {p:Vec3;u:Vec3;v:Vec3;axis:Vec3;}
 const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x));
 const lerp=(a:number,b:number,t:number)=>a+(b-a)*t;
@@ -112,11 +113,28 @@ export function solveAbsoluteSkinMembrane(constraints:RingConstraint[],frames:Sk
   relax(55);
   for(let i=0;i<count;i++)for(let j=0;j<N;j++)skin[i][j]=radii[i][j]+feat[i][j];
  }
- // Final small numerical closure of the actual normal skin thickness.
- for(let i=0;i<count;i++)for(let j=0;j<N;j++){
-  const q=constraints[i],c=cosine(i,j),allowance=(q.minimumSAT?.[j]??Math.max(.12,q.nominalSAT[j]*.30));
-  skin[i][j]=Math.max(skin[i][j],q.support[j]+.07+(q.skinNormal[j]+allowance)/c);
+ // The physical surface must bridge a sharp obstacle without printing
+ // every attached muscle and cortical ridge. Constrain absolute
+ // curvature before the normal-thickness fat/cutis interfaces are made.
+ // This raises only surface volume, never reduces underlying support.
+ let bendingReceipt:BendingReceipt|undefined;
+ const originalSurface=skin.map(q=>q.slice()),region=constraints[0].curvatureRegion;
+ for(let pass=0;pass<(region?2:1);pass++){
+  // Closure after updated surface normal; every actual support is
+  // authoritative over a requested external tape.
+  for(let i=0;i<count;i++)for(let j=0;j<N;j++){
+   const q=constraints[i],c=cosine(i,j),allowance=(q.minimumSAT?.[j]??Math.max(.12,q.nominalSAT[j]*.30));
+   skin[i][j]=Math.max(skin[i][j],q.support[j]+.07+(q.skinNormal[j]+allowance)/c);
+  }
+  if(region){
+   const v=skin.map((q,i)=>q.map((r,j)=>r-feat[i][j])),ceiling=hi.map((q,i)=>q.map((z,j)=>Math.max(z,v[i][j]))),
+    receipt=projectSkinBending(v,reference,ceiling,frames,region);
+   for(let i=0;i<count;i++)for(let j=0;j<N;j++)skin[i][j]=v[i][j]+feat[i][j];
+   bendingReceipt={...receipt,projectedConstraints:(bendingReceipt?.projectedConstraints??0)+receipt.projectedConstraints,
+    iterations:(bendingReceipt?.iterations??0)+receipt.iterations};
+  }
  }
+ if(bendingReceipt){const delta=skin.flatMap((q,i)=>q.map((v,j)=>v-originalSurface[i][j]));bendingReceipt.maxAddedMm=Math.max(0,...delta);bendingReceipt.meanAddedMm=delta.reduce((a,b)=>a+b,0)/delta.length;}
  return constraints.map((q,i)=>{
   const fat:number[]=[],inner:number[]=[],st:number[]=[],sat:number[]=[];let residual=0;
   for(let j=0;j<N;j++){
@@ -124,6 +142,6 @@ export function solveAbsoluteSkinMembrane(constraints:RingConstraint[],frames:Sk
    skin[i][j]=Math.max(skin[i][j],deep+cutis);const fascia=Math.min(deep-.03,Math.max(.25,q.support[j],deep-q.nominalSAT[j]/c));
    fat.push(deep);inner.push(fascia);st.push((skin[i][j]-deep)*c);sat.push((deep-fascia)*c);residual=Math.max(residual,q.support[j]-fascia);
   }
-  return {skin:skin[i],fat,inner,fatMeanMm:sat.reduce((a,b)=>a+b,0)/N,skinMeanMm:st.reduce((a,b)=>a+b,0)/N,maxSupportResidualMm:Math.max(0,residual)};
+  return {skin:skin[i],fat,inner,fatMeanMm:sat.reduce((a,b)=>a+b,0)/N,skinMeanMm:st.reduce((a,b)=>a+b,0)/N,maxSupportResidualMm:Math.max(0,residual),bendingReceipt:i===0?bendingReceipt:undefined};
  });
 }

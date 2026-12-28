@@ -5,6 +5,7 @@ import type {MuscleAttachment,MuscleGeometry,TissueMesh} from './bodySoftTissue.
 import type {WallMuscle} from './bodyWall.ts';
 import type {VisceralVolume} from './visceralCavity.ts';
 import {ABDOMINAL_WALL_FIT as FIT} from './abdominalWallFit.ts';
+import {regionalMuscularity} from './bodyComposition.ts';
 import {sagittalProfile,axillaLandmark,externalTorsoDepthAt} from './skinSurfaceFit.ts';
 import {dot,cross,difference} from './postcranial.ts';
 
@@ -216,7 +217,7 @@ export function buildAbdominalLayers(r:AnatomyRig,side:Side,bones:Map<string,Tis
   }));
   const mesh=shell(nodes);return {nodes,mesh,ml:Math.abs(volume(mesh)),local:measuredNormal(nodes,site)};
  };
- const thicknessTarget=(name:Layer)=>localThickness(r,side,name)+localThicknessSD(r,side,name)*r.params.muscleMass;
+ const thicknessTarget=(name:Layer)=>localThickness(r,side,name)+localThicknessSD(r,side,name)*regionalMuscularity(r,'trunk');
  const measuredDepth=(name:Layer,previous:(Node|undefined)[][][])=>{
   const target=thicknessTarget(name),source=build(name,previous,1);if(!source.local.withinSite)return source;let lo=.025,hi=2;
   while(build(name,previous,hi).local.normal<target&&hi<8)hi*=2;

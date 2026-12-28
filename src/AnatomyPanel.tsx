@@ -290,6 +290,8 @@ export function AnatomyPanel({
               {([
                 ['femurLength', `Бедренная FBL · ${m.FBL.toFixed(0)}`],
                 ['humerusLength', `Плечевая HML · ${m.HML.toFixed(0)}`],
+                ['shoulderBreadthControl', 'Ширина плеч: уже / шире'],
+                ['hipBreadthControl', 'Ширина бёдер при том же обхвате'],
                 ['pelvicBreadth', `Таз BIB · ${m.BIB.toFixed(0)}`],
                 ['acetabularVersion', `Впадина: антеверсия APP · ${bodyRig.pelvisAnatomy.acetabulum.app.anteversionDeg.toFixed(1)}°`],
                 ['acetabularInclination', `Впадина: наклон APP · ${bodyRig.pelvisAnatomy.acetabulum.app.inclinationDeg.toFixed(1)}°`],

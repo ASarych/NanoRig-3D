@@ -17,6 +17,7 @@ import {buildVisceralCavity,type VisceralVolume} from './visceralCavity.ts';
 import {buildIntrinsicHandTissues,type HandIntrinsic} from './handSkin.ts';
 import {buildGlutealLayers} from './glutealSheet.ts';
 import {localSAT,localSkin} from './skinFit.ts';
+import {regionalAdiposity,regionalMuscularity} from './bodyComposition.ts';
 import {LOWER_EXACT_SHAPES} from './lowerMuscleShape.ts';
 import {TRUNK_MUSCLE_FIT,TRUNK_SHEET_FIT,CUFF_SOURCE_VOLUME_SPLIT} from './trunkMuscleFit.ts';
 import {sagittalProfile,axillaSeparationReference,naturalWaistDimensions,externalTorsoDepthAt,navelLandmark} from './skinSurfaceFit.ts';
@@ -152,7 +153,8 @@ function targetVolume(r:AnatomyRig,name:RiemName,bones:Record<BoneName,BoneVolum
  else if(dtiNames[name]){v=dtiVolume(dtiNames[name]!,k,length);model='Charles DTI subject-held-out volume; rejected Riem row';}
  else{v=mean[k]*b.predictorMl/b.sourceReferenceMl;model='Riem Table 3 mean × local bone-volume ratio; geometric prior';}
  const delta=accepted?sd[k]*Math.sqrt(Math.max(0,1-r2)):sd[k];
- return {volume:Math.max(mean[k]*.25,v+r.params.muscleMass*delta),model,r2:accepted?r2:null};
+ const region=bone==='Humerus'||bone==='Ulna'?'arm':bone==='Femur'||bone==='Tibia'?'leg':bone==='Pelvis'?'hip':'trunk',q=regionalMuscularity(r,region);
+ return {volume:Math.max(mean[k]*.25,v+q*delta),model,r2:accepted?r2:null};
 }
 type Ring={p:Vec3;a:number;b:number;u:Vec3;v:Vec3;outline?:readonly number[]};
 function sectionPoint(r:Ring,t:number):Vec3{
@@ -505,7 +507,7 @@ function externalTargets(r:AnatomyRig){
  return result;
 }
 function fatThickness(r:AnatomyRig){
- const sex=r.params.sexProfile,q=r.params.adiposity,s=(k:Parameters<typeof localSAT>[1])=>localSAT(sex,k,q);
+ const sex=r.params.sexProfile,s=(k:Parameters<typeof localSAT>[1])=>localSAT(sex,k,regionalAdiposity(r,k));
  const upper=(s('upperArmFront')+s('upperArmBack'))/2,thigh=(s('thighFront')+s('thighOuter'))/2;
  return {upperArm:upper,forearm:(s('forearmFront')+s('forearmBack'))/2,thigh,calf:(s('calfMedial')+s('calfLateral'))/2,torso:(s('abdomen')+s('back'))/2,hip:(s('hip')+s('buttock'))/2,shoulder:upper};
 }

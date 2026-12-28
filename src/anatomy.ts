@@ -1,3 +1,4 @@
+import {regionalMuscularity} from './bodyComposition.ts';
 import {solveBodyInverse,effectiveBodyParameters,inverseOsteometricTargets,refinePhysicalAxes,recordFinalSkeletalCalibration,type PhysicalAxes,type BodyInverseReceipt} from './bodyInverse.ts';
 import {faceMuscleField,faceMuscleSupportPoints} from './faceMuscles.ts';
 import {headCartilageFields,buildHeadCartilage} from './headCartilage.ts';
@@ -51,6 +52,8 @@ export const ANATOMY_MORPH_KEYS = [
   'femurLength',
   'humerusLength',
   'pelvicBreadth',
+  'shoulderBreadthControl',
+  'hipBreadthControl',
   'acetabularVersion',
   'acetabularInclination',
   'spineReference',
@@ -85,6 +88,8 @@ export interface AnatomyParams {
   femurLength:number;
   humerusLength:number;
   pelvicBreadth:number;
+  shoulderBreadthControl:number; // conditional width residual if exterior direct profile active
+  hipBreadthControl:number;
   acetabularVersion:number;
   acetabularInclination:number;
   spineReference:number;
@@ -130,6 +135,8 @@ export const DEFAULT_ANATOMY_PARAMS: AnatomyParams = {
   femurLength:0,
   humerusLength:0,
   pelvicBreadth:0,
+  shoulderBreadthControl:0,
+  hipBreadthControl:0,
   acetabularVersion:0,
   acetabularInclination:0,
   spineReference:0,
@@ -153,7 +160,7 @@ export const DEFAULT_ANATOMY_PARAMS: AnatomyParams = {
 
 /** Example adult exterior target. Skeleton/tissues are conditioned
  * automatically from all paired anthropometry and the other controls. */
-export const FEMALE_90_60_90_PARAMS:Partial<AnatomyParams>={sexProfile:'female',chestCircumferenceMm:900,waistCircumferenceMm:600,hipCircumferenceMm:900,breastProjectionMm:40};
+export const FEMALE_90_60_90_PARAMS:Partial<AnatomyParams>={sexProfile:'female',chestCircumferenceMm:900,waistCircumferenceMm:600,hipCircumferenceMm:900,breastProjectionMm:40,shoulderBreadthControl:-1,hipBreadthControl:1};
 
 export interface SexProfileSpec {
   id: SexProfile;
@@ -614,8 +621,8 @@ function assembleAnatomyRig(requested:AnatomyParams,bodyInverse?:BodyInverseRece
   const ribs=buildRibs(vertebrae,ribDemo);
   const sternum=buildSternum(params.sexProfile,ribs);
   const shoulderGirdle={
-    left:buildShoulder(params.sexProfile,1,anthropometryStatureMm,sternum,postcranial.HHD),
-    right:buildShoulder(params.sexProfile,-1,anthropometryStatureMm,sternum,postcranial.HHD),
+    left:buildShoulder(params.sexProfile,1,anthropometryStatureMm,sternum,postcranial.HHD,bodyInverse?.predicted.biacromialbreadth,params.shoulderBreadthControl,bodyInverse?ribs:undefined),
+    right:buildShoulder(params.sexProfile,-1,anthropometryStatureMm,sternum,postcranial.HHD,bodyInverse?.predicted.biacromialbreadth,params.shoulderBreadthControl,bodyInverse?ribs:undefined),
   };
   const buildBodySide=(side:-1|1)=>{
     const g=side===1?shoulderGirdle.left:shoulderGirdle.right;
@@ -958,7 +965,7 @@ export function evaluateBoneFieldsLocal(px:number,py:number,pz:number,rig:Anatom
 // Evaluate the independent tissues at head-local coordinates, in mm.
 function evaluateHeadTissuesInternal(px: number, py: number, pz: number, rig: AnatomyRig,rawOnly=false): TissueSample & {nasal:number;earSkin:number} {
   const {params,profile,sx,sy,sz,orbit,left,right,midline}=rig;
-  const cs=profile.cranialScale,muscleScale=1+.22*params.muscleMass,fatScale=1+.35*params.adiposity;
+  const cs=profile.cranialScale,muscleScale=1+.22*regionalMuscularity(rig,'head'),fatScale=1+.35*params.adiposity;
   const {bone,cranium,mandible,vx,vy,vz,odx,ody,odz,sides}=evaluateBoneFieldsLocal(px,py,pz,rig);
   // --- 2. MUSCLE & TENDON FIELD ---
   let muscle = 1e4;

@@ -7,6 +7,7 @@ import {handWorld} from './hand.ts';
 import {HAND_SKIN_REFERENCE as R} from './handSkinFit.ts';
 import {cross,difference,dot,move,vectorUnit} from './postcranial.ts';
 import {DISTAL_FIT} from './distalFit.ts';
+import {HAND_WEB} from './handWebFit.ts';
 type Side='left'|'right';
 const mul=(a:Vec3,t:number)=>move([0,0,0],a,t),add=(a:Vec3,b:Vec3)=>move(a,b,1),mix=(a:number,b:number,t:number)=>a+(b-a)*t,clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x));
 const lerp=(a:Vec3,b:Vec3,t:number)=>move(a,difference(b,a),t),mid=(b:HandBone)=>lerp(b.start,b.end,.5);
@@ -32,6 +33,15 @@ function mri(r:AnatomyRig,s:Side){
 export function handSkinMeasurements(r:AnatomyRig,s:Side){
  return {...mri(r,s),handBreadthMm:r.hands[s].targets.handbreadth,palmCircumferenceMm:fitDistal(r,'handcircumference'),
   wristCircumferenceMm:r.bodyInverse?.predicted.wristcircumference??fitDistal(r,'wristcircumference')};
+}
+export interface PalmDistalProfile {origin:Vec3;axis:Vec3;transverse:Vec3;knots:[number,number][];webSplits:{pair:number;targetAxialMm:number;spanMm:number;}[];}
+export function palmDistalProfile(r:AnatomyRig,s:Side):PalmDistalProfile{
+ const h=r.hands[s],m=h.registration.mcp.slice(1).map(p=>local(h,p)),cap=capCenter(h),mean=m.reduce((n,p)=>n+p[1]/4,0),
+  offset=(70-R.mcpPlaneMm)*(mean-cap[1])/R.mcpPlaneMm,
+  spans=h.bones.filter(b=>b.kind==='proximal'&&b.digit!==0).map(b=>Math.abs(dot(difference(b.end,b.start),h.frame[1]))),
+  webSplits=HAND_WEB.webSplits.map(q=>{const i=q.pair-1,span=(spans[i]+spans[i+1])/2*q.ratio;
+   return {pair:q.pair,targetAxialMm:(m[i][1]+m[i+1][1])/2+span,spanMm:span};});
+ return {origin:h.origin,axis:h.frame[1],transverse:h.frame[0],knots:m.map(p=>[p[0],p[1]+offset] as [number,number]),webSplits};
 }
 export function measuredPalmStations(r:AnatomyRig,s:Side,bones:Map<string,TissueMesh>):HandSkinStation[]{
  const h=r.hands[s],c=capCenter(h),mcp=h.registration.mcp.slice(1).reduce((v,p)=>v+local(h,p)[1]/4,0),
