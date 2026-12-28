@@ -164,3 +164,14 @@ mirror equality, positive volume, closed manifold connected topology.
 Six scapula instances (min/neutral/max model height for each sex) test the
 same topology and real glenoid concavity. No clinical or full-body
 visual assessment is asserted.
+
+Package 9 separates the visible geometry-derived stature from an adult
+femoral-length-conditioned stature reference and uses the latter for
+shoulder/rib size. The reference formula and remaining whole-body
+height discrepancy are documented in [CRANIOVERTEBRAL.md](CRANIOVERTEBRAL.md).
+
+After introducing the independent stature reference in CRANIOVERTEBRAL,
+the largest female profile exposed a grid-dependent false handle at
+2.3 mm extraction. The blade preview now uses 2.1 mm; the same case
+is also genus zero at 1.8 and 1.5 mm. No landmarks or anatomy
+coefficients were changed to suppress the extraction artifact.

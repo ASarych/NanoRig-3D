@@ -1,3 +1,4 @@
+import { buildCraniovertebral, condyleField, foramenMagnumField, type CraniovertebralSpec } from './upperCervical.ts';
 import { buildShoulder, type ShoulderGirdle } from './shoulder.ts';
 import { buildSternum,type SternumSpec } from './sternum.ts';
 import { buildRibs,ribDemographics,type RibDemographics,type RibSpec } from './ribs.ts';
@@ -299,6 +300,8 @@ export interface AnatomyRig {
   ribs:RibSpec[];
   sternum:SternumSpec;
   shoulderGirdle:{left:ShoulderGirdle;right:ShoulderGirdle};
+  craniovertebral:CraniovertebralSpec;
+  statureReferenceMm:number;
   statureProxyMm:number;
 }
 
@@ -507,16 +510,19 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
   const vertebrae=vertebralChain(params.spineReference,sacrumTop);
   const vc=(id:string)=>vertebrae.find(v=>v.id===id)!.center;
   const neckBaseY=vc('C7')[1];
-  // Upper cervical C1/C2 remain a gap prior; the head follows the generated C3.
-  const headOriginY=vc('C3')[1]+(profile.headOriginY-1470*hScale)-40*hScale;
-
-  const statureProxyMm=profile.statureMm+(headOriginY-profile.headOriginY);
-  const ribDemo=ribDemographics(params.sexProfile,params.ribAge,params.ribWeight,statureProxyMm);
+  const craniovertebral=buildCraniovertebral(params.sexProfile,vertebrae.find(v=>v.id==='C3')!,basion);
+  const headOrigin=craniovertebral.headOrigin;
+  const statureProxyMm=profile.statureMm+(headOrigin[1]-profile.headOriginY);
+  // Separate adult skeletal stature reference for source regressions. This
+  // is Ruff 2012 European Holocene femur maximum length RMA, not geometry
+  // and not a measurement of this generated character's external height.
+  const statureReferenceMm=(params.sexProfile==='male'?428.5:435.6)+2.72*postcranial.FML;
+  const ribDemo=ribDemographics(params.sexProfile,params.ribAge,params.ribWeight,statureReferenceMm);
   const ribs=buildRibs(vertebrae,ribDemo);
   const sternum=buildSternum(params.sexProfile,ribs);
   const shoulderGirdle={
-    left:buildShoulder(params.sexProfile,1,statureProxyMm,sternum,postcranial.HHD),
-    right:buildShoulder(params.sexProfile,-1,statureProxyMm,sternum,postcranial.HHD),
+    left:buildShoulder(params.sexProfile,1,statureReferenceMm,sternum,postcranial.HHD),
+    right:buildShoulder(params.sexProfile,-1,statureReferenceMm,sternum,postcranial.HHD),
   };
   const buildBodySide=(side:-1|1)=>{
     const g=side===1?shoulderGirdle.left:shoulderGirdle.right;
@@ -543,7 +549,7 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
     thoraxMid:vc('T6'),
     thoraxTop:vc('T1'),
     neckBase:vc('C7'),
-    headOrigin:[0,headOriginY,0],
+    headOrigin,
     left:buildBodySide(1),right:buildBodySide(-1),
   };
   const longBones:LongBoneSpec[]=[];
@@ -573,7 +579,7 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
     left,
     right,
     midline: { nasion, basion, prosthion, infradentale, gnathion, pogonion, symphysis, glabella, noseTip, subnasale, upperLip, lowerLip, menton },
-    body,postcranial,longBones,pairedBones,pelvisAnatomy,vertebrae,statureProxyMm,ribDemographics:ribDemo,ribs,sternum,shoulderGirdle,
+    body,postcranial,longBones,pairedBones,pelvisAnatomy,vertebrae,statureProxyMm,ribDemographics:ribDemo,ribs,sternum,shoulderGirdle,craniovertebral,statureReferenceMm,
   };
 }
 
@@ -740,12 +746,30 @@ export function evaluateTissuesLocal(px: number, py: number, pz: number, rig: An
   // Symphyseal mental protuberance (chin bridge connecting L/R chin landmarks)
   mandible = smin(mandible, sdSegment(px, py, pz, left.chin, right.chin, 9.2 * jawThickness, 9.2 * jawThickness), 4 * cs);
 
-  // Cervical spine column (C1 -> C5) supporting head base
+  // Keep the V19 soft-tissue neck envelope but remove its fake bone
+  // cylinder: all seven cervical vertebrae now have separate named geometry.
   const cTop: Vec3 = [0, -45 * sy, -22 * sz];
   const cBot: Vec3 = [0, -162 * sy, -18 * sz];
-  bone = smin(bone, sdSegment(px, py, pz, cTop, cBot, 23 * cs * profile.neckGracility, 25 * cs * profile.neckGracility), 7 * cs);
+  const neckEnvelope = sdSegment(px, py, pz, cTop, cBot, 23 * cs * profile.neckGracility, 25 * cs * profile.neckGracility);
+  const skinSupport=Math.min(smin(bone,neckEnvelope,7*cs),mandible);
 
-  const cranium = bone;
+  // Basicranial aperture, paired occipital condyles and a hollow neurocranial
+  // cavity. Thickness/shape of the cavity remains an explicit surface prior.
+  const base=rig.craniovertebral.skullBase,by=midline.basion[1],bz=midline.basion[2];
+  const basalArea=(1-Math.hypot(px/46,(pz-(bz-13))/35))*35;
+  bone=Math.max(bone,Math.min(by-.6-py,basalArea));
+  const innerVault=sdEllipsoid(vx,vy,vz,0,24*sy,-22*sz,61*sx,69*sy,76*sz);
+  bone=Math.max(bone,-innerVault);
+  // Bony basioccipital buttresses join each measured condylar lobe to the
+  // surrounding vault; internal shape of these attachments is unmeasured.
+  for(const sign of [-1,1]){
+    const a:Vec3=[sign*base.condyleCenterX,base.condyleCenterY+base.condyleHeight*.3,base.condyleCenterZ];
+    const b:Vec3=[sign*(base.condyleCenterX+20),by+1,base.condyleCenterZ-2];
+    bone=smin(bone,sdSegment(px,py,pz,a,b,5.5,7.0),1.8*cs);
+  }
+  bone=smin(bone,condyleField(px,py,pz,base),1.8*cs);
+  const fm=foramenMagnumField(px,py,pz,base,by);
+  const cranium=Math.max(bone,-fm);
   bone = Math.min(cranium,mandible); // preserve the two independent bone fields
 
   // --- 2. MUSCLE & TENDON FIELD ---
@@ -936,7 +960,7 @@ export function evaluateTissuesLocal(px: number, py: number, pz: number, rig: An
   const fatOffset = (2.8 + 0.6 * params.adiposity) * cs;
   const cartOffset = 1.9 * cs;
 
-  let skin = smin(bone - boneOffset, muscle - muscleOffset, 8 * cs);
+  let skin = smin(skinSupport - boneOffset, muscle - muscleOffset, 8 * cs);
   skin = smin(skin, fat - fatOffset, 8 * cs);
   skin = smin(skin, cartilage - cartOffset, 4.5 * cs);
 

@@ -20,3 +20,10 @@
 ## Checks
 
 `node --test --test-name-pattern='named vertebral' tests/anatomy.test.ts`: 66 extracted bones (22 levels × three group-reference values); each finite, connected, closed, manifold, Euler characteristic 0 (single canal), no isolated surface. Central canal remains empty on the measured axis, transverse process span max errors 1.043/1.100/0.630 mm. AP extent checked against admissible constrained target within 2.2 mm. Adjacent body intervals are positive; female reference follows same skeletal chain and changing spinal reference leaves independent postcranial measurements unchanged.
+
+Package 9 completes the named upper cervical bone geometry: C1/C2
+have separate fields with measured transverse foramina and dens;
+[CRANIOVERTEBRAL.md](CRANIOVERTEBRAL.md) describes skull-base attachment
+and the remaining posture/soft-tissue integration gaps. The older
+head-local fake neck bone is removed; current C1/C2 share the neck
+animation binding.

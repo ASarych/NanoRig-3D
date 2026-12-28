@@ -9,6 +9,7 @@ import { longBoneMesh, postcranialReference } from './postcranial';
 import { clavicleMesh, sampleScapula, scapulaWorld } from './shoulder';
 import { sternumMeshes } from './sternum';
 import { ribMesh } from './ribs';
+import { sampleUpperCervical } from './upperCervical';
 import { sampleVertebra } from './spine';
 import { hemipelvisMesh, sampleSacrumField } from './pelvis';
 import {
@@ -558,6 +559,7 @@ export class SkinnedAnatomyHuman {
     const shRx = (Math.abs(body.left.shoulder[0]) + 14 * g) * 0.001 * (0.65 + 0.35 * mGain);
     const neckR = 0.056 * profile.neckGracility * (0.88 + 0.12 * mGain);
     const neckTopY = (body.headOrigin[1] - 122 * rig.sy) * 0.001;
+    const neckTopZ = (body.headOrigin[2] - 18 * rig.sz) * 0.001;
     const pelvY = worldPos.root[1];
     const waistY = worldPos.spine1[1] + 0.015 * hScale;
     const ribLowY = worldPos.spine2[1];
@@ -576,8 +578,8 @@ export class SkinnedAnatomyHuman {
       { y: shY - 0.01 * hScale, z: 0.002, rx: shRx * 0.96, rz: chestRz * 0.88, w: [[idx.chest, 0.92], [idx.neck, 0.08]], pec: female ? 0 : 0.014 * mGain, spineFurrow: 0.008 },
       { y: shY + 0.035 * hScale, z: -0.004, rx: shRx * 0.68, rz: neckR * 1.48, w: [[idx.chest, 0.72], [idx.neck, 0.28]] },
       { y: neckBaseY, z: -0.008, rx: neckR * 1.24, rz: neckR * 1.22, w: [[idx.chest, 0.35], [idx.neck, 0.65]] },
-      { y: (neckBaseY + neckTopY) * 0.5, z: -0.011, rx: neckR * 0.98, rz: neckR * 1.02, w: [[idx.neck, 0.76], [idx.head, 0.24]] },
-      { y: neckTopY, z: -0.012, rx: neckR * 0.94, rz: neckR * 0.96, w: [[idx.neck, 0.25], [idx.head, 0.75]] },
+      { y: (neckBaseY + neckTopY) * 0.5, z: (worldPos.neck[2]+neckTopZ)/2, rx: neckR * 0.98, rz: neckR * 1.02, w: [[idx.neck, 0.76], [idx.head, 0.24]] },
+      { y: neckTopY, z: neckTopZ, rx: neckR * 0.94, rz: neckR * 0.96, w: [[idx.neck, 0.25], [idx.head, 0.75]] },
     ];
     addSkinned(buildSkinnedTorsoGeometry(torsoRings, 44, female));
 
@@ -840,6 +842,15 @@ export class SkinnedAnatomyHuman {
       geo.setIndex(new THREE.BufferAttribute(source.indices,1));geo.computeVertexNormals();
       const obj=new THREE.Mesh(geo,material);obj.name=spec.id;obj.castShadow=true;
       parent.add(obj);this.boneObjects.push(obj);this.disposables.push(geo);
+    }
+    for(const spec of [rig.craniovertebral.atlas,rig.craniovertebral.axis]){
+      const {volume,evaluate}=sampleUpperCervical(rig,spec);
+      const m=extractAnatomyLayer(volume,'bone','#ffffff',evaluate),base=rig.body.neckBase;
+      const geo=new THREE.BufferGeometry();
+      geo.setAttribute('position',new THREE.BufferAttribute(m.positions.map((v,i)=>(v+spec.center[i%3]-base[i%3])*.001),3));
+      geo.setIndex(new THREE.BufferAttribute(m.indices,1));geo.computeVertexNormals();
+      const obj=new THREE.Mesh(geo,material);obj.name=spec.id;obj.castShadow=true;
+      this.bones.neck.add(obj);this.boneObjects.push(obj);this.disposables.push(geo);
     }
     for(const spec of rig.ribs){
       const binding=spec.level>=7?'spine2':'chest';

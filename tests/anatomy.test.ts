@@ -12,6 +12,7 @@ import {
   validateAnatomyMesh,
   type AnatomyParams,
 } from '../src/anatomy.ts';
+import { atlasField,axisField,condyleField,foramenMagnumField,sampleUpperCervical } from '../src/upperCervical.ts';
 import { hemipelvisMesh, sampleSacrumField } from '../src/pelvis.ts';
 import { spineTargets, bodyHeight, sampleVertebra } from '../src/spine.ts';
 import { ribDemographics,ribTargets,ribCurve,ribBasis,ribMesh } from '../src/ribs.ts';
@@ -451,7 +452,7 @@ test('standing pectoral girdle uses measured local dimensions and connected proc
         close(l.scapula.world[i][1],rr.scapula.world[i][1]);close(l.scapula.world[i][2],rr.scapula.world[i][2]);
       }
     }
-    cases.sort((a,b)=>a.statureProxyMm-b.statureProxyMm);
+    cases.sort((a,b)=>a.statureReferenceMm-b.statureReferenceMm);
     for(const r of [cases[0],solveAnatomyRig({sexProfile}),cases.at(-1)!]){
       const s=r.shoulderGirdle.left.scapula;
       const {volume,evaluate}=sampleScapula(r,s);
@@ -460,6 +461,75 @@ test('standing pectoral girdle uses measured local dimensions and connected proc
       // The glenoid bowl is an actual concavity rather than a convex head cap.
       const f=scapulaField(s.local);
       assert.ok(f(0,0,0)>0);
+    }
+  }
+});
+
+
+test('craniovertebral atlas axis and basicranial apertures replace dummy neck bone',()=>{
+  const close=(a:number,b:number,eps=1e-6)=>assert.ok(Math.abs(a-b)<eps,`${a} != ${b}`);
+  function topology(m:{positions:Float32Array;indices:Uint32Array},expectedEuler?:number){
+    const n=m.positions.length/3,edges=new Map<number,number>(),parent=Array.from({length:n},(_,i)=>i);
+    const find=(i:number)=>{while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i];}return i;};
+    let volume=0;
+    for(let i=0;i<m.indices.length;i+=3){
+      const [a,b,c]=Array.from(m.indices.slice(i,i+3),x=>Array.from(m.positions.slice(3*x,3*x+3)));
+      volume+=a[0]*(b[1]*c[2]-b[2]*c[1])+a[1]*(b[2]*c[0]-b[0]*c[2])+a[2]*(b[0]*c[1]-b[1]*c[0]);
+      for(let j=0;j<3;j++){const u=m.indices[i+j],v=m.indices[i+(j+1)%3],k=Math.min(u,v)*n+Math.max(u,v);
+        assert.ok(u!==v&&u<n&&v<n);edges.set(k,(edges.get(k)||0)+1);parent[find(u)]=find(v);}
+    }
+    assert.ok(m.positions.every(Number.isFinite)&&volume>0);
+    assert.ok([...edges.values()].every(v=>v===2));
+    assert.equal(new Set(parent.map((_,i)=>find(i))).size,1,'all named anatomy connected');
+    if(expectedEuler!==undefined)assert.equal(n-edges.size+m.indices.length/3,expectedEuler);
+  }
+  for(const sexProfile of ['male','female'] as const){
+    for(const spineReference of [-1,0,1]){
+      const r=solveAnatomyRig({sexProfile,spineReference}),c=r.craniovertebral,a=c.atlas.dimensions,b=c.axis.dimensions;
+      const c3=r.vertebrae.find(v=>v.id==='C3')!;
+      close(c.axis.center[1]-b.bodyHeight/2-c3.center[1]-bodyHeight(c3.dimensions)/2,4.94);
+      close(c.atlas.center[1]-a.massHeight/2-(c.axis.center[1]+b.bodyHeight/2),c.aaI);
+      const basion=r.midline.basion.map((v,i)=>v+r.body.headOrigin[i]);
+      close(Math.hypot(...basion.map((v,i)=>v-c.axis.densTip[i])),c.bdi);
+      const x=c.skullBase.condyleCenterX,y=c.skullBase.condyleCenterY,z=c.skullBase.condyleCenterZ;
+      close(y-c.skullBase.condyleHeight/2+r.body.headOrigin[1]-(c.atlas.center[1]+a.massHeight/2),c.aoI);
+      const tan=Math.tan(b.densTilt*Math.PI/180),dy=c.atlas.center[1]-c.axis.center[1];
+      const densFrontLocal=-(dy-b.bodyHeight/2)*tan+b.densDepth/2;
+      close(c.atlas.center[2]+a.canalAP/2-(c.axis.center[2]+densFrontLocal),c.adI);
+      const af=atlasField(a),bf=axisField(c.axis);
+      assert.ok(af(0,0,a.canalAP/2-.35)>0&&af(0,0,a.canalAP/2+.35)<0);
+      assert.ok(bf(0,dy,densFrontLocal-.3)<0&&bf(0,dy,densFrontLocal+.3)>0);
+      for(const y of [-4,0,4]){
+        assert.ok(af(0,y,0)>0&&af(a.transverseCenter,y,0)>0&&af(-a.transverseCenter,y,0)>0);
+        const cz=-b.bodyDepth/2-b.canalAP/2,tx=b.transverseSpan/2-b.transverseML/2-2.5;
+        assert.ok(bf(0,y,cz)>0&&bf(tx,y,c.axis.facetZ)>0&&bf(-tx,y,c.axis.facetZ)>0);
+      }
+      for(const spec of [c.atlas,c.axis]){
+        const {volume,evaluate}=sampleUpperCervical(r,spec),m=extractAnatomyLayer(volume,'bone','#ffffff',evaluate);
+        topology(m,-4); // exactly three through openings
+        if(spec.id==='C1'){
+          close(m.bounds.max[0]-m.bounds.min[0],a.width,.14);
+          close(m.bounds.max[2]-m.bounds.min[2],a.depth,.14);
+        }else {
+          close(m.bounds.max[0]-m.bounds.min[0],b.transverseSpan,.14);
+          close(m.bounds.max[1],b.bodyHeight/2+b.densHeight,.17);
+        }
+      }
+      const d=c.skullBase,by=r.midline.basion[1];
+      close(foramenMagnumField(d.fmWidth/2,by,d.fmCenterZ-d.fmLength/2+d.fmLength*.4,d,by),0);
+      close(foramenMagnumField(0,by,d.fmCenterZ+d.fmLength/2,d,by),0);
+      close(foramenMagnumField(0,by,d.fmCenterZ-d.fmLength/2,d,by),0);
+      assert.ok(evaluateTissuesLocal(0,by,d.fmCenterZ,r).cranium>0);
+      assert.ok(evaluateTissuesLocal(x,y,z,r).cranium<0&&evaluateTissuesLocal(-x,y,z,r).cranium<0);
+      assert.ok(condyleField(x,y-d.condyleHeight/2,z,d)<1e-7);
+      assert.ok(evaluateTissuesLocal(0,24*r.sy,-22*r.sz,r).cranium>0,'real inner cranial cavity');
+      const neck=evaluateTissuesLocal(0,-120,-20,r);
+      assert.ok(neck.bone>0&&neck.skin<0,'legacy thick neck core is no longer bone');
+      close(r.statureReferenceMm,(sexProfile==='male'?428.5:435.6)+2.72*r.postcranial.FML);
+    }
+    for(const breadth of [-1,0,1]){
+      const r=solveAnatomyRig({sexProfile,breadth});
+      topology(extractAnatomyLayer(sampleAnatomyVolume(r,4.5),'cranium','#ffffff'));
     }
   }
 });

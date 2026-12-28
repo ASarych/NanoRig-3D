@@ -1134,10 +1134,11 @@ export default function App() {
       if (sp === 'human' && !model) {
         const latest = anatomyObj.getLatest();
         const headY = (latest?.rig.body.headOrigin[1] ?? 1657) * 0.001;
+        const headZ = (latest?.rig.body.headOrigin[2] ?? 0) * 0.001;
         const stature = (latest?.rig.statureProxyMm ?? 1755) * 0.001;
         if (preset === 'face') {
-          camGoalTarget.set(0, headY - 0.02, 0.01);
-          camGoalPos.set(0.08, headY + 0.01, 0.56);
+          camGoalTarget.set(0, headY - 0.02, headZ+0.01);
+          camGoalPos.set(0.08, headY + 0.01, headZ+0.56);
         } else if (preset === 'torso') {
           camGoalTarget.set(0, stature * 0.68, 0);
           camGoalPos.set(0.45, stature * 0.72, 1.38);

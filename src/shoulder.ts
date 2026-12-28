@@ -218,7 +218,7 @@ export function scapulaField(p:Vec3[]):Field{
     return Math.max(d,cut);
   };
 }
-export function sampleScapula(rig:AnatomyRig,spec:ScapulaSpec,step=2.3):{volume:AnatomyVolume;evaluate:Field}{
+export function sampleScapula(rig:AnatomyRig,spec:ScapulaSpec,step=2.1):{volume:AnatomyVolume;evaluate:Field}{
   const p=spec.local,evaluate=scapulaField(p);
   const lo=(i:number)=>Math.floor((Math.min(...p.map(q=>q[i]))-14)/step)*step;
   const hi=(i:number)=>Math.ceil((Math.max(...p.map(q=>q[i]))+14)/step)*step;
