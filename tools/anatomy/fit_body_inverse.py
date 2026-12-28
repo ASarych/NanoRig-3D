@@ -6,7 +6,7 @@ import argparse,csv,hashlib,json,itertools
 from pathlib import Path
 import numpy as np
 INPUTS=['chestcircumference','waistcircumference','buttockcircumference','stature','weightkg','ageYears']
-TARGETS=['femurLandmarkLength','humerusLandmarkLength','bicristalbreadth','biacromialbreadth','tibialLandmarkLength','radialestylionlength','torsoLandmarkLength','headbreadth','headlength','chestbreadth','chestdepth','waistbreadth','waistdepth','hipbreadth','buttockdepth','bicepscircumferenceflexed','forearmcircumferenceflexed','thighcircumference','lowerthighcircumference','calfcircumference','anklecircumference','wristcircumference','neckcircumference','trochanterionheight','crotchheight','waistheightomphalion','chestheight','acromialheight','axillaheight','crotchlengthomphalion','crotchlengthposterioromphalion','bmi']
+TARGETS=['femurLandmarkLength','humerusLandmarkLength','bicristalbreadth','biacromialbreadth','tibialLandmarkLength','radialestylionlength','torsoLandmarkLength','headbreadth','headlength','chestbreadth','chestdepth','waistbreadth','waistdepth','hipbreadth','buttockdepth','bicepscircumferenceflexed','forearmcircumferenceflexed','thighcircumference','lowerthighcircumference','calfcircumference','anklecircumference','wristcircumference','neckcircumference','trochanterionheight','crotchheight','waistheightomphalion','chestheight','acromialheight','axillaheight','crotchlengthomphalion','crotchlengthposterioromphalion','iliocristaleheight','cervicaleheight','lateralfemoralepicondyleheight','lateralmalleolusheight','bmi']
 KEYS=INPUTS+TARGETS
 
 def values(r):

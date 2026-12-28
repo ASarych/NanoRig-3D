@@ -576,6 +576,7 @@ export class SkinnedAnatomyHuman {
     const tendonMat=new THREE.MeshStandardMaterial({color:'#e2d3b5',roughness:.70,wireframe:this.wireframe});
     const fatMat=new THREE.MeshStandardMaterial({color:'#d9aa50',roughness:.78,wireframe:this.wireframe});
     const cartilageMat=new THREE.MeshStandardMaterial({color:'#82bac9',roughness:.69,wireframe:this.wireframe});
+    const visceraMat=new THREE.MeshStandardMaterial({color:'#925d52',roughness:.88,wireframe:this.wireframe});this.disposables.push(visceraMat);
     this.disposables.push(muscleMat,tendonMat,fatMat,cartilageMat);
     const addTissue=(id:string,mesh:TissueMesh,material:THREE.Material|THREE.Material[],region:EnvelopeRegion,side:'left'|'right'|undefined,objects:THREE.Object3D[],unifiedWeights=false,regions?:Uint8Array,mask?:Uint8Array)=>{
       const geo=new THREE.BufferGeometry(),positions=mesh.positions.map(v=>v*.001);
@@ -600,6 +601,7 @@ export class SkinnedAnatomyHuman {
       const region:EnvelopeRegion=(m.kind==='articular'||m.kind==='meniscus')?(m.id.includes('.SI.')||m.id.startsWith('pubic.')?'torso':m.id.includes('.MCP.')||m.id.includes('.PIP.')&&!m.id.includes('.toe')||m.id.includes('.CMC.')?'hand':m.id.includes('.toe')?'foot':m.id.includes('.hip.')||m.id.includes('.knee.')||m.id.includes('.patellofemoral.')?'thigh':m.id.includes('.ankle.')?'calf':m.id.includes('.wrist.')?'forearm':'upperArm'):'torso';
       addTissue(m.id,m,cartilageMat,region,m.kind==='articular'||m.kind==='meniscus'?m.side:undefined,this.cartilageObjects);
     }
+    addTissue(soft.viscera.id,soft.viscera,visceraMat,'torso',undefined,this.muscleObjects);
     for(const m of soft.wallMuscles)addTissue(m.id,m,muscleMat,'torso',undefined,this.muscleObjects);
     for(const m of soft.muscles){
       addTissue(m.id,m,muscleMat,m.region,m.side,this.muscleObjects);

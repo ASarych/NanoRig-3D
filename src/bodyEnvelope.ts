@@ -233,7 +233,7 @@ function torsoPart(r:AnatomyRig,soft:BodySoftTissue){
  const b=r.body,e=soft.externalTargets,l=surfaceLandmarks(r,e.hipbreadth),mammary=mammaryTargets(r),hipX=e.hipbreadth/2,hipZ=e.buttockdepth/2,waistX=e.waistbreadth/2,waistZ=e.waistdepth/2,
   chestX=e.chestbreadth/2,chestZ=(e.chestdepth-(mammary?35:0))/2,neck=e.neckcircumference/(2*Math.PI);
  const meshes=[...soft.boneMeshes.entries()].filter(([id])=>id.includes('.rib')||id.startsWith('sternum')||/^[CTL]\d/.test(id)).map(x=>x[1]);
- meshes.push(hyoidMesh(r.hyoid),...soft.wallMuscles);
+ meshes.push(hyoidMesh(r.hyoid),...soft.wallMuscles,soft.viscera);
  meshes.push(...soft.cartilageMeshes.filter(m=>m.kind==='costal'||m.kind==='disc'||m.kind==='laryngeal'||m.id.includes('.SI.')||m.id.startsWith('pubic.')||m.id.includes('.shoulder.scapula.cartilage.')));
  const muscles=soft.muscles.filter(m=>m.region==='torso'||m.region==='hip'||m.region==='shoulder');
  const pointsForCenter=[...meshes,...muscles.filter(m=>m.name!=='Deltoid')];

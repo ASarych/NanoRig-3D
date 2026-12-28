@@ -1358,7 +1358,7 @@ test('bone-conditioned muscle attachments and volume respond to anatomy; unified
  const nearby=s.muscles.filter(m=>m.side==='left'&&['Rectus abdominis','Quadratus lumborum','Pectoralis major','Latissimus dorsi','Serratus anterior','Gluteus medius','Gluteus maximus'].includes(m.name));
  const mr=solveAnatomyRig({sexProfile:'male',muscleMass:1}),fit=MUSCLE_VOLUME_FIT['External oblique'],vtarget=eo.volumeTargetMl+fit[2][0]*Math.sqrt(1-fit[5]);
  assert.deepEqual(mr.body.pelvis,r.body.pelvis);
- const abd=buildAbdominalLayers(mr,'left',s.boneMeshes,s.externalTargets,eo.origin,eo.insertion,{volume:vtarget,model:eo.volumeModel,r2:eo.sourceR2},pe,nearby);
+ const abd=buildAbdominalLayers(mr,'left',s.boneMeshes,s.externalTargets,eo.origin,eo.insertion,{volume:vtarget,model:eo.volumeModel,r2:eo.sourceR2},pe,nearby,s.viscera);
  assert.ok(Math.abs(abd.external.actualVolumeMl-vtarget)<.02&&abd.external.actualVolumeMl>eo.actualVolumeMl+10);
  for(const m of abd.deep){const old=s.wallMuscles.find(q=>q.id===m.id)!;assert.ok(m.nominalThicknessMm>old.nominalThicknessMm+.5&&Number(m.reference?.localNormalProxyMm)>Number(old.reference?.localNormalProxyMm)+.5);}
  const substituted={...s,muscles:s.muscles.map(q=>q.id===eo.id?abd.external:q),wallMuscles:s.wallMuscles.map(q=>abd.deep.find(x=>x.id===q.id)??q)};
@@ -1552,4 +1552,17 @@ test('direct exterior dimensions condition real skeletal and tissue inputs with 
  assert.ok(a.ribDemographics.weightKg<b.ribDemographics.weightKg&&a.params.adiposity<b.params.adiposity&&a.params.muscleMass<b.params.muscleMass);
  assert.ok(a.bodyInverse!.extrapolated);assert.ok(a.bodyInverse!.outsideMarginal.includes('waistcircumference'));assert.ok(!b.bodyInverse!.extrapolated);
  for(const r of [a,b]){const q=r.bodyInverse!.skeletalCalibration!;assert.ok(q.finalLandmarkResidualMm.femurLandmarkLength!==q.initialLandmarkResidualMm.femurLandmarkLength);assert.ok(Math.abs(q.finalLandmarkResidualMm.femurLandmarkLength)<3);assert.ok(Math.abs(q.finalLandmarkResidualMm.tibialLandmarkLength)<5);assert.ok(Math.abs(q.finalLandmarkResidualMm.humerusLandmarkLength)<3);assert.ok(Math.abs(q.finalLandmarkResidualMm.radialestylionlength)<3);}
+});
+
+test('visceral cavity fit retains source split and closed occupancy around actual deep anatomical obstacles',async()=>{
+ const {VISCERAL_CAVITY_FIT:f}=await import('../src/visceralCavityFit.ts');
+ assert.equal(f.female.fits.length,17);assert.equal(f.male.fits.length,17);
+ for(const ref of [f.female,f.male])for(const q of ref.fits){assert.equal(q[4].length,64);assert.ok(q[4].every(Number.isFinite));}
+ const {buildBodySoftTissue}=await import('../src/bodySoftTissue.ts'),r=solveAnatomyRig(FEMALE_90_60_90_PARAMS),s=buildBodySoftTissue(r),c=s.viscera;
+ assert.ok(c.lengthMm>350&&c.lengthMm<500);assert.ok(c.volumeMl>4000&&c.volumeMl<c.unconstrainedVolumeMl);
+ const n=c.positions.length/3,edges=new Map<number,number>();
+ for(let i=0;i<c.indices.length;i+=3)for(let k=0;k<3;k++){const a=c.indices[i+k],b=c.indices[i+(k+1)%3],key=Math.min(a,b)*n+Math.max(a,b);edges.set(key,(edges.get(key)??0)+1);}
+ assert.ok([...edges.values()].every(v=>v===2));
+ const groups=[...s.muscles.filter(m=>['Rectus abdominis','External oblique','Quadratus lumborum','Psoas major','Iliacus'].includes(m.name)),...s.wallMuscles.filter(m=>['Internal oblique','Transversus abdominis'].includes(m.name)),...Array.from(s.boneMeshes.entries()).filter(([id])=>id.endsWith('.osCoxae')||id==='sacrum'||/^[LT]\d/.test(id)||id.includes('.rib')).map(([id,m])=>({id,...m}))];
+ for(const m of groups)for(let i=0;i<m.positions.length;i+=3){const p=Array.from(m.positions.slice(i,i+3)) as Vec3;assert.ok(c.field(p)>=-1,m.id);}
 });

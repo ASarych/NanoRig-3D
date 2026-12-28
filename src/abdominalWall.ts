@@ -3,6 +3,7 @@
 import type {AnatomyRig,Vec3} from './anatomy.ts';
 import type {MuscleAttachment,MuscleGeometry,TissueMesh} from './bodySoftTissue.ts';
 import type {WallMuscle} from './bodyWall.ts';
+import type {VisceralVolume} from './visceralCavity.ts';
 import {ABDOMINAL_WALL_FIT as FIT} from './abdominalWallFit.ts';
 import {sagittalProfile,directAbdominalPacking,axillaLandmark} from './skinSurfaceFit.ts';
 import {dot,cross,difference} from './postcranial.ts';
@@ -44,7 +45,7 @@ function sourceAt(name:Layer,y:number,a:number){
 // two independent bones or treat the whole pelvis as one solid.
 type Tri={v:[Vec3,Vec3,Vec3];lo:number;hi:number;};
 const BIN=4;
-export type ObstacleKind='bone'|'deep'|'rectus'|'overlying'|'adjacent';
+export type ObstacleKind='bone'|'deep'|'rectus'|'overlying'|'adjacent'|'viscera';
 export type RadialObstacle={mesh:TissueMesh;kind:ObstacleKind};
 export function corticalBins(meshes:RadialObstacle[]){
  return meshes.map(({mesh:m,kind})=>{
@@ -114,7 +115,7 @@ function pack(prior:number,th:number,lower:number,intervals:Interval[],layer:Lay
   for(const q of forbidden)if(start>q.lo&&start<q.hi){
    // Anatomical order: quadratus lies deep, rectus is anterior to
    // deep sheets, latissimus/pectoralis overlie the abdominal wall.
-   const wantOutside=q.kind==='deep'||q.kind==='rectus'&&layer==='External oblique'||q.kind==='bone'&&layer==='External oblique',
+   const wantOutside=q.kind==='viscera'||q.kind==='deep'||q.kind==='rectus'&&layer==='External oblique'||q.kind==='bone'&&layer==='External oblique',
     wantInside=q.kind==='overlying'||q.kind==='rectus'&&layer!=='External oblique';
    if(wantOutside&&x<=q.lo)s+=Math.min(12,q.hi-q.lo);
    if(wantInside&&x>=q.hi)s+=Math.min(12,q.hi-q.lo);
@@ -172,7 +173,7 @@ function measuredNormal(nodes:(Node|undefined)[][],site:MeasurementSite){
  const local=values.filter(q=>q.d<=24).slice(0,12),used=local.length?local:values.slice(0,4);
  return {normal:median(used.map(q=>q.normal)),samples:used.length,nearestMm:used[0]?.d??Infinity,farthestMm:used.at(-1)?.d??Infinity,withinSite:local.length>0};
 }
-export function buildAbdominalLayers(r:AnatomyRig,side:Side,bones:Map<string,TissueMesh>,ext:Record<string,number>,origin:MuscleAttachment,insertion:MuscleAttachment,target:{volume:number;model:string;r2:number|null},pectoral:TissueMesh,neighbors:MuscleGeometry[]=[]){
+export function buildAbdominalLayers(r:AnatomyRig,side:Side,bones:Map<string,TissueMesh>,ext:Record<string,number>,origin:MuscleAttachment,insertion:MuscleAttachment,target:{volume:number;model:string;r2:number|null},pectoral:TissueMesh,neighbors:MuscleGeometry[]=[],viscera?:VisceralVolume){
  const sign=side==='left'?1:-1,ref=FIT.reference,p=r.pelvisAnatomy,b=r.body,crest=b[side].iliacCrest[1],pubY=b.pelvis[1]+p.points[183][1],
   spine=['L5','L3','T12','T6','T1','C7'],yTargets=spine.map(id=>r.vertebrae.find(v=>v.id===id)!.center[1]),
   medial:[[number,number],...[number,number][]]=[[ref.sourceSuperiorPubicY,pubY],...ref.sourceBodyAnchors.slice(1).map((q,i)=>[q[1],yTargets[i]] as [number,number])],
@@ -181,7 +182,7 @@ export function buildAbdominalLayers(r:AnatomyRig,side:Side,bones:Map<string,Tis
  const site=ultrasoundSite(r,side,bones,ext,pectoral);
  const boneObstacles:RadialObstacle[]=[...bones.entries()].filter(([id])=>id===side+'.osCoxae'||id==='sacrum'||id.startsWith(side+'.rib')&&Number(id.split('rib')[1])>=6||/^L[1-5]$|^T1[0-2]$/.test(id)).map(x=>({mesh:x[1],kind:'bone'})),
   nearObstacles:RadialObstacle[]=neighbors.map(m=>({mesh:m,kind:m.name==='Quadratus lumborum'?'deep':m.name==='Rectus abdominis'?'rectus':['Latissimus dorsi','Pectoralis major'].includes(m.name)?'overlying':'adjacent'}));
- const cortical=corticalBins([...boneObstacles,...nearObstacles]);
+ const cortical=corticalBins([...boneObstacles,...nearObstacles,...(viscera?[{mesh:viscera,kind:'viscera' as const}]:[])]);
  const low=Math.min(...LAYERS.map(k=>sources[k][0][0])),high=Math.max(...LAYERS.map(k=>sources[k].at(-1)![0])),H=Math.ceil((high-low)/7)+1,ys=Array.from({length:H},(_,i)=>mix(low,high,i/(H-1)));
  const grid:Cell[][]=ys.map(sy=>Array.from({length:N+1},(_,j)=>{
   const a=-Math.PI/2+j*DEG,lat=Math.cos(a)**2*(1-smooth((sy-ref.sourceIliacCrestY)/(ref.sourceBodyAnchors[3][1]-ref.sourceIliacCrestY))),y=mix(piece(sy,medial),piece(sy,lateral),lat),
@@ -197,7 +198,7 @@ export function buildAbdominalLayers(r:AnatomyRig,side:Side,bones:Map<string,Tis
   const c=grid[i][j],extra:Interval[]=[];
   for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){
    if(!di&&!dj)continue;
-   for(const [a,b,k] of raw[i+di]?.[j+dj]??[])if(k==='bone')extra.push([Math.max(0,a-.6),b+.6,k]);
+   for(const [a,b,k] of raw[i+di]?.[j+dj]??[])if(k==='bone'||k==='viscera')extra.push([Math.max(0,a-.6),b+.6,k]);
   }
   c.cortex.push(...extra);
  }
@@ -205,7 +206,10 @@ export function buildAbdominalLayers(r:AnatomyRig,side:Side,bones:Map<string,Tis
   const nodes=grid.map((row,i)=>row.map((c,j)=>{
    const v=sourceAt(name,c.sourceY,c.sourceAngle);if(!v)return undefined;
    const th=Math.max(.12,v[1]*c.metric*factor),prior=v[0]*c.metric*directAbdominalPacking(r,c.y);
-   let lower=.3;
+   // The occupied visceral domain is a real lower obstacle: all
+   // anterior and lateral abdominal sheets must stay outside it, not
+   // select the allegedly feasible slot between it and the spine.
+   let lower=Math.max(.3,...c.cortex.filter(q=>q[2]==='viscera').map(q=>q[1]+.55));
    for(const x of previous){const q=x[i][j];if(q)lower=Math.max(lower,q.inner+q.thickness+.12);}
    const inner=pack(prior,th,lower,c.cortex,name);
    return {inner,thickness:th,prior,cell:c};
