@@ -124,9 +124,13 @@ function makePart(r:AnatomyRig,soft:BodySoftTissue,id:string,region:EnvelopeRegi
  });
  // Angular hulls are exact support at emitted stations. Expand between
  // neighboring stations slightly to avoid sharp inter-station creases.
- for(let i=1;i<rings.length-1;i++)for(let j=0;j<N;j++){
-  const inner=Math.max(rings[i].inner[j],(rings[i-1].inner[j]+2*rings[i].inner[j]+rings[i+1].inner[j])/4);
-  rings[i].inner[j]=inner;rings[i].fat[j]=inner+rings[i].fatMm;rings[i].skin[j]=rings[i].fat[j]+rings[i].skinMm;
+ const lower=rings.map(q=>q.inner.slice());
+ for(let pass=0;pass<3;pass++){
+  const prev=rings.map(q=>q.inner.slice());
+  for(let i=1;i<rings.length-1;i++)for(let j=0;j<N;j++){
+   const inner=Math.max(lower[i][j],(prev[i-1][j]+2*prev[i][j]+prev[i+1][j])/4);
+   rings[i].inner[j]=inner;rings[i].fat[j]=inner+rings[i].fatMm;rings[i].skin[j]=rings[i].fat[j]+rings[i].skinMm;
+  }
  }
  return {id,region,side,rings,skinMesh:surfaceMesh(rings,'skin'),fatMesh:surfaceMesh(rings,'fat')};
 }
@@ -332,7 +336,15 @@ function partField(part:EnvelopePart):PartField{
 }
 function fieldsAt(f:PartField,x:number,y:number,z:number):[number,number,number]{
  let best=Infinity,t=0,seg=f.segments[0],qx=0,qy=0,qz=0,raw=0;
- for(const s of f.segments){
+ const torso=f.part.id==='torso';
+ if(torso){
+  // Torso stations are horizontal anatomical slices, not planes
+  // orthogonal to the zigzagging center-Z path. Nearest-axis selection
+  // can lift the chest field through the neck when Z changes sharply.
+  seg=f.segments.find(s=>y<=s.b.p[1])??f.segments.at(-1)!;
+  raw=(y-seg.a.p[1])/Math.max(.001,seg.dy);t=clamp(raw,0,1);
+  qx=x-seg.a.p[0]-seg.dx*t;qy=y-seg.a.p[1]-seg.dy*t;qz=z-seg.a.p[2]-seg.dz*t;
+ }else for(const s of f.segments){
   const xx=x-s.a.p[0],yy=y-s.a.p[1],zz=z-s.a.p[2];
   const tt=(xx*s.dx+yy*s.dy+zz*s.dz)*s.inv,k=clamp(tt,0,1);
   const ax=xx-s.dx*k,ay=yy-s.dy*k,az=zz-s.dz*k,d=ax*ax+ay*ay+az*az;
@@ -342,14 +354,21 @@ function fieldsAt(f:PartField,x:number,y:number,z:number):[number,number,number]
  const v0=a.v[0]+(b.v[0]-a.v[0])*t,v1=a.v[1]+(b.v[1]-a.v[1])*t,v2=a.v[2]+(b.v[2]-a.v[2])*t;
  const u=(qx*u0+qy*u1+qz*u2)/Math.hypot(u0,u1,u2),v=(qx*v0+qy*v1+qz*v2)/Math.hypot(v0,v1,v2);
  const radius=Math.hypot(u,v),angle=(Math.atan2(v,u)+2*Math.PI)%(2*Math.PI)*N/(2*Math.PI),j=Math.floor(angle),k=(j+1)%N,h=angle-j;
- const axial=seg===f.segments[0]&&raw<0?-raw/Math.sqrt(seg.inv):seg===f.segments.at(-1)&&raw>1?(raw-1)/Math.sqrt(seg.inv):-100;
+ const first=f.part.rings[0],last=f.part.rings.at(-1)!;
+ // Enforce both global anatomical end planes regardless of which
+ // bent centerline segment supplied the radial interpolation.
+ const axial=Math.max(-dot(difference([x,y,z],first.p),first.axis),dot(difference([x,y,z],last.p),last.axis));
  // Extend endcaps modestly at anatomical joins. At distal tips a
  // rounded cap follows the section instead of a planar exposed disk.
  const terminal=f.part.id.includes('.finger')||f.part.id.includes('.toe');
  const pad=terminal?Math.min(6,Math.max(...a.skin)*.52):f.part.region==='hand'||f.part.region==='foot'?8:12;
  const calc=(layer:Layer)=>{
-  const r0=a[layer][j]+(a[layer][k]-a[layer][j])*h,r1=b[layer][j]+(b[layer][k]-b[layer][j])*h;
-  const rr=r0+(r1-r0)*t;
+  const radial=(r:EnvelopeRing)=>r[layer][j]+(r[layer][k]-r[layer][j])*h;
+  const r0=radial(a),r1=radial(b),delta=r1-r0;
+  const i=f.segments.indexOf(seg),pre=i>0?radial(f.segments[i-1].a):r0,next=i+1<f.segments.length?radial(f.segments[i+1].b):r1;
+  const slope=(d0:number,d1:number)=>d0*d1<=0?0:2*d0*d1/(d0+d1);
+  const m0=i>0?slope(r0-pre,delta):delta,m1=i+1<f.segments.length?slope(delta,next-r1):delta;
+  const rr=(2*t**3-3*t*t+1)*r0+(t**3-2*t*t+t)*m0+(-2*t**3+3*t*t)*r1+(t**3-t*t)*m1;
   if(axial<=0)return radius-rr;
   return Math.hypot(radius/Math.max(.1,rr),axial/pad)*rr-rr;
  };

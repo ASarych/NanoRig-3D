@@ -10,6 +10,7 @@ import {sampleVertebra,vertebraWorld} from '../../src/spine.ts';
 import {hyoidMesh} from '../../src/kneeHyoid.ts';
 const sexProfile=process.argv.includes('female')?'female':'male';
 const femurLength=process.argv.includes('--longer-femur')?1:0;
+const envelopeOnly=process.argv.includes('--envelope-only');
 const r=solveAnatomyRig({sexProfile,femurLength}),soft=buildBodySoftTissue(r),envelope=buildBodyEnvelope(r,soft);
 const objects=[];
 const add=(id,m,layer,offset=[0,0,0])=>objects.push({id,layer,p:Array.from(m.positions,(v,i)=>v+offset[i%3]),i:Array.from(m.indices)});
@@ -18,8 +19,9 @@ add('head.skin',head.skinMesh,'skin',origin);
 add('cranium',headBones.cranium,'bone',origin);add('mandible',headBones.mandible,'bone',origin);
 add('head.muscle',extractAnatomyLayer(head.volume,'muscle'),'muscle',origin);
 add('head.fat',extractAnatomyLayer(head.volume,'fat'),'fat',origin);
-for(const m of soft.muscles){add(m.id,m,'muscle');for(let i=0;i<m.tendonMeshes.length;i++)add(m.id+'.tendon'+i,m.tendonMeshes[i],'tendon');}
+if(!envelopeOnly)for(const m of soft.muscles){add(m.id,m,'muscle');for(let i=0;i<m.tendonMeshes.length;i++)add(m.id+'.tendon'+i,m.tendonMeshes[i],'tendon');}
 const unified=buildUnifiedBodyEnvelope(r,envelope);add('body.skin',unified.skin,'skin');add('body.fat.outer',unified.fat,'fat');
+if(!envelopeOnly){
 for(const [id,m] of soft.boneMeshes)add(id,m,'bone');
 const scalar=s=>extractAnatomyLayer(s.volume,'bone','#ffffff',s.evaluate);
 for(const v of r.vertebrae)if(!soft.boneMeshes.has(v.id)){
@@ -32,6 +34,7 @@ add('hyoid',hyoidMesh(r.hyoid),'bone');
 const pelvis=[r.body.pelvis[0],r.body.pelvis[1],r.body.left.hip[2]],sac=sacrumMesh(r);
 add('sacrum',sac,'bone',pelvis);
 for(const b of coccyxGeometry(r.pelvisAnatomy,sac.evaluate).meshes)add(b.id,b,'bone',pelvis);
+}
 // Actual globe radius/position, equivalent to the scene's eyeball geometry.
 function globe(center,radius){
  const p=[],i=[],n=24,m=18;

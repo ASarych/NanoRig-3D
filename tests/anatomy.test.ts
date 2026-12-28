@@ -1284,7 +1284,8 @@ test('bone-conditioned muscle attachments and volume respond to anatomy; unified
    assert.ok(hit,m.id);
   }
  }
- const u=buildUnifiedBodyEnvelope(r,buildBodyEnvelope(r,s));
+ const envelope=buildBodyEnvelope(r,s),u=buildUnifiedBodyEnvelope(r,envelope);
+ const top=envelope.parts.find(p=>p.id==='torso')!.rings.at(-1)!.p[1];
  for(const m of [u.skin,u.fat]){
   const n=m.positions.length/3,edges=new Map<number,number>(),pa=Int32Array.from({length:n},(_,i)=>i);
   const root=(i:number)=>{while(pa[i]!==i){pa[i]=pa[pa[i]];i=pa[i];}return i;};
@@ -1297,9 +1298,9 @@ test('bone-conditioned muscle attachments and volume respond to anatomy; unified
    }
   }
   assert.ok([...edges.values()].every(c=>c===2));
-  // Main body is a single skin component; adipose interface can have
-  // separate true or sampling-limited distal islands, reported by QA.
-  if(m===u.skin)assert.equal(new Set(Array.from(pa,(_,i)=>root(i))).size,1);
+  assert.equal(new Set(Array.from(pa,(_,i)=>root(i))).size,1);
+  let maxY=-Infinity;for(let i=1;i<m.positions.length;i+=3)maxY=Math.max(maxY,m.positions[i]);
+  assert.ok(maxY<=top+15,'body envelope cannot project chest into head');
  }
  let sample=0,outside=0;
  for(const m of s.muscles)for(let i=0;i<m.positions.length;i+=9){

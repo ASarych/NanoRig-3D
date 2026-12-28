@@ -68,3 +68,10 @@ surface in all four tested profiles). Source provenance, held-out
 prediction errors, generated mesh checks and outstanding shoulder
 packing/external girth residuals are recorded separately. The previous
 P21 cranial and skeletal geometry is unchanged.
+
+P23: [SOFT_TISSUE.md](SOFT_TISSUE.md#p23-correct-surface-coordinate-provenance)
+documents the actual-render-discovered cervical coordinate bug and
+its correction. All four repeated body skin and fat meshes are each
+one closed component; sampled external muscle residual maximum
+decreases 39.04 → 5.06 mm. The new regression constrains the
+maximum cervical body-envelope Y and both tissue-interface topologies.

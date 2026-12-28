@@ -132,3 +132,38 @@ LOSO RMSE 42.97 ml, belly length 14.47 mm; ANSUR waist circumference
 installation-held-out RMSE 109.64 mm (M). These errors quantify the
 source prediction, distinct from emitted triangle-volume numerical
 accuracy. See the full source receipts for each group.
+
+## P23: correct surface coordinate provenance
+
+The first actual P22 render exposed an inflated cervical collar and
+horizontal contour steps despite otherwise closed topology. Root cause:
+the torso's station rings are in horizontal anatomical planes, yet the
+field selected a nearest segment along the irregular center-Z curve,
+and end caps were applied only if the chosen segment was terminal.
+This could project a lower chest section into the head. P23 uses true
+station-Y interpolation for the torso, enforces both anatomical global
+end planes independent of segment choice, uses monotone cubic radial
+interpolation and three constrained axial smoothing passes on the
+original support sections (no reduction of the original support
+radii). The actual CPU skin and fat renders confirm removal of the
+false cervical collar. The source bone and muscle generation is
+unchanged from P22.
+
+[Repeated four-profile witness](soft-tissue-p23-witness.json):
+
+| Profile | Body skin vertices | Outer fat vertices | Skin / fat components | Muscle samples >3 mm outside skin field |
+|---|---:|---:|---:|---:|
+| M | 297424 | 289840 | 1 / 1 | 1 / 11332 (4.80 mm max) |
+| F | 260988 | 255194 | 1 / 1 | 0 / 11332 |
+| M femurLength +1 | 325256 | 318006 | 1 / 1 | 1 / 11332 (5.06 mm max) |
+| M muscleMass +1, adiposity +1 | 303244 | 296070 | 1 / 1 | 0 / 11332 |
+
+All eight emitted surfaces are closed manifolds, no open edges.
+The sampled maximum residual falls from 39.04 to 5.06 mm; no
+clinical or triangle-level collision guarantee. The visual skin still
+has an overly schematic torso, waist and knee shape and incomplete
+local breast, umbilical, groin and fat morphology. Next generation
+must estimate independent skin curvature/tension and local thickness
+from measured surface and tissue evidence instead of only a
+section-offset envelope. Do not treat this witness as a finished
+human skin model.
