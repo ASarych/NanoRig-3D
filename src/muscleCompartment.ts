@@ -4,7 +4,7 @@
 type P=[number,number];
 type Plane={n:P;c:number};
 export interface CompartmentSection {id:string;center:P;radii:number[];targetAreaMm2:number;}
-export interface CompartmentObstacle {id:string;polygon:P[];clearanceMm:number;}
+export interface CompartmentObstacle {id:string;polygon:P[];clearanceMm:number;kind?:'tissue';}
 export interface CompartmentPacking {
  sections:{id:string;center:P;radii:number[];targetAreaMm2:number;actualAreaMm2:number;maxRadialRelativeChange:number}[];
  envelopeScale:number;maxAreaRelativeResidual:number;centerConflictPairs:string[];finalCenterConflicts:string[];obstacleCenterConflicts:string[];iterations:number;
@@ -44,7 +44,7 @@ export function packRadialCompartments(input:CompartmentSection[],obstacles:Comp
     // Fixed source centers do not support a separating star chart.
     // Retain current shape, disclose, and do not divide by zero.
     filled+=Math.min(q.targetAreaMm2,area(current[i]));continue;}
-   const cortex=obstacles.flatMap(b=>{
+   const cortex=obstacles.filter(b=>b.kind!=='tissue').flatMap(b=>{
     const h=hull(b.polygon);if(h.length<3)return [];
     let best=-Infinity,normal:P=[1,0],c=0;
     for(const n of normals(h)){const v=support(h,n)+b.clearanceMm,g=dot(q.center,n)-v;if(g>best){best=g;normal=n;c=v;}}
@@ -54,6 +54,7 @@ export function packRadialCompartments(input:CompartmentSection[],obstacles:Comp
    const cap=dir.map(d=>{
     let x=Math.min(...planes.map(p=>dot(p.n,d)<=1e-9?Infinity:(dot(center,p.n)+(p.c-dot(center,p.n))*scale-dot(q.center,p.n))/dot(p.n,d)));
     for(const p of other)x=Math.min(x,ray(q.center,d,p)-eps);
+    for(const p of obstacles)if(p.kind==='tissue')x=Math.min(x,ray(q.center,d,p.polygon)-p.clearanceMm);
     for(const p of cortex){const v=dot(p.n,d);if(v>1e-9)x=Math.min(x,(p.c-dot(q.center,p.n))/v);}
     return Math.max(.001,x);
    });

@@ -14,6 +14,7 @@ import {buildBodyCartilage,type CartilageSolid} from './bodyCartilage.ts';
 import {buildBodyWalls,buildLineaAlba,rectusGapMm,type WallMuscle} from './bodyWall.ts';
 import {buildAbdominalLayers,corticalBins,cortexAt,shell,type RadialObstacle,type RadialSheetCell,type RadialSheetNode} from './abdominalWall.ts';
 import {UPPER_MUSCLE_PROFILES} from './upperMuscleProfiles.ts';
+import {VASTI_CORTICAL_BANDS} from './vastiCorticalBands.ts';
 import {buildVisceralCavity,type VisceralVolume} from './visceralCavity.ts';
 import {buildIntrinsicHandTissues,type HandIntrinsic} from './handSkin.ts';
 import {buildGlutealLayers} from './glutealSheet.ts';
@@ -324,6 +325,111 @@ function ringForSection(f:Frame,t:number,c:Pt2,rad:number[]):Ring{
  const a=(rad[0]+rad[16])*.5,b=(rad[8]+rad[24])*.5,outline=rad.map((v,j)=>v*Math.hypot(Math.cos(polarAngles[j])/a,Math.sin(polarAngles[j])/b));
  return {p:add(move(f.a,f.axis,t),add(mul(f.lat,c[0]),mul(f.ap,c[1]))),a,b,outline,u:f.lat,v:f.ap};
 }
+function polygonCenterArea(poly:Pt2[]){
+ let sa=0,cx=0,cz=0;for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],d=a[0]*b[1]-a[1]*b[0];sa+=d;cx+=(a[0]+b[0])*d;cz+=(a[1]+b[1])*d;}
+ return {area:Math.abs(sa)/2,center:[cx/Math.max(.001,3*sa),cz/Math.max(.001,3*sa)] as Pt2};
+}
+function polygonRay(center:Pt2,d:Pt2,poly:Pt2[],first=false){
+ let result=first?Infinity:0;
+ for(let i=0;i<poly.length;i++){
+  const [a,b]=[poly[i],poly[(i+1)%poly.length]],x=a[0]-center[0],z=a[1]-center[1],ex=b[0]-a[0],ez=b[1]-a[1],det=d[0]*ez-d[1]*ex;
+  if(Math.abs(det)<1e-10)continue;const t=(x*ez-z*ex)/det,h=(x*d[1]-z*d[0])/det;
+  if(t>=0&&h>=-1e-7&&h<=1+1e-7)result=first?Math.min(result,t):Math.max(result,t);
+ }
+ return result;
+}
+function inPolygon(p:Pt2,q:Pt2[]){
+ let hit=false;for(let i=0,j=q.length-1;i<q.length;j=i++){const a=q[i],b=q[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])hit=!hit;}return hit;
+}
+/** Actual triangle section loops, retaining nonconvex tissue bands.
+ * Unlike the cortical hull this must not fill the empty space inside
+ * a crescent-shaped vastus intermedius. */
+function tissueSectionLoops(m:TissueMesh,origin:Vec3,f:Frame){
+ const p=new Float64Array(m.positions.length);for(let i=0;i<m.positions.length;i+=3){const q=difference(point(m,i/3),origin);p.set([dot(q,f.lat),dot(q,f.ap),dot(q,f.axis)],i);}
+ const vertices:Pt2[]=[],ids=new Map<string,number>(),adj=new Map<number,Set<number>>(),edge=(u:number,v:number)=>Math.min(u,v)+':'+Math.max(u,v),edges=new Set<string>();
+ const vertex=(q:Pt2)=>{const k=Math.round(q[0]*10000)+':'+Math.round(q[1]*10000),id=ids.get(k);if(id!==undefined)return id;const i=vertices.length;vertices.push(q);ids.set(k,i);return i;};
+ for(let i=0;i<m.indices.length;i+=3){
+  const cut:Pt2[]=[];for(let j=0;j<3;j++){
+   const a=m.indices[i+j]*3,b=m.indices[i+(j+1)%3]*3,aw=p[a+2],bw=p[b+2];if((aw<0)===(bw<0)||Math.abs(aw-bw)<1e-10)continue;
+   const t=aw/(aw-bw);cut.push([p[a]+(p[b]-p[a])*t,p[a+1]+(p[b+1]-p[a+1])*t]);
+  }
+  if(cut.length!==2)continue;const a=vertex(cut[0]),b=vertex(cut[1]);if(a===b)continue;
+  edges.add(edge(a,b));for(const [u,v] of [[a,b],[b,a]]){const q=adj.get(u)??new Set<number>();q.add(v);adj.set(u,q);}
+ }
+ const loops:Pt2[][]=[];
+ while(edges.size){
+  const k=edges.values().next().value!,[start,next]=k.split(':').map(Number),ids=[start];let last=start,cur=next;edges.delete(k);
+  for(let n=0;n<vertices.length+2&&cur!==start;n++){
+   ids.push(cur);const v=[...(adj.get(cur)??[])].find(v=>v!==last&&edges.has(edge(cur,v)));
+   if(v===undefined)break;edges.delete(edge(cur,v));last=cur;cur=v;
+  }
+  if(cur===start&&ids.length>=3)loops.push(ids.map(i=>vertices[i]));
+ }
+ return loops;
+}
+/** Source VI is not a star about its own centroid, but the actual
+ * radial bands about the source femoral cortical center are valid.
+ * Preserve that anatomical relation to each generated cortical slice.
+ * Lateralis is the real outer layer where their angular bands meet.
+ */
+function corticalVasti(r:AnatomyRig,s:Side,f:Frame,bone:TissueMesh,origins:Record<'Vastus intermedius'|'Vastus lateralis',MuscleAttachment>,insertion:MuscleAttachment,
+ targets:Record<'Vastus intermedius'|'Vastus lateralis',ReturnType<typeof targetVolume>>):MuscleGeometry[]{
+ const source=VASTI_CORTICAL_BANDS,dirs=source.anglesRad.map(a=>[Math.cos(a),Math.sin(a)] as Pt2);
+ type Cell=RadialSheetCell&{gap:number;sourceThickness:number;nominal:number;boneRadius:number;};
+ type Band=RadialSheetNode&{cell:Cell;};
+ const data=source.rows.map(([fraction,area,vi,vl])=>{
+  const t=fraction*f.length,p=move(f.a,f.axis,t),poly=boneSection(bone,p,f),q=polygonCenterArea(poly);
+  if(poly.length<3||q.area<.01)throw new Error('No generated femoral cortex for direct muscle band');
+  const k=Math.sqrt(q.area/area),radii=dirs.map(d=>polygonRay(q.center,d,poly));
+  const create=(row:typeof vi|typeof vl)=>dirs.map((d,j):Band|undefined=>{
+   const b=row?.[j];if(!b)return;const [gap,thk]=b,inner=radii[j]+Math.max(.45,gap*k),thickness=Math.max(.025,thk*k);
+   return {inner,thickness,prior:inner,cell:{x:q.center[0],z:q.center[1],y:t,dx:d[0],dz:d[1],metric:k,sourceY:fraction,sourceAngle:source.anglesRad[j],cortex:[],gap,sourceThickness:thk,nominal:thickness,boneRadius:radii[j]}};
+  });
+  return {vi:create(vi),vl:create(vl),t,k};
+ });
+ const names=['Vastus intermedius','Vastus lateralis'] as const;
+ const world=(m:TissueMesh):TissueMesh=>{
+  const positions=new Float32Array(m.positions.length);for(let i=0;i<m.positions.length;i+=3)positions.set(add(move(f.a,f.axis,m.positions[i+1]),add(mul(f.lat,m.positions[i]),mul(f.ap,m.positions[i+2]))),i);
+  const result={positions,indices:m.indices};if(volume(result)<0)for(let i=0;i<result.indices.length;i+=3)[result.indices[i+1],result.indices[i+2]]=[result.indices[i+2],result.indices[i+1]];
+  return result;
+ };
+ const band=(name:typeof names[number],base:(Band|undefined)[][])=>{
+  const target=targets[name],mesh=(k:number)=>shell(base.map(row=>row.map(n=>n?{...n,thickness:n.thickness*k}:undefined))),
+    v1=Math.abs(volume(mesh(1))),v2=Math.abs(volume(mesh(2))),a=(v2-2*v1)/2,b=v1-a,
+    root=a>1e-8?2*target.volume/(b+Math.sqrt(Math.max(0,b*b+4*a*target.volume))):target.volume/Math.max(.001,b);
+  let factor=root,m=world(mesh(factor));
+  // Analytic volume from linear radial thickness and fixed axial
+  // stations is quadratic. Guard finite precision with one bounded
+  // fallback if a nonstandard terminal topology violates it.
+  if(!Number.isFinite(factor)||factor<=0||Math.abs(volume(m))/target.volume<.995||Math.abs(volume(m))/target.volume>1.005){
+   let lo=.001,hi=1;while(Math.abs(volume(mesh(hi)))<target.volume&&hi<64)hi*=2;
+   for(let i=0;i<24;i++){const k=(lo+hi)/2;if(Math.abs(volume(mesh(k)))<target.volume)lo=k;else hi=k;}factor=(lo+hi)/2;m=world(mesh(factor));
+  }
+  const centerline:Vec3[]=[];for(const row of base){
+   const valid=row.filter((q):q is Band=>!!q);if(!valid.length)continue;
+   let x=0,z=0,total=0;for(const n of valid){const rr=n.inner+n.thickness*factor/2,weight=Math.max(.0001,(n.inner+n.thickness*factor)**2-n.inner**2);x+=(n.cell.x!+n.cell.dx*rr)*weight;z+=(n.cell.z+n.cell.dz*rr)*weight;total+=weight;}
+   centerline.push(add(move(f.a,f.axis,valid[0].cell.y),add(mul(f.lat,x/total),mul(f.ap,z/total))));
+  }
+  const origin=origins[name],t0=tendon(origin.point,nearest(m,origin.point),1.7),t1=tendon(nearest(m,insertion.point),insertion.point,2.0),actual=Math.abs(volume(m)),
+   reference={sourceRows:base.filter(q=>q.some(Boolean)).length,sourceActiveNodes:base.flat().filter(Boolean).length,thicknessFactor:factor,volumeRelativeError:Math.abs(actual/target.volume-1),sourceModel:'UM actual femoral cortical-centric radial bands, dominant contiguous interval, actual VI/VL order',minNumericalCortexClearanceMm:.45};
+  const g:MuscleGeometry={id:s+'.muscle.'+name.toLowerCase().replace(/[^a-z0-9]+/g,'_'),name,side:s,region:'thigh',...m,volumeTargetMl:target.volume,actualVolumeMl:actual,volumeModel:target.model+' + measured cortical-centric tissue band',sourceR2:target.r2,bellyLengthMm:centerline.slice(1).reduce((sum,p,i)=>sum+dist(p,centerline[i]),0),origin,insertion,centerline,tendonMeshes:[t0,t1].filter((x):x is TissueMesh=>!!x),maxBellyShiftMm:0,reference};
+  return {g,factor};
+ };
+ const vi=band(names[0],data.map(q=>q.vi));
+ // Where the donor has both layers, preserve the measured local
+ // intermuscular gap from the actual newly solved VI outer boundary.
+ // A segmentation overlap <0.5 mm is not an acceptable physical gap.
+ let paired=0,maxShift=0;
+ for(const q of data)for(let j=0;j<dirs.length;j++){
+  const a=q.vi[j],b=q.vl[j];if(!a||!b)continue;const gap=(b.cell.gap-a.cell.gap-a.cell.sourceThickness)*q.k,old=b.inner;
+  b.inner=a.inner+a.thickness*vi.factor+Math.max(.25,gap);maxShift=Math.max(maxShift,Math.abs(b.inner-old));paired++;
+ }
+ const vl=band(names[1],data.map(q=>q.vl));
+ vl.g.reference={...vl.g.reference,pairedSourceNodes:paired,actualMaxRelativeBandShiftMm:maxShift,minimumIntermuscularNumericalGapMm:.25};
+ vl.g.maxBellyShiftMm=maxShift;
+ return [vi.g,vl.g];
+}
+
 function closestCortex(c:Pt2,polys:Pt2[][]){
  let best=Infinity,at:Pt2|undefined,out:Pt2|undefined,inside=false;
  for(const p of polys)for(let j=0;j<p.length;j++){
@@ -333,7 +439,7 @@ function closestCortex(c:Pt2,polys:Pt2[][]){
  }
  return {point:at,normal:out,distance:best,inside};
 }
-function packLowerGroup(r:AnatomyRig,f:Frame,group:MuscleGeometry[],bones:{id:string;mesh:TissueMesh}[]){
+function packLowerGroup(r:AnatomyRig,f:Frame,group:MuscleGeometry[],bones:{id:string;mesh:TissueMesh}[],tissues:MuscleGeometry[]=[]){
  if(group.length<2)return;
  const charts=group.map(m=>{const rings=muscleRings.get(m)!;const rows=rings.map(q=>{const t=dot(difference(q.p,f.a),f.axis),c=difference(q.p,move(f.a,f.axis,t)),rad=ringRadii(q);return {t,center:[dot(c,f.lat),dot(c,f.ap)] as Pt2,radii:rad,sourceArea:q.sourceAreaMm2??polarArea(rad)};}).sort((a,b)=>a.t-b.t);return {m,rows,peakArea:Math.max(...rows.map(q=>polarArea(q.radii)))};});
  const endpoints=charts.flatMap(q=>[q.rows[0].t,q.rows.at(-1)!.t]),lo=Math.min(...endpoints),hi=Math.max(...endpoints),knots=[...endpoints];
@@ -349,7 +455,8 @@ function packLowerGroup(r:AnatomyRig,f:Frame,group:MuscleGeometry[],bones:{id:st
     rad=a.radii.map((v,k)=>mix(v,b.radii[k])),center:Pt2=[mix(a.center[0],b.center[0]),mix(a.center[1],b.center[1])];
    samples.push({m,t,center,radii:rad,sourceArea:mix(a.sourceArea,b.sourceArea),targetArea:polarArea(rad),peakArea});
   }
-  const origin=move(f.a,f.axis,t),obstacles=bones.map(x=>({id:x.id,polygon:boneSection(x.mesh,origin,f),clearanceMm:.8})).filter(q=>q.polygon.length>=3);
+  const origin=move(f.a,f.axis,t),co=bones.map(x=>({id:x.id,polygon:boneSection(x.mesh,origin,f),clearanceMm:.8,kind:undefined})).filter(q=>q.polygon.length>=3),
+   tissue=tissues.flatMap(m=>tissueSectionLoops(m,origin,f).map((polygon,i)=>({id:m.id+':'+i,polygon,clearanceMm:.25,kind:'tissue' as const}))),obstacles=[...co,...tissue];
   return {t,samples,obstacles};
  });
  const scale=new Map<string,number>();
@@ -358,7 +465,7 @@ function packLowerGroup(r:AnatomyRig,f:Frame,group:MuscleGeometry[],bones:{id:st
  // offset from real cortical support, not skeleton position. This
  // preserves the measured taper: shift approaches zero in small
  // source terminal sections.
- type Generated={ring:Ring;accepted:boolean;shapeChange:number;centerShift:number;areaResidual:number};
+ type Generated={ring:Ring;accepted:boolean;shapeChange:number;centerShift:number;areaResidual:number;station:number;reason:string};
  const output=new Map<string,Generated[]>();
  const build=()=>{
   output.clear();for(const m of group)output.set(m.id,[]);
@@ -367,17 +474,25 @@ function packLowerGroup(r:AnatomyRig,f:Frame,group:MuscleGeometry[],bones:{id:st
    const g=Math.sqrt(samples.reduce((n,s)=>n+s.targetArea*scale.get(s.m.id)!**2,0)/Math.max(.001,samples.reduce((n,s)=>n+s.sourceArea,0)));
    const original=samples.map(s=>{const k=scale.get(s.m.id)!,rad=s.radii.map(x=>x*k);return {id:s.m.id,center:s.center,radii:rad,targetAreaMm2:polarArea(rad)};});
    const candidate=original.map((q,i)=>{
-    const s=samples[i],w=Math.sqrt(clamp(s.targetArea/Math.max(.001,s.peakArea),0,1)),k=1+(g-1)*w,near=closestCortex(q.center,obstacles.map(x=>x.polygon));let c:Pt2;
+    const s=samples[i],w=Math.sqrt(clamp(s.targetArea/Math.max(.001,s.peakArea),0,1)),k=1+(g-1)*w,near=closestCortex(q.center,obstacles.filter(x=>x.kind!=='tissue').map(x=>x.polygon));let c:Pt2;
     if(near.point&&near.normal){const z=near.point,dx=q.center[0]-z[0],dy=q.center[1]-z[1],len=Math.hypot(dx,dy);
      c=near.inside||len<.001?[z[0]+near.normal[0]*.85,z[1]+near.normal[1]*.85]:
       [z[0]+dx*Math.max(.85/len,k),z[1]+dy*Math.max(.85/len,k)];}
     else c=[q.center[0]*k,q.center[1]*k];
+    // If another actual generated tissue band now occupies the
+    // source center, move outward from the femoral cortical center,
+    // not across the concave band's empty interior.
+    const cortical=obstacles.find(x=>x.kind!=='tissue'),bc=cortical?polygonCenterArea(cortical.polygon).center:[0,0] as Pt2;
+    for(let pass=0;pass<2;pass++)for(const obstacle of obstacles.filter(x=>x.kind==='tissue'))if(inPolygon(c,obstacle.polygon)){
+     const n:[number,number]=[c[0]-bc[0],c[1]-bc[1]],len=Math.hypot(...n),dir:Pt2=len>1e-6?[n[0]/len,n[1]/len]:[0,1],exit=polygonRay(c,dir,obstacle.polygon,true);
+     if(Number.isFinite(exit))c=[c[0]+dir[0]*(exit+obstacle.clearanceMm+.25),c[1]+dir[1]*(exit+obstacle.clearanceMm+.25)];
+    }
     return {...q,center:c};
    });
    const packed=packRadialCompartments(candidate,obstacles),valid=!packed.obstacleCenterConflicts.length&&!packed.finalCenterConflicts.length&&packed.maxAreaRelativeResidual<=.005&&packed.sections.every((q,i)=>Math.max(...q.radii.map((v,j)=>Math.abs(v-original[i].radii[j])))<=Math.sqrt(original[i].targetAreaMm2/Math.PI));
    for(let i=0;i<samples.length;i++){
     const s=samples[i],q=valid?packed.sections[i]:original[i],a=original[i];
-    output.get(s.m.id)!.push({ring:ringForSection(f,s.t,q.center,q.radii),accepted:valid,shapeChange:Math.max(...q.radii.map((v,j)=>Math.abs(v-a.radii[j]))),centerShift:Math.hypot(q.center[0]-a.center[0],q.center[1]-a.center[1]),areaResidual:Math.abs(polarArea(q.radii)/a.targetAreaMm2-1)});
+    output.get(s.m.id)!.push({ring:ringForSection(f,s.t,q.center,q.radii),accepted:valid,shapeChange:Math.max(...q.radii.map((v,j)=>Math.abs(v-a.radii[j]))),centerShift:Math.hypot(q.center[0]-a.center[0],q.center[1]-a.center[1]),areaResidual:Math.abs(polarArea(q.radii)/a.targetAreaMm2-1),station:s.t,reason:valid?'accepted':packed.obstacleCenterConflicts.length?'obstacle-center':packed.finalCenterConflicts.length?'neighbor-center':packed.maxAreaRelativeResidual>.005?'area':'source-shape-change'});
    }
   }
  };
@@ -392,7 +507,7 @@ function packLowerGroup(r:AnatomyRig,f:Frame,group:MuscleGeometry[],bones:{id:st
   m.positions=geometry.positions;m.indices=geometry.indices;m.actualVolumeMl=Math.abs(volume(geometry));m.centerline=rings.map(x=>x.p);m.bellyLengthMm=rings.slice(1).reduce((n,x,i)=>n+dist(x.p,rings[i].p),0);
   const t0=tendon(m.origin.point,rings[0].p,Math.max(1.5,Math.min(rings[Math.min(1,rings.length-1)].a,rings[Math.min(1,rings.length-1)].b)*.22)),t1=tendon(rings.at(-1)!.p,m.insertion.point,Math.max(1.5,Math.min(rings[Math.max(0,rings.length-2)].a,rings[Math.max(0,rings.length-2)].b)*.22));
   m.tendonMeshes=[t0,t1].filter((x):x is TissueMesh=>!!x);
-  m.reference={...m.reference,compartmentStations:q.length,compartmentAccepted:q.filter(x=>x.accepted).length,compartmentRejected:q.filter(x=>!x.accepted).length,compartmentMaxShapeChangeMm:Math.max(...q.map(x=>x.shapeChange)),compartmentMaxCenterShiftMm:Math.max(...q.map(x=>x.centerShift)),compartmentMaxAreaResidual:Math.max(...q.map(x=>x.areaResidual)),compartmentFinalVolumeRelativeError:Math.abs(m.actualVolumeMl/m.volumeTargetMl-1)};
+  m.reference={...m.reference,compartmentStations:q.length,compartmentAccepted:q.filter(x=>x.accepted).length,compartmentRejected:q.filter(x=>!x.accepted).length,compartmentMaxShapeChangeMm:Math.max(...q.map(x=>x.shapeChange)),compartmentMaxCenterShiftMm:Math.max(...q.map(x=>x.centerShift)),compartmentMaxAreaResidual:Math.max(...q.map(x=>x.areaResidual)),compartmentFinalVolumeRelativeError:Math.abs(m.actualVolumeMl/m.volumeTargetMl-1),compartmentStationTags:JSON.stringify(q.map(x=>[Math.round(x.station*1000)/1000,x.reason]))};
   m.maxBellyShiftMm=Math.max(m.maxBellyShiftMm,...q.map(x=>x.centerShift));
   m.volumeModel+=' + source-conditioned shared cortical-plane packing';
  }
@@ -476,7 +591,9 @@ function lowerAnchors(r:AnatomyRig,s:Side,map:Map<string,TissueMesh>,thigh:Frame
 function sourceLower(r:AnatomyRig,s:Side,map:Map<string,TissueMesh>,volumes:Record<BoneName,BoneVolumeReceipt>,ext:Record<string,number>){
  const j=r.body[s],thigh=frame(j.hip,j.knee,s),calf=frame(j.knee,j.ankle,s),length=thigh.length+calf.length;
  const anchors=lowerAnchors(r,s,map,thigh,calf),k=r.params.sexProfile==='male'?0:1;
- const old=lowerDefs.filter(def=>def.name!=='Gluteus maximus'&&def.name!=='Gluteus medius').map(def=>{
+ const direct=corticalVasti(r,s,thigh,map.get(s+'.femur')!,{'Vastus intermedius':anchors.femurAnterior,'Vastus lateralis':anchors.femurLateral},anchors.patella,
+  {'Vastus intermedius':targetVolume(r,'Vastus intermedius',volumes,length),'Vastus lateralis':targetVolume(r,'Vastus lateralis',volumes,length)});
+ const old=lowerDefs.filter(def=>def.name!=='Gluteus maximus'&&def.name!=='Gluteus medius'&&!direct.some(m=>m.name===def.name)).map(def=>{
   const [region,srcVolume,srcLength,stations]=LOWER_SHAPE_FIT.muscles[def.shape];
   const f=region==='thigh'?thigh:calf,baseline=region==='thigh'?LOWER_SHAPE_FIT.femurMm:LOWER_SHAPE_FIT.tibiaMm;
   const scale=f.length/baseline,target=targetVolume(r,def.name,volumes,length);
@@ -502,15 +619,15 @@ function sourceLower(r:AnatomyRig,s:Side,map:Map<string,TissueMesh>,volumes:Reco
   return makeMuscle(def.name,s,def.region,rings,anchors[def.start],anchors[def.end],target.volume,target.model,target.r2,clear);
  });
  if(r.bodyInverse||r.params.muscleDevelopment>0&&r.params.sexProfile==='male'){
-  packLowerGroup(r,thigh,old.filter(m=>m.region==='thigh'),[{id:s+'.femur',mesh:map.get(s+'.femur')!}]);
+  packLowerGroup(r,thigh,old.filter(m=>m.region==='thigh'),[{id:s+'.femur',mesh:map.get(s+'.femur')!}],direct);
   packLowerGroup(r,calf,old.filter(m=>m.region==='calf'),['tibia','fibula','femur'].map(id=>({id:s+'.'+id,mesh:map.get(s+'.'+id)!})));
  }
  const gluteal=buildGlutealLayers(r,s,map,ext,{
   'Gluteus maximus':{origin:anchors.posteriorIlium,insertion:anchors.glutealTuberosity,target:targetVolume(r,'Gluteus maximus',volumes,length)},
   'Gluteus medius':{origin:anchors.iliacCrest,insertion:anchors.greaterTrochanter,target:targetVolume(r,'Gluteus medius',volumes,length)}
- },old);
+ },[...old,...direct]);
  for(const m of gluteal){const a=tendon(m.origin.point,nearest(m,m.origin.point),2.2),b=tendon(nearest(m,m.insertion.point),m.insertion.point,2.2);m.tendonMeshes=[a,b].filter((x):x is TissueMesh=>!!x);}
- const all=[...gluteal,...old];routeLegTendons(r,s,map,all);return lowerDefs.map(def=>all.find(m=>m.name===def.name)!);
+ const all=[...gluteal,...old,...direct];routeLegTendons(r,s,map,all);return lowerDefs.map(def=>all.find(m=>m.name===def.name)!);
 }
 
 /** The same production lower geometry, only the requested side.

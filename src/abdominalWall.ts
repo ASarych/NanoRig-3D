@@ -81,11 +81,11 @@ export function cortexAt(bins:ReturnType<typeof corticalBins>,y:number,z:number,
  }
  return intervals.sort((a,b)=>a[0]-b[0]);
 }
-export type RadialSheetCell={y:number;z:number;dx:number;dz:number;metric:number;sourceY:number;sourceAngle:number;cortex:Interval[];};
+export type RadialSheetCell={y:number;z:number;x?:number;dx:number;dz:number;metric:number;sourceY:number;sourceAngle:number;cortex:Interval[];};
 type Cell=RadialSheetCell;
 export type RadialSheetNode={inner:number;thickness:number;prior:number;cell:Cell;};
 type Node=RadialSheetNode;
-export function point(n:Node,outer:boolean):Vec3{const x=n.inner+(outer?n.thickness:0),c=n.cell;return [c.dx*x,c.y,c.z+c.dz*x];}
+export function point(n:Node,outer:boolean):Vec3{const x=n.inner+(outer?n.thickness:0),c=n.cell;return [(c.x??0)+c.dx*x,c.y,c.z+c.dz*x];}
 export function shell(nodes:(Node|undefined)[][]){
  const h=nodes.length,w=nodes[0].length,tri:number[][]=[],id=(i:number,j:number)=>i*w+j,valid=(i:number,j:number)=>!!nodes[i][j];
  for(let i=0;i<h-1;i++)for(let j=0;j<w-1;j++){
