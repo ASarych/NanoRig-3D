@@ -156,3 +156,44 @@ Independent witness programs `check_back_witness.py` and
 and physically matched actual external sections. Full integrated
 skin preview and actual terminal receipt are pending at this
 source checkpoint, not passed by the local candidate results.
+
+## Integrated actual receipt (source checkpoint 745a93d)
+
+One female direct 900/600/900-input export, quiet CPU, 558.174 s;
+no second full profile or local regression. Independent actual tape
+bust 930.50, natural waist 734.12 (registered 734.81), hip maximum
+892.54 mm. The P49 natural waist was 685.1 mm: the new back
+compartments **worsen** waist feasibility. Independent skin
+474,464 vertices/948,940 triangles, one component, zero nonmanifold
+edges. All six reported source back muscles now have zero
+nonmanifold edges; erector has 85 components and levator two after
+splitting diagonal contacts. Separate fascia volumes left/right
+44.340/44.232 ml, both closed. Bone coverage: 0/125,436 outside.
+Soft support: 25/192,728 >3 mm outside, 12 left/11 right erector,
+one fascia sample each side. Worst left erector 6.770 mm at
+(x,y,z)=(59.277,929.775,-135.597) mm; not a satisfactory coverage
+result. Visceral domain remains 4,939.072 ml. No final internal
+contact claim based on the earlier unilateral candidate.
+
+The actual rear/rear-3/4/close view still shows conspicuous horizontal
+lumbar bands and scapular/shoulder relief; do **not** call this the
+finished back. In physically matched 3-mm triplets, the central
+inferior scapular ray at actual x=±94.08 mm, y=1193.01 mm retains
+natural local convexity (~1.56–1.59 mm relative to adjacent rays);
+P95 axial sagitta left .395→.386 mm and right .377→.368.
+But the posterior pelvic transition centered on the actual iliac
+crest y=894.32 mm gets worse: middle ray P95 left .046→.389 and
+right .047→.425 mm. The lumbar midline's relative depth p90 rises
+7.95→11.19 mm, not a measured anatomical target. Detailed
+`p51-back-actual-receipt.json` retains exact actual coordinates,
+valid triplet counts, full source group diagnostics, coverage and
+before/after sections. No preview/raster or generated full body is
+committed.
+
+Next: independently bound the lumbar distribution against
+primary MRI regional data (not by halving total Riem volume, whose
+Table 5 has ~203 side observations for 102 subjects), resolve
+localized deep posterior support near y=929 mm, and then recalculate
+the posterior fascial/adipose/skin membrane. Keep the visible source
+curvature of the scapula; do not flatten the entire back or conceal
+the failure with color/texture.
