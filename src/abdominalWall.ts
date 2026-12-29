@@ -62,17 +62,21 @@ export function corticalBins(meshes:RadialObstacle[]){
 }
 export type RadialInterval=[number,number,ObstacleKind,string?];
 type Interval=RadialInterval;
-export type RadialSection={kind:ObstacleKind;id?:string;segments:[number,number,number,number][];};
+export type RadialSection={kind:ObstacleKind;id?:string;segments:[number,number,number,number,number?,number?,number?][];};
 /** The exact original triangle-plane intersection can be reused for
  * every ray through the same physical plane and center. No ray,
  * triangle or obstacle is approximated or omitted. */
-export function cortexSectionsAt(bins:ReturnType<typeof corticalBins>,y:number,z:number):RadialSection[]{
+export function cortexSectionsAt(bins:ReturnType<typeof corticalBins>,y:number,z:number,withNormals=false):RadialSection[]{
  return bins.map(({bins:bin,kind,id})=>{
   const segments:RadialSection['segments']=[];
   for(const {v,lo,hi} of bin.get(Math.floor(y/BIN))??[]){
    if(y<lo||y>hi)continue;const h:Vec3[]=[];
    for(let i=0;i<3;i++){const a=v[i],b=v[(i+1)%3];if((a[1]<y)===(b[1]<y)||a[1]===b[1])continue;const t=(y-a[1])/(b[1]-a[1]);h.push([mix(a[0],b[0],t),y,mix(a[2],b[2],t)-z]);}
-   if(h.length===2)segments.push([h[0][0],h[0][2],h[1][0],h[1][2]]);
+   if(h.length===2){
+    const q:RadialSection['segments'][number]=[h[0][0],h[0][2],h[1][0],h[1][2]];
+    if(withNormals){const a=difference(v[1],v[0]),b=difference(v[2],v[0]),n=cross(a,b),l=Math.hypot(...n);if(l>1e-9)q.push(n[0]/l,n[1]/l,n[2]/l);}
+    segments.push(q);
+   }
   }
   return {segments,kind,id};
  });
@@ -92,6 +96,31 @@ export function cortexFromSections(sections:RadialSection[],xDir:number,zDir:num
   for(let j=0;j+1<h.length;j+=2)if(h[j+1]-h[j]>.01)intervals.push([h[j],h[j+1],kind,id]);
  }
  return intervals.sort((a,b)=>a[0]-b[0]);
+}
+// Actual protected radial cortical intervals. The normal-based ray
+// clearance is a numerical geometric proxy; near a grazing hit the
+// capped conversion avoids an arbitrarily huge radial barrier.
+export function cortexProtectedIntervals(sections:RadialSection[],xDir:number,zDir:number):[number,number][]{
+ const intervals:[number,number][]=[];
+ for(const {segments,kind}of sections){
+  const hits:{r:number;pad:number}[]=[],reserve=kind==='bone'?.32:.22;
+  for(const [x,z,bx,bz,nx,,nz]of segments){
+   const dx=bx-x,dz=bz-z,det=xDir*dz-zDir*dx;if(Math.abs(det)<1e-10)continue;
+   const rr=(x*dz-z*dx)/det,w=(x*zDir-z*xDir)/det;if(rr<0||w<0||w>1)continue;
+   const cosine=nx!==undefined&&nz!==undefined?Math.abs(nx*xDir+nz*zDir):Math.abs(det)/Math.max(1e-9,Math.hypot(dx,dz));
+   hits.push({r:rr,pad:reserve/Math.max(.20,cosine)});
+  }
+  hits.sort((a,b)=>a.r-b.r);const h:{r:number;pad:number}[]=[];
+  for(const q of hits){const last=h.at(-1);if(last&&q.r-last.r<=.001)last.pad=Math.max(last.pad,q.pad);else h.push({...q});}
+  if(h.length%2)h.unshift({r:0,pad:reserve});
+  for(let j=0;j+1<h.length;j+=2)if(h[j+1].r-h[j].r>.01)intervals.push([Math.max(0,h[j].r-h[j].pad),h[j+1].r+h[j+1].pad]);
+ }
+ return unionRadialIntervals(intervals);
+}
+export function unionRadialIntervals(values:readonly (readonly [number,number])[]):[number,number][]{
+ const out:[number,number][]=[];
+ for(const [a,b]of values.slice().sort((a,b)=>a[0]-b[0])){if(b<=a)continue;const old=out.at(-1);if(old&&a<=old[1]+1e-6)old[1]=Math.max(old[1],b);else out.push([a,b]);}
+ return out;
 }
 export function cortexAt(bins:ReturnType<typeof corticalBins>,y:number,z:number,xDir:number,zDir:number):Interval[]{
  return cortexFromSections(cortexSectionsAt(bins,y,z),xDir,zDir);

@@ -37,10 +37,11 @@ def main():
  prior=json.load(gzip.open(sys.argv[1],'rt'));new=json.load(gzip.open(sys.argv[2],'rt'));surface=json.load(gzip.open(sys.argv[3],'rt'))
  names=['left.muscle.multifidus','left.muscle.erector_spinae','left.fascia.thoracolumbar.posterior']
  def get(j,name):return next(o for o in j['objects']if o['id']==name)
- before=[SectionMesh(get(prior,k)if not k.endswith('.posterior')else get(surface,k))for k in names]
+ prior_local_fascia='--prior-local-fascia' in sys.argv
+ before=[SectionMesh(get(prior,k)if prior_local_fascia or not k.endswith('.posterior')else get(surface,k))for k in names]
  after=[SectionMesh(get(new,k))for k in names];old_skin=SectionMesh(get(surface,'body.skin'))
  xs=[15.,30.,45.,59.,75.];ys=np.arange(875.27,1061,3)
- report={'leftXRaysMm':xs,'stepYmm':3,'source':'Actual P51/P52 saved deep muscle meshes; P51 fascia from actual final integrated output. Old P51 skin is historical, no current P52 skin generated.'}
+ report={'leftXRaysMm':xs,'stepYmm':3,'source':'Actual saved prior/new deep muscle meshes. Prior fascia from prior local geometry.' if prior_local_fascia else 'Actual P51/P52 saved deep muscle meshes; P51 fascia from actual final integrated output.','historicalSkin':'Previously generated exterior only; no current new skin generated.'}
  for name,aa,bb in [('erector',[before[1]],[after[1]]),('multifidus',[before[0]],[after[0]]),('deepUnion',before[:2],after[:2]),('fascia',[before[2]],[after[2]])]:
   a=np.asarray([posterior(aa,y,xs)for y in ys]);b=np.asarray([posterior(bb,y,xs)for y in ys]);report[name]=measure(a,b,xs,ys)
  a=np.asarray([posterior([old_skin],y,xs)for y in ys]);b=np.asarray([posterior(after,y,xs)for y in ys]);m=a-b;report['historicalSkinRelativeToNewSupport']={'maxPosteriorOutsideMm':[float(np.nanmax(m[:,i])) if np.any(np.isfinite(m[:,i]))else None for i in range(len(xs))],'matchedSamples':np.isfinite(m).sum(0).tolist()}

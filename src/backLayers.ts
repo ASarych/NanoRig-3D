@@ -9,6 +9,7 @@ import {BACK_MUSCLE_SOURCE as SRC} from './backMuscleSource.ts';
 import {multiIntervalBackMesh,type BackRadialFrame,type BackRadialIntervals} from './backRadialMesh.ts';
 import {UPPER_MUSCLE_PROFILES} from './upperMuscleProfiles.ts';
 import {lumbarFit,linearSlabVolume,actualSlabVolume,type LumbarGroup} from './backLumbarFit.ts';
+import {refineBackCorticalDomain,type CorticalDomainReceipt,type CorticalDomainCache} from './backCorticalDomain.ts';
 type Side='left'|'right';
 export type BackGroup='Multifidus'|'Erector spinae'|'Rhomboid'|'Levator scapulae';
 type Target={volume:number;model:string;r2:number|null};
@@ -112,7 +113,7 @@ export function buildBackLayers(r:AnatomyRig,side:Side,bones:Map<string,TissueMe
   regionalGoal=Object.fromEntries(regional.map(name=>[name,lumbar.groups[name].goalMl])) as Record<LumbarGroup,number>,
   tilt:Record<LumbarGroup,number>={'Multifidus':0,'Erector spinae':0};
  const nameOf=(i:number)=>source.parts[i].group as BackGroup;
- type Placement={part:number;inner:number;outer:number;prior:number;capLimited:boolean;anchored:boolean};
+ type Placement={part:number;inner:number;outer:number;sourceLo:number;sourceHi:number;prior:number;capLimited:boolean;anchored:boolean};
  type Grid=Placement[][][];
  const angleWeights=frames.map(row=>row.map((f,j)=>{const a=Math.atan2(f.dz,sign*f.dx),b=Math.atan2(row[Math.max(0,j-1)].dz,sign*row[Math.max(0,j-1)].dx),c=Math.atan2(row[Math.min(row.length-1,j+1)].dz,sign*row[Math.min(row.length-1,j+1)].dx);return (Math.abs(a-b)+Math.abs(c-a))*.5;}));
  function placed(factors:number[]){
@@ -128,7 +129,7 @@ export function buildBackLayers(r:AnatomyRig,side:Side,bones:Map<string,TissueMe
      for(const [a,b,k]of f.cortex)if(a<=inner+clearance(k)&&b>=inner-clearance(k))inner=Math.max(inner,b+clearance(k));
      let cap=Infinity;
      for(const [a,,k]of f.cortex)if(a>inner+clearance(k))cap=Math.min(cap,a-clearance(k));
-     const g=nameOf(q.part),t=g==='Multifidus'||g==='Erector spinae'?tilt[g]:0,scale=clamp(factors[q.part]*Math.exp(t*lumbar.weight(f.y)),.015,18),nominal=q.nominal*scale,th=Math.max(.012,Math.min(nominal,cap-inner)),outer=inner+th,v={part:q.part,inner,outer,prior:q.prior,capLimited:th+1e-6<nominal,anchored:q.anchored};
+     const g=nameOf(q.part),t=g==='Multifidus'||g==='Erector spinae'?tilt[g]:0,scale=clamp(factors[q.part]*Math.exp(t*lumbar.weight(f.y)),.015,18),nominal=q.nominal*scale,th=Math.max(.012,Math.min(nominal,cap-inner)),outer=inner+th,v={part:q.part,inner,outer,sourceLo:q.lo,sourceHi:q.hi,prior:q.prior,capLimited:th+1e-6<nominal,anchored:q.anchored};
      out.push(v);last=v;lastSource=q;
      area[q.part][i]+=.5*angleWeights[i][j]*(outer*outer-inner*inner);
     }
@@ -152,9 +153,14 @@ export function buildBackLayers(r:AnatomyRig,side:Side,bones:Map<string,TissueMe
   }
  };
  relax(30);
+ let domainReceipt:CorticalDomainReceipt|undefined,domainCache:CorticalDomainCache|undefined;
  function meshes(grid:Grid){
+  // Both MF and all ES constituents share an actual hard cortical
+  // domain between original source sections and angular rays.
+  // Source mesh volume correction below operates on this emitted field.
+  const domain=refineBackCorticalDomain(frames,grid,bins,source.parts.length,domainCache);domainReceipt=domain.receipt;domainCache=domain.cache;
   return source.parts.map((p,index)=>{
-   if(p.multi){const rays:BackRadialIntervals[][]=grid.map(row=>row.map(v=>v.filter(q=>q.part===index).map(q=>[q.inner,q.outer] as const)));return multiIntervalBackMesh(frames,rays,sign);}
+   if(p.group==='Multifidus'||p.group==='Erector spinae')return multiIntervalBackMesh(domain.frames,domain.rays[index],sign,.9,domain.masks[index]);
    const nodes:(RadialSheetNode|undefined)[][]=grid.map((row,i)=>row.map((v,j)=>{
     const q=v.find(x=>x.part===index);if(!q)return;const f=frames[i][j],cell:RadialSheetCell={y:f.y,z:f.z,dx:f.dx,dz:f.dz,metric:f.metric,sourceY:source.rows[i].sourceY,sourceAngle:f.angle,cortex:f.cortex};
     return {inner:q.inner,thickness:q.outer-q.inner,prior:q.prior,cell};
@@ -186,6 +192,6 @@ export function buildBackLayers(r:AnatomyRig,side:Side,bones:Map<string,TissueMe
    if(total>1e-9)centerline.push([x/total,frames[i][0].y,z/total]);
   }
   const details=parts.map(i=>({part:source.parts[i].part,sourceId:source.parts[i].sourceID,sourceMl:source.parts[i].sourceVolumeMl,targetMl:partTargets[i],actualMl:volumes[i],sourceRows:source.parts[i].acceptedRows,multi:source.parts[i].multi,factor:factors[i],vertices:actual[i].positions.length/3,triangles:actual[i].indices.length/3}));
-  return {id:side+'.muscle.'+name.toLowerCase().replace(/[^a-z0-9]+/g,'_'),name,side,region:name==='Levator scapulae'?'shoulder':'torso',...m,volumeTargetMl:target.volume,actualVolumeMl:actualMl,volumeModel:target.model+' + primary spine-registered measured multi-interval back layers',sourceR2:target.r2,bellyLengthMm:centerline.slice(1).reduce((n,p,i)=>n+Math.hypot(...p.map((v,j)=>v-centerline[i][j])),0),origin:origins[name],insertion:insertions[name],centerline,tendonMeshes:[],maxBellyShiftMm:shift,reference:{sourceParts:JSON.stringify(details),...(name==='Multifidus'||name==='Erector spinae'?{lumbarMRI:JSON.stringify({actualMl:regionalVolumes[name],goal:lumbar.groups[name],lo:lumbar.lo,hi:lumbar.hi,ageYears:lumbar.ageYears,weightKg:lumbar.weightKg,weightIsCohortPrior:lumbar.weightIsCohortPrior,ageOutsideStudy:lumbar.ageOutsideStudy,tilt:tilt[name]})}:{}),sourceCortexDisplacementMaxSmoothingMm:Math.max(0,...inputNodes.filter(v=>parts.includes(v.q.part)).map(v=>Math.abs(v.q.originalSeed-v.q.supportSeed))),sourceModel:'BodyParts3D v3 direct cortical registrations, no atlas mesh transfer',sourceLayerNodes:nodes,actualNamedCortexAnchored:anchored,cappedNodes:caps,volumeRelativeError:Math.abs(actualMl/target.volume-1),attachmentModel:'broad actual source/cortical sheet, no fictitious isolated tendon'}};
+  return {id:side+'.muscle.'+name.toLowerCase().replace(/[^a-z0-9]+/g,'_'),name,side,region:name==='Levator scapulae'?'shoulder':'torso',...m,volumeTargetMl:target.volume,actualVolumeMl:actualMl,volumeModel:target.model+' + primary spine-registered measured multi-interval back layers',sourceR2:target.r2,bellyLengthMm:centerline.slice(1).reduce((n,p,i)=>n+Math.hypot(...p.map((v,j)=>v-centerline[i][j])),0),origin:origins[name],insertion:insertions[name],centerline,tendonMeshes:[],maxBellyShiftMm:shift,reference:{sourceParts:JSON.stringify(details),...(name==='Multifidus'||name==='Erector spinae'?{lumbarMRI:JSON.stringify({actualMl:regionalVolumes[name],goal:lumbar.groups[name],lo:lumbar.lo,hi:lumbar.hi,ageYears:lumbar.ageYears,weightKg:lumbar.weightKg,weightIsCohortPrior:lumbar.weightIsCohortPrior,ageOutsideStudy:lumbar.ageOutsideStudy,tilt:tilt[name]})}:{}),...(domainReceipt&&(name==='Multifidus'||name==='Erector spinae')?{continuousCorticalDomain:JSON.stringify({...domainReceipt,partClippedRays:parts.map(i=>domainReceipt!.partClippedRays[i]),partRemovedQuadratureMl:parts.map(i=>domainReceipt!.partRemovedQuadratureMl[i])})}:{}),sourceCortexDisplacementMaxSmoothingMm:Math.max(0,...inputNodes.filter(v=>parts.includes(v.q.part)).map(v=>Math.abs(v.q.originalSeed-v.q.supportSeed))),sourceModel:'BodyParts3D v3 direct cortical registrations, no atlas mesh transfer',sourceLayerNodes:nodes,actualNamedCortexObserved:anchored,cappedNodes:caps,volumeRelativeError:Math.abs(actualMl/target.volume-1),attachmentModel:'broad actual source/cortical sheet, no fictitious isolated tendon'}};
  });
 }

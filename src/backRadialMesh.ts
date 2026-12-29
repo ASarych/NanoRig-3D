@@ -10,7 +10,7 @@ const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
 const mix=(a:number,b:number,t:number)=>a+(b-a)*t;
 const tetrahedra=[[0,1,2,6],[0,2,3,6],[0,3,7,6],[0,7,4,6],[0,4,5,6],[0,5,1,6]];
 const corners=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]];
-export function multiIntervalBackMesh(frames:BackRadialFrame[][],rays:BackRadialIntervals[][],sign:number,radialStepMm=.9):TissueMesh{
+export function multiIntervalBackMesh(frames:BackRadialFrame[][],rays:BackRadialIntervals[][],sign:number,radialStepMm=.9,forbidden?:BackRadialIntervals[][]):TissueMesh{
  let ia=Infinity,ib=-Infinity,ja=Infinity,jb=-Infinity;
  for(let i=0;i<rays.length;i++)for(let j=0;j<rays[i].length;j++)if(rays[i][j].length){ia=Math.min(ia,i);ib=Math.max(ib,i);ja=Math.min(ja,j);jb=Math.max(jb,j);}
  if(!Number.isFinite(ia))return {positions:new Float32Array(0),indices:new Uint32Array(0)};
@@ -41,11 +41,15 @@ export function multiIntervalBackMesh(frames:BackRadialFrame[][],rays:BackRadial
  const r0=Math.floor(lo/dr-2)*dr,r1=Math.ceil(hi/dr+2)*dr,nr=Math.round((r1-r0)/dr)+1,
   total=ny*nx*nr,index=(i:number,j:number,k:number)=>(i*nx+j)*nr+k,values=new Float32Array(total);
  for(let i=0;i<ny;i++)for(let j=0;j<nx;j++){
-  const row=rays[i+ia]?.[j+ja]??[],base=chart[i*nx+j];
+  const row=rays[i+ia]?.[j+ja]??[],blocked=forbidden?.[i+ia]?.[j+ja]??[],base=chart[i*nx+j];
   for(let k=0;k<nr;k++){
    const rr=r0+k*dr+base;let q=Infinity;
    for(const [a,b]of row)q=Math.min(q,Math.max(a-rr,rr-b));
    if(!Number.isFinite(q))q=dr;
+   // Hard actual cortical occupancy is intersected with the tissue
+   // field BEFORE tetrahedral boundary extraction. The same local
+   // transported radial coordinate is used for both fields.
+   if(blocked.length){let d=Infinity;for(const [a,b]of blocked)d=Math.min(d,Math.max(a-rr,rr-b));q=Math.max(q,-d);}
    values[index(i,j,k)]=Math.abs(q)<1e-5?1e-5:q;
   }
  }
