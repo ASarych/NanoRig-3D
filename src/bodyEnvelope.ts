@@ -307,8 +307,8 @@ function torsoPart(r:AnatomyRig,soft:BodySoftTissue){
   return hipX*1.12+12;
  };
  const foldY=axillaLandmark(r,e.chestbreadth).y;
- const torsoMuscles=muscles.filter(m=>m.name!=='Deltoid').map(m=>subset(m,p=>
-  m.region==='torso'&&p[1]<foldY-5||Math.abs(p[0])<=torsoLimit(p[1])));
+ const torsoMuscles=muscles.filter(m=>m.name!=='Deltoid').flatMap(m=>[m,...(m.name==='Latissimus dorsi'?m.tendonMeshes:[])].map(mesh=>subset(mesh,p=>
+  m.region==='torso'&&p[1]<foldY-5||Math.abs(p[0])<=torsoLimit(p[1]))));
  const girdle=[...soft.boneMeshes.entries()].filter(([id])=>id.endsWith('clavicle')||id.endsWith('scapula')||id.endsWith('osCoxae')||id==='sacrum').map(([id,m])=>id.endsWith('scapula')?m:subset(m,p=>Math.abs(p[0])<=torsoLimit(p[1])));
  const support=[...meshes,...girdle,...torsoMuscles],basePart=makePart(r,soft,'torso','torso',undefined,stations,support,true);
  if(!mammary){basePart.mammaryMeshes=[];return basePart;}

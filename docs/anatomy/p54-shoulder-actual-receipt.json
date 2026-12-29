@@ -1,0 +1,558 @@
+{
+  "sourceLocalCheckpoint": "fcb79cd49e68cdbf8956c0ba9bb81ade4c0eddb3",
+  "baseRemote": "0659eaf3227642d5a8d3406ca2a9cbf3bdb866b6",
+  "scope": "one actual left posterior calculation, no new full body or skin; parse-only failed initial invocation before generation",
+  "elapsedSeconds": 225.264,
+  "witnessCompressedBytes": 40292375,
+  "witnessSHA256": "f37492f58f276920a3b40d453ac1a015d3b9f0d64204f73d3a6bcfc5a66d0a93",
+  "objects": 99,
+  "attachments": {
+    "latissimus_dorsi": {
+      "pointMm": [
+        173.885009765625,
+        1225.8468017578125,
+        -12.269229888916016
+      ],
+      "exactCortexVertex": true,
+      "nearestVertexMm": 0.0,
+      "targetMl": 253.81437923050643,
+      "actualMl": 253.8143792630209,
+      "reference": {
+        "source": "BP3D donor actual terminal normal cross sections + Goldberg tendon 73mm & width33mm + Moatshe separate cortical footprint",
+        "actualRouteLengthMm": 263.8801348859067,
+        "sourceLengthScaledMm": 93.44,
+        "stationCount": 26,
+        "unresolvedStations": 11,
+        "maxSampledRadialConflictMm": 11.08872620596028,
+        "maxPathShiftMm": 50.850122665296105,
+        "actualBellyJunctionWidthMm": 73.7837556907661,
+        "actualBellyJunctionThicknessMm": 26.63232940567736,
+        "footprintAreaTargetMm2": 129.4844921870154,
+        "footprintLongAxisMm": 47.488,
+        "sourceCutYmm": 1234.020653613204,
+        "sourceBellyRows": 20,
+        "actualBellyTerminalYmm": 1199.9832763671875,
+        "physicalUnavailableNodes": 0,
+        "volumeRelativeError": 1.281033057409786e-10,
+        "broadOrigin": "actual lumbar fascia/representative L5 anchor; no isolated origin rod",
+        "humeralFootprints": "{\"source\":\"Moatshe et al. 2018 n10 shoulders Table2/3/4, Dancker 2017 n28 sides older cohort longitudinal offset, actual generated cortical triangles; local distal groove axis continuation prior\",\"ordered\":true,\"axialScale\":1.28,\"rawAxialScale\":1.2863995989333938,\"widthScale\":0.8936374515998743,\"rawWidthScale\":0.8936374515998743,\"insertedSurfaceVertices\":3,\"centers\":{\"LD\":{\"actualPoint\":[173.885009765625,1225.8468017578125,-12.269229888916016],\"LTmm\":57.86846655487657,\"GTmm\":65.27963861080461,\"deltoidMm\":69.48842291327706,\"actualLongAxisMm\":47.52001485183729,\"targetAreaMm2\":129.4844921870154},\"TM\":{\"actualPoint\":[170.16282653808594,1211,-16.35041046142578],\"LTmm\":71.65670778388603,\"GTmm\":79.46099249674508,\"deltoidMm\":56.998418893178034,\"actualLongAxisMm\":45.71030856970817,\"targetAreaMm2\":150.41705585329083},\"PM\":{\"actualPoint\":[184.8745880126953,1210.104736328125,-16.66453742980957],\"LTmm\":76.51267127975115,\"GTmm\":80.25113832965582,\"deltoidMm\":50.82431971080708,\"actualLongAxisMm\":58.93331389696999,\"targetAreaMm2\":169.74822120629932}},\"centerDistancesMm\":{\"LD_TM\":15.841029173654999,\"LD_PM\":19.695232479462614,\"TM_PM\":14.742323374565002},\"targetPairScale\":1.0695120093051032}"
+      }
+    },
+    "teres_major": {
+      "pointMm": [
+        170.16282653808594,
+        1211.0,
+        -16.35041046142578
+      ],
+      "exactCortexVertex": true,
+      "nearestVertexMm": 0.0,
+      "targetMl": 15.972974666226557,
+      "actualMl": 15.972975573060495,
+      "reference": {
+        "humeralFootprints": "{\"source\":\"Moatshe et al. 2018 n10 shoulders Table2/3/4, Dancker 2017 n28 sides older cohort longitudinal offset, actual generated cortical triangles; local distal groove axis continuation prior\",\"ordered\":true,\"axialScale\":1.28,\"rawAxialScale\":1.2863995989333938,\"widthScale\":0.8936374515998743,\"rawWidthScale\":0.8936374515998743,\"insertedSurfaceVertices\":3,\"centers\":{\"LD\":{\"actualPoint\":[173.885009765625,1225.8468017578125,-12.269229888916016],\"LTmm\":57.86846655487657,\"GTmm\":65.27963861080461,\"deltoidMm\":69.48842291327706,\"actualLongAxisMm\":47.52001485183729,\"targetAreaMm2\":129.4844921870154},\"TM\":{\"actualPoint\":[170.16282653808594,1211,-16.35041046142578],\"LTmm\":71.65670778388603,\"GTmm\":79.46099249674508,\"deltoidMm\":56.998418893178034,\"actualLongAxisMm\":45.71030856970817,\"targetAreaMm2\":150.41705585329083},\"PM\":{\"actualPoint\":[184.8745880126953,1210.104736328125,-16.66453742980957],\"LTmm\":76.51267127975115,\"GTmm\":80.25113832965582,\"deltoidMm\":50.82431971080708,\"actualLongAxisMm\":58.93331389696999,\"targetAreaMm2\":169.74822120629932}},\"centerDistancesMm\":{\"LD_TM\":15.841029173654999,\"LD_PM\":19.695232479462614,\"TM_PM\":14.742323374565002},\"targetPairScale\":1.0695120093051032}",
+        "sourceValidSections": 14
+      }
+    },
+    "pectoralis_major": {
+      "pointMm": [
+        184.8745880126953,
+        1210.104736328125,
+        -16.66453742980957
+      ],
+      "exactCortexVertex": true,
+      "nearestVertexMm": 0.0,
+      "targetMl": 184.54747719534222,
+      "actualMl": 184.54747695306816,
+      "reference": {
+        "sourceParts": "clavicular, sternocostal, abdominal",
+        "sourceRows": 22,
+        "packedNodes": 550,
+        "capLimitedNodes": 2,
+        "thicknessFactor": 0.6268382430691272,
+        "volumeRelativeError": 1.3128007569918054e-09,
+        "insertionYRegistrationMm": -11.875724619745597,
+        "sourceModel": "BodyParts3D v3 one donor quantitative angular bands; no atlas mesh import",
+        "humeralFootprints": "{\"source\":\"Moatshe et al. 2018 n10 shoulders Table2/3/4, Dancker 2017 n28 sides older cohort longitudinal offset, actual generated cortical triangles; local distal groove axis continuation prior\",\"ordered\":true,\"axialScale\":1.28,\"rawAxialScale\":1.2863995989333938,\"widthScale\":0.8936374515998743,\"rawWidthScale\":0.8936374515998743,\"insertedSurfaceVertices\":3,\"centers\":{\"LD\":{\"actualPoint\":[173.885009765625,1225.8468017578125,-12.269229888916016],\"LTmm\":57.86846655487657,\"GTmm\":65.27963861080461,\"deltoidMm\":69.48842291327706,\"actualLongAxisMm\":47.52001485183729,\"targetAreaMm2\":129.4844921870154},\"TM\":{\"actualPoint\":[170.16282653808594,1211,-16.35041046142578],\"LTmm\":71.65670778388603,\"GTmm\":79.46099249674508,\"deltoidMm\":56.998418893178034,\"actualLongAxisMm\":45.71030856970817,\"targetAreaMm2\":150.41705585329083},\"PM\":{\"actualPoint\":[184.8745880126953,1210.104736328125,-16.66453742980957],\"LTmm\":76.51267127975115,\"GTmm\":80.25113832965582,\"deltoidMm\":50.82431971080708,\"actualLongAxisMm\":58.93331389696999,\"targetAreaMm2\":169.74822120629932}},\"centerDistancesMm\":{\"LD_TM\":15.841029173654999,\"LD_PM\":19.695232479462614,\"TM_PM\":14.742323374565002},\"targetPairScale\":1.0695120093051032}"
+      }
+    }
+  },
+  "centerDistancesMm": {
+    "latissimus_dorsi/teres_major": 15.841029173654993,
+    "latissimus_dorsi/pectoralis_major": 19.695232479462614,
+    "teres_major/pectoralis_major": 14.742323374565006
+  },
+  "humerusTopology": {
+    "vertices": 21085,
+    "triangles": 42166,
+    "nonTwoIncidentEdges": 0,
+    "components": 1,
+    "componentsGE100Vertices": 1,
+    "largestComponents": [
+      21085
+    ]
+  },
+  "tendonTopology": {
+    "left.muscle.teres_major.tendon0": {
+      "vertices": 38,
+      "triangles": 72,
+      "nonTwoIncidentEdges": 0,
+      "components": 1,
+      "componentsGE100Vertices": 0,
+      "largestComponents": [
+        38
+      ]
+    },
+    "left.muscle.teres_major.tendon1": {
+      "vertices": 38,
+      "triangles": 72,
+      "nonTwoIncidentEdges": 0,
+      "components": 1,
+      "componentsGE100Vertices": 0,
+      "largestComponents": [
+        38
+      ]
+    },
+    "left.muscle.latissimus_dorsi.tendon0": {
+      "vertices": 450,
+      "triangles": 896,
+      "nonTwoIncidentEdges": 0,
+      "components": 1,
+      "componentsGE100Vertices": 1,
+      "largestComponents": [
+        450
+      ]
+    },
+    "left.muscle.pectoralis_major.tendon0": {
+      "vertices": 38,
+      "triangles": 72,
+      "nonTwoIncidentEdges": 0,
+      "components": 1,
+      "componentsGE100Vertices": 0,
+      "largestComponents": [
+        38
+      ]
+    },
+    "left.muscle.pectoralis_major.tendon1": {
+      "vertices": 38,
+      "triangles": 72,
+      "nonTwoIncidentEdges": 0,
+      "components": 1,
+      "componentsGE100Vertices": 0,
+      "largestComponents": [
+        38
+      ]
+    }
+  },
+  "terminalRingCentersMm": [
+    [
+      139.77745151519775,
+      1199.9832763671875,
+      -82.3177239894867
+    ],
+    [
+      117.27122640609741,
+      1196.0794982910156,
+      -78.44060707092285
+    ],
+    [
+      95.0899772644043,
+      1191.748779296875,
+      -102.59913492202759
+    ],
+    [
+      121.30539846420288,
+      1199.5710906982422,
+      -84.11920595169067
+    ],
+    [
+      108.84668445587158,
+      1197.430290222168,
+      -59.656031370162964
+    ],
+    [
+      109.66045045852661,
+      1197.0773620605469,
+      -58.059242248535156
+    ],
+    [
+      146.41654109954834,
+      1204.6929550170898,
+      -41.39059066772461
+    ],
+    [
+      137.23383903503418,
+      1200.5370635986328,
+      -28.97391414642334
+    ],
+    [
+      136.61342525482178,
+      1198.2956466674805,
+      -29.439533829689026
+    ],
+    [
+      137.98495769500732,
+      1196.4204559326172,
+      -30.94301724433899
+    ],
+    [
+      140.32258701324463,
+      1196.3916091918945,
+      -24.308571100234985
+    ],
+    [
+      142.54155349731445,
+      1198.6250228881836,
+      -18.051269114017487
+    ],
+    [
+      145.45543670654297,
+      1200.9855499267578,
+      -12.56551218032837
+    ],
+    [
+      149.12780380249023,
+      1203.516357421875,
+      -8.058059871196747
+    ],
+    [
+      153.14882278442383,
+      1206.1425552368164,
+      -4.5696274088695645
+    ],
+    [
+      158.04963302612305,
+      1208.4138565063477,
+      -2.221284052822739
+    ],
+    [
+      164.20752334594727,
+      1209.4431381225586,
+      -1.204866262152791
+    ],
+    [
+      169.87749671936035,
+      1210.4361572265625,
+      -2.243788544088602
+    ],
+    [
+      174.39651012420654,
+      1211.259132385254,
+      -4.636785530950874
+    ],
+    [
+      174.2412929534912,
+      1211.0554122924805,
+      -8.174139961600304
+    ],
+    [
+      179.38023376464844,
+      1212.842185974121,
+      -10.510886311531067
+    ],
+    [
+      180.08555126190186,
+      1216.666160583496,
+      -11.77773404121399
+    ],
+    [
+      180.58568477630615,
+      1220.683723449707,
+      -12.586197048425674
+    ],
+    [
+      178.72499084472656,
+      1223.4030838012695,
+      -12.110479604452848
+    ],
+    [
+      175.79615020751953,
+      1225.7291946411133,
+      -11.546818017959595
+    ],
+    [
+      173.88653945922852,
+      1225.8470458984375,
+      -12.292005062103271
+    ]
+  ],
+  "terminalRingCenterStepsMm": [
+    23.16898115001419,
+    33.081677835694414,
+    33.01430961100816,
+    27.536330402325827,
+    1.826611314234995,
+    41.07129655627163,
+    15.99272667565702,
+    2.371848394686783,
+    2.7672917997070576,
+    7.034288777335589,
+    7.0046967916476035,
+    6.6450231295596005,
+    6.341008830133694,
+    5.935879855631462,
+    5.889946264611205,
+    6.325514916719824,
+    5.849277263391846,
+    5.179305440320606,
+    3.5466139646597625,
+    5.921288403202096,
+    4.0896402965639025,
+    4.128505462054907,
+    3.3291755308435262,
+    3.782408426053693,
+    2.053242766844939
+  ],
+  "directRingCenterDistanceMm": 82.07292955680421,
+  "maxRingCenterStepMm": 41.07129655627163,
+  "topContacts": [
+    {
+      "a": "left.muscle.deltoid",
+      "b": "left.muscle.latissimus_dorsi.tendon0",
+      "samples": 240,
+      "hitsGT0.1mm": 32,
+      "maxDepthMm": 15.07151627687642
+    },
+    {
+      "a": "left.muscle.infraspinatus",
+      "b": "left.muscle.latissimus_dorsi.tendon0",
+      "samples": 240,
+      "hitsGT0.1mm": 12,
+      "maxDepthMm": 9.01254462371503
+    },
+    {
+      "a": "left.muscle.teres_major",
+      "b": "left.muscle.latissimus_dorsi.tendon0",
+      "samples": 240,
+      "hitsGT0.1mm": 30,
+      "maxDepthMm": 7.121163869712556
+    },
+    {
+      "a": "left.muscle.infraspinatus",
+      "b": "left.muscle.teres_major",
+      "samples": 169,
+      "hitsGT0.1mm": 18,
+      "maxDepthMm": 5.9281670048457595
+    },
+    {
+      "a": "left.humerus",
+      "b": "left.muscle.latissimus_dorsi.tendon0",
+      "samples": 240,
+      "hitsGT0.1mm": 10,
+      "maxDepthMm": 5.118034271434688
+    },
+    {
+      "a": "left.muscle.serratus_anterior",
+      "b": "left.muscle.latissimus_dorsi.tendon0",
+      "samples": 240,
+      "hitsGT0.1mm": 12,
+      "maxDepthMm": 5.070976047135646
+    },
+    {
+      "a": "left.muscle.serratus_anterior",
+      "b": "left.muscle.latissimus_dorsi",
+      "samples": 240,
+      "hitsGT0.1mm": 10,
+      "maxDepthMm": 3.079928592191932
+    },
+    {
+      "a": "left.scapula",
+      "b": "left.muscle.teres_major",
+      "samples": 240,
+      "hitsGT0.1mm": 17,
+      "maxDepthMm": 2.7469613964865065
+    },
+    {
+      "a": "left.scapula",
+      "b": "left.muscle.latissimus_dorsi.tendon0",
+      "samples": 240,
+      "hitsGT0.1mm": 4,
+      "maxDepthMm": 2.6849844981147597
+    },
+    {
+      "a": "left.muscle.infraspinatus",
+      "b": "left.muscle.latissimus_dorsi",
+      "samples": 87,
+      "hitsGT0.1mm": 4,
+      "maxDepthMm": 2.269498632269724
+    },
+    {
+      "a": "left.scapula",
+      "b": "left.muscle.teres_major.tendon0",
+      "samples": 137,
+      "hitsGT0.1mm": 37,
+      "maxDepthMm": 1.7991724718488153
+    },
+    {
+      "a": "left.muscle.teres_major",
+      "b": "left.muscle.pectoralis_major.tendon1",
+      "samples": 54,
+      "hitsGT0.1mm": 17,
+      "maxDepthMm": 1.629712535964245
+    },
+    {
+      "a": "left.muscle.serratus_anterior",
+      "b": "left.muscle.teres_major.tendon0",
+      "samples": 38,
+      "hitsGT0.1mm": 4,
+      "maxDepthMm": 0.9123926245228139
+    },
+    {
+      "a": "left.muscle.teres_major",
+      "b": "left.muscle.latissimus_dorsi",
+      "samples": 177,
+      "hitsGT0.1mm": 7,
+      "maxDepthMm": 0.8607321914066144
+    }
+  ],
+  "LD_Belly_Deltoid": {
+    "a": "left.muscle.deltoid",
+    "b": "left.muscle.latissimus_dorsi",
+    "samples": 10,
+    "hitsGT0.1mm": 0,
+    "maxDepthMm": 0
+  },
+  "contacts": {
+    "layer-bone": {
+      "AABBPairs": 232,
+      "samples": 12492,
+      "hitsGT0.1mm": 38,
+      "worst": [
+        {
+          "a": "C3",
+          "b": "left.muscle.multifidus",
+          "hits": 5,
+          "depthMm": 1.6699804888064753
+        },
+        {
+          "a": "left.osCoxae",
+          "b": "left.muscle.multifidus",
+          "hits": 4,
+          "depthMm": 1.350361145115758
+        },
+        {
+          "a": "left.osCoxae",
+          "b": "left.muscle.erector_spinae",
+          "hits": 3,
+          "depthMm": 1.2831178559432206
+        },
+        {
+          "a": "T2",
+          "b": "left.muscle.rhomboid",
+          "hits": 2,
+          "depthMm": 1.260141817103563
+        },
+        {
+          "a": "sacrum",
+          "b": "left.muscle.erector_spinae",
+          "hits": 1,
+          "depthMm": 0.9016975861023431
+        },
+        {
+          "a": "left.rib5",
+          "b": "left.muscle.erector_spinae",
+          "hits": 2,
+          "depthMm": 0.8549433989631288
+        },
+        {
+          "a": "T7",
+          "b": "left.muscle.multifidus",
+          "hits": 1,
+          "depthMm": 0.8422541948953387
+        },
+        {
+          "a": "T10",
+          "b": "left.muscle.multifidus",
+          "hits": 2,
+          "depthMm": 0.8145966704811213
+        },
+        {
+          "a": "sacrum",
+          "b": "left.muscle.multifidus",
+          "hits": 3,
+          "depthMm": 0.763675961505238
+        },
+        {
+          "a": "sacrum",
+          "b": "left.fascia.thoracolumbar.posterior",
+          "hits": 2,
+          "depthMm": 0.7519353724167765
+        }
+      ]
+    },
+    "layer-muscle": {
+      "AABBPairs": 44,
+      "samples": 2663,
+      "hitsGT0.1mm": 23,
+      "worst": [
+        {
+          "a": "left.muscle.serratus_anterior",
+          "b": "left.muscle.latissimus_dorsi",
+          "hits": 3,
+          "depthMm": 2.672644261176071
+        },
+        {
+          "a": "left.muscle.rhomboid",
+          "b": "left.muscle.latissimus_dorsi",
+          "hits": 5,
+          "depthMm": 2.353367231824596
+        },
+        {
+          "a": "left.muscle.infraspinatus",
+          "b": "left.muscle.latissimus_dorsi",
+          "hits": 4,
+          "depthMm": 2.269498632269724
+        },
+        {
+          "a": "left.muscle.erector_spinae",
+          "b": "left.muscle.latissimus_dorsi",
+          "hits": 3,
+          "depthMm": 1.818309523689788
+        },
+        {
+          "a": "left.muscle.multifidus",
+          "b": "left.muscle.erector_spinae",
+          "hits": 2,
+          "depthMm": 0.927301869812095
+        },
+        {
+          "a": "left.muscle.teres_major",
+          "b": "left.muscle.latissimus_dorsi",
+          "hits": 4,
+          "depthMm": 0.53348073517101
+        },
+        {
+          "a": "left.muscle.supraspinatus",
+          "b": "left.muscle.trapezius",
+          "hits": 1,
+          "depthMm": 0.4325926764990669
+        },
+        {
+          "a": "left.muscle.levator_scapulae",
+          "b": "left.muscle.trapezius",
+          "hits": 1,
+          "depthMm": 0.27694068447440506
+        }
+      ]
+    },
+    "fascia-soft": {
+      "AABBPairs": 4,
+      "samples": 320,
+      "hitsGT0.1mm": 7,
+      "worst": [
+        {
+          "a": "left.muscle.latissimus_dorsi",
+          "b": "left.fascia.thoracolumbar.posterior",
+          "hits": 5,
+          "depthMm": 2.0127430156413224
+        },
+        {
+          "a": "left.muscle.erector_spinae",
+          "b": "left.fascia.thoracolumbar.posterior",
+          "hits": 2,
+          "depthMm": 0.5812598576090948
+        }
+      ]
+    }
+  },
+  "status": "PARTIAL: three independently fitted cortical attachments and closed geometry verified, but distal LD route failed continuity and contact; not accepted as production anatomy; corrective global route required."
+}

@@ -78,7 +78,8 @@ for(const s of [-1,1]){
 }
 // Numerical witnesses from the exact same generated geometry used by the render.
 const torso=envelope.parts.find(p=>p.id==='torso'),navelRing=torso.rings.reduce((a,b)=>a.navelTarget>b.navelTarget?a:b),nj=navelRing.skin.length/4;
-const support=[...soft.muscles,...soft.wallMuscles,...soft.fasciaMeshes,...soft.handIntrinsic,...soft.cartilageMeshes,...envelope.parts.flatMap(p=>p.mammaryMeshes??[])];
+const shoulderTendons=soft.muscles.filter(m=>['Latissimus dorsi','Teres major','Pectoralis major'].includes(m.name)).flatMap(m=>m.tendonMeshes.map((t,i)=>({...t,id:m.id+'.tendon'+i})));
+const support=[...soft.muscles,...shoulderTendons,...soft.wallMuscles,...soft.fasciaMeshes,...soft.handIntrinsic,...soft.cartilageMeshes,...envelope.parts.flatMap(p=>p.mammaryMeshes??[])];
 let samples=0,outside=0,maxOutside=0,bodyOnlyOutside=0;const outsideGroups={},outsideWorst={};
 for(const m of support)for(let i=0;i<m.positions.length;i+=21){const p=Array.from(m.positions.slice(i,i+3));let d=unified.skinField(p);samples++;if(d>3){bodyOnlyOutside++;if(p[1]>r.body.headOrigin[1]-160*r.sy)d=Math.min(d,evaluateTissuesLocal(p[0]-origin[0],p[1]-origin[1],p[2]-origin[2],r).skin);}if(d>3){outside++;maxOutside=Math.max(maxOutside,d);const id=m.id??'mammary';outsideGroups[id]=(outsideGroups[id]??0)+1;if(!outsideWorst[id]||d>outsideWorst[id].mm)outsideWorst[id]={mm:d,p};}}
 // Explicit actual body bone coverage is distinct from soft tissue

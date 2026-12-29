@@ -17,6 +17,9 @@ import {UPPER_MUSCLE_PROFILES} from './upperMuscleProfiles.ts';
 import {VASTI_CORTICAL_BANDS} from './vastiCorticalBands.ts';
 import {buildBackLayers} from './backLayers.ts';
 import {buildPosteriorLumbarFascia,type BackFascia} from './backFascia.ts';
+import {shoulderMuscleFootprints,type HumeralSurface,type ShoulderFootprint} from './shoulderFootprints.ts';
+import {routeLatissimusTendon} from './latissimusRoute.ts';
+import {SHOULDER_TERMINAL_SOURCE} from './shoulderTerminalSource.ts';
 import {sampleUpperCervical} from './upperCervical.ts';
 import {buildVisceralCavity,type VisceralVolume} from './visceralCavity.ts';
 import {buildIntrinsicHandTissues,type HandIntrinsic} from './handSkin.ts';
@@ -661,10 +664,13 @@ export function measureBodyBoneVolumes(r:AnatomyRig){const map=skeletonMeshes(r)
  * over the lateral/anterior/posterior angular sector. Volumetric MRI
  * constrains thickness; angular span/taper are anatomical priors. */
 function deltoidSector(r:AnatomyRig,s:Side,f:Frame,boneMesh:TissueMesh,a:MuscleAttachment,b:MuscleAttachment,
- target:{volume:number;model:string;r2:number|null}):MuscleGeometry {
- const nArc=25,nRing=13,S=2*nArc,sections:{p:Vec3;directions:Vec3[];inner:number[];shape:number}[]=[];
+ target:{volume:number;model:string;r2:number|null},terminalSupports:TissueMesh[]=[]):MuscleGeometry {
+ const nArc=terminalSupports.length?49:25,nRing=terminalSupports.length?Math.ceil(f.length*.55/2.5)+1:13,S=2*nArc,sections:{p:Vec3;directions:Vec3[];inner:number[];shape:number}[]=[];
+ const terminalBins=terminalSupports.length?corticalBins(terminalSupports.map((mesh,i)=>{
+  const p=new Float32Array(mesh.positions.length);for(let k=0;k<mesh.positions.length;k+=3){const v=difference(point(mesh,k/3),f.a);p.set([dot(v,f.lat),dot(v,f.axis),dot(v,f.ap)],k);}return {id:'actual.terminal.'+i,kind:'deep' as const,mesh:{positions:p,indices:mesh.indices}};
+ })):undefined;
  for(let i=0;i<nRing;i++){
-  const t=i/(nRing-1),along=-.04+.55*t,p=at(f,along);
+  const t=i/(nRing-1),along=-.04+.55*t,p=at(f,along),terminal=terminalBins?cortexSectionsAt(terminalBins,along*f.length,0):undefined;
   const half=(108-66*t)*Math.PI/180;
   const directions=Array.from({length:nArc},(_,k)=>{
    const angle=-half+2*half*k/(nArc-1);return add(mul(f.lat,Math.cos(angle)),mul(f.ap,Math.sin(angle)));
@@ -674,7 +680,9 @@ function deltoidSector(r:AnatomyRig,s:Side,f:Frame,boneMesh:TissueMesh,a:MuscleA
    for(let k=0;k<boneMesh.positions.length/3;k++){
     const q=difference(point(boneMesh,k),p);if(Math.abs(dot(q,f.axis))<=9)support=Math.max(support,dot(q,n));
    }
-   return Math.max(4,Number.isFinite(support)?support:8)+1;
+   const bone=Math.max(4,Number.isFinite(support)?support:8)+1;
+   const interval=terminal?cortexFromSections(terminal,dot(n,f.lat),dot(n,f.ap)):[];
+   return Math.max(bone,...interval.map(q=>q[1]+.35));
   });
   sections.push({p,directions,inner,shape:.08+.92*Math.pow(Math.sin(Math.PI*t),.55)});
  }
@@ -706,6 +714,8 @@ function deltoidSector(r:AnatomyRig,s:Side,f:Frame,boneMesh:TissueMesh,a:MuscleA
   origin:a,insertion:b,centerline:centers,bellyLengthMm:centers.slice(1).reduce((n,p,i)=>n+dist(p,centers[i]),0),
   tendonMeshes:[t0,t1].filter((v):v is TissueMesh=>!!v),maxBellyShiftMm:0};
 }
+
+export function buildDeltoidTerminalWitness(r:AnatomyRig,s:Side,bone:TissueMesh,origin:MuscleAttachment,insertion:MuscleAttachment,target:{volume:number;model:string;r2:number|null},support:TissueMesh[]){return deltoidSector(r,s,frame(r.body[s].shoulder,r.body[s].elbow,s),bone,origin,insertion,target,support);}
 
 function samplePath(path:Vec3[],t:number):Vec3{
  const i=Math.min(path.length-2,Math.floor(t*(path.length-1))),u=t*(path.length-1)-i;
@@ -762,13 +772,17 @@ function fatThickness(r:AnatomyRig){
 /** Regenerate numerical atlas sections between actual registered
  * generated entheses. Single donor section shape, independently
  * predicted population volume; no atlas polyhedron or warp. */
-function atlasUpperRings(name:keyof typeof TRUNK_MUSCLE_FIT,s:Side,origin:MuscleAttachment,insertion:MuscleAttachment):Ring[]{
- const [sourceLength,sourceRef,rows]=TRUNK_MUSCLE_FIT[name],axis=vectorUnit(difference(insertion.point,origin.point)),q=sideSign(s),length=dist(origin.point,insertion.point),scale=length/sourceLength;
+type SourceMuscleRow=readonly [number,number,number,number,number,readonly number[]];
+function measuredAtlasRings(sourceLength:number,sourceRef:readonly number[],rows:readonly SourceMuscleRow[],s:Side,origin:MuscleAttachment,insertion:MuscleAttachment):Ring[]{
+ const axis=vectorUnit(difference(insertion.point,origin.point)),q=sideSign(s),length=dist(origin.point,insertion.point),scale=length/sourceLength;
  const ref:Vec3=[sourceRef[0]*q,sourceRef[1],sourceRef[2]],u=vectorUnit(difference(ref,mul(axis,dot(axis,ref)))),v=mul(vectorUnit(cross(axis,u)),q);
  return rows.map(([t,lat,ap,aspect,area,outline])=>{
   const p=add(lerp(origin.point,insertion.point,t),add(mul(u,lat*scale),mul(v,ap*scale)));
   const [a,b]=measuredMuscleSectionAxes(area,aspect,outline);return {p,u,v,a,b,outline};
  });
+}
+function atlasUpperRings(name:keyof typeof TRUNK_MUSCLE_FIT,s:Side,origin:MuscleAttachment,insertion:MuscleAttachment):Ring[]{
+ const [sourceLength,sourceRef,rows]=TRUNK_MUSCLE_FIT[name];return measuredAtlasRings(sourceLength,sourceRef,rows,s,origin,insertion);
 }
 function piecewise(x:number,a:readonly (readonly [number,number])[]){
  for(let i=1;i<a.length;i++)if(x<=a[i][0]||i===a.length-1){
@@ -781,8 +795,8 @@ function piecewise(x:number,a:readonly (readonly [number,number])[]){
  * filled ellipses. Underlying actual cortical sections constrain its
  * inner attachment surface; the target volume solves outer thickness. */
 function trunkSheet(r:AnatomyRig,s:Side,name:keyof typeof TRUNK_SHEET_FIT,origin:MuscleAttachment,insertion:MuscleAttachment,bones:Map<string,TissueMesh>,
- ext:Record<string,number>,target:ReturnType<typeof targetVolume>,extra:TissueMesh[]=[]):MuscleGeometry{
- const fit=TRUNK_SHEET_FIT[name],sign=sideSign(s),ids=['L5','L3','T12','T6','T1','C7'],anchors=fit.sourceBodyAnchors.map((q,i)=>[q[1],r.vertebrae.find(v=>v.id===ids[i])!.center[1]] as const);
+ ext:Record<string,number>,target:ReturnType<typeof targetVolume>,extra:TissueMesh[]=[],lat?:{surface:HumeralSurface;footprint:ShoulderFootprint;deltoid:TissueMesh;obstacles:RadialObstacle[];axialScale:number;widthScale:number}):MuscleGeometry{
+ const lerpScalar=(a:number,b:number,t:number)=>a+(b-a)*t,fit=TRUNK_SHEET_FIT[name],sign=sideSign(s),ids=['L5','L3','T12','T6','T1','C7'],anchors=fit.sourceBodyAnchors.map((q,i)=>[q[1],r.vertebrae.find(v=>v.id===ids[i])!.center[1]] as const);
  // A direct source-to-actual insertion registration at the superior
  // terminal level, while the broad spinal origin retains spine anchor.
  const anchor=anchors.filter(a=>a[0]<fit.sourceInsertionY).at(-1)??anchors[0],insertY=insertion.point[1];
@@ -790,11 +804,17 @@ function trunkSheet(r:AnatomyRig,s:Side,name:keyof typeof TRUNK_SHEET_FIT,origin
   anchor[1]+(insertY-anchor[1])*(source-anchor[0])/(fit.sourceInsertionY-anchor[0]):piecewise(source,anchors);
  const rib=bones.get(s+'.rib6')!,p=Array.from(rib.positions),xs=p.filter((_,j)=>j%3===0),zs=p.filter((_,j)=>j%3===2);
  const xScale=Math.max(...xs.map(Math.abs))/fit.sourceRib6LateralExtentMm,zScale=(Math.max(...zs)-Math.min(...zs))/fit.sourceRib6APExtentMm;
- const cortex=corticalBins([...([...bones.entries()].filter(([id])=>id.startsWith(s+'.rib')||/^[CTL]\d/.test(id)||id==='sacrum'||id===s+'.scapula'||name==='Latissimus dorsi'&&id===s+'.osCoxae').map(([id,mesh])=>({id,mesh,kind:'bone' as const}))),...extra.map(mesh=>({mesh,kind:'deep' as const}))]);
- const rows=fit.rows.map(([sourceY,theta0,theta1,radii])=>{
+ const cortex=corticalBins([...([...bones.entries()].filter(([id])=>id.startsWith(s+'.rib')||/^[CTL]\d/.test(id)||id==='sacrum'||id===s+'.scapula'||name==='Latissimus dorsi'&&id===s+'.osCoxae').map(([id,mesh])=>({id,mesh,kind:'bone' as const}))),...extra.map(mesh=>({mesh,kind:'deep' as const})),...(lat?[{mesh:lat.deltoid,kind:'overlying' as const}]:[])]);
+ type SourceSheetRow=readonly [number,number,number,readonly (readonly [number,number])[]];
+ let sourceRows:SourceSheetRow[]=Array.from(fit.rows as readonly SourceSheetRow[]);
+ if(lat){
+  const cut=SHOULDER_TERMINAL_SOURCE.latissimus.sourceCutYmm,next=sourceRows.findIndex(q=>q[0]>cut);
+  if(next>0){const a=sourceRows[next-1],b=sourceRows[next],t=(cut-a[0])/(b[0]-a[0]);sourceRows=sourceRows.slice(0,next).concat([[cut,lerpScalar(a[1],b[1],t),lerpScalar(a[2],b[2],t),a[3].map((q,i)=>[lerpScalar(q[0],b[3][i][0],t),lerpScalar(q[1],b[3][i][1],t)] as const)]]);}
+ }
+ const rows=sourceRows.map(([sourceY,theta0,theta1,radii])=>{
   const y=yAt(sourceY),q=sagittalProfile(r,y),depth=externalTorsoDepthAt(r,ext,y),
    z=q.skeletalZ+q.offset*depth,origin:Vec3=[0,y,z],f:Frame={a:origin,b:[0,y+1,z],axis:[0,1,0],lat:[sign,0,0],ap:[0,0,1],length:1};
-  const sections=cortexSectionsAt(cortex,y,z),support=(theta:number)=>Math.max(0,...cortexFromSections(sections,sign*Math.cos(theta),Math.sin(theta)).map(q=>q[1]));
+  const sections=cortexSectionsAt(cortex,y,z);
   const section=radii.map(([inner,thickness],j)=>{
    const th=theta0+(theta1-theta0)*j/(radii.length-1),x=Math.cos(th)*xScale,z=Math.sin(th)*zScale,scale=Math.hypot(x,z),angle=Math.atan2(z,x),prior=inner*scale;
    const scye=axillaSeparationReference(r,ext,y),cos=Math.cos(angle),skinAllowance=localSkin(r.params.sexProfile,'chest')+.30*localSAT(r.params.sexProfile,'chest',0);
@@ -802,13 +822,22 @@ function trunkSheet(r:AnatomyRig,s:Side,name:keyof typeof TRUNK_SHEET_FIT,origin
    // Preserve measured tissue volume while packing the sheet inside
    // the measured axillary region. The actual bone/underlying sheet
    // support has priority over the lateral cap; excess is not hidden.
-   const actual=Math.max(support(angle)+.8,Math.min(prior,cap-.1));
-   return {angle,inner:actual,thickness:Math.max(.1,thickness*scale),cap:Math.max(actual+.08,cap),shift:Math.abs(actual-prior)};
+   const intervals=cortexFromSections(sections,sign*Math.cos(angle),Math.sin(angle)),
+    lower=Math.max(0,...intervals.filter(q=>q[2]!=='overlying').map(q=>q[1]))+.8,
+    upper=lat?Math.min(Infinity,...intervals.filter(q=>q[2]==='overlying').map(q=>q[0]-.22)):Infinity,
+    actual=Math.max(lower,Math.min(prior,Math.min(cap,upper)-.1)),bounded=Math.min(Math.max(actual+.08,cap),upper);
+   return {angle,inner:actual,thickness:Math.max(.1,thickness*scale),cap:bounded,valid:!lat||bounded>actual+.025,shift:Math.abs(actual-prior)};
   });
   return {p:origin,section};
  });
  const n=rows[0].section.length,L=rows.length,N=n*L;
+ const latNodes=(factor:number)=>(rows.map(row=>row.section.map(a=>{
+  if(!a.valid)return undefined;const cell:RadialSheetCell={y:row.p[1],z:row.p[2],dx:sign*Math.cos(a.angle),dz:Math.sin(a.angle),metric:1,sourceY:row.p[1],sourceAngle:a.angle,cortex:[]};
+  return {inner:a.inner,thickness:Math.min(a.thickness*factor,a.cap-a.inner),prior:a.inner,cell} as RadialSheetNode;
+ })));
  const mesh=(factor:number):TissueMesh=>{
+  if(lat){const m=shell(latNodes(factor),true);for(let i=0;i<m.positions.length;i+=3)m.positions[i]=sign*Math.max(.3,sign*m.positions[i]);return m;}
+
   const p:number[]=[],ix:number[]=[];
   for(const layer of [0,1])for(const row of rows)for(const a of row.section){const radius=layer===0?a.inner:Math.min(a.inner+a.thickness*factor,a.cap);p.push(sign*Math.max(.3,radius*Math.cos(a.angle)),row.p[1],row.p[2]+radius*Math.sin(a.angle));}
   const at=(k:number,i:number,j:number)=>k*N+i*n+j;
@@ -822,12 +851,27 @@ function trunkSheet(r:AnatomyRig,s:Side,name:keyof typeof TRUNK_SHEET_FIT,origin
  };
  let lo=.001,hi=1;while(Math.abs(volume(mesh(hi)))<target.volume&&hi<64)hi*=2;
  for(let i=0;i<29;i++){const f=(lo+hi)/2;if(Math.abs(volume(mesh(f)))<target.volume)lo=f;else hi=f;}
- const factor=(lo+hi)/2,m=mesh(factor),centerline=rows.map(row=>{
-  const a=row.section[Math.floor(n/2)],rad=(a.inner+Math.min(a.inner+a.thickness*factor,a.cap))*.5;
-  return [sign*rad*Math.cos(a.angle),row.p[1],row.p[2]+rad*Math.sin(a.angle)] as Vec3;
- });
+ const factor=(lo+hi)/2,m=mesh(factor),centerline:Vec3[]=[],terminal:Vec3[][]=[];
+ for(const row of rows){
+  const ok=lat?row.section.filter(a=>a.valid):[row.section[Math.floor(n/2)]];
+  if(!ok.length)continue;const points:Vec3[]=[];
+  for(const a of ok)for(const rad of [a.inner,Math.min(a.inner+a.thickness*factor,a.cap)])points.push([sign*rad*Math.cos(a.angle),row.p[1],row.p[2]+rad*Math.sin(a.angle)]);
+  centerline.push(points.reduce((p,q)=>add(p,mul(q,1/points.length)),[0,0,0] as Vec3));terminal.push(points);
+ }
+ const actual=Math.abs(volume(m));
+ if(lat&&!centerline.length)return {id:s+'.muscle.latissimus_dorsi',name,side:s,region:'torso',...m,volumeTargetMl:target.volume,actualVolumeMl:0,volumeModel:target.model+' + infeasible actual axillary domain',sourceR2:target.r2,origin,insertion,centerline,bellyLengthMm:0,tendonMeshes:[],maxBellyShiftMm:0,reference:{failure:'source sheet has no physically available local cells'}};
+ if(lat&&centerline.length&&terminal.at(-1)!.length>=2){
+  // Attach the new ribbon to vertices of the actual emitted belly cap,
+  // not a valid but unused isolated source grid cell.
+  let terminalY=-Infinity;for(let i=1;i<m.positions.length;i+=3)terminalY=Math.max(terminalY,m.positions[i]);
+  const points:Vec3[]=[];for(let i=0;i<m.positions.length;i+=3)if(Math.abs(m.positions[i+1]-terminalY)<.02)points.push([m.positions[i],m.positions[i+1],m.positions[i+2]]);
+  const end=points.length?points.reduce((p,q)=>add(p,mul(q,1/points.length)),[0,0,0] as Vec3):centerline.at(-1)!;
+  while(centerline.length>1&&centerline.at(-1)![1]>=terminalY-.02)centerline.pop();centerline.push(end);
+  const route=routeLatissimusTendon(lat.surface,lat.footprint,end,points.length>1?points:terminal.at(-1)!,lat.obstacles,lat.axialScale,lat.widthScale);
+  return {id:s+'.muscle.latissimus_dorsi',name,side:s,region:'torso',...m,volumeTargetMl:target.volume,actualVolumeMl:actual,volumeModel:target.model+' + measured contractile atlas sheet, independent routed terminal tendon',sourceR2:target.r2,origin,insertion,centerline,bellyLengthMm:centerline.slice(1).reduce((n,p,i)=>n+dist(p,centerline[i]),0),tendonMeshes:[route.mesh],maxBellyShiftMm:Math.max(...rows.flatMap(row=>row.section.map(a=>a.shift))),reference:{...route.reference,sourceCutYmm:SHOULDER_TERMINAL_SOURCE.latissimus.sourceCutYmm,sourceBellyRows:L,actualBellyTerminalYmm:terminalY,physicalUnavailableNodes:rows.flatMap(row=>row.section).filter(a=>!a.valid).length,volumeRelativeError:Math.abs(actual/target.volume-1),broadOrigin:'actual lumbar fascia/representative L5 anchor; no isolated origin rod'}};
+ }
  const t0=tendon(origin.point,centerline[0],1.7),t1=tendon(centerline.at(-1)!,insertion.point,2.0);
- return {id:s+'.muscle.'+name.toLowerCase().replace(/[^a-z0-9]+/g,'_'),name,side:s,region:'torso',...m,volumeTargetMl:target.volume,actualVolumeMl:Math.abs(volume(m)),volumeModel:target.model+' + direct atlas radial sheet',sourceR2:target.r2,origin,insertion,centerline,bellyLengthMm:centerline.slice(1).reduce((n,p,i)=>n+dist(p,centerline[i]),0),tendonMeshes:[t0,t1].filter((x):x is TissueMesh=>!!x),maxBellyShiftMm:Math.max(...rows.flatMap(row=>row.section.map(a=>a.shift)))};
+ return {id:s+'.muscle.'+name.toLowerCase().replace(/[^a-z0-9]+/g,'_'),name,side:s,region:'torso',...m,volumeTargetMl:target.volume,actualVolumeMl:actual,volumeModel:target.model+' + direct atlas radial sheet',sourceR2:target.r2,origin,insertion,centerline,bellyLengthMm:centerline.slice(1).reduce((n,p,i)=>n+dist(p,centerline[i]),0),tendonMeshes:[t0,t1].filter((x):x is TissueMesh=>!!x),maxBellyShiftMm:Math.max(...rows.flatMap(row=>row.section.map(a=>a.shift)))};
 }
 
 /** Numeric source bands combine measured constituent anatomical parts.
@@ -836,7 +880,7 @@ function trunkSheet(r:AnatomyRig,s:Side,name:keyof typeof TRUNK_SHEET_FIT,origin
  * triangle interval contacts constrain inner and outer sheet surfaces.
  */
 function upperTorsoSheet(r:AnatomyRig,s:Side,name:keyof typeof UPPER_MUSCLE_PROFILES.torso,origin:MuscleAttachment,insertion:MuscleAttachment,bones:Map<string,TissueMesh>,
- ext:Record<string,number>,target:ReturnType<typeof targetVolume>,cartilage:CartilageSolid[],underlying:MuscleGeometry[]):MuscleGeometry{
+ ext:Record<string,number>,target:ReturnType<typeof targetVolume>,cartilage:CartilageSolid[],underlying:TissueMesh[]):MuscleGeometry{
  const f=UPPER_MUSCLE_PROFILES,fit=f.torso[name],sign=sideSign(s),ids=['L5','L3','T12','T6','T1','C7','C6','C3'],anchors=f.sourceBodyAnchors.map((q,i)=>[q[1],r.vertebrae.find(v=>v.id===ids[i])!.center[1]] as const);
  const sourceInsert=fit.parts.reduce((a,q)=>a+q.sourceInsertionY*q.sourceVolumeMl,0)/fit.parts.reduce((a,q)=>a+q.sourceVolumeMl,0),
   deltaY=insertion.point[1]-piecewise(sourceInsert,anchors),rib=bones.get(s+'.rib6')!,xs:number[]=[],zs:number[]=[];
@@ -907,6 +951,8 @@ function sourceUpper(r:AnatomyRig,s:Side,map:Map<string,TissueMesh>,volumes:Reco
  const proximalAnterior=bone(humerus,at(sh,.12,-12,23)),proximalPosterior=bone(humerus,at(sh,.10,10,-21));
  const proximalLateral=bone(humerus,at(sh,.07,22,2));
  const deltInsert=bone(humerus,at(sh,.48,25,0)),elbowBack=bone(ulna,at(fore,.01,0,-20));
+ const footprints=shoulderMuscleFootprints(h,map.get(humerus)!,s,deltInsert);map.set(humerus,footprints.mesh);
+ const ldFoot=footprints.footprints.LD,tmFoot=footprints.footprints.TM,pmFoot=footprints.footprints.PM,footprintReceipt=JSON.stringify(footprints.reference);
  const radix=bone(radius,at(fore,.15,8,14)),ulnaInsert=bone(ulna,at(fore,.13,-8,17));
  const medEpic=bone(humerus,at(sh,.98,-h.distalDiameters[0]*.5,0)),latEpic=bone(humerus,at(sh,.98,h.distalDiameters[0]*.5,0));
  const hand=r.hands[s],handBone=(digit:number,kind:string)=>{
@@ -948,7 +994,11 @@ function sourceUpper(r:AnatomyRig,s:Side,map:Map<string,TissueMesh>,volumes:Reco
   }
  }
  addMuscle('Subscapularis','shoulder',scapMed,proximalAnterior,[add(scapMed.point,[q*5,-15,10]),add(lerp(scapMed.point,proximalAnterior.point,.55),[0,-8,12]),proximalAnterior.point],Y,1,[29,43,6]);
- addMuscle('Teres major','shoulder',scapInf,proximalAnterior,[add(scapInf.point,[q*8,4,2]),add(lerp(scapInf.point,proximalAnterior.point,.55),[0,-6,-5]),proximalAnterior.point],Y,1.6);
+ {
+  const source=SHOULDER_TERMINAL_SOURCE.teresMajor,t=targetVolume(r,'Teres major',volumes,len),
+   rings=measuredAtlasRings(source.lengthMm,source.ref,source.rows,s,scapInf,tmFoot.attachment),m=makeMuscle('Teres major',s,'shoulder',rings,scapInf,tmFoot.attachment,t.volume,t.model+' + measured independent teres major donor sections',t.r2);
+  m.reference={...m.reference,humeralFootprints:footprintReceipt,sourceValidSections:source.rows.length};out.push(m);
+ }
 
  const sacralOrigin=bone('sacrum',[q*16,body[s].iliacCrest[1]-20,body[s].hip[2]-55]),
   t3=bone('T3',add(v('T3'),[q*8,0,-40])),c3=bone('C3',add(v('C3'),[q*15,0,-15]));
@@ -958,8 +1008,15 @@ function sourceUpper(r:AnatomyRig,s:Side,map:Map<string,TissueMesh>,volumes:Reco
   {'Multifidus':t6,'Erector spinae':c7,'Rhomboid':scapMed,'Levator scapulae':scapMed});
  out.push(...back);
  const fascia=buildPosteriorLumbarFascia(r,s,map,[ql,...back],cartilage);
- out.push(trunkSheet(r,s,'Latissimus dorsi',l5,proximalAnterior,map,ext,targetVolume(r,'Latissimus dorsi',volumes,len),[serr,fascia,...back,...out.filter(m=>['Teres minor','Teres major','Infraspinatus'].includes(m.name))]));
- out.push(upperTorsoSheet(r,s,'Pectoralis major',sternumMid,proximalAnterior,map,ext,targetVolume(r,'Pectoralis major',volumes,len),cartilage,out.filter(m=>['Pectoralis minor','Serratus anterior'].includes(m.name))));
+ const deltoid=out.find(m=>m.name==='Deltoid')!,routeObstacles:RadialObstacle[]=[
+  ...[...map.entries()].filter(([id])=>id===humerus||id===sc.id||id===cl.id||id.startsWith(s+'.rib')&&Number(id.split('rib')[1])<=7).map(([id,mesh])=>({id,mesh,kind:'bone' as const})),
+  ...out.filter(m=>['Deltoid','Teres major','Teres minor','Infraspinatus','Supraspinatus','Subscapularis','Serratus anterior','Pectoralis minor'].includes(m.name)).map(mesh=>({id:mesh.id,mesh,kind:mesh.name==='Deltoid'?'overlying' as const:'deep' as const})),
+  ...out.filter(m=>m.name==='Teres major').flatMap(m=>m.tendonMeshes.map((mesh,i)=>({id:m.id+'.tendon'+i,mesh,kind:'deep' as const})))];
+ const lat=trunkSheet(r,s,'Latissimus dorsi',l5,ldFoot.attachment,map,ext,targetVolume(r,'Latissimus dorsi',volumes,len),[serr,fascia,...back,...out.filter(m=>['Teres minor','Teres major','Infraspinatus'].includes(m.name))],{surface:footprints.surface,footprint:ldFoot,deltoid,obstacles:routeObstacles,axialScale:footprints.reference.axialScale,widthScale:footprints.reference.widthScale});
+ lat.reference={...lat.reference,humeralFootprints:footprintReceipt};out.push(lat);
+ if(lat.tendonMeshes.length){const d=targetVolume(r,'Deltoid',volumes,len);out[out.indexOf(deltoid)]=deltoidSector(r,s,sh,map.get(humerus)!,acro,deltInsert,d,lat.tendonMeshes);}
+ const pec=upperTorsoSheet(r,s,'Pectoralis major',sternumMid,pmFoot.attachment,map,ext,targetVolume(r,'Pectoralis major',volumes,len),cartilage,[...out.filter(m=>['Pectoralis minor','Serratus anterior'].includes(m.name)),...lat.tendonMeshes]);
+ pec.reference={...pec.reference,humeralFootprints:footprintReceipt};out.push(pec);
  out.push(upperTorsoSheet(r,s,'Trapezius',t6,acro,map,ext,targetVolume(r,'Trapezius',volumes,len),cartilage,out.filter(m=>['Rhomboid','Levator scapulae','Erector spinae','Multifidus','Latissimus dorsi','Supraspinatus','Infraspinatus','Deltoid','Teres minor'].includes(m.name))));
  if(backOnly)return {muscles:[...out,ql],abdominalWalls:[],fascia};
  {

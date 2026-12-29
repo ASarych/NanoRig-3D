@@ -1,0 +1,219 @@
+{
+  "sourceLocalCheckpoint": "e44b580a9664520417a73e7dbff7c3364b5d1e5a",
+  "inputActualMeshSHA256": "f37492f58f276920a3b40d453ac1a015d3b9f0d64204f73d3a6bcfc5a66d0a93",
+  "scope": "one actual local LD tendon and deltoid only, unchanged saved P54 bones and other muscles; initial import-only failed invocation before geometry",
+  "elapsedSeconds": 58.342,
+  "routeSHA256": "d5962ef15a9105da380b266552d0329029ed294669693ca7a57d8e22ea4338d6",
+  "reference": {
+    "source": "BP3D donor actual terminal normal cross sections + Goldberg tendon 73mm & width33mm + Moatshe separate cortical footprint",
+    "actualRouteLengthMm": 105.66931775122596,
+    "sourceLengthScaledMm": 93.44,
+    "stationCount": 26,
+    "unresolvedStations": 2,
+    "maxSampledRadialConflictMm": 1.6193720369535969,
+    "maxPathShiftMm": 19.581030182741912,
+    "actualBellyJunctionWidthMm": 21.405222157641358,
+    "actualBellyJunctionThicknessMm": 6.393024164893511,
+    "actualHorizontalBellyCapWidthMm": 16.3364597214403,
+    "actualHorizontalBellyCapThicknessMm": 30.850663105484056,
+    "maxRouteStepMm": 10.079563368483575,
+    "routeCandidateCount": 1023,
+    "terminalResolvedRings": 92,
+    "terminalAngularSamples": 32,
+    "corticalConstrainedNodes": 203,
+    "maxCorticalLiftMm": 5.135259465965511,
+    "footprintAreaTargetMm2": 129.4844921870154,
+    "footprintLongAxisMm": 47.488
+  },
+  "deltoid": {
+    "actualMl": 252.97732932544477,
+    "targetMl": 252.97732995822443
+  },
+  "unchangedInput": {
+    "start": [
+      139.777453029857,
+      1199.9832763671866,
+      -82.3177241157083
+    ],
+    "capPoints": 34,
+    "obstacles": [
+      "left.humerus",
+      "left.clavicle",
+      "left.scapula",
+      "left.rib1",
+      "left.rib2",
+      "left.rib3",
+      "left.rib4",
+      "left.rib5",
+      "left.rib6",
+      "left.rib7",
+      "left.muscle.pectoralis_minor",
+      "left.muscle.serratus_anterior",
+      "left.muscle.deltoid",
+      "left.muscle.supraspinatus",
+      "left.muscle.infraspinatus",
+      "left.muscle.teres_minor",
+      "left.muscle.subscapularis",
+      "left.muscle.teres_major",
+      "left.muscle.teres_major.tendon0",
+      "left.muscle.teres_major.tendon1"
+    ],
+    "attachment": [
+      173.885009765625,
+      1225.8468017578125,
+      -12.269229888916016
+    ]
+  },
+  "topology": {
+    "vertices": 3010,
+    "triangles": 6016,
+    "nonTwoIncidentEdges": 0,
+    "components": 1,
+    "componentsGE100Vertices": 1,
+    "largestComponents": [
+      3010
+    ]
+  },
+  "deltoidMeshCounts": [
+    5880,
+    11756
+  ],
+  "contacts": [
+    {
+      "a": "left.muscle.teres_major.tendon1",
+      "b": "left.muscle.latissimus_dorsi.tendon0",
+      "samples": 57,
+      "hitsGT0.1mm": 30,
+      "maxDepthMm": 1.6386183968968489
+    },
+    {
+      "a": "left.muscle.teres_major",
+      "b": "left.muscle.latissimus_dorsi.tendon0",
+      "samples": 240,
+      "hitsGT0.1mm": 10,
+      "maxDepthMm": 1.5954732380341614
+    },
+    {
+      "a": "left.humerus",
+      "b": "left.muscle.latissimus_dorsi.tendon0",
+      "samples": 240,
+      "hitsGT0.1mm": 0,
+      "maxDepthMm": 0
+    },
+    {
+      "a": "left.scapula",
+      "b": "left.muscle.latissimus_dorsi.tendon0",
+      "samples": 120,
+      "hitsGT0.1mm": 0,
+      "maxDepthMm": 0
+    },
+    {
+      "a": "left.muscle.serratus_anterior",
+      "b": "left.muscle.latissimus_dorsi.tendon0",
+      "samples": 122,
+      "hitsGT0.1mm": 0,
+      "maxDepthMm": 0
+    },
+    {
+      "a": "left.muscle.deltoid",
+      "b": "left.muscle.latissimus_dorsi.tendon0",
+      "samples": 240,
+      "hitsGT0.1mm": 0,
+      "maxDepthMm": 0
+    },
+    {
+      "a": "left.muscle.infraspinatus",
+      "b": "left.muscle.latissimus_dorsi.tendon0",
+      "samples": 162,
+      "hitsGT0.1mm": 0,
+      "maxDepthMm": 0
+    },
+    {
+      "a": "left.muscle.teres_minor",
+      "b": "left.muscle.latissimus_dorsi.tendon0",
+      "samples": 93,
+      "hitsGT0.1mm": 0,
+      "maxDepthMm": 0
+    },
+    {
+      "a": "left.muscle.subscapularis",
+      "b": "left.muscle.latissimus_dorsi.tendon0",
+      "samples": 148,
+      "hitsGT0.1mm": 0,
+      "maxDepthMm": 0
+    },
+    {
+      "a": "left.muscle.latissimus_dorsi.tendon0",
+      "b": "left.muscle.pectoralis_major",
+      "samples": 3,
+      "hitsGT0.1mm": 0,
+      "maxDepthMm": 0
+    },
+    {
+      "a": "left.muscle.latissimus_dorsi.tendon0",
+      "b": "left.muscle.pectoralis_major.tendon1",
+      "samples": 53,
+      "hitsGT0.1mm": 0,
+      "maxDepthMm": 0
+    }
+  ],
+  "remainingOtherShoulderContacts": [
+    {
+      "a": "left.muscle.infraspinatus",
+      "b": "left.muscle.teres_major",
+      "samples": 169,
+      "hitsGT0.1mm": 18,
+      "maxDepthMm": 5.9281670048457595
+    },
+    {
+      "a": "left.muscle.serratus_anterior",
+      "b": "left.muscle.latissimus_dorsi",
+      "samples": 240,
+      "hitsGT0.1mm": 10,
+      "maxDepthMm": 3.079928592191932
+    },
+    {
+      "a": "left.scapula",
+      "b": "left.muscle.teres_major",
+      "samples": 240,
+      "hitsGT0.1mm": 17,
+      "maxDepthMm": 2.7469613964865065
+    },
+    {
+      "a": "left.muscle.infraspinatus",
+      "b": "left.muscle.latissimus_dorsi",
+      "samples": 87,
+      "hitsGT0.1mm": 4,
+      "maxDepthMm": 2.269498632269724
+    },
+    {
+      "a": "left.scapula",
+      "b": "left.muscle.teres_major.tendon0",
+      "samples": 137,
+      "hitsGT0.1mm": 37,
+      "maxDepthMm": 1.7991724718488153
+    },
+    {
+      "a": "left.muscle.teres_major.tendon1",
+      "b": "left.muscle.latissimus_dorsi.tendon0",
+      "samples": 57,
+      "hitsGT0.1mm": 30,
+      "maxDepthMm": 1.6386183968968489
+    },
+    {
+      "a": "left.muscle.teres_major",
+      "b": "left.muscle.pectoralis_major.tendon1",
+      "samples": 54,
+      "hitsGT0.1mm": 17,
+      "maxDepthMm": 1.629712535964245
+    },
+    {
+      "a": "left.muscle.teres_major",
+      "b": "left.muscle.latissimus_dorsi.tendon0",
+      "samples": 240,
+      "hitsGT0.1mm": 10,
+      "maxDepthMm": 1.5954732380341614
+    }
+  ],
+  "status": "LOCAL PASS for distinct cortical footprints, continuous LD route and tested humerus/deltoid conflict; residual TM belly and generic TM terminal tendon contact, other cuff contacts, right/full body/skin integrated preview not yet verified."
+}
