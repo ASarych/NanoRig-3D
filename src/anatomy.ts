@@ -85,6 +85,7 @@ export interface AnatomyParams {
   cheek: number;
   adiposity: number;
   muscleMass: number;
+  muscleDevelopment:number; // 0..1, measured adult male natural development coordinate (separate normal residual)
   femurLength:number;
   humerusLength:number;
   pelvicBreadth:number;
@@ -132,6 +133,7 @@ export const DEFAULT_ANATOMY_PARAMS: AnatomyParams = {
   cheek: 0,
   adiposity: 0,
   muscleMass: 0,
+  muscleDevelopment:0,
   femurLength:0,
   humerusLength:0,
   pelvicBreadth:0,
@@ -419,7 +421,7 @@ export function validateAnatomyParams(input: Partial<AnatomyParams> = {}): Anato
   }
   const areola=merged.areolaDiameterMm||(merged.sexProfile==='female'?40:24.7),nipple=merged.nippleDiameterMm||(merged.sexProfile==='female'?13:5);
   if(nipple>=areola)throw new Error('Physical nipple diameter must be smaller than areola diameter');
-  for (const key of ['blink', 'jawOpen'] as const) {
+  for (const key of ['blink', 'jawOpen','muscleDevelopment'] as const) {
     const v = merged[key];
     if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 1) {
       throw new Error(`Anatomy control "${key}" must be finite in [0, 1], got ${v}`);

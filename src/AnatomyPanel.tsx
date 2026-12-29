@@ -322,6 +322,11 @@ export function AnatomyPanel({
                 defaultValue={0}
                 onChange={(v) => onPatch({ muscleMass: v })}
               />
+              {params.sexProfile==='male'&&<>
+                <StudioSlider label="Развитость мышц (natural M, MRI)" value={params.muscleDevelopment}
+                  min={0} max={1} step={0.02} defaultValue={0} onChange={(v)=>onPatch({muscleDevelopment:v})}/>
+                <div className="text-[10px] text-slate-400">Развитие измеренных групп мышц при текущем скелете; кожа пересчитывается по тканям. При фиксированных массе, жире и обхватах возможен физический конфликт.</div>
+              </>}
               <StudioSlider
                 label="Подкожный жир"
                 value={params.adiposity}

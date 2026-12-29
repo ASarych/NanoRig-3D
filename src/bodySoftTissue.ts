@@ -22,6 +22,7 @@ import {regionalAdiposity,regionalMuscularity} from './bodyComposition.ts';
 import {LOWER_EXACT_SHAPES} from './lowerMuscleShape.ts';
 import {muscleSectionPoint,measuredMuscleSectionAxes} from './muscleSection.ts';
 import {packRadialCompartments} from './muscleCompartment.ts';
+import {developmentMultiplier} from './muscleDevelopment.ts';
 import {TRUNK_MUSCLE_FIT,TRUNK_SHEET_FIT,CUFF_SOURCE_VOLUME_SPLIT} from './trunkMuscleFit.ts';
 import {sagittalProfile,axillaSeparationReference,naturalWaistDimensions,externalTorsoDepthAt,navelLandmark} from './skinSurfaceFit.ts';
 import {MUSCLE_BONE_REFERENCE,MUSCLE_VOLUME_FIT,LOWER_SHAPE_FIT,LOWER_DTI_FIT,BODY_EXTERNAL_FIT} from './bodySoftFit.ts';
@@ -48,6 +49,7 @@ export interface BodySoftTissue {
   fatThicknessMm:{upperArm:number;forearm:number;thigh:number;calf:number;torso:number;hip:number;shoulder:number};
   boneMeshes:Map<string,TissueMesh>;
   cartilageMeshes:CartilageSolid[];wallMuscles:WallMuscle[];viscera:VisceralVolume;handIntrinsic:HandIntrinsic[];
+ development:{level:number;supported:boolean;modeledAdditionalVolumeMl:number;groups:Record<string,{baseMl:number;targetMl:number}>};
 }
 const clamp=(x:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,x));
 const add=(a:Vec3,b:Vec3)=>move(a,b,1),mul=(a:Vec3,t:number)=>move([0,0,0],a,t);
@@ -157,7 +159,8 @@ function targetVolume(r:AnatomyRig,name:RiemName,bones:Record<BoneName,BoneVolum
  else{v=mean[k]*b.predictorMl/b.sourceReferenceMl;model='Riem Table 3 mean × local bone-volume ratio; geometric prior';}
  const delta=accepted?sd[k]*Math.sqrt(Math.max(0,1-r2)):sd[k];
  const region=bone==='Humerus'||bone==='Ulna'?'arm':bone==='Femur'||bone==='Tibia'?'leg':bone==='Pelvis'?'hip':'trunk',q=regionalMuscularity(r,region);
- return {volume:Math.max(mean[k]*.25,v+q*delta),model,r2:accepted?r2:null};
+ const development=developmentMultiplier(r.params.sexProfile,r.params.muscleDevelopment,name),base=Math.max(mean[k]*.25,v+q*delta);
+ return {volume:base*development.factor,model:model+(development.factor>1?' + Fuchs natural male '+development.group+' group volume ratio':''),r2:accepted?r2:null};
 }
 type Ring={p:Vec3;a:number;b:number;u:Vec3;v:Vec3;outline?:readonly number[];sourceAreaMm2?:number};
 function sectionPoint(r:Ring,t:number):Vec3{
@@ -496,7 +499,7 @@ function sourceLower(r:AnatomyRig,s:Side,map:Map<string,TissueMesh>,volumes:Reco
     {mesh:combinedSupport(...calfCortices),frame:f,individual:calfCortices,midlineMarginMm}:undefined;
   return makeMuscle(def.name,s,def.region,rings,anchors[def.start],anchors[def.end],target.volume,target.model,target.r2,clear);
  });
- if(r.bodyInverse){
+ if(r.bodyInverse||r.params.muscleDevelopment>0&&r.params.sexProfile==='male'){
   packLowerGroup(r,thigh,old.filter(m=>m.region==='thigh'),[{id:s+'.femur',mesh:map.get(s+'.femur')!}]);
   packLowerGroup(r,calf,old.filter(m=>m.region==='calf'),['tibia','fibula','femur'].map(id=>({id:s+'.'+id,mesh:map.get(s+'.'+id)!})));
  }
@@ -514,6 +517,15 @@ export function buildLowerMuscleContactWitness(r:AnatomyRig,s:Side){
  const boneMeshes=skeletonMeshes(r),volumes=boneVolumes(r,boneMeshes),external=externalTargets(r);
  return {boneMeshes,muscles:sourceLower(r,s,boneMeshes,volumes[s],external)};
 }
+/** Differential developed muscle witness: exactly the same rig, actual
+ * bone meshes, body composition and external dimensions at each level.
+ * Only the measured development coordinate changes. */
+export function buildLowerMuscleDevelopmentWitness(r:AnatomyRig,s:Side,levels:readonly number[]){
+ if(r.params.sexProfile!=='male')throw new Error('Natural developed athlete volume source is adult male only');
+ const boneMeshes=skeletonMeshes(r),volumes=boneVolumes(r,boneMeshes),external=externalTargets(r);
+ return {boneMeshes,levels:levels.map(level=>{const rr={...r,params:{...r.params,muscleDevelopment:level}};return {level,muscles:sourceLower(rr,s,boneMeshes,volumes[s],external)};})};
+}
+
 export function measureBodyBoneVolumes(r:AnatomyRig){const map=skeletonMeshes(r);return boneVolumes(r,map);}
 
 /** Deltoid is a wrapping shoulder cap, not a large displaced
@@ -877,6 +889,8 @@ export function buildBodySoftTissue(r:AnatomyRig):BodySoftTissue{
  const rectus=upper.map(q=>q.muscles.find(m=>m.name==='Rectus abdominis')!),linea=buildLineaAlba(r,rectus[0],rectus[1],viscera,navelLandmark(r).y);
  const wallMuscles=[...buildBodyWalls(r,boneMeshes,cartilageMeshes),...upper.flatMap(q=>q.abdominalWalls),...(linea?[linea]:[])];
  const handIntrinsic=sides.flatMap(s=>buildIntrinsicHandTissues(r,s,boneMeshes));
- const result={muscles,boneVolumes:volumes,externalTargets:external,fatThicknessMm:fatThickness(r),boneMeshes,cartilageMeshes,wallMuscles,viscera,handIntrinsic};
+ const development:BodySoftTissue['development']={level:r.params.muscleDevelopment,supported:r.params.sexProfile==='male',modeledAdditionalVolumeMl:0,groups:{}};
+ for(const m of muscles){const d=developmentMultiplier(r.params.sexProfile,r.params.muscleDevelopment,m.name);if(!d.supported||!d.group)continue;const base=m.volumeTargetMl/d.factor,q=development.groups[d.group]??{baseMl:0,targetMl:0};q.baseMl+=base;q.targetMl+=m.volumeTargetMl;development.groups[d.group]=q;development.modeledAdditionalVolumeMl+=m.volumeTargetMl-base;}
+ const result={muscles,boneVolumes:volumes,externalTargets:external,fatThicknessMm:fatThickness(r),boneMeshes,cartilageMeshes,wallMuscles,viscera,handIntrinsic,development};
  softCache.set(r,result);return result;
 }
