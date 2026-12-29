@@ -9,7 +9,8 @@ profile,tendons,out=sys.argv[sys.argv.index('--')+1:]
 with gzip.open(profile,'rt')as f:j=json.load(f)
 s=next(x for x in j['objects']if x['id']=='body.skin');p=s['p'];i=s['i'];vertices=[Vector(p[k:k+3])for k in range(0,len(p),3)];faces=[i[k:k+3]for k in range(0,len(i),3)];tree=BVHTree.FromPolygons(vertices,faces,all_triangles=True)
 result=[]
-for m in json.load(open(tendons)):
+data=json.load(open(tendons))
+for m in data['routes']:
  points=m['points'];outside=0;worst=0
  for k in range(0,len(points),3):
   q=Vector(points[k:k+3]);loc,normal,index,distance=tree.find_nearest(q)

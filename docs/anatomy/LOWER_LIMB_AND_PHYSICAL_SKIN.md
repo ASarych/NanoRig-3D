@@ -118,7 +118,73 @@ support remains exactly 100; all finite radii ≥70, neighboring true support
 bridged as needed. This establishes regression of the actual causal mechanism,
 not quality of a complete body. Actual generated geometry evidence follows.
 
-**Source checkpoint status:** typecheck and single focused regression
-passed. Full-body A render and independent physical/tendon measurements
-were still running at checkpoint; no claim of exact girths, resolved
-surface defects, or complete anatomy until actual evidence is recorded.
+## Actual generated A evidence
+
+Typecheck and one focused regression pass (1/1, 1.52 s total; no full
+local regression). Source checkpoint `e423ac622f9be0f6c3bd3fa3d398b8005aba7bbd`
+(tree `cb71a7ee36080451808817e48d76dd5d04aae258`) was published before
+full-body completion explicitly as a source checkpoint. A subsequent
+independent export generated the exact neutral body; CPU rendering used
+only a per-face color mask (no garment geometry). No image/raw source is
+committed. The interrupted intermediate P40 was not re-exported separately.
+
+| Actual independently measured section | P39 A (mm) | P40/P41 A (mm) |
+|---|---:|---:|
+| Bust | 942.14 | 939.34 |
+| Registered natural waist | 695.61 | 701.57 |
+| Global valid natural waist minimum | 690.91 | 694.43 |
+| Hip maximum tape | 988.90 | 919.04 |
+| Shoulder bideltoid proxy | 421.69 | 426.29 |
+| Largest pelvis breadth | 345.12 | 342.94 |
+
+Requested 900/600/900 mm still **not met**. Hip overshoot reduced
+88.90→19.04 mm; waist remains too large and actually increased 5.96 mm
+on the registered protocol. Actual shoulder is still substantially narrower
+than P38 (460.87 mm); no claim of a complete female anatomy. Distinct
+actual leg tape sections, not input values: thigh 551.14 vs source
+524.63; suprapatella 377.11 vs 361.39; calf 395.75 vs 350.36; proximal
+ankle minimum 214.66 vs 207.24 mm. Calf volumetric/packing error remains.
+Actual heel spacing 170.000 mm, frontal HKA deviation 0.00332°,
+no sampled negative skin field on central calf or thigh plane.
+
+Actual body skin 378,761 vertices / 757,538 triangles, zero nonmanifold
+edges, **three components**: principal 378,733 vertices and two 14-vertex
+positive islands near one plantar/medial ankle (each extents ~2–4 mm).
+Do not silently delete positive detached anatomy. Their cause and actual
+tissue occupancy must be verified. Actual 108,164 cortical and 51,480
+soft-tissue positions sampled, zero outside >3 mm threshold; visceral
+volume 4,942.465 ml, zero selected intrusion. Tendon topology separately
+closed coarse routes. Direct physical normal minimum evaluated independently
+on actual regional emitted rings: torso 4,352 samples, 2 shortfalls >.1 mm,
+max .344 mm; left arm 2,560 samples, 0 >.1 mm; left leg 4,928 samples,
+0 >.1 mm. This is not a local modulus or full collision-complete proof.
+
+Actual central lower front relative hip AP at 8,18,...,88 mm above
+crotch: `[48.11,57.19,63.24,67.46,70.54,74.66,81.11,87.94,94.18]` mm,
+smoother without separate explicit genital geometry. The hip join still
+shows lateral/posterior ridges; the next package must reconcile torso and
+leg support in one physical chart, not cover with clothes. Calves are more
+separated but still have visible local protrusions and overlarge girth.
+
+Approximate global physical volume check (not a clinical measurement):
+body shell 53.859 L, separate head signed volume 3.439 L, summed upper
+proxy 57.299 L vs source mass 52.903 kg, fat fraction prior 30.147%,
+[Siri two-compartment volume prior](https://www.ncbi.nlm.nih.gov/books/NBK235961/)
+51.316 L with assumed densities .90/1.10 kg/L. Separate head/body overlap,
+respiratory and gastrointestinal gas, and lean density uncertainty make
+these not directly equivalent; nonetheless the generated total volume is
+likely excessive and warrants a global physical volume budget, not
+forcing slender external girths at the expense of healthy tissue.
+
+Targeted internal-only rebuild (no repeated body export) independently
+checked all 7,560 vertices of the 20 newly generated routed tendons against
+the already exported actual P41 skin; zero exterior >3 mm. Tiny detached
+skin components were 36.39 / 39.13 mm away from the nearest sampled
+routed tendon vertex; no tendon vertex in either bounding box. Left actual
+muscle volumes by coarse group (not independent measured human volume):
+thigh 2473.747 ml, calf 1093.754 ml, hip 1473.589 ml. At the living calf
+peak reference the actual muscle section spans x=23.00–129.04 mm before
+fat/skin; the old visible bulge is not explained by the outer skin alone.
+Source DTI/MRI volume and compartment packing must be reconciled rather
+than shrinking the final calf mesh. The P41 source checkpoint remains
+unchanged in history; this receipt replaces the pending verification status.
