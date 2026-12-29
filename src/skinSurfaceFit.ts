@@ -10,6 +10,7 @@ import {superiorIliacCrestY} from './bodyInverse.ts';
 import {FEMALE_SKIN_REFERENCE as FEMALE_SURFACE} from './femaleSkinFit.ts';
 import {convexTape} from './bodyGirthFit.ts';
 import {femaleTrunkCoverage} from './femaleTrunkCoverage.ts';
+import {posteriorBackCoverage} from './backCoverage.ts';
 import {mammaryRootDimensions} from './mammaryGeometry.ts';
 import {regionalAdiposity} from './bodyComposition.ts';
 import {pubicFrontRay} from './pelvicFront.ts';
@@ -281,6 +282,13 @@ export function ringConstraint(r:AnatomyRig,s:SkinStation,id:string,side:Side|un
    const m=mammaryTargets(r)!,coverage=femaleTrunkCoverage(s.p[1],a,m.y-m.rootLowerRadiusMm,naturalWaistLandmarkY(r),navelLandmark(r).y,buttockTapeLandmarkY(r,r.bodyInverse.predicted.hipbreadth),m.y);
    if(coverage){const sourceMean=Math.max(.12,coverage.meanTotalMm-thickness),sourceLow=Math.max(.12,coverage.meanTotalMm-coverage.sdTotalMm-thickness);
     nominal=mix(nominal,Math.max(nominal,sourceMean),coverage.weight);minSAT=mix(minSAT,Math.max(minSAT,sourceLow),coverage.weight);}
+  }
+  if(torso)for(const q of posteriorBackCoverage(r,s.p[1],basis[j]*Math.cos(a),a)){
+   // Source ultrasound STT/probe adipose path is not independent
+   // cutis thickness. Conservative combined-path registration keeps
+   // the separately measured cutis and local normal SAT independent.
+   const measured=Math.max(.12,q.meanTotalMm-thickness),low=Math.max(.12,q.meanTotalMm-q.sdMm-thickness);
+   nominal=mix(nominal,measured,q.weight);minSAT=mix(minSAT,Math.max(minSAT,low),q.weight);
   }
   let ref=basis[j]+nominal-neutral,actual=Math.max(0,raw[j]),feature=0;
   if(torso&&Math.sin(a)>0){

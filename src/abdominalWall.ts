@@ -48,53 +48,84 @@ function sourceAt(name:Layer,y:number,a:number){
 type Tri={v:[Vec3,Vec3,Vec3];lo:number;hi:number;};
 const BIN=4;
 export type ObstacleKind='bone'|'deep'|'rectus'|'overlying'|'adjacent'|'viscera';
-export type RadialObstacle={mesh:TissueMesh;kind:ObstacleKind};
+export type RadialObstacle={mesh:TissueMesh;kind:ObstacleKind;id?:string};
 export function corticalBins(meshes:RadialObstacle[]){
- return meshes.map(({mesh:m,kind})=>{
+ return meshes.map(({mesh:m,kind,id})=>{
   const bins=new Map<number,Tri[]>();
   for(let i=0;i<m.indices.length;i+=3){
    const v=[pt(m,m.indices[i]),pt(m,m.indices[i+1]),pt(m,m.indices[i+2])] as [Vec3,Vec3,Vec3],lo=Math.min(...v.map(q=>q[1])),hi=Math.max(...v.map(q=>q[1]));
    if(hi-lo<1e-8)continue;const t={v,lo,hi};
    for(let k=Math.floor(lo/BIN);k<=Math.floor(hi/BIN);k++){const q=bins.get(k)??[];q.push(t);bins.set(k,q);}
   }
-  return {bins,kind};
+  return {bins,kind,id};
  });
 }
-export type RadialInterval=[number,number,ObstacleKind];
+export type RadialInterval=[number,number,ObstacleKind,string?];
 type Interval=RadialInterval;
-export function cortexAt(bins:ReturnType<typeof corticalBins>,y:number,z:number,xDir:number,zDir:number):Interval[]{
- const intervals:Interval[]=[];
- for(const {bins:bin,kind} of bins){
-  const hits:number[]=[];
+export type RadialSection={kind:ObstacleKind;id?:string;segments:[number,number,number,number][];};
+/** The exact original triangle-plane intersection can be reused for
+ * every ray through the same physical plane and center. No ray,
+ * triangle or obstacle is approximated or omitted. */
+export function cortexSectionsAt(bins:ReturnType<typeof corticalBins>,y:number,z:number):RadialSection[]{
+ return bins.map(({bins:bin,kind,id})=>{
+  const segments:RadialSection['segments']=[];
   for(const {v,lo,hi} of bin.get(Math.floor(y/BIN))??[]){
    if(y<lo||y>hi)continue;const h:Vec3[]=[];
    for(let i=0;i<3;i++){const a=v[i],b=v[(i+1)%3];if((a[1]<y)===(b[1]<y)||a[1]===b[1])continue;const t=(y-a[1])/(b[1]-a[1]);h.push([mix(a[0],b[0],t),y,mix(a[2],b[2],t)-z]);}
-   if(h.length!==2)continue;
-   const [a,b]=h,dx=b[0]-a[0],dz=b[2]-a[2],det=xDir*dz-zDir*dx;
+   if(h.length===2)segments.push([h[0][0],h[0][2],h[1][0],h[1][2]]);
+  }
+  return {segments,kind,id};
+ });
+}
+export function cortexFromSections(sections:RadialSection[],xDir:number,zDir:number):Interval[]{
+ const intervals:Interval[]=[];
+ for(const {segments,kind,id} of sections){
+  const hits:number[]=[];
+  for(const [x,z,bx,bz]of segments){
+   const dx=bx-x,dz=bz-z,det=xDir*dz-zDir*dx;
    if(Math.abs(det)<1e-10)continue;
-   const rr=(a[0]*dz-a[2]*dx)/det,w=(a[0]*zDir-a[2]*xDir)/det;
+   const rr=(x*dz-z*dx)/det,w=(x*zDir-z*xDir)/det;
    if(rr>=0&&w>=0&&w<=1)hits.push(rr);
   }
   const h=hits.sort((a,b)=>a-b).filter((x,i,a)=>!i||x-a[i-1]>.001);
   if(h.length%2)h.unshift(0);
-  for(let j=0;j+1<h.length;j+=2)if(h[j+1]-h[j]>.01)intervals.push([h[j],h[j+1],kind]);
+  for(let j=0;j+1<h.length;j+=2)if(h[j+1]-h[j]>.01)intervals.push([h[j],h[j+1],kind,id]);
  }
  return intervals.sort((a,b)=>a[0]-b[0]);
+}
+export function cortexAt(bins:ReturnType<typeof corticalBins>,y:number,z:number,xDir:number,zDir:number):Interval[]{
+ return cortexFromSections(cortexSectionsAt(bins,y,z),xDir,zDir);
 }
 export type RadialSheetCell={y:number;z:number;x?:number;dx:number;dz:number;metric:number;sourceY:number;sourceAngle:number;cortex:Interval[];};
 type Cell=RadialSheetCell;
 export type RadialSheetNode={inner:number;thickness:number;prior:number;cell:Cell;};
 type Node=RadialSheetNode;
 export function point(n:Node,outer:boolean):Vec3{const x=n.inner+(outer?n.thickness:0),c=n.cell;return [(c.x??0)+c.dx*x,c.y,c.z+c.dz*x];}
-export function shell(nodes:(Node|undefined)[][]){
+export function shell(nodes:(Node|undefined)[][],splitPointContacts=false){
  const h=nodes.length,w=nodes[0].length,tri:number[][]=[],id=(i:number,j:number)=>i*w+j,valid=(i:number,j:number)=>!!nodes[i][j];
  for(let i=0;i<h-1;i++)for(let j=0;j<w-1;j++){
   const a=id(i,j),b=id(i,j+1),c=id(i+1,j+1),d=id(i+1,j),v=[valid(i,j),valid(i,j+1),valid(i+1,j+1),valid(i+1,j)];
   const ids=[a,b,c,d],keep=ids.filter((_,k)=>v[k]);
   if(keep.length===4)tri.push([a,b,c],[a,c,d]);else if(keep.length===3)tri.push(keep);
  }
+ // A donor chart can have diagonal-only contacts between separate
+ // patches. Split their vertex fans, keeping the actual coordinates
+ // and triangles unchanged, rather than adding a nonmanifold join.
+ let next=h*w;const aliases=new Map<number,number>();
+ if(splitPointContacts){
+  const incidence=new Map<number,number[]>();
+  for(let i=0;i<tri.length;i++)for(const n of tri[i]){const a=incidence.get(n)??[];a.push(i);incidence.set(n,a);}
+  for(const [n,faces]of incidence){
+   const unseen=new Set(faces);let fan=0;
+   while(unseen.size){
+    const active=[unseen.values().next().value!];unseen.delete(active[0]);
+    for(let i=0;i<active.length;i++)for(const other of [...unseen])if(tri[active[i]].some(v=>v!==n&&tri[other].some(w=>(aliases.get(w)??w)===(aliases.get(v)??v)))){active.push(other);unseen.delete(other);}
+    if(fan++){const id=next++;aliases.set(id,n);for(const k of active)tri[k]=tri[k].map(v=>v===n?id:v);}
+   }
+  }
+ }
  const used=[...new Set(tri.flat())],map=new Map(used.map((v,i)=>[v,i])),p:number[]=[],ix:number[]=[],M=used.length;
- for(const outer of [false,true])for(const n of used)p.push(...point(nodes[Math.floor(n/w)][n%w]!,outer));
+ for(const outer of [false,true])for(const id of used){const n=aliases.get(id)??id;p.push(...point(nodes[Math.floor(n/w)][n%w]!,outer));}
  const edges=new Map<string,{a:number;b:number;count:number}>();
  for(const q of tri){
   const [a,b,c]=q.map(k=>map.get(k)!);ix.push(a,c,b,a+M,b+M,c+M);

@@ -603,6 +603,7 @@ export class SkinnedAnatomyHuman {
     }
     addTissue(soft.viscera.id,soft.viscera,visceraMat,'torso',undefined,this.muscleObjects);
     for(const m of soft.wallMuscles)addTissue(m.id,m,muscleMat,'torso',undefined,this.muscleObjects);
+    for(const m of soft.fasciaMeshes)addTissue(m.id,m,tendonMat,'torso',undefined,this.muscleObjects);
     for(const m of soft.handIntrinsic)addTissue(m.id,m,muscleMat,'hand',m.side,this.muscleObjects);
     for(const m of soft.muscles){
       addTissue(m.id,m,muscleMat,m.region,m.side,this.muscleObjects);

@@ -1,0 +1,36 @@
+"""Compare actual posterior skin silhouettes in matched physical coordinates.
+No clinical target claimed: metric of groove/surface smoothness, not anatomy GT.
+z is anterior-positive; posterior ray selects the minimum intersection.
+"""
+import gzip,json,sys
+import numpy as np
+def load(path):
+ j=json.load(gzip.open(path,'rt'));o=next(x for x in j['objects'] if x['id']=='body.skin')
+ p=np.asarray(o['p']).reshape(-1,3);f=np.asarray(o['i']).reshape(-1,3);t=p[f];yl=t[:,:,1].min(1);yh=t[:,:,1].max(1)
+ def cut(y):
+  a=t[(yl<y)&(yh>=y)];d=a[:,:,1]-y;s=np.empty((len(a),2,2));n=np.zeros(len(a),dtype=int)
+  for u,v in ((0,1),(1,2),(2,0)):
+   ids=np.where((d[:,u]<0)!=(d[:,v]<0))[0]
+   q=a[ids,u]+(d[ids,u]/(d[ids,u]-d[ids,v]))[:,None]*(a[ids,v]-a[ids,u])
+   s[ids,n[ids]]=q[:,[0,2]];n[ids]+=1
+  return s[n==2]
+ def posterior(y,xs):
+  a,b=cut(y).transpose(1,0,2);out=[]
+  for x in xs:
+   use=(a[:,0]<x)!=(b[:,0]<x)
+   z=a[use,1]+(b[use,1]-a[use,1])*(x-a[use,0])/(b[use,0]-a[use,0])
+   out.append(float(z.min()) if len(z) else float('nan'))
+  return out
+ return j,posterior
+def measure(j,post,lo,hi):
+ xs=[-60.,-30.,-15.,0.,15.,30.,60.];ys=np.arange(lo+.27,hi,3)
+ z=np.asarray([post(y,xs) for y in ys]);valid=np.isfinite(z).all(1);z=z[valid];ys=ys[valid]
+ groove=z[:,3]-(z[:,1]+z[:,5])*.5
+ sag=(z[2:]-2*z[1:-1]+z[:-2])*.5;hist=np.abs(sag)
+ return {'samples':len(z),'xMm':xs,'midlineRelative30Mm':{'median':float(np.median(groove)),'p10':float(np.quantile(groove,.1)),'p90':float(np.quantile(groove,.9))},'axialSagitta3mm':{'p95':np.quantile(hist,.95,axis=0).tolist(),'max':hist.max(0).tolist()},'posteriorZLandmarksMm':[{ 'y':float(ys[i]),'z':z[i].tolist()} for i in np.linspace(0,len(z)-1,9,dtype=int)]}
+def main():
+ prior,pp=load(sys.argv[1]);new,np_=load(sys.argv[2]);crest=prior['superiorIliacCrestY'];shoulder=prior['body']['left']['shoulder'][1];chest=prior['landmarks']['chestReferenceY']
+ # The same measured physical planes in both profiles (same inverse inputs).
+ levels={'pelvis-lumbar':(crest-35,crest+160),'middle-thoracic':(crest+160,chest+35),'scapular-shoulder':(chest+35,shoulder+28)}
+ print(json.dumps({'sameStatureMm':[prior['statureMm'],new['statureMm']],'regions':{k:{'before':measure(prior,pp,*v),'after':measure(new,np_,*v)} for k,v in levels.items()}},indent=2))
+if __name__=='__main__':main()
