@@ -6,7 +6,8 @@ import type {WallMuscle} from './bodyWall.ts';
 import type {VisceralVolume} from './visceralCavity.ts';
 import {ABDOMINAL_WALL_FIT as FIT} from './abdominalWallFit.ts';
 import {regionalMuscularity} from './bodyComposition.ts';
-import {sagittalProfile,axillaLandmark,externalTorsoDepthAt} from './skinSurfaceFit.ts';
+import {sagittalProfile,axillaLandmark,externalTorsoDepthAt,naturalWaistLandmarkY} from './skinSurfaceFit.ts';
+import {superiorIliacCrestY} from './bodyInverse.ts';
 import {dot,cross,difference} from './postcranial.ts';
 
 type Side='left'|'right';
@@ -180,6 +181,16 @@ export function buildAbdominalLayers(r:AnatomyRig,side:Side,bones:Map<string,Tis
   medial:[[number,number],...[number,number][]]=[[ref.sourceSuperiorPubicY,pubY],...ref.sourceBodyAnchors.slice(1).map((q,i)=>[q[1],yTargets[i]] as [number,number])],
   lateral:[[number,number],...[number,number][]]=[[ref.sourceSuperiorPubicY,pubY],[ref.sourceIliacCrestY,crest],...ref.sourceBodyAnchors.slice(3).map((q,i)=>[q[1],yTargets[i+2]] as [number,number])];
  const pelvis=bones.get(side+'.osCoxae')!,rib=bones.get(side+'.rib6')!,px=maxAbs(pelvis,0)/ref.sourcePelvisHalfBreadthMm,pz=span(pelvis,2)/ref.sourcePelvisAPSpanMm,rx=maxAbs(rib,0)/ref.sourceRib6LateralExtentMm,rz=span(rib,2)/ref.sourceRib6APExtentMm;
+ // The same BP3D atlas supplies the measured FJ2810 skin section at
+ // source y=1003.7115: half breadth/depth 136.3706/100.8873 mm.
+ // Use it as the outer-shape registration prior, not as a muscle
+ // thickness or a fixed hard skin radius. Each real bone, deep
+ // muscle and occupied cavity still constrains the generated wall.
+ const waistY=naturalWaistLandmarkY(r),crestOuter=superiorIliacCrestY(r),
+  thoraxY=b.thoraxLow[1],direct=!!r.bodyInverse&&r.params.waistCircumferenceMm>0,
+  waistScaleX=(ext.naturalWaistBreadth??ext.waistbreadth)/(2*136.37060892865844),
+  waistScaleZ=(ext.naturalWaistDepth??ext.waistdepth)/(2*100.88734369026199);
+ const waistWeight=(y:number)=>direct?y<=waistY?smooth((y-crestOuter)/Math.max(.01,waistY-crestOuter)):smooth((thoraxY-y)/Math.max(.01,thoraxY-waistY)):0;
  const site=ultrasoundSite(r,side,bones,ext,pectoral);
  const boneObstacles:RadialObstacle[]=[...bones.entries()].filter(([id])=>id===side+'.osCoxae'||id==='sacrum'||id.startsWith(side+'.rib')&&Number(id.split('rib')[1])>=6||/^L[1-5]$|^T1[0-2]$/.test(id)).map(x=>({mesh:x[1],kind:'bone'})),
   nearObstacles:RadialObstacle[]=neighbors.map(m=>({mesh:m,kind:m.name==='Quadratus lumborum'?'deep':m.name==='Rectus abdominis'?'rectus':['Latissimus dorsi','Pectoralis major'].includes(m.name)?'overlying':'adjacent'}));
@@ -187,7 +198,7 @@ export function buildAbdominalLayers(r:AnatomyRig,side:Side,bones:Map<string,Tis
  const low=Math.min(...LAYERS.map(k=>sources[k][0][0])),high=Math.max(...LAYERS.map(k=>sources[k].at(-1)![0])),H=Math.ceil((high-low)/7)+1,ys=Array.from({length:H},(_,i)=>mix(low,high,i/(H-1)));
  const grid:Cell[][]=ys.map(sy=>Array.from({length:N+1},(_,j)=>{
   const a=-Math.PI/2+j*DEG,lat=Math.cos(a)**2*(1-smooth((sy-ref.sourceIliacCrestY)/(ref.sourceBodyAnchors[3][1]-ref.sourceIliacCrestY))),y=mix(piece(sy,medial),piece(sy,lateral),lat),
-   blend=smooth((sy-ref.sourceIliacCrestY)/(ref.sourceBodyAnchors[4][1]-ref.sourceIliacCrestY)),x=Math.cos(a)*mix(px,rx,blend),z=Math.sin(a)*mix(pz,rz,blend),metric=Math.hypot(x,z),dx=sign*x/metric,dz=z/metric,q=sagittalProfile(r,y),depth=externalTorsoDepthAt(r,ext,y),cz=q.skeletalZ+q.offset*depth;
+   blend=smooth((sy-ref.sourceIliacCrestY)/(ref.sourceBodyAnchors[4][1]-ref.sourceIliacCrestY)),w=waistWeight(y),x=Math.cos(a)*mix(mix(px,rx,blend),waistScaleX,w),z=Math.sin(a)*mix(mix(pz,rz,blend),waistScaleZ,w),metric=Math.hypot(x,z),dx=sign*x/metric,dz=z/metric,q=sagittalProfile(r,y),depth=externalTorsoDepthAt(r,ext,y),cz=q.skeletalZ+q.offset*depth;
   return {y,z:cz,dx,dz,metric,sourceY:sy,sourceAngle:a,cortex:cortexAt(cortical,y,cz,dx,dz)};
  }));
  // A thin rib can pass between neighboring angular/axial rays.
@@ -231,7 +242,7 @@ export function buildAbdominalLayers(r:AnatomyRig,side:Side,bones:Map<string,Tis
  const eo=build('External oblique',[ta.nodes,io.nodes],(lo+hi)/2),centerline:Vec3[]=[];
  for(const row of eo.nodes){const q=row.filter((v):v is Node=>!!v);if(q.length){const x=q[q.length>>1],a=point(x,false),b=point(x,true);centerline.push(a.map((z,k)=>(z+b[k])/2) as Vec3);}}
  const external:MuscleGeometry={id:side+'.muscle.external_oblique',name:'External oblique',side,region:'torso',...eo.mesh,volumeTargetMl:target.volume,actualVolumeMl:eo.ml,volumeModel:target.model+' + direct BodyParts3D broad radial wall',sourceR2:target.r2,origin,insertion,centerline,
-  bellyLengthMm:centerline.slice(1).reduce((a,p,i)=>a+dist(centerline[i],p),0),tendonMeshes:[],reference:{localNormalProxyMm:eo.local.normal,localMeasurementSamples:eo.local.samples,localNearestSiteMm:eo.local.nearestMm,localFarthestSiteMm:eo.local.farthestMm,siteY:site.y,siteAngleRad:site.angle,siteFoldSamples:site.foldSamples,localSiteReached:eo.local.withinSite?'yes':'no',independentUltrasoundMm:thicknessTarget('External oblique')},maxBellyShiftMm:Math.max(0,...eo.nodes.flatMap(row=>row.flatMap(q=>q?[Math.abs(q.inner-q.prior)]:[])))};
- const wall=(name:Layer,x:typeof ta):WallMuscle=>({id:side+'.wall.'+name.toLowerCase().replace(' ','_'),name,side,...x.mesh,boneIds:[side+'.rib10',side+'.osCoxae'],source:'BodyParts3D v3 measured radial intervals; Tahan 2016 156 healthy sex/side-specific lateral ultrasound thickness; transferred through actual bone and adjacent independent sheet packing',nominalThicknessMm:thicknessTarget(name),reference:{localNormalProxyMm:x.local.normal,localMeasurementSamples:x.local.samples,localNearestSiteMm:x.local.nearestMm,localFarthestSiteMm:x.local.farthestMm,siteY:site.y,siteAngleRad:site.angle,siteFoldSamples:site.foldSamples,localSiteReached:x.local.withinSite?'yes':'no',maxPackingShiftMm:Math.max(0,...x.nodes.flatMap(row=>row.flatMap(q=>q?[Math.abs(q.inner-q.prior)]:[])))},volumeMl:x.ml});
+  bellyLengthMm:centerline.slice(1).reduce((a,p,i)=>a+dist(centerline[i],p),0),tendonMeshes:[],reference:{localNormalProxyMm:eo.local.normal,localMeasurementSamples:eo.local.samples,localNearestSiteMm:eo.local.nearestMm,localFarthestSiteMm:eo.local.farthestMm,siteY:site.y,siteAngleRad:site.angle,siteFoldSamples:site.foldSamples,localSiteReached:eo.local.withinSite?'yes':'no',waistRegistrationActive:direct?'yes':'no',waistRegistrationY:waistY,waistRegistrationScaleX:waistScaleX,waistRegistrationScaleZ:waistScaleZ,independentUltrasoundMm:thicknessTarget('External oblique')},maxBellyShiftMm:Math.max(0,...eo.nodes.flatMap(row=>row.flatMap(q=>q?[Math.abs(q.inner-q.prior)]:[])))};
+ const wall=(name:Layer,x:typeof ta):WallMuscle=>({id:side+'.wall.'+name.toLowerCase().replace(' ','_'),name,side,...x.mesh,boneIds:[side+'.rib10',side+'.osCoxae'],source:'BodyParts3D v3 measured radial intervals; Tahan 2016 156 healthy sex/side-specific lateral ultrasound thickness; transferred through actual bone and adjacent independent sheet packing',nominalThicknessMm:thicknessTarget(name),reference:{localNormalProxyMm:x.local.normal,localMeasurementSamples:x.local.samples,localNearestSiteMm:x.local.nearestMm,localFarthestSiteMm:x.local.farthestMm,siteY:site.y,siteAngleRad:site.angle,siteFoldSamples:site.foldSamples,localSiteReached:x.local.withinSite?'yes':'no',waistRegistrationActive:direct?'yes':'no',waistRegistrationY:waistY,waistRegistrationScaleX:waistScaleX,waistRegistrationScaleZ:waistScaleZ,maxPackingShiftMm:Math.max(0,...x.nodes.flatMap(row=>row.flatMap(q=>q?[Math.abs(q.inner-q.prior)]:[])))},volumeMl:x.ml});
  return {external,deep:[wall('Transversus abdominis',ta),wall('Internal oblique',io)]};
 }
