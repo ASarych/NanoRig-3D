@@ -45,40 +45,67 @@ export function solvePosteriorFascialDomain(source:FascialPhysicalRow[],sign:num
  for(let pass=0;pass<160;pass++)for(let i=0;i<rows;i++){
   const a=width[Math.max(0,i-1)],b=width[Math.min(rows-1,i+1)],q=(rawWidth[i]+w*(a+b))/(1+2*w);width[i]=Math.max(rawWidth[i],mix(width[i],q,.82));
  }
- const N=Math.max(5,Math.ceil(Math.max(...width)/1.35)+1),hard:number[][]=[],roof:number[][]=[],state:number[][]=[];
- let missing=0;
+ // Fixed physical world-x grid: normalized rays whose widths move at
+ // every y are unsuitable for imposing hard Cartesian curvature.
+ const dx=1.35,N=Math.max(5,Math.ceil(Math.max(...width)/dx)+1),count=width.map(w=>Math.min(N,Math.max(2,Math.ceil(w/dx)+1))),K=rows*N,
+  hard=new Float64Array(K).fill(-Infinity),target=new Float64Array(K),state=new Float64Array(K),active=new Uint8Array(K),box=new Float64Array(K),id=(i:number,j:number)=>i*N+j;
+ let missing=0,globalMin=Infinity,globalMax=-Infinity,maxSectionBridge=0;
  for(let i=0;i<rows;i++){
-  const q=source[i],depth=Array.from({length:N},(_,j)=>posterior(q.sections,sign*width[i]*j/(N-1)));
-  // A lateral chart limit may lie just beyond the last tissue sample;
-  // extend the nearest actual support into this narrow normal sheath.
-  // Across genuine internal gaps the shared concave sheet bridges.
+  const q=source[i],M=count[i],depth=Array.from({length:M},(_,j)=>posterior(q.sections,sign*dx*j));
   if(q.medialAnchorDepthMm!==undefined)depth[0]=Math.max(depth[0],q.medialAnchorDepthMm);
-  const first=depth.findIndex(finite);let last=depth.length-1;while(last>=0&&!finite(depth[last]))last--;
+  const first=depth.findIndex(finite);let last=M-1;while(last>=0&&!finite(depth[last]))last--;
   if(first<0)throw Error('No posterior support in PRS row '+i);
-  const prior=depth.slice();for(let j=0;j<first;j++)prior[j]=depth[first];for(let j=last+1;j<N;j++)prior[j]=depth[last];
-  missing+=depth.filter(v=>!finite(v)).length;hard.push(depth);const r=posteriorFascialRoof(prior);roof.push(r);state.push(r.slice());
+  const prior=depth.slice();for(let j=0;j<first;j++)prior[j]=depth[first];for(let j=last+1;j<M;j++)prior[j]=depth[last];
+  let prev=first;for(let j=first+1;j<=last;j++)if(finite(depth[j])){for(let k=prev+1;k<j;k++)prior[k]=mix(depth[prev],depth[j],(k-prev)/(j-prev));prev=j;}
+  const roof=posteriorFascialRoof(prior);
+  for(let j=0;j<M;j++){
+   const k=id(i,j),v=depth[j];active[k]=1;hard[k]=v;target[k]=prior[j];state[k]=prior[j];
+   if(finite(v)){globalMin=Math.min(globalMin,v);globalMax=Math.max(globalMax,v);maxSectionBridge=Math.max(maxSectionBridge,roof[j]-v);}else missing++;
+  }
  }
- const at=(i:number,j:number)=>[sign*width[i]*j/(N-1),source[i].y,-state[i][j]] as Vec3;
- const atX=(i:number,x:number)=>{const t=clamp(x/width[i]*(N-1),0,N-1),j=Math.min(N-2,Math.floor(t));return mix(state[i][j],state[i][j+1],t-j);};
- // Geometric membrane energy with a physical-coordinate neighbor
- // stencil. Smooth only posteriorly from the hard sectional roof.
- // The medial bony anchor remains fixed; other directions may bridge
- // a true anatomical gap rather than copying every individual bulge.
- const ay=(axialLengthMm/Math.max(.1,step))**2;
- for(let pass=0;pass<200;pass++)for(let i=0;i<rows;i++)for(let j=1;j<N;j++){
-  const x=width[i]*j/(N-1),dx=width[i]/(N-1),ax=(axialLengthMm*.5/Math.max(.1,dx))**2,
-   a=atX(Math.max(0,i-1),x),b=atX(Math.min(rows-1,i+1),x),c=state[i][j-1],d=state[i][Math.min(N-1,j+1)],
-   desired=(roof[i][j]+ay*(a+b)+ax*(c+d))/(1+2*ay+2*ax);
-  state[i][j]=Math.max(roof[i][j],mix(state[i][j],desired,.75));
+ const floor=(k:number)=>finite(hard[k])?hard[k]:globalMin;
+ const axialLimit=1.5*(step/3)**2,transverseLimit=2.0*(dx/3)**2;
+ // Convex Euclidean projection of the local actual-section target
+ // onto hard actual support and bounded Cartesian second differences.
+ // Dykstra corrections preserve the closest feasible point instead
+ // of repeatedly inflating a roof. Constant globalMax is a feasible
+ // solution, so the constraints do not manufacture a false extremum.
+ type Triple={a:number;b:number;c:number;limit:number;p:number;n:number;axis:'Y'|'X'};
+ const triples:Triple[]=[];
+ for(let i=0;i<rows;i++)for(let j=0;j<count[i];j++){
+  if(i>0&&i<rows-1&&j<count[i-1]&&j<count[i+1])triples.push({a:id(i-1,j),b:id(i,j),c:id(i+1,j),limit:axialLimit,p:0,n:0,axis:'Y'});
+  if(j>0&&j<count[i]-1)triples.push({a:id(i,j-1),b:id(i,j),c:id(i,j+1),limit:transverseLimit,p:0,n:0,axis:'X'});
  }
- const nodes:RadialSheetNode[][]=[];let maxBridge=0,maxSectionBridge=0,maxThickness=0,maxResidual=0;
+ const boxes=()=>{for(let k=0;k<K;k++)if(active[k]){const y=state[k]+box[k],v=clamp(y,floor(k),globalMax);box[k]=y-v;state[k]=v;}};
+ function half(q:Triple,sign:1|-1){
+  const old=sign===1?q.p:q.n,a=-.5*sign,b=sign,c=a,
+   y0=state[q.a]+old*a,y1=state[q.b]+old*b,y2=state[q.c]+old*c,
+   correction=Math.max(0,(a*y0+b*y1+c*y2-q.limit)/1.5);
+  state[q.a]=y0-correction*a;state[q.b]=y1-correction*b;state[q.c]=y2-correction*c;
+  if(sign===1)q.p=correction;else q.n=correction;
+ }
+ let iterations=0,maxY=Infinity,maxX=Infinity,maxSupport=Infinity;
+ for(let pass=0;pass<1000;pass++){
+  boxes();for(const q of triples){half(q,1);half(q,-1);}iterations++;
+  if(pass%25===24||pass===999){maxY=0;maxX=0;maxSupport=0;
+   for(let k=0;k<K;k++)if(active[k])maxSupport=Math.max(maxSupport,floor(k)-state[k],state[k]-globalMax);
+   for(const q of triples){const d=Math.max(0,Math.abs(state[q.b]-(state[q.a]+state[q.c])*.5)-q.limit);if(q.axis==='Y')maxY=Math.max(maxY,d);else maxX=Math.max(maxX,d);}
+   if(Math.max(maxY,maxX,maxSupport)<.005)break;
+  }
+ }
+ // Actual support has priority even if the current finite iteration
+ // budget leaves a residual curvature gap. Record, do not hide it.
+ for(let k=0;k<K;k++)if(active[k]){state[k]=clamp(state[k],floor(k),globalMax);if(!finite(state[k]))throw Error('Nonfinite fixed-x fascial solution');}
+ maxY=0;maxX=0;for(const q of triples){const d=Math.max(0,Math.abs(state[q.b]-(state[q.a]+state[q.c])*.5)-q.limit);if(q.axis==='Y')maxY=Math.max(maxY,d);else maxX=Math.max(maxX,d);}
+ const at=(i:number,j:number)=>[sign*dx*Math.min(count[i]-1,Math.max(0,j)),source[i].y,-state[id(i,Math.min(count[i]-1,Math.max(0,j)))]] as Vec3;
+ const nodes:(RadialSheetNode|undefined)[][]=[];let maxBridge=0,maxThickness=0,maxResidual=0,slackSum=0,slackN=0,gapVolume=0,maxSlack=0;
  for(let i=0;i<rows;i++){
-  const row:RadialSheetNode[]=[];for(let j=0;j<N;j++){
-   const p=at(i,j),A=difference(at(Math.min(rows-1,i+1),j),at(Math.max(0,i-1),j)),B=difference(at(i,Math.min(N-1,j+1)),at(i,Math.max(0,j-1))),n=cross(A,B),cosine=Math.max(.25,Math.abs(dot(n,[0,0,-1]))/Math.max(.001,Math.hypot(...n))),t=thickness/cosine;
-   const h=hard[i][j];if(finite(h)){maxSectionBridge=Math.max(maxSectionBridge,roof[i][j]-h);maxResidual=Math.max(maxResidual,h-state[i][j]);}
-   maxBridge=Math.max(maxBridge,state[i][j]-roof[i][j]);maxThickness=Math.max(maxThickness,t);
-   row.push({inner:state[i][j],thickness:t,prior:roof[i][j],cell:{x:p[0],y:p[1],z:0,dx:0,dz:-1,metric:1,sourceY:p[1],sourceAngle:j/(N-1),cortex:[]}});
+  const row:(RadialSheetNode|undefined)[]=Array(N).fill(undefined);for(let j=0;j<count[i];j++){
+   const k=id(i,j),p=at(i,j),A=difference(at(Math.min(rows-1,i+1),j),at(Math.max(0,i-1),j)),B=difference(at(i,Math.min(count[i]-1,j+1)),at(i,Math.max(0,j-1))),n=cross(A,B),cosine=Math.max(.25,Math.abs(dot(n,[0,0,-1]))/Math.max(.001,Math.hypot(...n))),t=thickness/cosine;
+   const h=hard[k];if(finite(h)){maxResidual=Math.max(maxResidual,h-state[k]);const d=Math.max(0,state[k]-h);slackSum+=d;slackN++;maxSlack=Math.max(maxSlack,d);gapVolume+=d*step*dx/1000;}
+   maxBridge=Math.max(maxBridge,state[k]-target[k]);maxThickness=Math.max(maxThickness,t);
+   row[j]={inner:state[k],thickness:t,prior:target[k],cell:{x:p[0],y:p[1],z:0,dx:0,dz:-1,metric:1,sourceY:p[1],sourceAngle:j/Math.max(1,count[i]-1),cortex:[]}};
   }nodes.push(row);
  }
- return {nodes,reference:{stations:rows,rays:N,axialStepMm:step,maxTransverseStepMm:Math.max(...width)/(N-1),minActualWidthMm:Math.min(...rawWidth),maxActualWidthMm:Math.max(...rawWidth),maxLateralBridgeMm:Math.max(...width.map((v,i)=>v-rawWidth[i])),maxSectionBridgeMm:maxSectionBridge,maxLongitudinalBridgeMm:maxBridge,missingSupportNodes:missing,maxNormalCorrectedDepthMm:maxThickness,maxNodeConstraintResidualMm:maxResidual,geometricRelaxationLengthMm:axialLengthMm}};
+ return {nodes,reference:{stations:rows,rays:N,activeNodes:active.reduce((a,b)=>a+b,0),axialStepMm:step,maxTransverseStepMm:dx,minActualWidthMm:Math.min(...rawWidth),maxActualWidthMm:Math.max(...rawWidth),maxLateralBridgeMm:Math.max(...width.map((v,i)=>v-rawWidth[i])),maxSectionBridgeMm:maxSectionBridge,maxLongitudinalBridgeMm:maxBridge,missingSupportNodes:missing,maxNormalCorrectedDepthMm:maxThickness,maxNodeConstraintResidualMm:maxResidual,axialSagittaLimitAt3Mm:1.5,transverseSagittaLimitAt3Mm:2.0,actualSupportGlobalDepthMinMm:globalMin,actualSupportGlobalDepthMaxMm:globalMax,convexProjectionIterations:iterations,convexConstraints:2*triples.length,finalAxialBendingResidualMm:maxY,finalTransverseBendingResidualMm:maxX,maxSlackAboveMeasuredNodeMm:maxSlack,meanSlackAboveMeasuredNodeMm:slackSum/Math.max(1,slackN),nodeQuadratureFreeBridgeMl:gapVolume}};
 }

@@ -78,3 +78,35 @@ skin is not a new integrated preview. P56 must reduce free volume
 under actual hard constraints while retaining useful curvature;
 P55 is a locally checked geometric improvement, not a clinical
 fascial-packing or exterior-appearance acceptance.
+
+## P56c slack-aware fixed Cartesian domain (local accepted tradeoff)
+
+P55's convex roof is no longer a hard anatomical volume. P56c uses
+world-x step 1.35 mm, a variable-width active mask, local actual
+triangle-section targets and hard actual support. Numerical convex
+Dykstra projections onto box constraints and linear three-point
+physical curvature half-spaces minimize target deviation with no
+variable-width neighbor interpolation. The geometric curvature
+limits 1.5 mm axial/2.0 mm transverse per 3-mm triplet are engineering
+shape criteria, not measured biological stiffness. The actual run
+used all 1000 projection iterations; remaining chart residuals
+2.023/2.522 mm are retained in the receipt, not called convergence.
+Two rejected earlier formulations are recorded: P56 nonfinite
+near-zero-weight amplification, P56b finite but actual severe
+surface bands and protrusions. Their shapes are not used.
+
+Source `d5e10335a32394024e0ebce2c23692a6377db15b`; one actual
+fascia-only calculation 50.972 s on unchanged P54 support. Actual
+11002V/22000T, one closed component, volume 54.027 mL. 1249 matched
+physical 3×3-mm rays: outer fascia/deep bridge median 10.350→6.135 mm,
+positive bridge integration 148.716→107.809 mL (−27.5%), P95
+36.235→32.829 mm. x45/x59 median distance 14.60/17.02→9.08/11.27 mm.
+Same 3-mm triplets x1/15/30/45/59 P95 1.529/2.063/1.807/2.208/1.811
+mm; P53 x45 was 16.069 mm. Zero sampled deep posterior exposures;
+one ES sampled contact/280 max 0.420 mm, other focused fascia pairs
+zero sampled penetration. No new fascia point outside historical
+P51 skin on 1366 rays. This is not measured biological filling
+or a new exterior result. The current remaining free bridge can
+still be excessive; the next informative step is a single integrated
+engineering preview of actual recalculated skin on the new source,
+not further unbounded local formula variations.

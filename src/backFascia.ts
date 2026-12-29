@@ -32,5 +32,5 @@ export function buildPosteriorLumbarFascia(r:AnatomyRig,side:Side,bones:Map<stri
  const solved=solvePosteriorFascialDomain(source,sign,thickness,length),mesh=shell(solved.nodes);
  return {id:side+'.fascia.thoracolumbar.posterior',name:'Posterior thoracolumbar fascia',side,...mesh,volumeMl:volume(mesh),nominalThicknessMm:thickness,
   source:'Pirri et al. 2023 healthy 46 L3 transverse US 1.65 ± .45 mm doi:10.3390/diagnostics13081436; Schuenke et al. 2012 cadaver/MRI continuous PRS doi:10.1111/j.1469-7580.2012.01517.x; Barker and Briggs 1999 no segmental macroscopic thickening doi:10.1097/00007632-199909010-00002',
-  reference:{...solved.reference,lumbarExtentMm:end-start,medialActualSpinousTipCount:medial.length-1,sourcePSISxMm:psisX,sourcePSISyMm:psisY,thicknessProtocol:'measured local L3 transverse thickness; constant elsewhere prior; posterior-only shared sheath, medial interspinous bridge, no clinical stiffness claim'}};
+  reference:{...solved.reference,lumbarExtentMm:end-start,medialActualSpinousTipCount:medial.length-1,sourcePSISxMm:psisX,sourcePSISyMm:psisY,thicknessProtocol:'measured local L3 transverse thickness; constant elsewhere prior; posterior-only shared sheath, medial interspinous bridge, slack-aware true support; no clinical stiffness claim'}};
 }
