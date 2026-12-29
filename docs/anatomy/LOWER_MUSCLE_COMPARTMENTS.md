@@ -132,3 +132,45 @@ after extraction. Remaining torso/back muscular protrusion,
 pelvis-to-upper-thigh boundary and internal contact defects need
 independent shape sources and further physics. This evidence closes
 the P46 full-body check without another repeated contact calculation.
+
+
+### Independent retained-geometry localization (P49, no new lower solve)
+P45 prior and P46 exact generated female left thigh, identical anatomical
+profile; plane position reconstructed from actual femoral joint axis
+and actual emitted 32-ray ring geometry. Worst selected vastus lateralis
+surface point inside vastus intermedius: 18.866693 mm depth at axial
+168.000022 mm (45.753% of femur), coincident with emitted shared
+station to <0.00003 mm. Further depths 17.528 mm at axial 180.000 mm,
+14.973 mm at 156.000 mm; the corresponding VL rings match the prior
+center and radial shape at a common scale 1.000343. 25/43 emitted VL
+rings match this inferred fallback geometry; the original aggregate
+24/43 rejected and 19/43 accepted is separate. An accepted unchanged
+ring can also match the prior, so this is not an exact recovered
+accept/reject tag. VI has an old nonpolar section residual up to
+7.006 mm and its inferred tag count is not trusted. These hits occur
+on actual common section planes, not between them; station feasibility
+and all-or-nothing rejection are the priority hypothesis over
+longitudinal interpolation. The later male development contrast did
+not create the deep original contact. Read exact station evidence in
+`p49-vasti-overlap-localization.json`. No RF witness or body was
+regenerated to obtain it.
+
+
+One constrained numerical feasibility experiment on that same
+physical plane, using 12 reconstructed actual P45 prior contours
+and real femur section. The old radial algorithm retains bilateral
+VL/VI center conflicts, 2.257% max area residual and 1421.5 mm2
+selected 0.5-mm raster VL/VI overlap. A conservative source-center
+pair halfplane initialization followed by the identical radial
+solver eliminates center conflict and leaves 0.5 mm2 total multiple
+occupancy, 0 VL/VI overlap, but VL area residual remains 2.252%
+and maximal local radial change 36.832 mm exceeds its 26.05-mm
+equivalent radius. This is intentionally NOT enabled in production
+or used to waive physical acceptance. The VI source exact radial
+sections are rejected at donor fraction 0.4301 and 0.4928 as non-star;
+the prior falls back to a filled ellipse with its center displaced
+by cortex clearance. The actual prior VL/VI centers at this plane
+are separated only 10.471 mm. Direct non-star tissue representation
+near real cortex is required. See
+`p49-vasti-station-initialization-experiment.json`, containing the
+actual numerical input, candidate output and explicit limitations.

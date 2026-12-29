@@ -15,14 +15,14 @@ import {replaceDistalHand,type HandPatchReceipt} from './handPatch.ts';
 import {buildCurvedMammary,type MammaryGeometry} from './mammaryGeometry.ts';
 import type {BendingReceipt} from './skinBending.ts';
 import {femaleLegStations,femaleLegOffset} from './femaleLegProfile.ts';
-import {buildPelvicSurface,pelvicChartWeight,type PelvicSurfaceChart} from './pelvicSurface.ts';
+import {buildPelvicSurface,pelvicChartWeight,pelvicLegBoundary,type PelvicSurfaceChart} from './pelvicSurface.ts';
 import {measuredFemaleFootStations} from './femaleFootProfile.ts';
 
 type Side='left'|'right';
 export type EnvelopeRegion=BodyRegion|'hand'|'foot';
 type Pt=[number,number];
 export interface EnvelopeRing {p:Vec3;u:Vec3;v:Vec3;axis:Vec3;inner:number[];fat:number[];skin:number[];fatMm:number;skinMm:number;target:number[];support:number[];nominalSAT:number[];minimumSAT?:number[];skinNormal:number[];navelTarget:number;maxSupportResidualMm:number;maxMidlineConflictMm:number;maxAxillaConflictMm:number;tag?:string;}
-export interface EnvelopePart {id:string;region:EnvelopeRegion;side?:Side;rings:EnvelopeRing[];skinMesh:TissueMesh;fatMesh:TissueMesh;mammaryMeshes?:MammaryGeometry[];girthFit?:DirectGirthWitness[];bending?:BendingReceipt;palmEnd?:PalmDistalProfile;webBlendSpanMm?:number;horizontalSections?:boolean;sagittalSections?:boolean;}
+export interface EnvelopePart {id:string;region:EnvelopeRegion;side?:Side;rings:EnvelopeRing[];skinMesh:TissueMesh;fatMesh:TissueMesh;mammaryMeshes?:MammaryGeometry[];girthFit?:DirectGirthWitness[];bending?:BendingReceipt;palmEnd?:PalmDistalProfile;webBlendSpanMm?:number;horizontalSections?:boolean;sagittalSections?:boolean;pelvicBoundary?:{affectedRings:number;affectedRays:number;maxTargetChangeMm:number};}
 export interface BodyEnvelope {parts:EnvelopePart[];girths:Record<string,number>;sourceTargets:BodySoftTissue['externalTargets'];landmarks:ReturnType<typeof surfaceLandmarks>;axilla:ReturnType<typeof axillaLandmark>;mammary:ReturnType<typeof mammaryTargets>;directGirthFit:DirectGirthWitness[];pelvicChart?:PelvicSurfaceChart;}
 interface Station {p:Vec3;a:number;b:number;region:EnvelopeRegion;tag?:string;fatScale?:number;radialShape?:number[];axisFrame?:[Vec3,Vec3,Vec3];}
 const N=64;
@@ -32,9 +32,24 @@ const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x));
 const dist=(a:Vec3,b:Vec3)=>Math.hypot(...difference(a,b));
 const qside=(s:Side)=>s==='left'?1:-1;
 function point(m:TissueMesh,i:number):Vec3{return [m.positions[i*3],m.positions[i*3+1],m.positions[i*3+2]];}
+// Exact conservative plane rejection. All intersecting indexed
+// triangles are still processed by the original section code. The
+// projected AABB only skips meshes that cannot touch this plane.
+const sectionBounds=new WeakMap<TissueMesh,{center:Vec3;extent:Vec3}>();
+function possibleSection(m:TissueMesh,p:Vec3,axis:Vec3,slab:number){
+ let b=sectionBounds.get(m);
+ if(!b){const lo:Vec3=[Infinity,Infinity,Infinity],hi:Vec3=[-Infinity,-Infinity,-Infinity];
+  for(let i=0;i<m.positions.length;i+=3)for(let j=0;j<3;j++){lo[j]=Math.min(lo[j],m.positions[i+j]);hi[j]=Math.max(hi[j],m.positions[i+j]);}
+  if(!m.positions.length)return false;
+  b={center:lo.map((v,j)=>(v+hi[j])/2) as Vec3,extent:lo.map((v,j)=>(hi[j]-v)/2) as Vec3};sectionBounds.set(m,b);
+ }
+ const d=dot(difference(b.center,p),axis),w=axis.reduce((q,k,j)=>q+Math.abs(k)*b.extent[j],0),margin=m.indices.length?0:Math.min(8,slab);
+ return Math.abs(d)<=w+margin+1e-5;
+}
 function actualRingSupport(s:Station,axis:Vec3,u:Vec3,v:Vec3,meshes:TissueMesh[],slab:number){
  const segments:[Pt,Pt][]=[],points:Pt[]=[],limit=Math.max(s.a,s.b)*2.1+24;
  for(const m of meshes){
+  if(!possibleSection(m,s.p,axis,slab))continue;
   // Intersect actual triangles separately. Do not build a convex hull
   // spanning different tissue islands: it erases breast and abdominal
   // concavities and makes a rigid filling plane.
@@ -125,12 +140,13 @@ function refine(stations:Station[],maximum=15,vertical=false){
   out.push(b);
  }return out;
 }
-function makePart(r:AnatomyRig,soft:BodySoftTissue,id:string,region:EnvelopeRegion,side:Side|undefined,stations:Station[],meshes:TissueMesh[],torso=false,featureMeshes:TissueMesh[]=[],precomputed?:EnvelopePart):EnvelopePart{
+function makePart(r:AnatomyRig,soft:BodySoftTissue,id:string,region:EnvelopeRegion,side:Side|undefined,stations:Station[],meshes:TissueMesh[],torso=false,featureMeshes:TissueMesh[]=[],precomputed?:EnvelopePart,pelvicChart?:PelvicSurfaceChart):EnvelopePart{
  const femaleLeg=id.endsWith('.leg')&&r.params.sexProfile==='female'&&!!r.bodyInverse,fixedFoot=id.endsWith('.foot')&&r.params.sexProfile==='female'&&!!r.bodyInverse;
  const s=region==='hand'||fixedFoot?stations:refine(stations,torso?11:15,torso||femaleLeg);
  if(torso)for(const st of s){const i=stations.findIndex(a=>a.p[1]>=st.p[1]);if(i<=0)continue;const a=stations[i-1],b=stations[i],t=clamp((st.p[1]-a.p[1])/Math.max(.1,b.p[1]-a.p[1]),0,1),q=sagittalProfile(r,st.p[1]),d0=sagittalProfile(r,a.p[1]).depth,d1=sagittalProfile(r,b.p[1]).depth;
   if(q.depth>1&&d0>1&&d1>1)st.b*=q.depth/(d0+(d1-d0)*t);
  }
+ const boundary={affectedRings:0,affectedRays:0,maxTargetChangeMm:0},thighY=s.find(q=>q.tag==='thighcircumference')?.p[1];
  const frames=s.map((st,i)=>{
   const prev=s[Math.max(0,i-1)].p,next=s[Math.min(s.length-1,i+1)].p;
   const axis:Vec3=st.axisFrame?.[0]??(torso?[0,1,0]:femaleLeg?[0,-1,0]:vectorUnit(difference(next,prev)));
@@ -176,6 +192,15 @@ function makePart(r:AnatomyRig,soft:BodySoftTissue,id:string,region:EnvelopeRegi
     }
    }
   }
+  if(pelvicChart&&side&&femaleLeg&&thighY!==undefined){
+   const q=pelvicLegBoundary(pelvicChart,st.p,u,v,side,thighY);let count=0;
+   if(q)for(let j=0;j<N;j++)if(q[j].weight>1e-6){
+    const old=constraint.target[j],wanted=old+(q[j].radius-old)*q[j].weight;
+    constraint.target[j]=wanted;count++;
+    boundary.maxTargetChangeMm=Math.max(boundary.maxTargetChangeMm,Math.abs(wanted-old));
+   }
+   if(count){boundary.affectedRings++;boundary.affectedRays+=count;}
+  }
   return {st,axis,u,v,constraint};
  });
  if(region==='hand')for(let i=0;i<frames.length;i++){
@@ -185,12 +210,12 @@ function makePart(r:AnatomyRig,soft:BodySoftTissue,id:string,region:EnvelopeRegi
  }
  const constraints=frames.map(f=>f.constraint),physicalFrames=frames.map(f=>({p:f.st.p,u:f.u,v:f.v,axis:f.axis})),
   initial=solveSkinRings(constraints,physicalFrames.map(f=>f.p),N,region==='hand'?{referencePasses:2}:{}),
-  rawSolved=torso||id.endsWith('.arm')||id.endsWith('.leg')||fixedFoot?solveAbsoluteSkinMembrane(constraints,physicalFrames,initial,{direct:fixedFoot||torso&&!!(r.params.waistCircumferenceMm||r.params.chestCircumferenceMm||r.params.hipCircumferenceMm)}):initial,
+  rawSolved=torso||id.endsWith('.arm')||id.endsWith('.leg')||fixedFoot?solveAbsoluteSkinMembrane(constraints,physicalFrames,initial,{direct:fixedFoot||femaleLeg&&!!pelvicChart||torso&&!!(r.params.waistCircumferenceMm||r.params.chestCircumferenceMm||r.params.hipCircumferenceMm)}):initial,
   fit=torso?fitDirectGirths(r,constraints,physicalFrames,frames.map(f=>r.params.sexProfile==='female'&&!featureMeshes.length&&f.st.tag==='chestcircumference'?undefined:f.st.tag),rawSolved):{solved:rawSolved,witness:[]},
   solved=fit.solved,
   rings:EnvelopeRing[]=frames.map((f,i)=>({...solved[i],p:f.st.p,u:f.u,v:f.v,axis:f.axis,fatMm:solved[i].fatMeanMm,skinMm:solved[i].skinMeanMm,
   target:f.constraint.target,support:f.constraint.support,nominalSAT:f.constraint.nominalSAT,minimumSAT:f.constraint.minimumSAT,skinNormal:f.constraint.skinNormal,navelTarget:f.constraint.navelTarget,maxMidlineConflictMm:id.endsWith('.leg')&&f.constraint.upper?Math.max(0,...solved[i].skin.map((z,j)=>z-f.constraint.upper![j])):0,maxAxillaConflictMm:(id==='torso'||id.endsWith('.arm'))&&f.constraint.upper?Math.max(0,...solved[i].skin.map((z,j)=>z-f.constraint.upper![j])):0,tag:f.st.tag}));
- return {id,region,side,rings,skinMesh:surfaceMesh(rings,'skin'),fatMesh:surfaceMesh(rings,'fat'),girthFit:fit.witness,bending:solved[0]?.bendingReceipt,horizontalSections:femaleLeg,sagittalSections:fixedFoot};
+ return {id,region,side,rings,skinMesh:surfaceMesh(rings,'skin'),fatMesh:surfaceMesh(rings,'fat'),girthFit:fit.witness,bending:solved[0]?.bendingReceipt,horizontalSections:femaleLeg,sagittalSections:fixedFoot,pelvicBoundary:pelvicChart?boundary:undefined};
 }
 function circumference(r:EnvelopeRing){
  let c=0;
@@ -290,7 +315,7 @@ function torsoPart(r:AnatomyRig,soft:BodySoftTissue){
  const mammaryMesh=mammaryMeshes(r,basePart),part=makePart(r,soft,'torso','torso',undefined,stations,support,true,mammaryMesh,basePart);
  part.mammaryMeshes=mammaryMesh;return part;
 }
-function limbPart(r:AnatomyRig,soft:BodySoftTissue,s:Side,arm:boolean){
+function limbPart(r:AnatomyRig,soft:BodySoftTissue,s:Side,arm:boolean,previous?:EnvelopePart,pelvicChart?:PelvicSurfaceChart){
  const b=r.body[s],e=soft.externalTargets,side=qside(s);
  const circle=(c:number)=>c/(2*Math.PI);
  const row=(p:Vec3,a:number,b:number,region:EnvelopeRegion,tag?:string,fatScale?:number):Station=>({p,a,b,region,tag,fatScale});
@@ -340,7 +365,7 @@ function limbPart(r:AnatomyRig,soft:BodySoftTissue,s:Side,arm:boolean){
   }else if(regions.includes(m.region))meshes.push(m,...m.tendonMeshes.map(q=>subset(q,p=>p[1]>=b.ankle[1]-28)));
   else if(m.region==='hip'){const near=(p:Vec3)=>p[1]>=b.knee[1]&&pointSegmentDistance(p,b.hip,b.knee)<circle(e.thighcircumference)*1.12+18;meshes.push(subset(m,near),...m.tendonMeshes.map(q=>subset(q,near)));}
  }
- return makePart(r,soft,s+(arm?'.arm':'.leg'),arm?'upperArm':'thigh',s,stations,meshes);
+ return makePart(r,soft,s+(arm?'.arm':'.leg'),arm?'upperArm':'thigh',s,stations,meshes,false,[],previous,pelvicChart);
 }
 function extremityParts(r:AnatomyRig,soft:BodySoftTissue,s:Side){
  const h=r.hands[s],foot=r.feet[s],j=r.body[s],parts:EnvelopePart[]=[];
@@ -394,9 +419,11 @@ function extremityParts(r:AnatomyRig,soft:BodySoftTissue,s:Side){
 }
 export function buildBodyEnvelope(r:AnatomyRig,soft=buildBodySoftTissue(r)):BodyEnvelope{
  const parts=[torsoPart(r,soft),...(['left','right'] as const).flatMap(s=>[limbPart(r,soft,s,true),limbPart(r,soft,s,false),...extremityParts(r,soft,s)])];
+ const pelvicChart=buildPelvicSurface(r,soft,parts);
+ if(pelvicChart)for(const s of ['left','right'] as const){const i=parts.findIndex(p=>p.id===s+'.leg');parts[i]=limbPart(r,soft,s,false,parts[i],pelvicChart);}
  const girths:Record<string,number>={};
  for(const p of parts)for(const q of p.rings)if(q.tag&&(!p.side||p.side==='left'))girths[q.tag]=circumference(q);
- const pelvicChart=buildPelvicSurface(r,soft,parts),chartHip=pelvicChart?.rings.find(q=>q.tag==='buttockcircumference'),baseFit=parts[0].girthFit??[];
+ const chartHip=pelvicChart?.rings.find(q=>q.tag==='buttockcircumference'),baseFit=parts[0].girthFit??[];
  if(chartHip)girths.buttockcircumference=circumference(chartHip);
  const directGirthFit=pelvicChart?.receipt.girthFit.length?[...baseFit.filter(q=>q.tag!=='buttockcircumference'),...pelvicChart.receipt.girthFit]:baseFit;
  return {parts,girths,sourceTargets:soft.externalTargets,landmarks:surfaceLandmarks(r,soft.externalTargets.hipbreadth),axilla:axillaLandmark(r,soft.externalTargets.chestbreadth),mammary:mammaryTargets(r),directGirthFit,pelvicChart};

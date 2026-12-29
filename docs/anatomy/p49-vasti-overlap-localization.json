@@ -1,0 +1,2413 @@
+{
+  "source": "P45 and P46 actual same direct female profile, no new geometry; inferred fallback-like, not saved exact acceptance tags",
+  "axisLengthMm": 367.18835427293396,
+  "groups": {
+    "left.muscle.vastus_lateralis": {
+      "sourceAggregate": {
+        "compartmentStations": 43,
+        "compartmentAccepted": 19,
+        "compartmentRejected": 24
+      },
+      "priorRayFitMaxMm": 7.762717899595373e-06,
+      "candidateRayFitMaxMm": 7.87957311665366e-06,
+      "inferredScale": 1.0003428933218514,
+      "fallbackLikeCount": 25,
+      "stations": [
+        {
+          "station": 0,
+          "axialMm": 23.32774578185528,
+          "fraction": 0.06353073432311414,
+          "centerShiftMm": 0.09654476862403107,
+          "radialFitResidualMm": 0.1542994336386876,
+          "radiusScale": 1.0003286518534988,
+          "fallbackLike": false
+        },
+        {
+          "station": 1,
+          "axialMm": 30.146488778847953,
+          "fraction": 0.08210088481302932,
+          "centerShiftMm": 0.13083398542411065,
+          "radialFitResidualMm": 8.203370814814754,
+          "radiusScale": 0.9452931484518999,
+          "fallbackLike": false
+        },
+        {
+          "station": 2,
+          "axialMm": 35.99999943670182,
+          "fraction": 0.09804232355894038,
+          "centerShiftMm": 0.2929234435638034,
+          "radialFitResidualMm": 14.587292587868683,
+          "radiusScale": 0.9594636522949916,
+          "fallbackLike": false
+        },
+        {
+          "station": 3,
+          "axialMm": 37.10356660701687,
+          "fraction": 0.10104777609432979,
+          "centerShiftMm": 0.32842500789300233,
+          "radialFitResidualMm": 11.832448221005446,
+          "radiusScale": 0.9674734492351325,
+          "fallbackLike": false
+        },
+        {
+          "station": 4,
+          "axialMm": 42.666872339960676,
+          "fraction": 0.11619887135158448,
+          "centerShiftMm": 0.40739855493124577,
+          "radialFitResidualMm": 8.565361729882932,
+          "radiusScale": 0.9784322659227396,
+          "fallbackLike": false
+        },
+        {
+          "station": 5,
+          "axialMm": 43.19609716984256,
+          "fraction": 0.1176401611521006,
+          "centerShiftMm": 0.38060436657460595,
+          "radialFitResidualMm": 8.49390623922046,
+          "radiusScale": 0.980403413494256,
+          "fallbackLike": false
+        },
+        {
+          "station": 6,
+          "axialMm": 48.00000283622737,
+          "fraction": 0.13072310784820967,
+          "centerShiftMm": 0.509318790786543,
+          "radialFitResidualMm": 8.185554081193207,
+          "radiusScale": 0.9825683070731983,
+          "fallbackLike": false
+        },
+        {
+          "station": 7,
+          "axialMm": 53.769426996015596,
+          "fraction": 0.1464355456002517,
+          "centerShiftMm": 0.5815977667999399,
+          "radialFitResidualMm": 7.6709996398202875,
+          "radiusScale": 0.9869252806596569,
+          "fallbackLike": false
+        },
+        {
+          "station": 8,
+          "axialMm": 59.9871260593221,
+          "fraction": 0.1633688142917877,
+          "centerShiftMm": 1.3511071472326743e-06,
+          "radialFitResidualMm": 1.080188228641532e-05,
+          "radiusScale": 1.000342914643313,
+          "fallbackLike": true
+        },
+        {
+          "station": 9,
+          "axialMm": 60.314744219396545,
+          "fraction": 0.1642610489072432,
+          "centerShiftMm": 4.661821228402116e-07,
+          "radialFitResidualMm": 9.543287845303894e-06,
+          "radiusScale": 1.000342887713056,
+          "fallbackLike": true
+        },
+        {
+          "station": 10,
+          "axialMm": 72.00000314879816,
+          "fraction": 0.1960846587614813,
+          "centerShiftMm": 0.5679775845716664,
+          "radialFitResidualMm": 10.157449859372818,
+          "radiusScale": 0.9926874809650645,
+          "fallbackLike": false
+        },
+        {
+          "station": 11,
+          "axialMm": 78.35893953811109,
+          "fraction": 0.21340257289278372,
+          "centerShiftMm": 0.5086325895576761,
+          "radialFitResidualMm": 17.09139575858383,
+          "radiusScale": 0.9762649253079954,
+          "fallbackLike": false
+        },
+        {
+          "station": 12,
+          "axialMm": 84.00000155991184,
+          "fraction": 0.22876542946532008,
+          "centerShiftMm": 0.49934254400414085,
+          "radialFitResidualMm": 22.110867612877104,
+          "radiusScale": 0.9607808400231277,
+          "fallbackLike": false
+        },
+        {
+          "station": 13,
+          "axialMm": 85.34647214832442,
+          "fraction": 0.2324324046641352,
+          "centerShiftMm": 0.4946499205441924,
+          "radialFitResidualMm": 23.476934620462476,
+          "radiusScale": 0.9550641913724857,
+          "fallbackLike": false
+        },
+        {
+          "station": 14,
+          "axialMm": 95.99999424054222,
+          "fraction": 0.2614461845627726,
+          "centerShiftMm": 1.1045953447144696e-06,
+          "radialFitResidualMm": 8.965504427749238e-06,
+          "radiusScale": 1.0003429157785755,
+          "fallbackLike": true
+        },
+        {
+          "station": 15,
+          "axialMm": 102.63152226980009,
+          "fraction": 0.2795064741991062,
+          "centerShiftMm": 1.3623480520503518e-06,
+          "radialFitResidualMm": 8.239295389955714e-06,
+          "radiusScale": 1.0003428933218514,
+          "fallbackLike": true
+        },
+        {
+          "station": 16,
+          "axialMm": 107.99999955544195,
+          "fraction": 0.2941269740683679,
+          "centerShiftMm": 1.5043114133394279e-06,
+          "radialFitResidualMm": 1.1344460844497917e-05,
+          "radiusScale": 1.0003429015882086,
+          "fallbackLike": true
+        },
+        {
+          "station": 17,
+          "axialMm": 120.00000077582153,
+          "fraction": 0.3268077524229557,
+          "centerShiftMm": 2.1556098546372397e-07,
+          "radialFitResidualMm": 8.074204963293141e-06,
+          "radiusScale": 1.000342928332077,
+          "fallbackLike": true
+        },
+        {
+          "station": 18,
+          "axialMm": 131.9999977510181,
+          "fraction": 0.35948851921622077,
+          "centerShiftMm": 9.911730725616585e-07,
+          "radialFitResidualMm": 8.982297686088714e-06,
+          "radiusScale": 1.0003429039010372,
+          "fallbackLike": true
+        },
+        {
+          "station": 19,
+          "axialMm": 144.3337962985213,
+          "fraction": 0.39307836051694833,
+          "centerShiftMm": 1.141183439197552e-06,
+          "radialFitResidualMm": 1.0811583557313043e-05,
+          "radiusScale": 1.0003429007196825,
+          "fallbackLike": true
+        },
+        {
+          "station": 20,
+          "axialMm": 145.7260712488291,
+          "fraction": 0.3968700792196415,
+          "centerShiftMm": 7.058852525880868e-07,
+          "radialFitResidualMm": 8.576455741149402e-06,
+          "radiusScale": 1.0003428792998605,
+          "fallbackLike": true
+        },
+        {
+          "station": 21,
+          "axialMm": 156.00000138565156,
+          "fraction": 0.42485007917679096,
+          "centerShiftMm": 3.411987053618091e-07,
+          "radialFitResidualMm": 1.1155619315417198e-05,
+          "radiusScale": 1.0003428744285576,
+          "fallbackLike": true
+        },
+        {
+          "station": 22,
+          "axialMm": 168.00000560428273,
+          "fraction": 0.4575308656968108,
+          "centerShiftMm": 5.760985280797587e-07,
+          "radialFitResidualMm": 7.904792706625585e-06,
+          "radiusScale": 1.0003428809820056,
+          "fallbackLike": true
+        },
+        {
+          "station": 23,
+          "axialMm": 179.9999950093128,
+          "fraction": 0.49021161187350026,
+          "centerShiftMm": 6.822085767628153e-07,
+          "radialFitResidualMm": 1.128137976280641e-05,
+          "radiusScale": 1.0003428552524758,
+          "fallbackLike": true
+        },
+        {
+          "station": 24,
+          "axialMm": 192.00000483116594,
+          "fraction": 0.5228924136533231,
+          "centerShiftMm": 1.6264929026452071e-06,
+          "radialFitResidualMm": 7.406969690038068e-06,
+          "radiusScale": 1.00034290104971,
+          "fallbackLike": true
+        },
+        {
+          "station": 25,
+          "axialMm": 203.99999450026212,
+          "fraction": 0.5555731605491696,
+          "centerShiftMm": 1.1513822485962408e-06,
+          "radialFitResidualMm": 1.067257650433362e-05,
+          "radiusScale": 1.0003428902431772,
+          "fallbackLike": true
+        },
+        {
+          "station": 26,
+          "axialMm": 205.4565841110208,
+          "fraction": 0.559540033664312,
+          "centerShiftMm": 2.144999729048126e-06,
+          "radialFitResidualMm": 7.92301218766056e-06,
+          "radiusScale": 1.000342907654884,
+          "fallbackLike": true
+        },
+        {
+          "station": 27,
+          "axialMm": 216.000005166406,
+          "fraction": 0.5882539646283321,
+          "centerShiftMm": 2.0227709142862697e-06,
+          "radialFitResidualMm": 1.3210120730633435e-05,
+          "radiusScale": 1.000342907592867,
+          "fallbackLike": true
+        },
+        {
+          "station": 28,
+          "axialMm": 227.9999988319238,
+          "fraction": 0.6209347224080249,
+          "centerShiftMm": 6.679814361549366e-07,
+          "radialFitResidualMm": 9.07855960008419e-06,
+          "radiusScale": 1.0003428836792585,
+          "fallbackLike": true
+        },
+        {
+          "station": 29,
+          "axialMm": 240.0000068670127,
+          "fraction": 0.6536155193217779,
+          "centerShiftMm": 7.509878837345889e-07,
+          "radialFitResidualMm": 7.765692338068675e-06,
+          "radiusScale": 1.0003429385655032,
+          "fallbackLike": true
+        },
+        {
+          "station": 30,
+          "axialMm": 246.17968369727419,
+          "fraction": 0.6704452383429539,
+          "centerShiftMm": 1.714009355681924e-06,
+          "radialFitResidualMm": 8.576497151580043e-06,
+          "radiusScale": 1.0003428836623172,
+          "fallbackLike": true
+        },
+        {
+          "station": 31,
+          "axialMm": 252.0000016258452,
+          "fraction": 0.6862962800790017,
+          "centerShiftMm": 7.107987301218999e-07,
+          "radialFitResidualMm": 1.0703917453724898e-05,
+          "radiusScale": 1.0003428906741574,
+          "fallbackLike": true
+        },
+        {
+          "station": 32,
+          "axialMm": 264.00000278928826,
+          "fraction": 0.7189770582785286,
+          "centerShiftMm": 5.522754668991246e-07,
+          "radialFitResidualMm": 5.0143220367004915e-06,
+          "radiusScale": 1.0003429251291114,
+          "fallbackLike": true
+        },
+        {
+          "station": 33,
+          "axialMm": 275.9999998696988,
+          "fraction": 0.7516578253583333,
+          "centerShiftMm": 9.146183429801038e-07,
+          "radialFitResidualMm": 4.4750586409847415e-06,
+          "radiusScale": 1.000342874906138,
+          "fallbackLike": true
+        },
+        {
+          "station": 34,
+          "axialMm": 277.2727168782808,
+          "fraction": 0.7551239402113005,
+          "centerShiftMm": 0.09089475409757361,
+          "radialFitResidualMm": 4.502336606548312,
+          "radiusScale": 0.9945691051016732,
+          "fallbackLike": false
+        },
+        {
+          "station": 35,
+          "axialMm": 288.0000025341535,
+          "fraction": 0.7843386076457122,
+          "centerShiftMm": 0.20641174425163475,
+          "radialFitResidualMm": 5.019275898091488,
+          "radiusScale": 0.990924647927148,
+          "fallbackLike": false
+        },
+        {
+          "station": 36,
+          "axialMm": 295.0743562098204,
+          "fraction": 0.803604887726067,
+          "centerShiftMm": 0.2483251057506009,
+          "radialFitResidualMm": 0.8483655982886376,
+          "radiusScale": 0.9982997511270515,
+          "fallbackLike": false
+        },
+        {
+          "station": 37,
+          "axialMm": 299.99999936963957,
+          "fraction": 0.81701937405849,
+          "centerShiftMm": 0.2681680676192351,
+          "radialFitResidualMm": 0.39865357517214406,
+          "radiusScale": 0.9994212489073693,
+          "fallbackLike": false
+        },
+        {
+          "station": 38,
+          "axialMm": 310.0439377361646,
+          "fraction": 0.8443730149069666,
+          "centerShiftMm": 6.360210004673968e-07,
+          "radialFitResidualMm": 4.883926854937215e-06,
+          "radiusScale": 1.000342951100369,
+          "fallbackLike": true
+        },
+        {
+          "station": 39,
+          "axialMm": 311.9999986355607,
+          "fraction": 0.8497001470903096,
+          "centerShiftMm": 5.213270618893959e-07,
+          "radialFitResidualMm": 4.8929387133078706e-06,
+          "radiusScale": 1.0003428911349979,
+          "fallbackLike": true
+        },
+        {
+          "station": 40,
+          "axialMm": 313.99114660048826,
+          "fraction": 0.8551228353149136,
+          "centerShiftMm": 0.1509215544607217,
+          "radialFitResidualMm": 6.095708497918166,
+          "radiusScale": 0.9882558243867738,
+          "fallbackLike": false
+        },
+        {
+          "station": 41,
+          "axialMm": 319.26797249239684,
+          "fraction": 0.8694937319691857,
+          "centerShiftMm": 0.0434893072359196,
+          "radialFitResidualMm": 2.3432765532342055,
+          "radiusScale": 0.9991837271182609,
+          "fallbackLike": false
+        },
+        {
+          "station": 42,
+          "axialMm": 319.5519512923397,
+          "fraction": 0.8702671192420613,
+          "centerShiftMm": 0.062064546959673714,
+          "radialFitResidualMm": 5.326307221054094e-06,
+          "radiusScale": 1.0003428689858567,
+          "fallbackLike": true
+        }
+      ]
+    },
+    "left.muscle.vastus_intermedius": {
+      "sourceAggregate": {
+        "compartmentStations": 38,
+        "compartmentAccepted": 14,
+        "compartmentRejected": 24
+      },
+      "priorRayFitMaxMm": 7.005511827743119,
+      "candidateRayFitMaxMm": 5.748988137099786e-06,
+      "inferredScale": 1.0001737841206617,
+      "fallbackLikeCount": 16,
+      "stations": [
+        {
+          "station": 0,
+          "axialMm": 42.66688053200102,
+          "fraction": 0.1161988936617701,
+          "centerShiftMm": 0.14704359193993724,
+          "radialFitResidualMm": 2.082639970665813,
+          "radiusScale": 0.9964667829365171,
+          "fallbackLike": false
+        },
+        {
+          "station": 1,
+          "axialMm": 43.196096560330304,
+          "fraction": 0.1176401594921562,
+          "centerShiftMm": 0.1374381900251853,
+          "radialFitResidualMm": 2.103109227477967,
+          "radiusScale": 0.9962592195976125,
+          "fallbackLike": false
+        },
+        {
+          "station": 2,
+          "axialMm": 48.000000318786164,
+          "fraction": 0.13072310099221554,
+          "centerShiftMm": 0.18513832536472413,
+          "radialFitResidualMm": 2.878297484975434,
+          "radiusScale": 0.9908896802612845,
+          "fallbackLike": false
+        },
+        {
+          "station": 3,
+          "axialMm": 53.76942207001943,
+          "fraction": 0.14643553218480398,
+          "centerShiftMm": 0.2698561828796545,
+          "radialFitResidualMm": 5.68120479891949,
+          "radiusScale": 0.9856996126064662,
+          "fallbackLike": false
+        },
+        {
+          "station": 4,
+          "axialMm": 59.98712815910149,
+          "fraction": 0.16336882001032252,
+          "centerShiftMm": 9.529441801584875e-07,
+          "radialFitResidualMm": 5.758850015524786e-06,
+          "radiusScale": 1.0001738051971287,
+          "fallbackLike": true
+        },
+        {
+          "station": 5,
+          "axialMm": 60.3147405136837,
+          "fraction": 0.16426103881511256,
+          "centerShiftMm": 2.402929968784949e-06,
+          "radialFitResidualMm": 6.336265411022168e-06,
+          "radiusScale": 1.0001738572173478,
+          "fallbackLike": true
+        },
+        {
+          "station": 6,
+          "axialMm": 72.00000711736632,
+          "fraction": 0.19608466956947157,
+          "centerShiftMm": 0.37554869566604726,
+          "radialFitResidualMm": 16.786778678423055,
+          "radiusScale": 0.8768963757463091,
+          "fallbackLike": false
+        },
+        {
+          "station": 7,
+          "axialMm": 78.3589394502082,
+          "fraction": 0.2134025726533892,
+          "centerShiftMm": 0.3475139097224416,
+          "radialFitResidualMm": 15.358122895171697,
+          "radiusScale": 0.8855037825398004,
+          "fallbackLike": false
+        },
+        {
+          "station": 8,
+          "axialMm": 83.99999805219596,
+          "fraction": 0.22876541991241398,
+          "centerShiftMm": 0.35310464293335203,
+          "radialFitResidualMm": 16.476943685980316,
+          "radiusScale": 0.8772286850017507,
+          "fallbackLike": false
+        },
+        {
+          "station": 9,
+          "axialMm": 85.34647399851659,
+          "fraction": 0.23243240970294468,
+          "centerShiftMm": 0.35278280254265276,
+          "radialFitResidualMm": 16.622642777993214,
+          "radiusScale": 0.8755926691794319,
+          "fallbackLike": false
+        },
+        {
+          "station": 10,
+          "axialMm": 95.99999776715916,
+          "fraction": 0.2614461941671538,
+          "centerShiftMm": 6.858846230847995e-07,
+          "radialFitResidualMm": 5.156097724778874e-06,
+          "radiusScale": 1.0001737871966054,
+          "fallbackLike": true
+        },
+        {
+          "station": 11,
+          "axialMm": 102.63151097191071,
+          "fraction": 0.2795064434304578,
+          "centerShiftMm": 1.8442393421716267e-06,
+          "radialFitResidualMm": 5.8537958302906645e-06,
+          "radiusScale": 1.0001737963447115,
+          "fallbackLike": true
+        },
+        {
+          "station": 12,
+          "axialMm": 107.99999504268993,
+          "fraction": 0.29412696177834846,
+          "centerShiftMm": 4.9300596783471e-07,
+          "radialFitResidualMm": 1.1237033376687577e-05,
+          "radiusScale": 1.000173812941105,
+          "fallbackLike": true
+        },
+        {
+          "station": 13,
+          "axialMm": 119.99999245283993,
+          "fraction": 0.3268077297561649,
+          "centerShiftMm": 1.6637224640268503e-06,
+          "radialFitResidualMm": 1.1742838937678357e-05,
+          "radiusScale": 1.000173797074473,
+          "fallbackLike": true
+        },
+        {
+          "station": 14,
+          "axialMm": 131.99999799338235,
+          "fraction": 0.35948851987627506,
+          "centerShiftMm": 8.594843543782468e-07,
+          "radialFitResidualMm": 7.5182285534936e-06,
+          "radiusScale": 1.0001737597545395,
+          "fallbackLike": true
+        },
+        {
+          "station": 15,
+          "axialMm": 144.3337959284722,
+          "fraction": 0.3930783595091574,
+          "centerShiftMm": 1.6444758258460264e-06,
+          "radialFitResidualMm": 0.8076206306467544,
+          "radiusScale": 0.9812870717202298,
+          "fallbackLike": false
+        },
+        {
+          "station": 16,
+          "axialMm": 145.7260692724278,
+          "fraction": 0.3968700738371143,
+          "centerShiftMm": 9.433510283333018e-07,
+          "radialFitResidualMm": 0.8869187240704086,
+          "radiusScale": 0.978331096215616,
+          "fallbackLike": false
+        },
+        {
+          "station": 17,
+          "axialMm": 156.0000068149149,
+          "fraction": 0.42485009396283546,
+          "centerShiftMm": 1.1785548957885152e-06,
+          "radialFitResidualMm": 1.5135756165076728,
+          "radiusScale": 0.9577060926624615,
+          "fallbackLike": false
+        },
+        {
+          "station": 18,
+          "axialMm": 168.00000106592438,
+          "fraction": 0.4575308533370551,
+          "centerShiftMm": 1.242959129532827e-06,
+          "radialFitResidualMm": 1.5754135677854535,
+          "radiusScale": 0.9548001780818195,
+          "fallbackLike": false
+        },
+        {
+          "station": 19,
+          "axialMm": 179.9999999271586,
+          "fraction": 0.4902116252667512,
+          "centerShiftMm": 1.5876709382868715e-06,
+          "radialFitResidualMm": 1.5192564987773949,
+          "radiusScale": 0.9553597411074246,
+          "fallbackLike": false
+        },
+        {
+          "station": 20,
+          "axialMm": 191.99999746374414,
+          "fraction": 0.5228923935889019,
+          "centerShiftMm": 7.468803331976967e-07,
+          "radialFitResidualMm": 0.8664795237576968,
+          "radiusScale": 0.9752817934769992,
+          "fallbackLike": false
+        },
+        {
+          "station": 21,
+          "axialMm": 203.9999979139581,
+          "fraction": 0.5555731698460222,
+          "centerShiftMm": 3.8605085186446527e-07,
+          "radialFitResidualMm": 0.0017662642753811797,
+          "radiusScale": 1.000138664871556,
+          "fallbackLike": true
+        },
+        {
+          "station": 22,
+          "axialMm": 205.4565825429953,
+          "fraction": 0.5595400293939546,
+          "centerShiftMm": 3.369522874992385e-07,
+          "radialFitResidualMm": 7.582060668198665e-06,
+          "radiusScale": 1.0001737677341838,
+          "fallbackLike": true
+        },
+        {
+          "station": 23,
+          "axialMm": 216.00000002327164,
+          "fraction": 0.5882539506215307,
+          "centerShiftMm": 3.7860836668545117e-07,
+          "radialFitResidualMm": 5.053186313830338e-06,
+          "radiusScale": 1.0001737819931973,
+          "fallbackLike": true
+        },
+        {
+          "station": 24,
+          "axialMm": 228.00000058631588,
+          "fraction": 0.6209347271859328,
+          "centerShiftMm": 1.3207126877788069e-06,
+          "radialFitResidualMm": 5.694502609454588e-06,
+          "radiusScale": 1.0001737862180986,
+          "fallbackLike": true
+        },
+        {
+          "station": 25,
+          "axialMm": 239.99999881685346,
+          "fraction": 0.653615497397991,
+          "centerShiftMm": 3.122736226244266e-07,
+          "radialFitResidualMm": 4.830341421069306e-06,
+          "radiusScale": 1.0001737878017978,
+          "fallbackLike": true
+        },
+        {
+          "station": 26,
+          "axialMm": 246.1796871208317,
+          "fraction": 0.6704452476666632,
+          "centerShiftMm": 1.3820077214181349e-06,
+          "radialFitResidualMm": 6.678068345422616e-06,
+          "radiusScale": 1.0001737820232248,
+          "fallbackLike": true
+        },
+        {
+          "station": 27,
+          "axialMm": 252.00000133728508,
+          "fraction": 0.6862962792931377,
+          "centerShiftMm": 1.8347219513655651e-06,
+          "radialFitResidualMm": 0.05773787387491325,
+          "radiusScale": 0.998685584040809,
+          "fallbackLike": true
+        },
+        {
+          "station": 28,
+          "axialMm": 264.00000522043695,
+          "fraction": 0.7189770648995139,
+          "centerShiftMm": 1.1896119368349573e-06,
+          "radialFitResidualMm": 0.3143330025645259,
+          "radiusScale": 0.9881074894808445,
+          "fallbackLike": false
+        },
+        {
+          "station": 29,
+          "axialMm": 276.00000157359307,
+          "fraction": 0.7516578299987153,
+          "centerShiftMm": 4.573050007665101e-07,
+          "radialFitResidualMm": 0.405517722072009,
+          "radiusScale": 0.9819639969819796,
+          "fallbackLike": false
+        },
+        {
+          "station": 30,
+          "axialMm": 277.2727211095888,
+          "fraction": 0.7551239517348359,
+          "centerShiftMm": 0.10356019606987259,
+          "radialFitResidualMm": 16.05159087932527,
+          "radiusScale": 0.8362954087099688,
+          "fallbackLike": false
+        },
+        {
+          "station": 31,
+          "axialMm": 287.9999995340314,
+          "fraction": 0.7843385994751859,
+          "centerShiftMm": 0.2531438824964804,
+          "radialFitResidualMm": 9.011554318779394,
+          "radiusScale": 0.930646435856619,
+          "fallbackLike": false
+        },
+        {
+          "station": 32,
+          "axialMm": 295.07435751897106,
+          "fraction": 0.8036048912914051,
+          "centerShiftMm": 0.32254947935206824,
+          "radialFitResidualMm": 7.617289480007316,
+          "radiusScale": 0.9555824099816482,
+          "fallbackLike": false
+        },
+        {
+          "station": 33,
+          "axialMm": 299.9999980167486,
+          "fraction": 0.8170193703740295,
+          "centerShiftMm": 0.32211729517806237,
+          "radialFitResidualMm": 6.367068870705961,
+          "radiusScale": 0.9629606477276629,
+          "fallbackLike": false
+        },
+        {
+          "station": 34,
+          "axialMm": 310.04393380605944,
+          "fraction": 0.8443730042037264,
+          "centerShiftMm": 6.900640670089172e-07,
+          "radialFitResidualMm": 0.00916484714676713,
+          "radiusScale": 0.9993228945159607,
+          "fallbackLike": true
+        },
+        {
+          "station": 35,
+          "axialMm": 312.0000006126002,
+          "fraction": 0.8497001524745749,
+          "centerShiftMm": 8.016628714331279e-07,
+          "radialFitResidualMm": 0.00742988834164926,
+          "radiusScale": 0.9994375801874978,
+          "fallbackLike": true
+        },
+        {
+          "station": 36,
+          "axialMm": 313.9911487801557,
+          "fraction": 0.8551228412510153,
+          "centerShiftMm": 0.11408572851323234,
+          "radialFitResidualMm": 0.7980772439490149,
+          "radiusScale": 0.9989030509415003,
+          "fallbackLike": false
+        },
+        {
+          "station": 37,
+          "axialMm": 319.2679711965293,
+          "fraction": 0.8694937284400227,
+          "centerShiftMm": 0.024322077546468552,
+          "radialFitResidualMm": 0.1722341719214615,
+          "radiusScale": 1.0002800887331473,
+          "fallbackLike": false
+        }
+      ]
+    }
+  },
+  "hits": [
+    {
+      "surface": "left.muscle.vastus_lateralis",
+      "inside": "left.muscle.vastus_intermedius",
+      "depthMm": 18.866692535705916,
+      "axialMm": 168.0000222461031,
+      "fraction": 0.45753091101910975,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 22,
+            "deltaMm": -1.664182036620332e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 23,
+            "deltaMm": 11.999972763209712,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 18,
+            "deltaMm": -2.1180178720214826e-05,
+            "fallbackLike": false
+          },
+          {
+            "station": 19,
+            "deltaMm": 11.999977681055498,
+            "fallbackLike": false
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_lateralis",
+      "inside": "left.muscle.vastus_intermedius",
+      "depthMm": 17.52827457551457,
+      "axialMm": 179.99999151326412,
+      "fraction": 0.49021160235236855,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 23,
+            "deltaMm": 3.496048691431497e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 22,
+            "deltaMm": -11.999985908981387,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 19,
+            "deltaMm": 8.413894477143913e-06,
+            "fallbackLike": false
+          },
+          {
+            "station": 18,
+            "deltaMm": -11.99999044733974,
+            "fallbackLike": false
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_lateralis",
+      "inside": "left.muscle.vastus_intermedius",
+      "depthMm": 14.972529613424033,
+      "axialMm": 156.00000398491457,
+      "fraction": 0.42485008625561843,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 21,
+            "deltaMm": -2.5992630128257588e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 20,
+            "deltaMm": -10.27393273608547,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 17,
+            "deltaMm": 2.8300003407366603e-06,
+            "fallbackLike": false
+          },
+          {
+            "station": 16,
+            "deltaMm": -10.273934712486778,
+            "fallbackLike": false
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_intermedius",
+      "inside": "left.muscle.vastus_lateralis",
+      "depthMm": 14.725907741554044,
+      "axialMm": 102.63150392523966,
+      "fraction": 0.2795064242395685,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 15,
+            "deltaMm": 1.8344560430705315e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 16,
+            "deltaMm": 5.36849563020229,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 11,
+            "deltaMm": 7.046671058219545e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 12,
+            "deltaMm": 5.368491117450276,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_lateralis",
+      "inside": "left.muscle.vastus_intermedius",
+      "depthMm": 12.740411918735939,
+      "axialMm": 131.99997040133303,
+      "fraction": 0.35948844473214536,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 18,
+            "deltaMm": 2.7349685069566476e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 17,
+            "deltaMm": -11.999969625511497,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 14,
+            "deltaMm": 2.7592049320901424e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 13,
+            "deltaMm": -11.999977948493097,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_intermedius",
+      "inside": "left.muscle.vastus_lateralis",
+      "depthMm": 11.646945285230226,
+      "axialMm": 102.6315323654559,
+      "fraction": 0.27950650169359426,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 15,
+            "deltaMm": -1.0095655810005155e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 16,
+            "deltaMm": 5.368467189986049,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 11,
+            "deltaMm": -2.1393545182490925e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 12,
+            "deltaMm": 5.368462677234035,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_intermedius",
+      "inside": "left.muscle.vastus_lateralis",
+      "depthMm": 11.115333110150164,
+      "axialMm": 131.99999458543127,
+      "fraction": 0.3594885105950682,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 18,
+            "deltaMm": 3.1655868326652126e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 17,
+            "deltaMm": -11.999993809609734,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 14,
+            "deltaMm": 3.4079510840001603e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 13,
+            "deltaMm": -12.000002132591334,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_lateralis",
+      "inside": "left.muscle.vastus_intermedius",
+      "depthMm": 10.683795632332423,
+      "axialMm": 240.00001606263794,
+      "fraction": 0.6536155443651246,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 29,
+            "deltaMm": -9.195625239044602e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 30,
+            "deltaMm": 6.179667634636246,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 25,
+            "deltaMm": -1.724578447692693e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 26,
+            "deltaMm": 6.1796710581937475,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_lateralis",
+      "inside": "left.muscle.vastus_intermedius",
+      "depthMm": 10.22321883393951,
+      "axialMm": 102.63149985854983,
+      "fraction": 0.2795064131643539,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 15,
+            "deltaMm": 2.2411250256482163e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 16,
+            "deltaMm": 5.3684996968921155,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 11,
+            "deltaMm": 1.1113360883996393e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 12,
+            "deltaMm": 5.368495184140102,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_intermedius",
+      "inside": "left.muscle.vastus_lateralis",
+      "depthMm": 9.954730296200838,
+      "axialMm": 108.00001614120737,
+      "fraction": 0.294127019238007,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 16,
+            "deltaMm": -1.658576542240553e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 15,
+            "deltaMm": -5.368493871407281,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 12,
+            "deltaMm": -2.109851743625768e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 11,
+            "deltaMm": -5.368505169296654,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_lateralis",
+      "inside": "left.muscle.vastus_intermedius",
+      "depthMm": 9.850501262349976,
+      "axialMm": 144.33380140140116,
+      "fraction": 0.3930783744141208,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 19,
+            "deltaMm": -5.1028798679908505e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 20,
+            "deltaMm": 1.39226984742794,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 15,
+            "deltaMm": -5.472928961580692e-06,
+            "fallbackLike": false
+          },
+          {
+            "station": 16,
+            "deltaMm": 1.3922678710266325,
+            "fallbackLike": false
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_lateralis",
+      "inside": "left.muscle.vastus_intermedius",
+      "depthMm": 9.679467867032495,
+      "axialMm": 145.72609153979897,
+      "fraction": 0.39687013448002667,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 20,
+            "deltaMm": -2.02909698714393e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 19,
+            "deltaMm": -1.3922952412776795,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 16,
+            "deltaMm": -2.2267371178941175e-05,
+            "fallbackLike": false
+          },
+          {
+            "station": 15,
+            "deltaMm": -1.392295611326773,
+            "fallbackLike": false
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_lateralis",
+      "inside": "left.muscle.vastus_intermedius",
+      "depthMm": 9.611370176609986,
+      "axialMm": 119.99999508459346,
+      "fraction": 0.326807736923477,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 17,
+            "deltaMm": 5.691228068371856e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 16,
+            "deltaMm": -11.99999552915152,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 13,
+            "deltaMm": -2.6317535315456553e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 12,
+            "deltaMm": -12.000000041903533,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_lateralis",
+      "inside": "left.muscle.vastus_intermedius",
+      "depthMm": 9.609543068026998,
+      "axialMm": 215.999999378428,
+      "fraction": 0.5882539488653649,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 27,
+            "deltaMm": 5.787978011539963e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 26,
+            "deltaMm": -10.543415267407198,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 23,
+            "deltaMm": 6.448436522532575e-07,
+            "fallbackLike": true
+          },
+          {
+            "station": 22,
+            "deltaMm": -10.54341683543268,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_lateralis",
+      "inside": "left.muscle.vastus_intermedius",
+      "depthMm": 9.091345303157553,
+      "axialMm": 251.9999807531347,
+      "fraction": 0.6862962232343054,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 31,
+            "deltaMm": 2.087271047912509e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 30,
+            "deltaMm": -5.820297055860522,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 27,
+            "deltaMm": 2.0584150377089827e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 26,
+            "deltaMm": -5.82029363230302,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_intermedius",
+      "inside": "left.muscle.vastus_lateralis",
+      "depthMm": 8.91961360944458,
+      "axialMm": 95.99998573721237,
+      "fraction": 0.26144616140482174,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 14,
+            "deltaMm": 8.503329851805574e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 15,
+            "deltaMm": 6.631536532587717,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 10,
+            "deltaMm": 1.2029946788061352e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 11,
+            "deltaMm": 6.631525234698344,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_intermedius",
+      "inside": "left.muscle.vastus_lateralis",
+      "depthMm": 8.889864595539345,
+      "axialMm": 205.45656208150947,
+      "fraction": 0.5595399736691867,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 26,
+            "deltaMm": 2.2029511313803596e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 25,
+            "deltaMm": -1.4565675812473557,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 22,
+            "deltaMm": 2.0461485831901882e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 21,
+            "deltaMm": -1.4565641675513632,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_lateralis",
+      "inside": "left.muscle.vastus_intermedius",
+      "depthMm": 8.826064076921462,
+      "axialMm": 203.9999714696755,
+      "fraction": 0.5555730978277179,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 25,
+            "deltaMm": 2.303058661823343e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 26,
+            "deltaMm": 1.4566126413452878,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 21,
+            "deltaMm": 2.6444282610782466e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 22,
+            "deltaMm": 1.4566110733198059,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_intermedius",
+      "inside": "left.muscle.vastus_lateralis",
+      "depthMm": 8.72014921610435,
+      "axialMm": 205.45656261437287,
+      "fraction": 0.5595399751203858,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 26,
+            "deltaMm": 2.1496647917729206e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 25,
+            "deltaMm": -1.4565681141107518,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 22,
+            "deltaMm": 1.9928622435827492e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 21,
+            "deltaMm": -1.4565647004147593,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_intermedius",
+      "inside": "left.muscle.vastus_lateralis",
+      "depthMm": 8.35739914973411,
+      "axialMm": 240.0000115975674,
+      "fraction": 0.6536155322049607,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 29,
+            "deltaMm": -4.730554707066403e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 30,
+            "deltaMm": 6.179672099706778,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 25,
+            "deltaMm": -1.278071394494873e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 26,
+            "deltaMm": 6.1796755232642795,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_lateralis",
+      "inside": "left.muscle.vastus_intermedius",
+      "depthMm": 8.34292465069196,
+      "axialMm": 263.9999824027909,
+      "fraction": 0.7189770027579842,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 32,
+            "deltaMm": 2.0386497340041387e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 31,
+            "deltaMm": -11.999980776945733,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 28,
+            "deltaMm": 2.2817646026851435e-05,
+            "fallbackLike": false
+          },
+          {
+            "station": 27,
+            "deltaMm": -11.999981065505835,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_lateralis",
+      "inside": "left.muscle.vastus_intermedius",
+      "depthMm": 8.019294934403986,
+      "axialMm": 107.99999277150448,
+      "fraction": 0.2941269555930068,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 16,
+            "deltaMm": 6.783937465115741e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 15,
+            "deltaMm": -5.368470501704394,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 12,
+            "deltaMm": 2.271185451263591e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 11,
+            "deltaMm": -5.368481799593766,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_intermedius",
+      "inside": "left.muscle.vastus_lateralis",
+      "depthMm": 7.983429532514377,
+      "axialMm": 246.1796783100846,
+      "fraction": 0.670445223671493,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 30,
+            "deltaMm": 5.387189588645924e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 31,
+            "deltaMm": 5.820323315760589,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 26,
+            "deltaMm": 8.810747090137738e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 27,
+            "deltaMm": 5.820323027200487,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_intermedius",
+      "inside": "left.muscle.vastus_lateralis",
+      "depthMm": 7.512256009640261,
+      "axialMm": 240.00002405062793,
+      "fraction": 0.6536155661195998,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 29,
+            "deltaMm": -1.7183615227622795e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 30,
+            "deltaMm": 6.179659646646257,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 25,
+            "deltaMm": -2.523377446550512e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 26,
+            "deltaMm": 6.179663070203759,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_intermedius",
+      "inside": "left.muscle.vastus_lateralis",
+      "depthMm": 7.50920906944557,
+      "axialMm": 204.00000280056648,
+      "fraction": 0.5555731831542012,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 25,
+            "deltaMm": -8.300304358499488e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 26,
+            "deltaMm": 1.456581310454311,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 21,
+            "deltaMm": -4.886608365950451e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 22,
+            "deltaMm": 1.4565797424288291,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_intermedius",
+      "inside": "left.muscle.vastus_lateralis",
+      "depthMm": 7.089726310096043,
+      "axialMm": 215.9999900000899,
+      "fraction": 0.5882539233244185,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 27,
+            "deltaMm": 1.516631610343211e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 26,
+            "deltaMm": -10.543405889069106,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 23,
+            "deltaMm": 1.0023181744145404e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 22,
+            "deltaMm": -10.543407457094588,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_intermedius",
+      "inside": "left.muscle.vastus_lateralis",
+      "depthMm": 7.055855708997678,
+      "axialMm": 119.99996999845868,
+      "fraction": 0.3268076686039497,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 17,
+            "deltaMm": 3.077736285206356e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 16,
+            "deltaMm": -11.999970443016736,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 13,
+            "deltaMm": 2.245438125214605e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 12,
+            "deltaMm": -11.99997495576875,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_intermedius",
+      "inside": "left.muscle.vastus_lateralis",
+      "depthMm": 6.358263777653664,
+      "axialMm": 144.33378187318257,
+      "fraction": 0.3930783212310109,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 19,
+            "deltaMm": 1.4425338719092906e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 20,
+            "deltaMm": 1.392289375646527,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 15,
+            "deltaMm": 1.4055289625503065e-05,
+            "fallbackLike": false
+          },
+          {
+            "station": 16,
+            "deltaMm": 1.3922873992452196,
+            "fallbackLike": false
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_lateralis",
+      "inside": "left.muscle.vastus_intermedius",
+      "depthMm": 6.294075056778581,
+      "axialMm": 192.00001462124303,
+      "fraction": 0.5228924403155987,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 24,
+            "deltaMm": -9.790077086790916e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 25,
+            "deltaMm": 11.999979879019094,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 20,
+            "deltaMm": -1.715749888830942e-05,
+            "fallbackLike": false
+          },
+          {
+            "station": 21,
+            "deltaMm": 11.999983292715086,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_intermedius",
+      "inside": "left.muscle.vastus_lateralis",
+      "depthMm": 5.663687568488911,
+      "axialMm": 275.9999949627823,
+      "fraction": 0.751657811994847,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 33,
+            "deltaMm": 4.906916501568048e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 34,
+            "deltaMm": 1.2727219154984937,
+            "fallbackLike": false
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 29,
+            "deltaMm": 6.610810771690012e-06,
+            "fallbackLike": false
+          },
+          {
+            "station": 30,
+            "deltaMm": 1.2727261468065194,
+            "fallbackLike": false
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_lateralis",
+      "inside": "left.muscle.vastus_intermedius",
+      "depthMm": 5.603377040192928,
+      "axialMm": 95.99997196117367,
+      "fraction": 0.26144612388718663,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 14,
+            "deltaMm": 2.2279368550925938e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 15,
+            "deltaMm": 6.631550308626416,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 10,
+            "deltaMm": 2.5805985487181715e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 11,
+            "deltaMm": 6.631539010737043,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_intermedius",
+      "inside": "left.muscle.vastus_lateralis",
+      "depthMm": 5.361461081988633,
+      "axialMm": 179.99999894405698,
+      "fraction": 0.49021162258937434,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 23,
+            "deltaMm": -3.934744171374405e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 22,
+            "deltaMm": -11.99999333977425,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 19,
+            "deltaMm": 9.831016143380111e-07,
+            "fallbackLike": false
+          },
+          {
+            "station": 18,
+            "deltaMm": -11.999997878132604,
+            "fallbackLike": false
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_lateralis",
+      "inside": "left.muscle.vastus_intermedius",
+      "depthMm": 4.965766270775206,
+      "axialMm": 246.17967411984395,
+      "fraction": 0.6704452122598002,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 30,
+            "deltaMm": 9.577430233775885e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 31,
+            "deltaMm": 5.8203275060012345,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 26,
+            "deltaMm": 1.30009877352677e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 27,
+            "deltaMm": 5.8203272174411325,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_intermedius",
+      "inside": "left.muscle.vastus_lateralis",
+      "depthMm": 4.808693016131103,
+      "axialMm": 144.33378998450394,
+      "fraction": 0.39307834332136665,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 19,
+            "deltaMm": 6.314017355180113e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 20,
+            "deltaMm": 1.3922812643251632,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 15,
+            "deltaMm": 5.943968261590271e-06,
+            "fallbackLike": false
+          },
+          {
+            "station": 16,
+            "deltaMm": 1.3922792879238557,
+            "fallbackLike": false
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_lateralis",
+      "inside": "left.muscle.vastus_intermedius",
+      "depthMm": 4.725389112612452,
+      "axialMm": 227.9999705294795,
+      "fraction": 0.6209346453292071,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 28,
+            "deltaMm": 2.8302444292194195e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 27,
+            "deltaMm": -11.9999653630735,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 24,
+            "deltaMm": 3.005683637979928e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 23,
+            "deltaMm": -11.999970506207859,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_intermedius",
+      "inside": "left.muscle.vastus_lateralis",
+      "depthMm": 4.5905760151798685,
+      "axialMm": 155.99997921537306,
+      "fraction": 0.4248500187983006,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 21,
+            "deltaMm": 2.2170278498379048e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 20,
+            "deltaMm": -10.273907966543959,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 17,
+            "deltaMm": 2.7599541851941467e-05,
+            "fallbackLike": false
+          },
+          {
+            "station": 16,
+            "deltaMm": -10.273909942945266,
+            "fallbackLike": false
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_intermedius",
+      "inside": "left.muscle.vastus_lateralis",
+      "depthMm": 3.6576500469831656,
+      "axialMm": 228.000006979954,
+      "fraction": 0.6209347445983535,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 28,
+            "deltaMm": -8.148030218535496e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 29,
+            "deltaMm": 11.999999887058692,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 24,
+            "deltaMm": -6.3936381309304124e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 25,
+            "deltaMm": 11.999991836899454,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_intermedius",
+      "inside": "left.muscle.vastus_lateralis",
+      "depthMm": 3.476745428623206,
+      "axialMm": 191.99999197628782,
+      "fraction": 0.5228923786443748,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 24,
+            "deltaMm": 1.2854878121970614e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 23,
+            "deltaMm": -11.999996966975004,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 20,
+            "deltaMm": 5.487456320452111e-06,
+            "fallbackLike": false
+          },
+          {
+            "station": 19,
+            "deltaMm": -11.999992049129219,
+            "fallbackLike": false
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_intermedius",
+      "inside": "left.muscle.vastus_lateralis",
+      "depthMm": 3.0719025043495924,
+      "axialMm": 264.0000129978062,
+      "fraction": 0.7189770860803851,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 32,
+            "deltaMm": -1.0208517949195084e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 33,
+            "deltaMm": 11.999986871892588,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 28,
+            "deltaMm": -7.777369262385037e-06,
+            "fallbackLike": false
+          },
+          {
+            "station": 29,
+            "deltaMm": 11.999988575786858,
+            "fallbackLike": false
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_lateralis",
+      "inside": "left.muscle.vastus_intermedius",
+      "depthMm": 3.0384895102062663,
+      "axialMm": 205.45656454504896,
+      "fraction": 0.559539980378385,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 26,
+            "deltaMm": 1.956597182584119e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 25,
+            "deltaMm": -1.4565700447868437,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 22,
+            "deltaMm": 1.7997946343939475e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 21,
+            "deltaMm": -1.4565666310908512,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_intermedius",
+      "inside": "left.muscle.vastus_lateralis",
+      "depthMm": 2.8801265526936177,
+      "axialMm": 310.04394079211335,
+      "fraction": 0.844373023229531,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 38,
+            "deltaMm": -3.055948752717086e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 39,
+            "deltaMm": 1.9560578434473541,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 34,
+            "deltaMm": -6.986053904256551e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 35,
+            "deltaMm": 1.956059820486871,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_intermedius",
+      "inside": "left.muscle.vastus_lateralis",
+      "depthMm": 2.431540228432341,
+      "axialMm": 310.04392708018503,
+      "fraction": 0.844372985886494,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 38,
+            "deltaMm": 1.065597956539932e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 39,
+            "deltaMm": 1.9560715553756722,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 34,
+            "deltaMm": 6.725874413859856e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 35,
+            "deltaMm": 1.9560735324151892,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_intermedius",
+      "inside": "left.muscle.vastus_lateralis",
+      "depthMm": 1.6502095236379735,
+      "axialMm": 156.00001412780222,
+      "fraction": 0.42485011387873756,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 21,
+            "deltaMm": -1.2742150659050822e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 20,
+            "deltaMm": -10.273942878973116,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 17,
+            "deltaMm": -7.3128873054884025e-06,
+            "fallbackLike": false
+          },
+          {
+            "station": 16,
+            "deltaMm": -10.273944855374424,
+            "fallbackLike": false
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_lateralis",
+      "inside": "left.muscle.vastus_intermedius",
+      "depthMm": 1.6483221838158093,
+      "axialMm": 312.0000078238482,
+      "fraction": 0.8497001721136727,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 39,
+            "deltaMm": -9.188287492634117e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 38,
+            "deltaMm": -1.9560700876835995,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 35,
+            "deltaMm": -7.211247975646984e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 34,
+            "deltaMm": -1.956074017788751,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_intermedius",
+      "inside": "left.muscle.vastus_lateralis",
+      "depthMm": 1.6406529459207242,
+      "axialMm": 251.9999984581796,
+      "fraction": 0.6862962714521879,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 31,
+            "deltaMm": 3.1676655964929523e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 30,
+            "deltaMm": -5.820314760905404,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 27,
+            "deltaMm": 2.87910549445769e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 26,
+            "deltaMm": -5.820311337347903,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_intermedius",
+      "inside": "left.muscle.vastus_lateralis",
+      "depthMm": 1.2383078488882255,
+      "axialMm": 180.0000087527982,
+      "fraction": 0.4902116493024798,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 23,
+            "deltaMm": -1.3743485396844335e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 24,
+            "deltaMm": 11.99999607836773,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 19,
+            "deltaMm": -8.825639611131919e-06,
+            "fallbackLike": false
+          },
+          {
+            "station": 20,
+            "deltaMm": 11.999988710945928,
+            "fallbackLike": false
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_lateralis",
+      "inside": "left.muscle.vastus_intermedius",
+      "depthMm": 1.1389753029181309,
+      "axialMm": 276.0000241358349,
+      "fraction": 0.7516578914446779,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 33,
+            "deltaMm": -2.4266136108508363e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 34,
+            "deltaMm": 1.2726927424458836,
+            "fallbackLike": false
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 29,
+            "deltaMm": -2.25622418383864e-05,
+            "fallbackLike": false
+          },
+          {
+            "station": 30,
+            "deltaMm": 1.2726969737539093,
+            "fallbackLike": false
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_lateralis",
+      "inside": "left.muscle.vastus_intermedius",
+      "depthMm": 1.0856836502381428,
+      "axialMm": 310.04392788112665,
+      "fraction": 0.8443729880677767,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 38,
+            "deltaMm": 9.855037944817013e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 39,
+            "deltaMm": 1.9560707544340517,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 34,
+            "deltaMm": 5.924932793277549e-06,
+            "fallbackLike": true
+          },
+          {
+            "station": 35,
+            "deltaMm": 1.9560727314735686,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_lateralis",
+      "inside": "left.muscle.vastus_intermedius",
+      "depthMm": 0.8665073756541074,
+      "axialMm": 263.99997457031094,
+      "fraction": 0.7189769814270245,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 32,
+            "deltaMm": 2.8218977320193517e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 31,
+            "deltaMm": -11.999972944465753,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 28,
+            "deltaMm": 3.0650126007003564e-05,
+            "fallbackLike": false
+          },
+          {
+            "station": 27,
+            "deltaMm": -11.999973233025855,
+            "fallbackLike": true
+          }
+        ]
+      }
+    },
+    {
+      "surface": "left.muscle.vastus_intermedius",
+      "inside": "left.muscle.vastus_lateralis",
+      "depthMm": 0.1536461738730751,
+      "axialMm": 167.99998714784851,
+      "fraction": 0.45753081543259627,
+      "nearestStations": {
+        "left.muscle.vastus_lateralis": [
+          {
+            "station": 22,
+            "deltaMm": 1.8456434219160656e-05,
+            "fallbackLike": true
+          },
+          {
+            "station": 21,
+            "deltaMm": -11.999985762196957,
+            "fallbackLike": true
+          }
+        ],
+        "left.muscle.vastus_intermedius": [
+          {
+            "station": 18,
+            "deltaMm": 1.3918075865149149e-05,
+            "fallbackLike": false
+          },
+          {
+            "station": 17,
+            "deltaMm": -11.999980332933603,
+            "fallbackLike": false
+          }
+        ]
+      }
+    }
+  ]
+}

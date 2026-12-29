@@ -45,3 +45,31 @@ export function buildPelvicSurface(r:AnatomyRig,soft:BodySoftTissue,parts:Envelo
  const rings:EnvelopeRing[]=frames.map((q,i)=>({...fit.solved[i],p:q.p,u:q.u,v:q.v,axis:q.axis,fatMm:fit.solved[i].fatMeanMm,skinMm:fit.solved[i].skinMeanMm,target:q.constraint.target,support:q.constraint.support,nominalSAT:q.constraint.nominalSAT,minimumSAT:q.constraint.minimumSAT,skinNormal:q.constraint.skinNormal,navelTarget:0,maxMidlineConflictMm:0,maxAxillaConflictMm:0,tag:q.p[1]===hip?'buttockcircumference':undefined}));
  return {rings,loY,hiY,fullLoY,fullHiY,receipt:{sourceStations:SIZE.length,supportStations:rings.length,maxSupportResidualMm:Math.max(...rings.map(q=>q.maxSupportResidualMm)),maxSourceDeviationMm:Math.max(...rings.flatMap(q=>q.skin.map((v,j)=>Math.abs(v-q.target[j])))),hipTargetMm:r.params.hipCircumferenceMm,girthFit:fit.witness}};
 }
+
+
+// A physical chart boundary for the two independently generated thigh
+// membranes. The emitted shared skin is a *target*, never an obstacle.
+// Each limb retains its own actual cortical/muscle and layer lower bounds.
+export function pelvicLegBoundary(chart:PelvicSurfaceChart,p:Vec3,u:Vec3,v:Vec3,side:'left'|'right',thighY:number){
+ const sign=side==='left'?1:-1,y=p[1];
+ if(y<=thighY||y>=chart.hiY)return;
+ const w=smooth((y-thighY)/Math.max(1,chart.loY-thighY)),sy=clamp(y,chart.loY,chart.hiY),
+  {a,b,t}=bracket(chart.rings,sy,q=>q.p[1]),cz=mix(a.p[2],b.p[2],t),
+  poly=dirs.map(([x,z],j)=>[x*mix(a.skin[j],b.skin[j],t),cz+z*mix(a.skin[j],b.skin[j],t)] as Pt);
+ return dirs.map(([x,z])=>{
+  const d:Pt=[u[0]*x+v[0]*z,u[2]*x+v[2]*z],norm=Math.hypot(...d);
+  if(norm<.999)return {radius:0,weight:0};
+  // Never pull the medial thigh into a shared central shell. The
+  // angular feather supplies a smooth join for AP and lateral rays.
+  const weight=w*smooth((sign*d[0]+.35)/.45);
+  let far=0;
+  for(let j=0;j<poly.length;j++){
+   const a=poly[j],b=poly[(j+1)%poly.length],x=a[0]-p[0],z=a[1]-p[2],ex=b[0]-a[0],ez=b[1]-a[1],
+    det=d[0]*ez-d[1]*ex;
+   if(Math.abs(det)<1e-9)continue;
+   const rr=(x*ez-z*ex)/det,h=(x*d[1]-z*d[0])/det;
+   if(rr>0&&h>=-1e-7&&h<=1+1e-7)far=Math.max(far,rr);
+  }
+  return {radius:far,weight:far>1?weight:0};
+ });
+}
