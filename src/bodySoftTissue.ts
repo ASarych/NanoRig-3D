@@ -20,6 +20,7 @@ import {routeLegTendons} from './legTendonRoutes.ts';
 import {localSAT,localSkin} from './skinFit.ts';
 import {regionalAdiposity,regionalMuscularity} from './bodyComposition.ts';
 import {LOWER_EXACT_SHAPES} from './lowerMuscleShape.ts';
+import {muscleSectionPoint,measuredMuscleSectionAxes} from './muscleSection.ts';
 import {TRUNK_MUSCLE_FIT,TRUNK_SHEET_FIT,CUFF_SOURCE_VOLUME_SPLIT} from './trunkMuscleFit.ts';
 import {sagittalProfile,axillaSeparationReference,naturalWaistDimensions,externalTorsoDepthAt,navelLandmark} from './skinSurfaceFit.ts';
 import {MUSCLE_BONE_REFERENCE,MUSCLE_VOLUME_FIT,LOWER_SHAPE_FIT,LOWER_DTI_FIT,BODY_EXTERNAL_FIT} from './bodySoftFit.ts';
@@ -159,8 +160,8 @@ function targetVolume(r:AnatomyRig,name:RiemName,bones:Record<BoneName,BoneVolum
 }
 type Ring={p:Vec3;a:number;b:number;u:Vec3;v:Vec3;outline?:readonly number[]};
 function sectionPoint(r:Ring,t:number):Vec3{
- const q=((t/(2*Math.PI))%1+1)%1*(r.outline?.length??1),i=Math.floor(q),h=q-i,a=r.outline?(r.outline[i]*(1-h)+r.outline[(i+1)%r.outline.length]*h):1;
- return add(mul(r.u,r.a*Math.cos(t)*a),mul(r.v,r.b*Math.sin(t)*a));
+ const [x,y]=muscleSectionPoint(r.a,r.b,t,r.outline);
+ return add(mul(r.u,x),mul(r.v,y));
 }
 function sectionSupport(r:Ring,n:Vec3){
  if(!r.outline)return Math.hypot(r.a*dot(n,r.u),r.b*dot(n,r.v));
@@ -259,7 +260,10 @@ function makeMuscle(name:RiemName,side:Side,region:BodyRegion,rings:Ring[],origi
   for(let i=1;i<rings.length-1;i++){
    const a=copy[i-1],b=copy[i],c=copy[i+1];
    rings[i].p=add(mul(b.p,.6),mul(add(a.p,c.p),.2));
-   rings[i].a=b.a*.6+(a.a+c.a)*.2;rings[i].b=b.b*.6+(a.b+c.b)*.2;
+   // Accepted source sections retain their measured area prior.
+   // Smooth only generic/fallback radii, not independent measured
+   // transverse station areas before the common volume solve.
+   if(!b.outline){rings[i].a=b.a*.6+(a.a+c.a)*.2;rings[i].b=b.b*.6+(a.b+c.b)*.2;}
   }
  }
  // Exact integrated volume of the emitted closed surface, not volume
@@ -388,7 +392,7 @@ function sourceLower(r:AnatomyRig,s:Side,map:Map<string,TissueMesh>,volumes:Reco
     const src=exact?.[i];
     let outline:readonly number[]|undefined;
     if(src){lat=src[1];ap=src[2];aspect=src[3];area=src[4];outline=src[5];}
-    const a=Math.sqrt(area*Math.max(.1,aspect)/Math.PI),b=Math.sqrt(area/(Math.max(.1,aspect)*Math.PI));
+    const [a,b]=measuredMuscleSectionAxes(area,Math.max(.1,aspect),outline);
     return {p:at(f,t,lat*scale,ap*scale),a,b,u:f.lat,v:f.ap,outline};
   });
   // A shape reference's hollow concavities are not preserved by the
@@ -520,7 +524,7 @@ function atlasUpperRings(name:keyof typeof TRUNK_MUSCLE_FIT,s:Side,origin:Muscle
  const ref:Vec3=[sourceRef[0]*q,sourceRef[1],sourceRef[2]],u=vectorUnit(difference(ref,mul(axis,dot(axis,ref)))),v=mul(vectorUnit(cross(axis,u)),q);
  return rows.map(([t,lat,ap,aspect,area,outline])=>{
   const p=add(lerp(origin.point,insertion.point,t),add(mul(u,lat*scale),mul(v,ap*scale)));
-  return {p,u,v,a:Math.sqrt(area*aspect/Math.PI),b:Math.sqrt(area/(aspect*Math.PI)),outline};
+  const [a,b]=measuredMuscleSectionAxes(area,aspect,outline);return {p,u,v,a,b,outline};
  });
 }
 function piecewise(x:number,a:readonly (readonly [number,number])[]){

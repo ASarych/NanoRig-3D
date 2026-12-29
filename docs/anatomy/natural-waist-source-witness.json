@@ -1,0 +1,81 @@
+{
+  "sourceSHA256": "d59f3b803490b559b81911ce078aff78001a78631a850b272f8265c04d138fc6",
+  "n": 2208,
+  "heldOutMonthGroups": 12,
+  "inputs": [
+    "CHEST_CIRC",
+    "WAIST_CIRC_NATURAL",
+    "BUTTOCK_CIRC"
+  ],
+  "outputs": [
+    "STATURE",
+    "WEIGHT",
+    "WAIST_CIRC-OMPHALION",
+    "WAIST_BRTH_OMPHALION",
+    "WAIST_DEPTH-OMPHALION",
+    "CHEST_CIRC-BELOW_BUST_",
+    "HIP_BRTH",
+    "BUTT_DEPTH"
+  ],
+  "outputUnits": [
+    "mm",
+    "kg",
+    "mm",
+    "mm",
+    "mm",
+    "mm",
+    "mm",
+    "mm"
+  ],
+  "targetMm": [
+    900,
+    600,
+    900
+  ],
+  "withinAllThreeMm": {
+    "10": 0,
+    "20": 0,
+    "30": 4,
+    "40": 11,
+    "50": 39,
+    "60": 95
+  },
+  "nearest10InputMean": [
+    881.9,
+    626.1,
+    896.8
+  ],
+  "nearest10OutputMean": [
+    1613.3,
+    52.8,
+    677.2,
+    250.5,
+    176.4,
+    737.0,
+    321.2,
+    205.3
+  ],
+  "closestEuclideanDistanceMm": 28.583211855912904,
+  "tenthDistanceMm": 50.6458290484024,
+  "directOLSOutput": [
+    1627.3364727941084,
+    53.369890455466525,
+    653.3090852384905,
+    248.30519852047453,
+    158.973150193808,
+    723.9411415614854,
+    321.31386282222365,
+    201.13461480296914
+  ],
+  "heldOutRMSE": [
+    58.904768985641276,
+    3.020777357333522,
+    37.065319699282966,
+    14.814157563102318,
+    12.449450115789237,
+    22.23119966400785,
+    8.947044922940806,
+    11.512195582116126
+  ],
+  "limitation": "1988 military cohort; no natural-waist breadth or AP depth directly measured (omphalion only). Rare in source is not biologically impossible. Do not reduce mass arbitrarily."
+}
