@@ -21,8 +21,8 @@ export function lumbarFit(r:AnatomyRig,totals:Record<LumbarGroup,number>){
   q=regionalMuscularity(r,'trunk'),groups={} as Record<LumbarGroup,{medianMl:number;goalMl:number;low95Ml:number;high95Ml:number;r2:number;residualControl:number;developmentFactor:number;goalExceedsWhole:boolean}>;
  for(const name of Object.keys(SOURCE) as LumbarGroup[]){
   const a=SOURCE[name],medianMl=.5*Math.exp(a.intercept+a.age*age+a.mass*mass+a.female*(female?1:0)),
-   dev=developmentMultiplier(sex,r.params.muscleDevelopment,name).factor,goal=medianMl*Math.exp(q*a.sigma)*dev;
-  groups[name]={medianMl,goalMl:Math.min(totals[name]-.001,goal),low95Ml:medianMl*Math.exp(-1.96*a.sigma),high95Ml:medianMl*Math.exp(1.96*a.sigma),r2:a.r2,residualControl:q,developmentFactor:dev,goalExceedsWhole:goal>=totals[name]};
+   local=r.params.backDevelopment,hasCohort=!female&&name==='Erector spinae',dev=hasCohort?developmentMultiplier(sex,clamp(r.params.muscleDevelopment+local,0,1),name).factor:1,regionalQ=hasCohort?q:clamp(q+local,-2,2),goal=medianMl*Math.exp(regionalQ*a.sigma)*dev;
+  groups[name]={medianMl,goalMl:Math.min(totals[name]-.001,goal),low95Ml:medianMl*Math.exp(-1.96*a.sigma),high95Ml:medianMl*Math.exp(1.96*a.sigma),r2:a.r2,residualControl:regionalQ,developmentFactor:dev,goalExceedsWhole:goal>=totals[name]};
  }
  return {lo,hi,ageYears:age,weightKg:mass,weightIsCohortPrior:!(p?.weightkg||r.params.bodyWeightKg>0),ageOutsideStudy:age<18||age>70,groups,
   // Smooth over one local vertebral span at both regional boundaries,

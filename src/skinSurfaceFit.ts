@@ -1,3 +1,4 @@
+import type {PosteriorBandReceipt} from './posteriorSkinBand.ts';
 // Independent skin geometry: external numerical shape prior, measured
 // local layer depths, and projected membrane/bending residual solve.
 import type {AnatomyRig,Vec3} from './anatomy.ts';
@@ -18,7 +19,7 @@ import type {BendingRegion,BendingReceipt} from './skinBending.ts';
 type Side='left'|'right';
 export type Region='torso'|'shoulder'|'upperArm'|'forearm'|'thigh'|'calf'|'hip'|'hand'|'foot';
 export interface SkinStation {p:Vec3;a:number;b:number;region:Region;tag?:string;fatScale?:number;radialShape?:number[];}
-export interface RingConstraint {target:number[];support:number[];nominalSAT:number[];minimumSAT?:number[];skinNormal:number[];lower:number[];navelTarget:number;upper?:number[];anatomicalFeature?:number[];slopeLimit?:number;tensionScale?:number;angularTension?:number[];curvatureRegion?:BendingRegion;}
+export interface RingConstraint {target:number[];support:number[];nominalSAT:number[];minimumSAT?:number[];skinNormal:number[];lower:number[];navelTarget:number;upper?:number[];anatomicalFeature?:number[];slopeLimit?:number;tensionScale?:number;angularTension?:number[];curvatureRegion?:BendingRegion;posteriorBandRange?:[number,number];posteriorWaistRange?:[number,number];}
 const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x));
 const mix=(a:number,b:number,t:number)=>a+(b-a)*clamp(t,0,1);
 const smooth=(x:number)=>{const t=clamp(x,0,1);return t*t*(3-2*t);};
@@ -156,7 +157,7 @@ export function limbCenterOffset(r:AnatomyRig,s:SkinStation,id:string,side:Side)
 function layerValues(r:AnatomyRig,s:SkinStation,id:string,side:Side|undefined,angle:number,q:number):[number,number,number]{
  const sex=r.params.sexProfile,f=(Math.sin(angle)+1)/2;
  type Value=[number,number,number];
- const v=(k:LayerSite):Value=>[localSAT(sex,k,r.bodyInverse?.composition?regionalAdiposity(r,k):q),localSAT(sex,k,0),localSkin(sex,k)];
+ const v=(k:LayerSite):Value=>[localSAT(sex,k,regionalAdiposity(r,k)),localSAT(sex,k,0),localSkin(sex,k)];
  const blend=(a:Value,b:Value,t:number):Value=>a.map((x,i)=>mix(x,b[i],t)) as Value;
  if(id==='torso'){
   const y=s.p[1],b=r.body;
@@ -264,6 +265,23 @@ export function mammarySkinTargets(r:AnatomyRig,external:Record<string,number>){
  return ([-1,1] as const).map(s=>({side:s===1?'left' as const:'right' as const,x:s*x,y,
   areolaRadiusMm:width/2,areolaRadiusVMm:height/2,nippleRadiusMm:diameter/2,projectionMm:projection}));
 }
+// Frank et al. 2019, DOI 10.1097/PRS.0000000000005707,
+// open CC BY4.0 proceeding 10.3205/19dgpraec169: female local
+// ultrasound TOTAL subcutaneous FAT (not skin), age/BMI. The
+// infragluteal fold itself is not yet a solved anatomical landmark;
+// use a local posterior crotch-height+30 mm registration proxy,
+// never assign this single-site equation across the entire buttock.
+export function glutealFatSite(r:AnatomyRig,y:number,x:number,angle:number){
+ if(r.params.sexProfile!=='female'||!r.bodyInverse||Math.sin(angle)>=0)return;
+ const p=r.bodyInverse.predicted,age=p.ageYears,bmi=p.weightkg/(r.anthropometryStatureMm/1000)**2;
+ if(!(age>=20&&age<=69&&bmi>=18.5&&bmi<30))return; // conservative modeled window, not exact study range
+ const l=surfaceLandmarks(r,p.hipbreadth),siteY=l.crotchY+30,siteX=Math.abs(r.body.left.trochanter[0]+(-r.body.right.trochanter[0]))/4,
+  rho=((y-siteY)/40)**2+((Math.abs(x)-siteX)/45)**2;
+ if(rho>=1)return;
+ const raw=Math.max(.12,-56.997+.1*age+3.86*bmi),neutral=localSAT('female','buttock',0),actual=localSAT('female','buttock',regionalAdiposity(r,'buttock')),
+  weight=(1-rho)**2*smooth(-Math.sin(angle));
+ return {siteY,siteX,age,bmi,meanSATMm:raw,controlledSATMm:raw*actual/Math.max(.12,neutral),weight};
+}
 export function ringConstraint(r:AnatomyRig,s:SkinStation,id:string,side:Side|undefined,raw:number[],N:number,featureRaw?:number[]):RingConstraint{
  const target:number[]=[],support:number[]=[],sat:number[]=[],minimumSAT:number[]=[],skin:number[]=[],lower:number[]=[],anatomicalFeature:number[]=[],pubicUpper:number[]=[];
  const q=clamp(r.params.adiposity,-1,1),torso=id==='torso',limb=!!side&&(id.includes('.arm')||id.includes('.leg'));
@@ -277,11 +295,14 @@ export function ringConstraint(r:AnatomyRig,s:SkinStation,id:string,side:Side|un
  let navelTarget=0;
  for(let j=0;j<N;j++){
   const a=2*Math.PI*j/N,[satAt,neutralAt,thickness]=layerValues(r,s,id,side,a,q),f=s.fatScale??1;
-  let nominal=satAt*f,minSAT=Math.max(.12,nominal*.30);const neutral=neutralAt*f;
+  let nominal=satAt*f,minSAT=Math.max(.12,nominal*.30);let neutral=neutralAt*f;
   if(torso&&r.params.sexProfile==='female'&&r.bodyInverse){
    const m=mammaryTargets(r)!,coverage=femaleTrunkCoverage(s.p[1],a,m.y-m.rootLowerRadiusMm,naturalWaistLandmarkY(r),navelLandmark(r).y,buttockTapeLandmarkY(r,r.bodyInverse.predicted.hipbreadth),m.y);
    if(coverage){const sourceMean=Math.max(.12,coverage.meanTotalMm-thickness),sourceLow=Math.max(.12,coverage.meanTotalMm-coverage.sdTotalMm-thickness);
     nominal=mix(nominal,Math.max(nominal,sourceMean),coverage.weight);minSAT=mix(minSAT,Math.max(minSAT,sourceLow),coverage.weight);}
+  }
+  if(torso){const g=glutealFatSite(r,s.p[1],basis[j]*Math.cos(a),a);
+   if(g){nominal=mix(nominal,g.controlledSATMm*f,g.weight);neutral=mix(neutral,g.meanSATMm*f,g.weight);minSAT=Math.max(minSAT,.30*nominal);}
   }
   if(torso)for(const q of posteriorBackCoverage(r,s.p[1],basis[j]*Math.cos(a),a)){
    // Source ultrasound STT/probe adipose path is not independent
@@ -328,9 +349,9 @@ export function ringConstraint(r:AnatomyRig,s:SkinStation,id:string,side:Side|un
  }
  const y=s.p[1],body=r.body,joint=side?body[side]:undefined;
  const join=torso?(y>body.neckBase[1]-43||y<body.pelvis[1]+30):id.includes('.arm')?y>joint!.shoulder[1]-75:id.includes('.leg')?y>joint!.hip[1]-65:false;
- return {target,support,nominalSAT:sat,minimumSAT,skinNormal:skin,lower,upper:pubicUpper.some(Number.isFinite)?pubicUpper:undefined,navelTarget,anatomicalFeature,slopeLimit:join?1.1:.27,tensionScale:join?.55:1,curvatureRegion:torso?(r.params.sexProfile==='female'&&r.bodyInverse?'femaleTorso':'otherTorso'):id.includes('.arm')?'arm':id.includes('.leg')?(r.params.sexProfile==='female'&&r.bodyInverse?'femaleLeg':'leg'):undefined};
+ return {target,support,nominalSAT:sat,minimumSAT,skinNormal:skin,lower,upper:pubicUpper.some(Number.isFinite)?pubicUpper:undefined,navelTarget,anatomicalFeature,slopeLimit:join?1.1:.27,tensionScale:join?.55:1,curvatureRegion:torso?(r.params.sexProfile==='female'&&r.bodyInverse?'femaleTorso':'otherTorso'):id.includes('.arm')?'arm':id.includes('.leg')?(r.params.sexProfile==='female'&&r.bodyInverse?'femaleLeg':'leg'):undefined,posteriorBandRange:torso&&r.params.sexProfile==='female'&&r.bodyInverse?[superiorIliacCrestY(r)-60,r.body.thoraxLow[1]+55]:undefined,posteriorWaistRange:torso&&r.params.sexProfile==='female'&&r.bodyInverse?[naturalWaistLandmarkY(r)-35,naturalWaistLandmarkY(r)+20]:undefined};
 }
-export interface SurfaceRingResult {skin:number[];fat:number[];inner:number[];fatMeanMm:number;skinMeanMm:number;maxSupportResidualMm:number;bendingReceipt?:BendingReceipt;}
+export interface SurfaceRingResult {skin:number[];fat:number[];inner:number[];fatMeanMm:number;skinMeanMm:number;maxSupportResidualMm:number;bendingReceipt?:BendingReceipt;posteriorBandReceipt?:PosteriorBandReceipt;}
 /** Numerical obstacle membrane solve in physical rest coordinates. The
  * regularizers act on deviations from the analytical/anatomical target,
  * not its intended anatomical contours. These dimensionless numerical

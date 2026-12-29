@@ -6,6 +6,7 @@ import type {Vec3} from './anatomy.ts';
 import type {RingConstraint,SurfaceRingResult} from './skinSurfaceFit.ts';
 import {difference,dot,cross,move} from './postcranial.ts';
 import {projectSkinBending,type BendingReceipt} from './skinBending.ts';
+import {solvePosteriorSkinBand,type PosteriorBandReceipt} from './posteriorSkinBand.ts';
 export interface SkinMembraneFrame {p:Vec3;u:Vec3;v:Vec3;axis:Vec3;}
 const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x));
 const lerp=(a:number,b:number,t:number)=>a+(b-a)*t;
@@ -137,6 +138,15 @@ export function solveAbsoluteSkinMembrane(constraints:RingConstraint[],frames:Sk
   }
  }
  if(bendingReceipt){const delta=skin.flatMap((q,i)=>q.map((v,j)=>v-originalSurface[i][j]));bendingReceipt.maxAddedMm=Math.max(0,...delta);bendingReceipt.maxRemovedMm=Math.max(0,...delta.map(v=>-v));bendingReceipt.meanAddedMm=delta.reduce((a,b)=>a+Math.max(0,b),0)/delta.length;bendingReceipt.meanSignedChangeMm=delta.reduce((a,b)=>a+b,0)/delta.length;}
+ let posteriorBandReceipt:PosteriorBandReceipt|undefined;
+ // Female torso posterior-only wide-band physical membrane. It runs
+ // before the final independent skin/fat layers and is included in
+ // every direct-girth candidate, never post-edits the unified mesh.
+ if(region==='femaleTorso'&&constraints[0].posteriorBandRange&&constraints[0].posteriorWaistRange){
+  const range=constraints[0].posteriorBandRange,waist=constraints[0].posteriorWaistRange;
+  const result=solvePosteriorSkinBand(frames,constraints,skin,undefined,range&&waist?{range,waist}:undefined);posteriorBandReceipt=result.receipt;
+  for(let i=0;i<count;i++)for(let j=0;j<N;j++)skin[i][j]=result.skin[i][j];
+ }
  return constraints.map((q,i)=>{
   const fat:number[]=[],inner:number[]=[],st:number[]=[],sat:number[]=[];let residual=0;
   for(let j=0;j<N;j++){
@@ -146,6 +156,6 @@ export function solveAbsoluteSkinMembrane(constraints:RingConstraint[],frames:Sk
    skin[i][j]=Math.max(skin[i][j],deep+cutis);const fascia=Math.min(deep-.03,Math.max(.25,q.support[j],deep-q.nominalSAT[j]/c));
    fat.push(deep);inner.push(fascia);st.push((skin[i][j]-deep)*c);sat.push((deep-fascia)*c);residual=Math.max(residual,q.support[j]-fascia);
   }
-  return {skin:skin[i],fat,inner,fatMeanMm:sat.reduce((a,b)=>a+b,0)/N,skinMeanMm:st.reduce((a,b)=>a+b,0)/N,maxSupportResidualMm:Math.max(0,residual),bendingReceipt:i===0?bendingReceipt:undefined};
+  return {skin:skin[i],fat,inner,fatMeanMm:sat.reduce((a,b)=>a+b,0)/N,skinMeanMm:st.reduce((a,b)=>a+b,0)/N,maxSupportResidualMm:Math.max(0,residual),bendingReceipt:i===0?bendingReceipt:undefined,posteriorBandReceipt:i===0?posteriorBandReceipt:undefined};
  });
 }

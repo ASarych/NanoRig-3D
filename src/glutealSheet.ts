@@ -20,7 +20,7 @@ const dist=(a:Vec3,b:Vec3)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
 const pt=(m:TissueMesh,i:number):Vec3=>[m.positions[3*i],m.positions[3*i+1],m.positions[3*i+2]];
 function span(m:TissueMesh,k:number){let lo=Infinity,hi=-Infinity;for(let i=k;i<m.positions.length;i+=3){lo=Math.min(lo,m.positions[i]);hi=Math.max(hi,m.positions[i]);}return hi-lo;}
 function maxAbs(m:TissueMesh,k:number){let v=0;for(let i=k;i<m.positions.length;i+=3)v=Math.max(v,Math.abs(m.positions[i]));return v;}
-function sample(name:Name,y:number,a:number){
+export function sampleLegacyGlutealSection(name:Name,y:number,a:number){
  const rows=source[name];if(y<rows[0][0]-1e-5||y>rows.at(-1)![0]+1e-5)return;
  let i=1;while(i<rows.length-1&&y>rows[i][0])i++;
  const u=rows[i-1],v=rows[i],t=clamp((y-u[0])/(v[0]-u[0]),0,1),lo=mix(u[1],v[1],t),hi=mix(u[2],v[2],t);
@@ -32,7 +32,7 @@ function sample(name:Name,y:number,a:number){
 }
 type Cell=RadialSheetCell&{cap:number;};
 type Node=RadialSheetNode&{cell:Cell;};
-function externalRadius(r:AnatomyRig,side:Side,y:number,cz:number,dx:number,dz:number,ext:Record<string,number>){
+export function externalGlutealRadius(r:AnatomyRig,side:Side,y:number,cz:number,dx:number,dz:number,ext:Record<string,number>){
  const b=r.body[side],s=side==='left'?1:-1,f=clamp((b.hip[1]-y)/(b.hip[1]-b.knee[1]),0,.5),blend=smooth((b.hip[1]-y-24)/90);
  const axisX=mix(b.hip[0],b.knee[0],f),axisZ=mix(b.hip[2],b.knee[2],f),q=sagittalProfile(r,y);
  const X=axisX*blend,Z=mix(q.skeletalZ+q.offset*ext.buttockdepth,axisZ,blend),
@@ -63,7 +63,7 @@ export function buildGlutealLayers(r:AnatomyRig,side:Side,bones:Map<string,Tissu
    xScale=mix(px,hx,smooth((R.sourceHipY-sy)/(R.sourceHipY-R.sourceKneeYProxy)*3));
   return Array.from({length:N+1},(_,j)=>{
    const a=-Math.PI/2+j*Math.PI/N,x=Math.cos(a)*xScale,z=Math.sin(a)*pz,metric=Math.hypot(x,z),dx=sign*x/metric,dz=z/metric;
-   return {y,z:cz,dx,dz,metric,sourceY:sy,sourceAngle:a,cortex:[],cap:externalRadius(r,side,y,cz,dx,dz,ext)};
+   return {y,z:cz,dx,dz,metric,sourceY:sy,sourceAngle:a,cortex:[],cap:externalGlutealRadius(r,side,y,cz,dx,dz,ext)};
   });
  });
  function getObstacles(bins:ReturnType<typeof corticalBins>){
@@ -78,7 +78,7 @@ export function buildGlutealLayers(r:AnatomyRig,side:Side,bones:Map<string,Tissu
  const medObs=getObstacles(medBins),maxObs=getObstacles(maxBins);
  function build(name:Name,obs:RadialInterval[][][],previous:(Node|undefined)[][]|undefined,extra:number,factor:number){
   const nodes=grid.map((row,i)=>row.map((c,j)=>{
-   const a=sample(name,c.sourceY,c.sourceAngle);if(!a)return undefined;
+   const a=sampleLegacyGlutealSection(name,c.sourceY,c.sourceAngle);if(!a)return undefined;
    const prior=a[0]*c.metric,q=previous?.[i][j];
    let inner=Math.max(.3,prior,q?q.inner+q.thickness+.20:0);
    // The gluteal muscles are posterior/lateral to their named

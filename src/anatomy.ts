@@ -49,6 +49,15 @@ export const ANATOMY_MORPH_KEYS = [
   'cheek',
   'adiposity',
   'muscleMass',
+  'glutealDevelopment',
+  'shoulderDevelopment',
+  'armDevelopment',
+  'chestDevelopment',
+  'backDevelopment',
+  'thighDevelopment',
+  'calfDevelopment',
+  'abdominalDevelopment',
+  'glutealAdiposity',
   'femurLength',
   'humerusLength',
   'pelvicBreadth',
@@ -86,6 +95,15 @@ export interface AnatomyParams {
   adiposity: number;
   muscleMass: number;
   muscleDevelopment:number; // 0..1, measured adult male natural development coordinate (separate normal residual)
+  glutealDevelopment:number;
+  shoulderDevelopment:number;
+  armDevelopment:number;
+  chestDevelopment:number;
+  backDevelopment:number;
+  thighDevelopment:number;
+  calfDevelopment:number;
+  abdominalDevelopment:number;
+  glutealAdiposity:number;
   femurLength:number;
   humerusLength:number;
   pelvicBreadth:number;
@@ -134,6 +152,15 @@ export const DEFAULT_ANATOMY_PARAMS: AnatomyParams = {
   adiposity: 0,
   muscleMass: 0,
   muscleDevelopment:0,
+  glutealDevelopment:0,
+  shoulderDevelopment:0,
+  armDevelopment:0,
+  chestDevelopment:0,
+  backDevelopment:0,
+  thighDevelopment:0,
+  calfDevelopment:0,
+  abdominalDevelopment:0,
+  glutealAdiposity:0,
   femurLength:0,
   humerusLength:0,
   pelvicBreadth:0,
@@ -162,7 +189,7 @@ export const DEFAULT_ANATOMY_PARAMS: AnatomyParams = {
 
 /** Example adult exterior target. Skeleton/tissues are conditioned
  * automatically from all paired anthropometry and the other controls. */
-export const FEMALE_90_60_90_PARAMS:Partial<AnatomyParams>={sexProfile:'female',chestCircumferenceMm:900,waistCircumferenceMm:600,hipCircumferenceMm:900,breastProjectionMm:40,shoulderBreadthControl:-1,hipBreadthControl:1};
+export const FEMALE_90_60_90_PARAMS:Partial<AnatomyParams>={sexProfile:'female',chestCircumferenceMm:900,waistCircumferenceMm:600,hipCircumferenceMm:900,breastProjectionMm:40,shoulderBreadthControl:-1,hipBreadthControl:1,glutealDevelopment:.75};
 
 export interface SexProfileSpec {
   id: SexProfile;

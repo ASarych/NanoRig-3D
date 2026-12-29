@@ -38,10 +38,10 @@ export function solveDXAComposition(sex:SexProfile,statureMm:number,massKg:numbe
  * They condition the existing independent source SAT residual controls.
  * Preserve the person's explicit global control as a residual. */
 export function regionalAdiposity(r:AnatomyRig,site:LayerSite):number{
- const c=r.bodyInverse?.composition;if(!c)return r.params.adiposity;
+ const c=r.bodyInverse?.composition,local=site==='hip'||site==='buttock'?r.params.glutealAdiposity??0:0;if(!c)return clamp(r.params.adiposity+local,-1,1);
  const key:CompositionTarget=site==='hip'||site==='buttock'?'gynoidFatPercent':site==='chest'||site==='abdomen'||site==='back'?'trunkFatPercent':
   site.startsWith('upperArm')||site.startsWith('forearm')?'armFatPercent':site.startsWith('thigh')||site.startsWith('calf')?'legFatPercent':'bodyFatPercent';
- return clamp(c.residualControls[key]+r.params.adiposity-c.residualControls.bodyFatPercent,-1,1);
+ return clamp(c.residualControls[key]+r.params.adiposity-c.residualControls.bodyFatPercent+local,-1,1);
 }
 export function regionalMuscularity(r:AnatomyRig,region:'arm'|'leg'|'trunk'|'head'|'hip'):number{
  const c=r.bodyInverse?.composition;if(!c)return r.params.muscleMass;

@@ -327,6 +327,9 @@ export function AnatomyPanel({
                   min={0} max={1} step={0.02} defaultValue={0} onChange={(v)=>onPatch({muscleDevelopment:v})}/>
                 <div className="text-[10px] text-slate-400">Развитие измеренных групп мышц при текущем скелете; кожа пересчитывается по тканям. При фиксированных массе, жире и обхватах возможен физический конфликт.</div>
               </>}
+              {([['glutealDevelopment','Ягодичные мышцы'],['shoulderDevelopment','Плечевой пояс'],['armDevelopment','Руки'],['chestDevelopment','Грудные мышцы'],['backDevelopment','Спина'],['abdominalDevelopment','Брюшные мышцы'],['thighDevelopment','Бёдра'],['calfDevelopment','Голени'],['glutealAdiposity','Жир ягодиц / тазобедренной области']] as const).map(([key,label])=>
+                <StudioSlider key={key} label={label} value={params[key]} min={-1} max={1} step={0.02} defaultValue={0} onChange={(v)=>onPatch({[key]:v})}/>)}
+              <div className="text-[10px] text-slate-400">Независимые региональные координаты. Женские ягодицы: измеренные MRI-границы; другие группы без спортивной когорты — измеренный нормальный остаток. Объём ограничен анатомической упаковкой, а жир и скелет остаются самостоятельными.</div>
               <StudioSlider
                 label="Подкожный жир"
                 value={params.adiposity}
