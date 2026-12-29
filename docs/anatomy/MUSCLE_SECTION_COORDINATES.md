@@ -62,3 +62,41 @@ waist fix. The historical military cohort is not a representative
 population, and rarity in it is not biological impossibility.
 The source's transverse/AP waist widths are measured at the omphalion,
 NOT the natural waist.
+
+## Actual P45 neutral female body and contact witness
+
+One actual unified mesh generated after the correction, using the same
+direct 900/600/900 mm request, 1,608.6 mm stature, 52.903 kg and
+regional composition as P44. Actual external convex tape 927.92 /
+685.13 / 898.13 mm (P44 939.71 / 688.67 / 901.54); global natural-waist
+minimum 681.50. Actual registered physical lower waist tape 670.74 mm
+(P44 676.70). All three measurements respond to corrected underlying
+muscles, rather than rescaling the skin. Actual thigh tape 541.88 mm
+(P44 551.14, target 524.63); calf 382.97 (395.75, target 350.36);
+lower thigh 372.08 (377.11, target 361.39). Skin still one connected
+component, 471,425 vertices / 942,858 triangles, no non-manifold
+edges. Both 2 mm foot patches succeeded. 108,164 actual bone and
+51,480 soft tissue samples, no outside skin by >3 mm. The 128
+individual muscle volumes remain within max relative error 0.2275%.
+Cavity 4,939.07 ml, zero sampled selected intrusions. Shell-volume sum
+proxy 56.27 L vs P44 57.33 L; mass-derived tissue-only 51.32 L
+(definitions differ, not a direct biological volume claim).
+
+Independent actual triangle parity/depth on the same generated
+left hip/thigh/calf, [muscle-p45-contact-witness.json](muscle-p45-contact-witness.json),
+34 objects, separate from exterior skin coverage:
+
+* Muscle/bone: 116 of 6,552 selected probes with depth >0.1 mm
+  (1.77%; 15 pairs with hits). Deep iliacus/psoas pelvis contacts remain.
+* Muscle/muscle: 1,289 of 12,298 selected probes (10.48%; 50 pairs
+  with hits). Vastus lateralis/intermedius worst sampled depth 19.78 mm.
+  These are adaptive overlapping-box samples, not an exact volume
+  intersection fraction. The older P26 neutral cohort differs, so
+  no matched before/after contact improvement is claimed.
+
+This actual result supports the source coordinate correction and
+identifies the remaining shared muscle-compartment problem explicitly.
+The observed thinner leg contour is progress but shoulders/back,
+pelvic joining, and the anterior abdominal relief remain too abrupt.
+A separate common cortical-plane neighboring-muscle shape/centroid
+solve is now necessary; do not merely enlarge independent ellipses.
