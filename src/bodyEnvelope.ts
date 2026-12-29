@@ -15,13 +15,14 @@ import {replaceDistalHand,type HandPatchReceipt} from './handPatch.ts';
 import {buildCurvedMammary,type MammaryGeometry} from './mammaryGeometry.ts';
 import type {BendingReceipt} from './skinBending.ts';
 import {femaleLegStations,femaleLegOffset} from './femaleLegProfile.ts';
+import {buildPelvicSurface,pelvicChartWeight,type PelvicSurfaceChart} from './pelvicSurface.ts';
 
 type Side='left'|'right';
 export type EnvelopeRegion=BodyRegion|'hand'|'foot';
 type Pt=[number,number];
 export interface EnvelopeRing {p:Vec3;u:Vec3;v:Vec3;axis:Vec3;inner:number[];fat:number[];skin:number[];fatMm:number;skinMm:number;target:number[];support:number[];nominalSAT:number[];minimumSAT?:number[];skinNormal:number[];navelTarget:number;maxSupportResidualMm:number;maxMidlineConflictMm:number;maxAxillaConflictMm:number;tag?:string;}
 export interface EnvelopePart {id:string;region:EnvelopeRegion;side?:Side;rings:EnvelopeRing[];skinMesh:TissueMesh;fatMesh:TissueMesh;mammaryMeshes?:MammaryGeometry[];girthFit?:DirectGirthWitness[];bending?:BendingReceipt;palmEnd?:PalmDistalProfile;webBlendSpanMm?:number;horizontalSections?:boolean;}
-export interface BodyEnvelope {parts:EnvelopePart[];girths:Record<string,number>;sourceTargets:BodySoftTissue['externalTargets'];landmarks:ReturnType<typeof surfaceLandmarks>;axilla:ReturnType<typeof axillaLandmark>;mammary:ReturnType<typeof mammaryTargets>;directGirthFit:DirectGirthWitness[];}
+export interface BodyEnvelope {parts:EnvelopePart[];girths:Record<string,number>;sourceTargets:BodySoftTissue['externalTargets'];landmarks:ReturnType<typeof surfaceLandmarks>;axilla:ReturnType<typeof axillaLandmark>;mammary:ReturnType<typeof mammaryTargets>;directGirthFit:DirectGirthWitness[];pelvicChart?:PelvicSurfaceChart;}
 interface Station {p:Vec3;a:number;b:number;region:EnvelopeRegion;tag?:string;fatScale?:number;radialShape?:number[];axisFrame?:[Vec3,Vec3,Vec3];}
 const N=64;
 const mul=(a:Vec3,t:number)=>move([0,0,0],a,t),add=(a:Vec3,b:Vec3)=>move(a,b,1);
@@ -394,7 +395,10 @@ export function buildBodyEnvelope(r:AnatomyRig,soft=buildBodySoftTissue(r)):Body
  const parts=[torsoPart(r,soft),...(['left','right'] as const).flatMap(s=>[limbPart(r,soft,s,true),limbPart(r,soft,s,false),...extremityParts(r,soft,s)])];
  const girths:Record<string,number>={};
  for(const p of parts)for(const q of p.rings)if(q.tag&&(!p.side||p.side==='left'))girths[q.tag]=circumference(q);
- return {parts,girths,sourceTargets:soft.externalTargets,landmarks:surfaceLandmarks(r,soft.externalTargets.hipbreadth),axilla:axillaLandmark(r,soft.externalTargets.chestbreadth),mammary:mammaryTargets(r),directGirthFit:parts[0].girthFit??[]};
+ const pelvicChart=buildPelvicSurface(r,soft,parts),chartHip=pelvicChart?.rings.find(q=>q.tag==='buttockcircumference'),baseFit=parts[0].girthFit??[];
+ if(chartHip)girths.buttockcircumference=circumference(chartHip);
+ const directGirthFit=pelvicChart?.receipt.girthFit.length?[...baseFit.filter(q=>q.tag!=='buttockcircumference'),...pelvicChart.receipt.girthFit]:baseFit;
+ return {parts,girths,sourceTargets:soft.externalTargets,landmarks:surfaceLandmarks(r,soft.externalTargets.hipbreadth),axilla:axillaLandmark(r,soft.externalTargets.chestbreadth),mammary:mammaryTargets(r),directGirthFit,pelvicChart};
 }
 
 /** Rest-coordinate bindings to the existing 18-bone animation hierarchy.
@@ -452,7 +456,7 @@ function fieldsAt(f:PartField,x:number,y:number,z:number):[number,number,number]
   // Torso stations are horizontal anatomical slices, not planes
   // orthogonal to the zigzagging center-Z path. Nearest-axis selection
   // can lift the chest field through the neck when Z changes sharply.
-  const descending=!!f.part.horizontalSections;
+  const descending=f.part.rings[0].p[1]>f.part.rings.at(-1)!.p[1];
   seg=f.segments.find(s=>descending?y>=s.b.p[1]:y<=s.b.p[1])??f.segments.at(-1)!;
   raw=(y-seg.a.p[1])/(Math.abs(seg.dy)>.001?seg.dy:descending?-.001:.001);t=clamp(raw,0,1);
   // The ring's Cartesian sagittal chart must have the same physical
@@ -530,7 +534,7 @@ function localBlend(f:PartField,p:Vec3){
  return f.blend+Math.max(0,f.proxBlend-f.blend)*fade*fade;
 }
 const smin=(a:number,b:number,k:number)=>{const h=Math.max(0,k-Math.abs(a-b))/k;return Math.min(a,b)-h*h*k*.25;};
-export interface UnifiedBodyEnvelope {handPatches:Record<Side,{skin:HandPatchReceipt;fat:HandPatchReceipt;stepMm:number}>;skin:TissueMesh;fat:TissueMesh;skinRegions:Uint8Array;mammarySkin:MammarySkinDetail[];mammarySkinFailures:string[];baseSkinField:(p:Vec3)=>number;stepMm:number;discardedInteriorCavities:{count:number;volumeMm3:number};skinField:(p:Vec3)=>number;binding:(p:Vec3)=>[string,number][];}
+export interface UnifiedBodyEnvelope {handPatches:Record<Side,{skin:HandPatchReceipt;fat:HandPatchReceipt;stepMm:number}>;skin:TissueMesh;fat:TissueMesh;skinRegions:Uint8Array;mammarySkin:MammarySkinDetail[];mammarySkinFailures:string[];baseSkinField:(p:Vec3)=>number;stepMm:number;discardedInteriorCavities:{count:number;volumeMm3:number};unsupportedFootGridIslands:{count:number;centers:Vec3[]};skinField:(p:Vec3)=>number;binding:(p:Vec3)=>[string,number][];}
 /** Join the actual radial sections in rest space using a local smooth
  * union. The extracted fat view is its outer interface; the individual
  * closed fat shells remain available in the part records. */
@@ -556,6 +560,46 @@ export function buildUnifiedBodyEnvelope(r:AnatomyRig,e:BodyEnvelope,step=5):Uni
    fat[ix]=separate?Math.min(fat[ix],v[1]):smin(fat[ix],v[1],blend);
   }
  }
+ // One actual shared pelvic field resolves the conflicting outer
+ // torso/leg shells only where their anatomical cross-sections join.
+ // Original fields remain at both ends; other limbs are independent.
+ if(e.pelvicChart){
+  const c=e.pelvicChart,empty={positions:new Float32Array(0),indices:new Uint32Array(0)},
+   chart=partField({id:'pelvic.chart',region:'hip',rings:c.rings,skinMesh:empty,fatMesh:empty,horizontalSections:true}),
+   central=fs.filter(f=>f.part.id==='torso'||f.part.id.endsWith('.leg')),other=fs.filter(f=>!central.includes(f));
+  const x0=Math.max(0,Math.floor((chart.lo[0]-lo[0])/step)),x1=Math.min(nx-1,Math.ceil((chart.hi[0]-lo[0])/step)),
+   y0=Math.max(0,Math.floor((c.loY-lo[1])/step)),y1=Math.min(ny-1,Math.ceil((c.hiY-lo[1])/step)),
+   z0=Math.max(0,Math.floor((chart.lo[2]-lo[2])/step)),z1=Math.min(nz-1,Math.ceil((chart.hi[2]-lo[2])/step));
+  for(let j=y0;j<=y1;j++){
+   const y=lo[1]+j*step,w=pelvicChartWeight(c,y);if(w<=0)continue;
+   for(let i=x0;i<=x1;i++)for(let k=z0;k<=z1;k++){
+    const p:Vec3=[lo[0]+i*step,y,lo[2]+k*step],ix=index(i,j,k),q=fieldsAt(chart,...p);
+    let a=1e3,b=1e3,os=1e3,of=1e3;
+    for(const f of central){if(!p.every((v,j)=>v>=f.lo[j]&&v<=f.hi[j]))continue;const v=fieldsAt(f,...p);a=smin(a,v[0],f.blend);b=smin(b,v[1],f.blend);}
+    for(const f of other){if(!p.every((v,j)=>v>=f.lo[j]&&v<=f.hi[j]))continue;const v=fieldsAt(f,...p);os=smin(os,v[0],localBlend(f,p));of=smin(of,v[1],localBlend(f,p));}
+    if(a===1e3)continue;
+    // Both fields are generated from the actual common lower support.
+    // Convex blend is only the anatomical transition in rest space.
+    skin[ix]=Math.min(a+(q[0]-a)*w,os);fat[ix]=Math.min(b+(q[1]-b)*w,of);
+   }
+  }
+ }
+ // A single negative grid node disconnected in all 26 directions
+ // cannot represent continuous foot anatomy; retain it if any actual
+ // inner/fascial field supports it. Only repair exterior numerical
+ // islands below the ankle, before extraction, and record each one.
+ const unsupportedFootGridIslands={count:0,centers:[] as Vec3[]},repair:number[]=[];
+ const footY=Math.max(r.body.left.ankle[1],r.body.right.ankle[1]);
+ for(let i=1;i<nx-1;i++)for(let j=1;j<ny-1&&lo[1]+j*step<footY;j++)for(let k=1;k<nz-1;k++){
+  const ix=index(i,j,k);if(skin[ix]>=0)continue;
+  let neighbor=false;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++)if((a||b||c)&&skin[index(i+a,j+b,k+c)]<0)neighbor=true;
+  if(neighbor)continue;
+  const p:Vec3=[lo[0]+i*step,lo[1]+j*step,lo[2]+k*step];
+  const supported=fs.some(f=>p.every((v,j)=>v>=f.lo[j]&&v<=f.hi[j])&&fieldsAt(f,...p)[2]<=.5);
+  if(!supported){repair.push(ix);unsupportedFootGridIslands.centers.push(p);}
+ }
+ for(const i of repair){skin[i]=Math.max(.01,-skin[i]);fat[i]=Math.max(.01,fat[i]);}
+ unsupportedFootGridIslands.count=repair.length;
  const sample=(arr:Float32Array,p:Vec3)=>{
   const x=clamp((p[0]-lo[0])/step,0,nx-1.0001),y=clamp((p[1]-lo[1])/step,0,ny-1.0001),z=clamp((p[2]-lo[2])/step,0,nz-1.0001);
   const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z),a=x-i,b=y-j,c=z-k;
@@ -641,5 +685,5 @@ export function buildUnifiedBodyEnvelope(r:AnatomyRig,e:BodyEnvelope,step=5):Uni
   }
   return d;
  };
- return {handPatches,skin:detail.mesh,skinRegions:detail.regions,mammarySkin:detail.details,mammarySkinFailures:detail.failed,baseSkinField,fat:fatMesh,stepMm:step,discardedInteriorCavities,skinField,binding};
+ return {handPatches,skin:detail.mesh,skinRegions:detail.regions,mammarySkin:detail.details,mammarySkinFailures:detail.failed,baseSkinField,fat:fatMesh,stepMm:step,discardedInteriorCavities,unsupportedFootGridIslands,skinField,binding};
 }
