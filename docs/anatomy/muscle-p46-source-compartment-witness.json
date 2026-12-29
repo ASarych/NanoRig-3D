@@ -1,0 +1,395 @@
+[
+  {
+    "method": "radial",
+    "region": "thigh",
+    "trained": false,
+    "t": 0.2,
+    "muscles": 11,
+    "initial": {
+      "occupiedMm2": 11365,
+      "multipleMm2": 355,
+      "fraction": 0.031236251649802024
+    },
+    "packed": {
+      "occupiedMm2": 11724,
+      "multipleMm2": 0,
+      "fraction": 0
+    },
+    "envelopeScale": 1.0132149099167893,
+    "maxAreaRelativeResidual": 1.9383326721467142e-8,
+    "iterations": 50,
+    "centerConflicts": [],
+    "maxRadialChange": 0.7461795299968641,
+    "rmsChangeMm": 2.7112026921555437,
+    "maxChangeMm": 32.595224649071184
+  },
+  {
+    "method": "radial",
+    "region": "thigh",
+    "trained": false,
+    "t": 0.4,
+    "muscles": 12,
+    "initial": {
+      "occupiedMm2": 15915,
+      "multipleMm2": 348,
+      "fraction": 0.02186616399622997
+    },
+    "packed": {
+      "occupiedMm2": 16295,
+      "multipleMm2": 0,
+      "fraction": 0
+    },
+    "envelopeScale": 1.0000000105316165,
+    "maxAreaRelativeResidual": 1.532687199379268e-8,
+    "iterations": 42,
+    "centerConflicts": [
+      "Bicep Femoris Shorthead/Vastus Intermedius"
+    ],
+    "maxRadialChange": 0.37985205830813706,
+    "rmsChangeMm": 1.33749911467021,
+    "maxChangeMm": 12.104890441434176
+  },
+  {
+    "method": "radial",
+    "region": "thigh",
+    "trained": false,
+    "t": 0.6,
+    "muscles": 11,
+    "initial": {
+      "occupiedMm2": 12029,
+      "multipleMm2": 91,
+      "fraction": 0.007565051126444426
+    },
+    "packed": {
+      "occupiedMm2": 12110,
+      "multipleMm2": 0,
+      "fraction": 0
+    },
+    "envelopeScale": 1.0000000094551755,
+    "maxAreaRelativeResidual": 1.2817703121115187e-8,
+    "iterations": 50,
+    "centerConflicts": [],
+    "maxRadialChange": 0.39347574528484697,
+    "rmsChangeMm": 0.38029584239785574,
+    "maxChangeMm": 2.6359927225189175
+  },
+  {
+    "method": "radial",
+    "region": "thigh",
+    "trained": false,
+    "t": 0.8,
+    "muscles": 9,
+    "initial": {
+      "occupiedMm2": 6656,
+      "multipleMm2": 8,
+      "fraction": 0.001201923076923077
+    },
+    "packed": {
+      "occupiedMm2": 6665,
+      "multipleMm2": 0,
+      "fraction": 0
+    },
+    "envelopeScale": 1,
+    "maxAreaRelativeResidual": 1.577122576978951e-8,
+    "iterations": 5,
+    "centerConflicts": [],
+    "maxRadialChange": 0.17301765134246305,
+    "rmsChangeMm": 0.18377774460866433,
+    "maxChangeMm": 1.1977704193001903
+  },
+  {
+    "method": "radial",
+    "region": "thigh",
+    "trained": true,
+    "t": 0.2,
+    "muscles": 11,
+    "initial": {
+      "occupiedMm2": 13183,
+      "multipleMm2": 1627,
+      "fraction": 0.12341652127740271
+    },
+    "packed": {
+      "occupiedMm2": 14790,
+      "multipleMm2": 15,
+      "fraction": 0.0010141987829614604
+    },
+    "envelopeScale": 1.0744230904711083,
+    "maxAreaRelativeResidual": 0.01734498135847351,
+    "iterations": 50,
+    "centerConflicts": [
+      "Adductor Brevis/Adductor Magnus",
+      "Pectineus/Adductor Brevis"
+    ],
+    "maxRadialChange": 1.199634665481255,
+    "rmsChangeMm": 4.351836313901895,
+    "maxChangeMm": 16.51980655674919
+  },
+  {
+    "method": "radial-centres",
+    "region": "thigh",
+    "trained": true,
+    "t": 0.2,
+    "muscles": 11,
+    "initial": {
+      "occupiedMm2": 13183,
+      "multipleMm2": 1627,
+      "fraction": 0.12341652127740271
+    },
+    "packed": {
+      "occupiedMm2": 14834,
+      "multipleMm2": 1,
+      "fraction": 0.00006741270055278414
+    },
+    "envelopeScale": 1.0033079100321132,
+    "maxAreaRelativeResidual": 1.373686742134339e-8,
+    "iterations": 50,
+    "centerConflicts": [],
+    "maxRadialChange": 0.7518591424259418,
+    "rmsChangeMm": 2.8749450227843725,
+    "maxChangeMm": 37.02443481180767
+  },
+  {
+    "method": "radial",
+    "region": "thigh",
+    "trained": true,
+    "t": 0.4,
+    "muscles": 12,
+    "initial": {
+      "occupiedMm2": 18400,
+      "multipleMm2": 2358,
+      "fraction": 0.12815217391304348
+    },
+    "packed": {
+      "occupiedMm2": 20045,
+      "multipleMm2": 2,
+      "fraction": 0.00009977550511349464
+    },
+    "envelopeScale": 1.3378565626010128,
+    "maxAreaRelativeResidual": 0.1509837185354037,
+    "iterations": 50,
+    "centerConflicts": [
+      "Bicep Femoris Shorthead/Vastus Intermedius"
+    ],
+    "maxRadialChange": 1.118519367383969,
+    "rmsChangeMm": 4.092212497674305,
+    "maxChangeMm": 21.602150055794098
+  },
+  {
+    "method": "radial-centres",
+    "region": "thigh",
+    "trained": true,
+    "t": 0.4,
+    "muscles": 12,
+    "initial": {
+      "occupiedMm2": 18400,
+      "multipleMm2": 2358,
+      "fraction": 0.12815217391304348
+    },
+    "packed": {
+      "occupiedMm2": 20799,
+      "multipleMm2": 0,
+      "fraction": 0
+    },
+    "envelopeScale": 1.0000000117266432,
+    "maxAreaRelativeResidual": 2.206850147068451e-8,
+    "iterations": 50,
+    "centerConflicts": [
+      "Bicep Femoris Shorthead/Vastus Intermedius"
+    ],
+    "maxRadialChange": 0.4186655447086409,
+    "rmsChangeMm": 1.6234083068951106,
+    "maxChangeMm": 14.023237814865428
+  },
+  {
+    "method": "radial",
+    "region": "thigh",
+    "trained": true,
+    "t": 0.6,
+    "muscles": 11,
+    "initial": {
+      "occupiedMm2": 13904,
+      "multipleMm2": 1587,
+      "fraction": 0.11413981588032221
+    },
+    "packed": {
+      "occupiedMm2": 15253,
+      "multipleMm2": 0,
+      "fraction": 0
+    },
+    "envelopeScale": 1.1516263271412233,
+    "maxAreaRelativeResidual": 0.14165172625978384,
+    "iterations": 50,
+    "centerConflicts": [],
+    "maxRadialChange": 19.23735134223574,
+    "rmsChangeMm": 4.249896683180183,
+    "maxChangeMm": 18.665005440830598
+  },
+  {
+    "method": "radial-centres",
+    "region": "thigh",
+    "trained": true,
+    "t": 0.6,
+    "muscles": 11,
+    "initial": {
+      "occupiedMm2": 13904,
+      "multipleMm2": 1587,
+      "fraction": 0.11413981588032221
+    },
+    "packed": {
+      "occupiedMm2": 15503,
+      "multipleMm2": 0,
+      "fraction": 0
+    },
+    "envelopeScale": 1.0000000148431432,
+    "maxAreaRelativeResidual": 1.7324172985055952e-8,
+    "iterations": 50,
+    "centerConflicts": [],
+    "maxRadialChange": 0.6064722180365336,
+    "rmsChangeMm": 0.5674244232757282,
+    "maxChangeMm": 3.4352402252129615
+  },
+  {
+    "method": "radial",
+    "region": "thigh",
+    "trained": true,
+    "t": 0.8,
+    "muscles": 9,
+    "initial": {
+      "occupiedMm2": 8370,
+      "multipleMm2": 195,
+      "fraction": 0.023297491039426525
+    },
+    "packed": {
+      "occupiedMm2": 8567,
+      "multipleMm2": 1,
+      "fraction": 0.0001167269756040621
+    },
+    "envelopeScale": 1.0001110720200779,
+    "maxAreaRelativeResidual": 9.032898207195217e-9,
+    "iterations": 50,
+    "centerConflicts": [],
+    "maxRadialChange": 0.7640363522068758,
+    "rmsChangeMm": 1.385110506783517,
+    "maxChangeMm": 5.450290702280402
+  },
+  {
+    "method": "radial-centres",
+    "region": "thigh",
+    "trained": true,
+    "t": 0.8,
+    "muscles": 9,
+    "initial": {
+      "occupiedMm2": 8370,
+      "multipleMm2": 195,
+      "fraction": 0.023297491039426525
+    },
+    "packed": {
+      "occupiedMm2": 8580,
+      "multipleMm2": 0,
+      "fraction": 0
+    },
+    "envelopeScale": 1.0000000021084416,
+    "maxAreaRelativeResidual": 1.7478038571994148e-8,
+    "iterations": 7,
+    "centerConflicts": [],
+    "maxRadialChange": 0.19778197796120078,
+    "rmsChangeMm": 0.23177250940475005,
+    "maxChangeMm": 1.5927727377794625
+  },
+  {
+    "method": "radial",
+    "region": "calf",
+    "trained": false,
+    "t": 0.2,
+    "muscles": 8,
+    "initial": {
+      "occupiedMm2": 5903,
+      "multipleMm2": 62,
+      "fraction": 0.010503133999661188
+    },
+    "packed": {
+      "occupiedMm2": 5961,
+      "multipleMm2": 0,
+      "fraction": 0
+    },
+    "envelopeScale": 1.0076016920231095,
+    "maxAreaRelativeResidual": 1.682000949632112e-8,
+    "iterations": 50,
+    "centerConflicts": [],
+    "maxRadialChange": 0.27525715048154364,
+    "rmsChangeMm": 0.6831344972976238,
+    "maxChangeMm": 9.096495524478321
+  },
+  {
+    "method": "radial",
+    "region": "calf",
+    "trained": false,
+    "t": 0.4,
+    "muscles": 9,
+    "initial": {
+      "occupiedMm2": 6334,
+      "multipleMm2": 150,
+      "fraction": 0.02368171771392485
+    },
+    "packed": {
+      "occupiedMm2": 6477,
+      "multipleMm2": 0,
+      "fraction": 0
+    },
+    "envelopeScale": 1.0008416452719426,
+    "maxAreaRelativeResidual": 1.6560020243971962e-8,
+    "iterations": 50,
+    "centerConflicts": [],
+    "maxRadialChange": 0.33230370679146215,
+    "rmsChangeMm": 1.1252487037978967,
+    "maxChangeMm": 7.209271557040436
+  },
+  {
+    "method": "radial",
+    "region": "calf",
+    "trained": false,
+    "t": 0.6,
+    "muscles": 7,
+    "initial": {
+      "occupiedMm2": 3500,
+      "multipleMm2": 10,
+      "fraction": 0.002857142857142857
+    },
+    "packed": {
+      "occupiedMm2": 3508,
+      "multipleMm2": 0,
+      "fraction": 0
+    },
+    "envelopeScale": 1.0000000054354372,
+    "maxAreaRelativeResidual": 1.3716899616156297e-8,
+    "iterations": 20,
+    "centerConflicts": [],
+    "maxRadialChange": 0.08402113622259844,
+    "rmsChangeMm": 0.1312004633492674,
+    "maxChangeMm": 0.6279348276348413
+  },
+  {
+    "method": "radial",
+    "region": "calf",
+    "trained": false,
+    "t": 0.8,
+    "muscles": 7,
+    "initial": {
+      "occupiedMm2": 1480,
+      "multipleMm2": 10,
+      "fraction": 0.006756756756756757
+    },
+    "packed": {
+      "occupiedMm2": 1487,
+      "multipleMm2": 0,
+      "fraction": 0
+    },
+    "envelopeScale": 1.0000000124415211,
+    "maxAreaRelativeResidual": 1.7477888247796614e-8,
+    "iterations": 21,
+    "centerConflicts": [],
+    "maxRadialChange": 0.27069847568129235,
+    "rmsChangeMm": 0.21127840555061,
+    "maxChangeMm": 0.8490569521861611
+  }
+]

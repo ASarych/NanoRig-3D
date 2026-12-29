@@ -1,0 +1,107 @@
+# P46: shared cortical-plane muscle contact (actual local witness)
+
+P45 rectified measured polar directions and section areas but measured
+real contact of the left direct-profile lower-limb/hip still had
+1,289/12,298 selected penetrating muscle-muscle probes above 0.1 mm;
+vastus lateralis/intermedius had a sampled depth of 19.78 mm.
+The actual source chart centroids formerly scaled solely by limb-bone
+length; current individually fitted lower muscle volume and its donor
+reference may differ substantially. This can both spread smaller
+muscles too far apart and force larger muscles to overlap.
+
+For each direct-profile thigh or calf, build common axial physical
+planes at 12 mm plus the actual individual muscle endpoints.
+Interpolate the corrected source/volume rings in the current bone
+frame; use actual current individual cortical triangle-plane sections.
+The total target sectional muscle area relative to the source area
+registered by bone length squared supplies the square-root transverse
+development factor. Move each local centroid in/out relative to its
+nearest real cortical surface; its displacement tapers with the
+measured local area relative to its peak, preserving smaller terminal
+sections. Bone dimensions do not change. Attachments stay on their
+named actual bones; tendons are recalculated after the new belly.
+
+Solve local nonconvex radial contact against actual neighboring
+section polygons and conservative tangent planes of the actual
+individual cortical polygons. An iterative local area solve retains
+the independent target area, using minimal additive radial change
+within the contact limits. Outer source-group hull capacity may expand
+only when needed; this is a numerical spatial support approximation,
+not an assertion of measured fascial pressure or Young's modulus.
+If a candidate has unresolved center/cortical conflicts, >0.5% local
+area deficit or radial change greater than the local equivalent source
+radius, keep the prior source section and disclose rejection. The
+integrated muscle volume is independently corrected in the area demand
+before mesh extraction (at most one corrective pass), not by scaling
+a finished mesh through its neighbors. Measure the real residual.
+
+## Source-only comparison
+
+Source: existing UM donor numeric sections, CC BY 4.0. Source-neutral
+and source-derived developed thigh groups from Fuchs et al. 2026,
+[DOI 10.1249/MSS.0000000000004011](https://doi.org/10.1249/MSS.0000000000004011),
+CC BY 4.0, Table 4: 15 natural competitive adult male bodybuilders
+and 15 active male controls; one-side mean group volumes quadriceps
+3069/2364 ml, hamstrings 1184/903, adductors 1511/1189. These are
+cross-sectional cohort ratios, not training response of one person,
+not a female developed-muscle prior. The source comparison uses
+group area ratios under fixed longitudinal length only to stress a
+shared-plane algorithm; this is not a complete athletic body profile.
+
+`node tools/anatomy/check_source_compartments.mjs` evaluates actual
+donor numerical sections at 20/40/60/80% of the lower limb, including
+source-driven developed thigh areas. A convex separating-plane
+candidate (rejected) could force extreme radial expansion despite
+area conservation; nonconvex radial boundaries plus shared center
+repositioning are closer to the measured shape. The source-only
+developed control overlap was approximately 12.34/12.82/11.41/2.33%
+on 1 mm point sampling. Shared center/radial candidate brought
+these to 0.01/0/0/0% with preserved local areas, but isolated shape
+deviation may still be too high; actual bone-constrained station
+acceptance is separate and explicit. This is not a statement of
+actual volumetric body mesh contact.
+
+Full exterior skin/visual and actual selected one-side muscle
+contact results remain pending at this candidate stage. No new
+bodybuilder profile is applied to the direct neutral female.
+
+The first actual one-side candidate found a specific new regression:
+medial gastrocnemius/femur deepest sampled contact 7.90 mm vs 4.74 mm
+P45. The prior independent calf clearance only considered the tibia
+and fibula, even though the two gastrocnemius heads and popliteus
+cross the actual femoral condyles. The final candidate therefore adds
+the current femur as a separate proximal obstacle both in generation
+of these named bellies and in the common calf chart. This is a
+physical adjacent-joint dependency; the named entheses and tendons
+remain actual. Recheck the same one-side contact witness before
+accepting the package.
+
+
+## Final actual one-side contact witness
+
+Same direct female 900/600/900 mm rig as P45. Production lower geometry
+only, actual bones, no skin/head/opposite-side muscle generation. Final
+compact [contact witness](muscle-p46-contact-witness.json) and the P45
+actual reference use the same independent triangle parity/depth method
+with adaptive overlapping AABB samples; counts differ with geometry
+and are not matched per-vertex or exact Boolean intersection volumes.
+
+| Actual selected penetrations >0.1 mm | P45 | P46 final |
+|---|---:|---:|
+| Muscle/bone | 116 / 6,552 (1.77%) | 90 / 6,991 (1.29%) |
+| Muscle/muscle | 1,289 / 12,298 (10.48%) | 1,182 / 14,939 (7.91%) |
+| Muscle/muscle pairs with sampled hits | 50 | 48 |
+| Vastus lateralis/intermedius max sampled depth | 19.78 | 18.87 mm |
+| Femur/medial gastrocnemius selected hits | 10 / 142 | 3 / 141 |
+| Femur/medial gastrocnemius max sampled depth | 4.737 | 0.513 mm |
+
+The intermediate 7.90 mm gastrocnemius/femur regression was resolved by
+including the real independently generated femur obstacle. All 30 named
+left lower/hip muscle volume targets retained maximum relative error
+0.3167%. Twenty-four thigh/calf muscles underwent the shared-plane
+calculation: 751 individual section records, 378 accepted, 373 with
+explicit prior fallbacks. Remaining overlaps are real; e.g. deep hip
+iliacus/psoas contact and VL/intermedius near 19 mm must be addressed
+separately. No claim of complete collision elimination or anatomical
+shape validation. The next single unified-body extraction is required
+to judge the actual exterior effect (not inferred from this proof).

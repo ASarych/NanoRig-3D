@@ -21,6 +21,7 @@ import {localSAT,localSkin} from './skinFit.ts';
 import {regionalAdiposity,regionalMuscularity} from './bodyComposition.ts';
 import {LOWER_EXACT_SHAPES} from './lowerMuscleShape.ts';
 import {muscleSectionPoint,measuredMuscleSectionAxes} from './muscleSection.ts';
+import {packRadialCompartments} from './muscleCompartment.ts';
 import {TRUNK_MUSCLE_FIT,TRUNK_SHEET_FIT,CUFF_SOURCE_VOLUME_SPLIT} from './trunkMuscleFit.ts';
 import {sagittalProfile,axillaSeparationReference,naturalWaistDimensions,externalTorsoDepthAt,navelLandmark} from './skinSurfaceFit.ts';
 import {MUSCLE_BONE_REFERENCE,MUSCLE_VOLUME_FIT,LOWER_SHAPE_FIT,LOWER_DTI_FIT,BODY_EXTERNAL_FIT} from './bodySoftFit.ts';
@@ -158,7 +159,7 @@ function targetVolume(r:AnatomyRig,name:RiemName,bones:Record<BoneName,BoneVolum
  const region=bone==='Humerus'||bone==='Ulna'?'arm':bone==='Femur'||bone==='Tibia'?'leg':bone==='Pelvis'?'hip':'trunk',q=regionalMuscularity(r,region);
  return {volume:Math.max(mean[k]*.25,v+q*delta),model,r2:accepted?r2:null};
 }
-type Ring={p:Vec3;a:number;b:number;u:Vec3;v:Vec3;outline?:readonly number[]};
+type Ring={p:Vec3;a:number;b:number;u:Vec3;v:Vec3;outline?:readonly number[];sourceAreaMm2?:number};
 function sectionPoint(r:Ring,t:number):Vec3{
  const [x,y]=muscleSectionPoint(r.a,r.b,t,r.outline);
  return add(mul(r.u,x),mul(r.v,y));
@@ -299,11 +300,99 @@ function makeMuscle(name:RiemName,side:Side,region:BodyRegion,rings:Ring[],origi
  m=ringMesh(rings);
  const t0=tendon(origin.point,rings[0].p,Math.max(1.5,Math.min(rings[1].a,rings[1].b)*.22));
  const t1=tendon(rings.at(-1)!.p,insertion.point,Math.max(1.5,Math.min(rings.at(-2)!.a,rings.at(-2)!.b)*.22));
- return {id:side+'.muscle.'+name.toLowerCase().replace(/[^a-z0-9]+/g,'_'),name,side,region,...m,
+ const out:MuscleGeometry={id:side+'.muscle.'+name.toLowerCase().replace(/[^a-z0-9]+/g,'_'),name,side,region,...m,
   volumeTargetMl:volumeTarget,actualVolumeMl:Math.abs(volume(m)),volumeModel:model,sourceR2:r2,
   origin,insertion,centerline:rings.map(x=>x.p),bellyLengthMm:rings.slice(1).reduce((sum,q,i)=>sum+dist(rings[i].p,q.p),0),
   tendonMeshes:[t0,t1].filter((v):v is TissueMesh=>!!v),maxBellyShiftMm:shift};
+ muscleRings.set(out,rings);return out;
 }
+
+// Physical shared cortical plane, before skin and before distal tendon
+// routing. Every muscle continues to be generated from its measured
+// cross-section/target volume rather than scaling a finished body.
+type LimbSample={m:MuscleGeometry;t:number;center:Pt2;radii:number[];sourceArea:number;targetArea:number;peakArea:number;};
+const muscleRings=new WeakMap<MuscleGeometry,Ring[]>();
+const polarAngles=Array.from({length:32},(_,i)=>2*Math.PI*i/32);
+const polarArea=(r:number[])=>.5*Math.sin(2*Math.PI/r.length)*r.reduce((n,x,j)=>n+x*r[(j+1)%r.length],0);
+function ringRadii(q:Ring){return polarAngles.map(t=>q.outline?Math.hypot(...muscleSectionPoint(q.a,q.b,t,q.outline)):1/Math.hypot(Math.cos(t)/q.a,Math.sin(t)/q.b));}
+function ringForSection(f:Frame,t:number,c:Pt2,rad:number[]):Ring{
+ const a=(rad[0]+rad[16])*.5,b=(rad[8]+rad[24])*.5,outline=rad.map((v,j)=>v*Math.hypot(Math.cos(polarAngles[j])/a,Math.sin(polarAngles[j])/b));
+ return {p:add(move(f.a,f.axis,t),add(mul(f.lat,c[0]),mul(f.ap,c[1]))),a,b,outline,u:f.lat,v:f.ap};
+}
+function closestCortex(c:Pt2,polys:Pt2[][]){
+ let best=Infinity,at:Pt2|undefined,out:Pt2|undefined,inside=false;
+ for(const p of polys)for(let j=0;j<p.length;j++){
+  const a=p[j],b=p[(j+1)%p.length],dx=b[0]-a[0],dy=b[1]-a[1],h=clamp(((c[0]-a[0])*dx+(c[1]-a[1])*dy)/Math.max(.0001,dx*dx+dy*dy),0,1),
+   z:Pt2=[a[0]+h*dx,a[1]+h*dy],d=Math.hypot(c[0]-z[0],c[1]-z[1]);
+  if(d<best){best=d;at=z;out=[dy/Math.hypot(dx,dy),-dx/Math.hypot(dx,dy)];inside=p.every((a,k)=>cross2(a,p[(k+1)%p.length],c)>=-1e-7);}
+ }
+ return {point:at,normal:out,distance:best,inside};
+}
+function packLowerGroup(r:AnatomyRig,f:Frame,group:MuscleGeometry[],bones:{id:string;mesh:TissueMesh}[]){
+ if(group.length<2)return;
+ const charts=group.map(m=>{const rings=muscleRings.get(m)!;const rows=rings.map(q=>{const t=dot(difference(q.p,f.a),f.axis),c=difference(q.p,move(f.a,f.axis,t)),rad=ringRadii(q);return {t,center:[dot(c,f.lat),dot(c,f.ap)] as Pt2,radii:rad,sourceArea:q.sourceAreaMm2??polarArea(rad)};}).sort((a,b)=>a.t-b.t);return {m,rows,peakArea:Math.max(...rows.map(q=>polarArea(q.radii)))};});
+ const endpoints=charts.flatMap(q=>[q.rows[0].t,q.rows.at(-1)!.t]),lo=Math.min(...endpoints),hi=Math.max(...endpoints),knots=[...endpoints];
+ // Common physical axial planes are a numerical sampling decision.
+ // Include the real source-muscle end planes; sample interior every
+ // 12 mm. Bone sections are calculated once per shared plane.
+ for(let t=Math.ceil(lo/12)*12;t<hi;t+=12)if(endpoints.every(q=>Math.abs(q-t)>1))knots.push(t);
+ const stations=[...new Set(knots)].sort((a,b)=>a-b).map(t=>{
+  const samples:LimbSample[]=[];for(const {m,rows,peakArea} of charts){
+   if(t<rows[0].t-1e-7||t>rows.at(-1)!.t+1e-7)continue;
+   let j=1;while(j<rows.length-1&&t>rows[j].t)j++;
+   const a=rows[j-1],b=rows[j],q=clamp((t-a.t)/Math.max(.00001,b.t-a.t),0,1),mix=(x:number,y:number)=>x+(y-x)*q,
+    rad=a.radii.map((v,k)=>mix(v,b.radii[k])),center:Pt2=[mix(a.center[0],b.center[0]),mix(a.center[1],b.center[1])];
+   samples.push({m,t,center,radii:rad,sourceArea:mix(a.sourceArea,b.sourceArea),targetArea:polarArea(rad),peakArea});
+  }
+  const origin=move(f.a,f.axis,t),obstacles=bones.map(x=>({id:x.id,polygon:boneSection(x.mesh,origin,f),clearanceMm:.8})).filter(q=>q.polygon.length>=3);
+  return {t,samples,obstacles};
+ });
+ const scale=new Map<string,number>();
+ for(const m of group){const rings=stations.flatMap(q=>q.samples.filter(s=>s.m===m).map(s=>ringForSection(f,s.t,s.center,s.radii))),v=Math.abs(volume(ringMesh(rings)));scale.set(m.id,Math.sqrt(m.volumeTargetMl/Math.max(.001,v)));}
+ // Larger/smaller total sectional muscle area changes actual centroid
+ // offset from real cortical support, not skeleton position. This
+ // preserves the measured taper: shift approaches zero in small
+ // source terminal sections.
+ type Generated={ring:Ring;accepted:boolean;shapeChange:number;centerShift:number;areaResidual:number};
+ const output=new Map<string,Generated[]>();
+ const build=()=>{
+  output.clear();for(const m of group)output.set(m.id,[]);
+  for(const {samples,obstacles} of stations){
+   if(!samples.length)continue;
+   const g=Math.sqrt(samples.reduce((n,s)=>n+s.targetArea*scale.get(s.m.id)!**2,0)/Math.max(.001,samples.reduce((n,s)=>n+s.sourceArea,0)));
+   const original=samples.map(s=>{const k=scale.get(s.m.id)!,rad=s.radii.map(x=>x*k);return {id:s.m.id,center:s.center,radii:rad,targetAreaMm2:polarArea(rad)};});
+   const candidate=original.map((q,i)=>{
+    const s=samples[i],w=Math.sqrt(clamp(s.targetArea/Math.max(.001,s.peakArea),0,1)),k=1+(g-1)*w,near=closestCortex(q.center,obstacles.map(x=>x.polygon));let c:Pt2;
+    if(near.point&&near.normal){const z=near.point,dx=q.center[0]-z[0],dy=q.center[1]-z[1],len=Math.hypot(dx,dy);
+     c=near.inside||len<.001?[z[0]+near.normal[0]*.85,z[1]+near.normal[1]*.85]:
+      [z[0]+dx*Math.max(.85/len,k),z[1]+dy*Math.max(.85/len,k)];}
+    else c=[q.center[0]*k,q.center[1]*k];
+    return {...q,center:c};
+   });
+   const packed=packRadialCompartments(candidate,obstacles),valid=!packed.obstacleCenterConflicts.length&&!packed.finalCenterConflicts.length&&packed.maxAreaRelativeResidual<=.005&&packed.sections.every((q,i)=>Math.max(...q.radii.map((v,j)=>Math.abs(v-original[i].radii[j])))<=Math.sqrt(original[i].targetAreaMm2/Math.PI));
+   for(let i=0;i<samples.length;i++){
+    const s=samples[i],q=valid?packed.sections[i]:original[i],a=original[i];
+    output.get(s.m.id)!.push({ring:ringForSection(f,s.t,q.center,q.radii),accepted:valid,shapeChange:Math.max(...q.radii.map((v,j)=>Math.abs(v-a.radii[j]))),centerShift:Math.hypot(q.center[0]-a.center[0],q.center[1]-a.center[1]),areaResidual:Math.abs(polarArea(q.radii)/a.targetAreaMm2-1)});
+   }
+  }
+ };
+ // Achieve the integrated target on the generated rings. One internal
+ // correction of the common area demand, not a final mesh scale or
+ // another full-body render; retain the measured final residual.
+ build();let maximum=0;
+ for(const m of group){const v=Math.abs(volume(ringMesh(output.get(m.id)!.map(q=>q.ring)))),error=Math.abs(v/m.volumeTargetMl-1);maximum=Math.max(maximum,error);scale.set(m.id,scale.get(m.id)!*Math.sqrt(m.volumeTargetMl/Math.max(.001,v)));}
+ if(maximum>.005)build();
+ for(const m of group){
+  const q=output.get(m.id)!,rings=q.map(x=>x.ring),geometry=ringMesh(rings);
+  m.positions=geometry.positions;m.indices=geometry.indices;m.actualVolumeMl=Math.abs(volume(geometry));m.centerline=rings.map(x=>x.p);m.bellyLengthMm=rings.slice(1).reduce((n,x,i)=>n+dist(x.p,rings[i].p),0);
+  const t0=tendon(m.origin.point,rings[0].p,Math.max(1.5,Math.min(rings[Math.min(1,rings.length-1)].a,rings[Math.min(1,rings.length-1)].b)*.22)),t1=tendon(rings.at(-1)!.p,m.insertion.point,Math.max(1.5,Math.min(rings[Math.max(0,rings.length-2)].a,rings[Math.max(0,rings.length-2)].b)*.22));
+  m.tendonMeshes=[t0,t1].filter((x):x is TissueMesh=>!!x);
+  m.reference={...m.reference,compartmentStations:q.length,compartmentAccepted:q.filter(x=>x.accepted).length,compartmentRejected:q.filter(x=>!x.accepted).length,compartmentMaxShapeChangeMm:Math.max(...q.map(x=>x.shapeChange)),compartmentMaxCenterShiftMm:Math.max(...q.map(x=>x.centerShift)),compartmentMaxAreaResidual:Math.max(...q.map(x=>x.areaResidual)),compartmentFinalVolumeRelativeError:Math.abs(m.actualVolumeMl/m.volumeTargetMl-1)};
+  m.maxBellyShiftMm=Math.max(m.maxBellyShiftMm,...q.map(x=>x.centerShift));
+  m.volumeModel+=' + source-conditioned shared cortical-plane packing';
+ }
+}
+
 
 type LowerDef={shape:LowerName;name:RiemName;region:BodyRegion;start:string;end:string};
 const lowerDefs:LowerDef[]=[
@@ -393,16 +482,24 @@ function sourceLower(r:AnatomyRig,s:Side,map:Map<string,TissueMesh>,volumes:Reco
     let outline:readonly number[]|undefined;
     if(src){lat=src[1];ap=src[2];aspect=src[3];area=src[4];outline=src[5];}
     const [a,b]=measuredMuscleSectionAxes(area,Math.max(.1,aspect),outline);
-    return {p:at(f,t,lat*scale,ap*scale),a,b,u:f.lat,v:f.ap,outline};
+    return {p:at(f,t,lat*scale,ap*scale),a,b,u:f.lat,v:f.ap,outline,sourceAreaMm2:area*scale*scale};
   });
   // A shape reference's hollow concavities are not preserved by the
   // convex-section reduction. Avoid bony intrusion in the long limb
   // belly by registering each section against its actual bone support.
   const site=def.region==='calf'?'calfMedial':'thighOuter',midlineMarginMm=2+localSkin(r.params.sexProfile,site)+.30*localSAT(r.params.sexProfile,site,0);
+  const kneeCrossing=['Gastrocnemius medial head','Gastrocnemius lateral head','Popliteus'].includes(def.name),
+   calfCortices=[map.get(s+'.tibia')!,map.get(s+'.fibula')!,...(kneeCrossing?[map.get(s+'.femur')!]:[])];
+  // The actual femoral condyles are independent proximal calf
+  // obstacles for these knee-crossing bellies, not just tendon endpoints.
   const clear=def.region==='thigh'?{mesh:map.get(s+'.femur')!,frame:f,individual:[map.get(s+'.femur')!],midlineMarginMm}:def.region==='calf'?
-    {mesh:combinedSupport(map.get(s+'.tibia')!,map.get(s+'.fibula')!),frame:f,individual:[map.get(s+'.tibia')!,map.get(s+'.fibula')!],midlineMarginMm}:undefined;
+    {mesh:combinedSupport(...calfCortices),frame:f,individual:calfCortices,midlineMarginMm}:undefined;
   return makeMuscle(def.name,s,def.region,rings,anchors[def.start],anchors[def.end],target.volume,target.model,target.r2,clear);
  });
+ if(r.bodyInverse){
+  packLowerGroup(r,thigh,old.filter(m=>m.region==='thigh'),[{id:s+'.femur',mesh:map.get(s+'.femur')!}]);
+  packLowerGroup(r,calf,old.filter(m=>m.region==='calf'),['tibia','fibula','femur'].map(id=>({id:s+'.'+id,mesh:map.get(s+'.'+id)!})));
+ }
  const gluteal=buildGlutealLayers(r,s,map,ext,{
   'Gluteus maximus':{origin:anchors.posteriorIlium,insertion:anchors.glutealTuberosity,target:targetVolume(r,'Gluteus maximus',volumes,length)},
   'Gluteus medius':{origin:anchors.iliacCrest,insertion:anchors.greaterTrochanter,target:targetVolume(r,'Gluteus medius',volumes,length)}
@@ -411,6 +508,12 @@ function sourceLower(r:AnatomyRig,s:Side,map:Map<string,TissueMesh>,volumes:Reco
  const all=[...gluteal,...old];routeLegTendons(r,s,map,all);return lowerDefs.map(def=>all.find(m=>m.name===def.name)!);
 }
 
+/** The same production lower geometry, only the requested side.
+ * A contact witness need not rebuild skin, head, abdomen or both sides. */
+export function buildLowerMuscleContactWitness(r:AnatomyRig,s:Side){
+ const boneMeshes=skeletonMeshes(r),volumes=boneVolumes(r,boneMeshes),external=externalTargets(r);
+ return {boneMeshes,muscles:sourceLower(r,s,boneMeshes,volumes[s],external)};
+}
 export function measureBodyBoneVolumes(r:AnatomyRig){const map=skeletonMeshes(r);return boneVolumes(r,map);}
 
 /** Deltoid is a wrapping shoulder cap, not a large displaced
