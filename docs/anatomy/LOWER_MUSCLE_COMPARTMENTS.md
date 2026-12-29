@@ -105,3 +105,30 @@ iliacus/psoas contact and VL/intermedius near 19 mm must be addressed
 separately. No claim of complete collision elimination or anatomical
 shape validation. The next single unified-body extraction is required
 to judge the actual exterior effect (not inferred from this proof).
+
+## Actual P46 full neutral profile after local validation
+
+One final direct female 900/600/900 mm whole-body generation, color-only
+coverage, same requested shape/mass and standing skeleton as P45.
+Actual exterior bust / registered natural waist / maximum hip tape
+927.92 / 685.13 / 898.08 mm (P45 927.92 / 685.13 / 898.13).
+The external effect is deliberately modest: thigh 541.92 vs 541.88,
+calf 380.79 vs 382.97, ankle 214.58 vs 215.21, suprapatellar 374.41
+vs 372.08 mm. Keep independent target residuals; packing is not
+an exterior tape-fitting or skin rescaling operation.
+
+128 generated muscles, max whole-body relative volume error 0.45793%.
+Actual skin 471,106 vertices / 942,220 triangles, one connected
+component, zero non-manifold edges, both local foot patches applied.
+108,164 actual bone and 55,530 soft-tissue samples, zero outside
+skin by >3 mm. Cavity 4,939.07 ml, zero selected sampled intrusions.
+Lower-leg physical layer probe shortfall >0.1 mm: 0/4,928; feet 0/2,752;
+pelvic chart 0/1,728. Whole-shell volume proxy 56.20 L (P45 56.27 L),
+with the same mass-derived tissue-only 51.32 L caveat.
+
+The actual preview confirms a small improvement/no major distortion
+of lower contour; the displayed exterior is not transformed
+after extraction. Remaining torso/back muscular protrusion,
+pelvis-to-upper-thigh boundary and internal contact defects need
+independent shape sources and further physics. This evidence closes
+the P46 full-body check without another repeated contact calculation.
