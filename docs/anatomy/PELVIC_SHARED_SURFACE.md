@@ -51,3 +51,41 @@ grid node below the ankle, disconnected in all 26 neighbor directions,
 when no actual inner/fascial field supports it. This is a source-field
 numerical repair before extraction, not blanket deletion of positive mesh
 components. Record coordinates/count and preserve any supported island.
+
+## Actual P42 extracted mesh (source tree ebb312bf)
+
+One adult female direct profile, request 900 / 600 / 900 mm, measured
+from horizontal convex tape on the actual extracted surface. No clothing
+geometry (color-only mask), unchanged neutral pose and mass:
+
+| Actual witness | P41 | P42 |
+|---|---:|---:|
+| Bust | 939.34 | 939.34 mm |
+| Registered natural waist | 701.57 | 701.57 mm |
+| Global natural waist minimum | 694.43 | 694.43 mm |
+| Maximum hip/buttock tape | 919.04 | **900.72 mm** |
+| Actual maximum pelvis breadth | 342.94 | 333.43 mm |
+
+The shared chart used 27 emitted support stations and 49 source
+reference sections; hip chart tape 899.36 mm, minimum supported tape
+862.77 mm, largest source deviation 45.06 mm, max support violation zero.
+Independent local physical clearance: 1,728 chart rays, no shortfall
+greater than 0.1 mm; maximum numerical shortfall 0.000453 mm.
+Actual 108,164 bone and 51,480 soft-tissue samples, zero outside skin
+by more than 3 mm. Cavity unchanged 4,942.47 ml, zero sampled selected
+intrusions. Skin 378,927 vertices, 757,870 triangles, three components,
+zero non-manifold edges. The specific isolated-node predicate reports
+zero nodes; the two small disconnected foot surfaces still require
+a separate shape/field investigation, not a blanket deletion.
+
+The actual preview confirms a more continuous lateral pelvic silhouette
+and the target hip tape, but visible upper-thigh transition bands, back
+and abdominal relief remain, as do coarse foot/hand shape. Source chart
+does not solve them. The independently measured waist remains infeasible
+with current actual muscle/fat/skin lower bounds (695.38 mm at fit
+station for a 600 mm request); this is not a successful 90/60/90 model.
+The next muscle-layer fit must receive the waist/proportion directly,
+then recompute physical coverage. Shell volume sum proxy 57.55 L vs
+mass-derived tissue-only 51.32 L; definitions differ, but it is an
+important excess-volume warning rather than permission to reduce any
+specific tissue without its own data.
