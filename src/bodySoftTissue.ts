@@ -12,7 +12,8 @@ import {sampleVertebra,vertebraWorld} from './spine.ts';
 import {sternumMeshes} from './sternum.ts';
 import {buildBodyCartilage,type CartilageSolid} from './bodyCartilage.ts';
 import {buildBodyWalls,buildLineaAlba,rectusGapMm,type WallMuscle} from './bodyWall.ts';
-import {buildAbdominalLayers} from './abdominalWall.ts';
+import {buildAbdominalLayers,corticalBins,cortexAt,shell,type RadialObstacle,type RadialSheetCell,type RadialSheetNode} from './abdominalWall.ts';
+import {UPPER_MUSCLE_PROFILES} from './upperMuscleProfiles.ts';
 import {buildVisceralCavity,type VisceralVolume} from './visceralCavity.ts';
 import {buildIntrinsicHandTissues,type HandIntrinsic} from './handSkin.ts';
 import {buildGlutealLayers} from './glutealSheet.ts';
@@ -23,6 +24,7 @@ import {LOWER_EXACT_SHAPES} from './lowerMuscleShape.ts';
 import {muscleSectionPoint,measuredMuscleSectionAxes} from './muscleSection.ts';
 import {packRadialCompartments} from './muscleCompartment.ts';
 import {developmentMultiplier} from './muscleDevelopment.ts';
+import {registerHeadNeckSupport} from './headSkin.ts';
 import {TRUNK_MUSCLE_FIT,TRUNK_SHEET_FIT,CUFF_SOURCE_VOLUME_SPLIT} from './trunkMuscleFit.ts';
 import {sagittalProfile,axillaSeparationReference,naturalWaistDimensions,externalTorsoDepthAt,navelLandmark} from './skinSurfaceFit.ts';
 import {MUSCLE_BONE_REFERENCE,MUSCLE_VOLUME_FIT,LOWER_SHAPE_FIT,LOWER_DTI_FIT,BODY_EXTERNAL_FIT} from './bodySoftFit.ts';
@@ -107,7 +109,7 @@ export function skeletonMeshes(r:AnatomyRig){
  }
  for(const b of r.ribs)map.set(b.id,ribMesh(b));
  for(const m of sternumMeshes(r.sternum))map.set(m.id,m);
- for(const b of r.vertebrae.filter(q=>['C7','T1','T6','T8','T9','T10','T11','T12','L1','L2','L3','L4','L5'].includes(q.id))){
+ for(const b of r.vertebrae.filter(q=>['C3','C4','C5','C6','C7','T1','T2','T3','T4','T5','T6','T7','T8','T9','T10','T11','T12','L1','L2','L3','L4','L5'].includes(q.id))){
   const {volume,evaluate}=sampleVertebra(r,b),m=extractAnatomyLayer(volume,'bone','#ffffff',evaluate),positions=new Float32Array(m.positions.length);
   for(let i=0;i<m.positions.length;i+=3)positions.set(vertebraWorld(b,point(m,i/3)),i);
   map.set(b.id,{positions,indices:m.indices});
@@ -710,13 +712,63 @@ function trunkSheet(r:AnatomyRig,s:Side,name:keyof typeof TRUNK_SHEET_FIT,origin
  return {id:s+'.muscle.'+name.toLowerCase().replace(/[^a-z0-9]+/g,'_'),name,side:s,region:'torso',...m,volumeTargetMl:target.volume,actualVolumeMl:Math.abs(volume(m)),volumeModel:target.model+' + direct atlas radial sheet',sourceR2:target.r2,origin,insertion,centerline,bellyLengthMm:centerline.slice(1).reduce((n,p,i)=>n+dist(p,centerline[i]),0),tendonMeshes:[t0,t1].filter((x):x is TissueMesh=>!!x),maxBellyShiftMm:Math.max(...rows.flatMap(row=>row.section.map(a=>a.shift)))};
 }
 
+/** Numeric source bands combine measured constituent anatomical parts.
+ * The current spine/shoulder registrations supply the geometry; the
+ * source mesh itself is never imported. Actual cortical and adjacent
+ * triangle interval contacts constrain inner and outer sheet surfaces.
+ */
+function upperTorsoSheet(r:AnatomyRig,s:Side,name:keyof typeof UPPER_MUSCLE_PROFILES.torso,origin:MuscleAttachment,insertion:MuscleAttachment,bones:Map<string,TissueMesh>,
+ ext:Record<string,number>,target:ReturnType<typeof targetVolume>,cartilage:CartilageSolid[],underlying:MuscleGeometry[]):MuscleGeometry{
+ const f=UPPER_MUSCLE_PROFILES,fit=f.torso[name],sign=sideSign(s),ids=['L5','L3','T12','T6','T1','C7','C6','C3'],anchors=f.sourceBodyAnchors.map((q,i)=>[q[1],r.vertebrae.find(v=>v.id===ids[i])!.center[1]] as const);
+ const sourceInsert=fit.parts.reduce((a,q)=>a+q.sourceInsertionY*q.sourceVolumeMl,0)/fit.parts.reduce((a,q)=>a+q.sourceVolumeMl,0),
+  deltaY=insertion.point[1]-piecewise(sourceInsert,anchors),rib=bones.get(s+'.rib6')!,xs:number[]=[],zs:number[]=[];
+ for(let i=0;i<rib.positions.length;i+=3){xs.push(Math.abs(rib.positions[i]));zs.push(rib.positions[i+2]);}
+ const chestX=Math.max(...xs)/f.sourceRib6LateralExtentMm,chestZ=(Math.max(...zs)-Math.min(...zs))/f.sourceRib6APExtentMm,
+  shoulderX=Math.abs(r.shoulderGirdle[s].clavicle.ac[0])/f.sourceShoulderLateralExtentMm,neck=ext.neckcircumference/f.sourceNeckGirthMm,
+  mix=(a:number,b:number,t:number)=>a+(b-a)*t,smooth=(t:number)=>{const u=clamp(t,0,1);return u*u*(3-2*u);};
+ const cortical:RadialObstacle[]=[...[...bones.entries()].filter(([id])=>id.startsWith(s+'.rib')||id.startsWith('sternum')||/^[CT]\d+$/.test(id)||id===s+'.scapula'||id===s+'.clavicle'||id===s+'.humerus').map(([,mesh])=>({mesh,kind:'bone' as const})),
+  ...cartilage.filter(q=>q.side===s&&q.kind==='costal'||q.kind==='laryngeal'||q.side===s&&q.kind==='articular'&&q.boneIds.some(id=>id===s+'.humerus'||id===s+'.clavicle')).map(mesh=>({mesh,kind:'bone' as const})),
+  ...underlying.map(mesh=>({mesh,kind:'deep' as const}))];
+ const bins=corticalBins(cortical);
+ type Node=RadialSheetNode&{cap:number};
+ const nodes:Node[][]=fit.rows.map(([sy,a,b,radial])=>radial.map(([inner,thick],j)=>{
+  const theta=a+(b-a)*j/(radial.length-1),sourceX=Math.max(0,Math.cos(theta)*(inner+thick/2)),
+   lateral=smooth((sourceX-f.sourceRib6LateralExtentMm*.6)/(f.sourceShoulderLateralExtentMm-f.sourceRib6LateralExtentMm*.6)),
+   cervical=smooth((sy-f.sourceBodyAnchors[5][1])/(f.sourceBodyAnchors[7][1]-f.sourceBodyAnchors[5][1]))*(1-lateral),
+   xScale=mix(mix(chestX,shoulderX,lateral),neck,cervical),zScale=mix(chestZ,neck,cervical),
+   dx=Math.cos(theta)*xScale,dz=Math.sin(theta)*zScale,metric=Math.hypot(dx,dz),
+   y=piecewise(sy,anchors)+lateral*deltaY,q=sagittalProfile(r,y),
+   depth=mix(externalTorsoDepthAt(r,ext,y),ext.neckcircumference/Math.PI,cervical),z=q.skeletalZ+q.offset*depth,
+   cortex=cortexAt(bins,y,z,sign*dx/metric,dz/metric),prior=inner*metric,nominal=Math.max(.08,thick*metric);
+  const clearance=(kind:string)=>kind==='bone'?.32:.22;
+  // Pack against the actual local support, but a more distant bone or
+  // adjacent muscle is a ceiling, not a reason to leap past it.
+  let lower=prior,cap=Infinity;
+  for(const [lo,hi,kind] of cortex)if(lo<=prior+nominal){
+   if(hi>=prior-clearance(kind))lower=Math.max(lower,hi+clearance(kind));
+  }
+  // Overlapping supports can extend one another. Solve the union in
+  // sorted radial order before deciding where the next free band ends.
+  for(const [lo,hi,kind] of cortex)if(lo<=lower+clearance(kind)&&hi>=lower)lower=Math.max(lower,hi+clearance(kind));
+  for(const [lo,,kind] of cortex)if(lo>lower+clearance(kind))cap=Math.min(cap,lo-clearance(kind));
+  const cell:RadialSheetCell={y,z,dx:sign*dx/metric,dz:dz/metric,metric,sourceY:sy,sourceAngle:theta,cortex};
+  return {inner:lower,thickness:nominal,prior,cell,cap:Math.max(lower+.015,cap)};
+ }));
+ const make=(factor:number)=>shell(nodes.map(row=>row.map(n=>({...n,thickness:Math.min(n.thickness*factor,n.cap-n.inner)}))));
+ let lo=.001,hi=1;while(Math.abs(volume(make(hi)))<target.volume&&hi<64)hi*=2;
+ for(let i=0;i<28;i++){const k=(lo+hi)/2;if(Math.abs(volume(make(k)))<target.volume)lo=k;else hi=k;}
+ const factor=(lo+hi)/2,m=make(factor),centerline=nodes.map(row=>{const n=row[Math.floor(row.length/2)],p=n.inner+Math.min(n.thickness*factor,n.cap-n.inner)*.5;return [p*n.cell.dx,n.cell.y,n.cell.z+p*n.cell.dz] as Vec3;}),
+   actual=Math.abs(volume(m)),t0=tendon(origin.point,nearest(m,origin.point),1.7),t1=tendon(nearest(m,insertion.point),insertion.point,2.0),flat=nodes.flat();
+ return {id:s+'.muscle.'+name.toLowerCase().replace(/[^a-z0-9]+/g,'_'),name,side:s,region:'torso',...m,volumeTargetMl:target.volume,actualVolumeMl:actual,volumeModel:target.model+' + measured combined atlas constituent radial sheet with local actual tissue limits',sourceR2:target.r2,origin,insertion,centerline,bellyLengthMm:centerline.slice(1).reduce((n,p,i)=>n+dist(p,centerline[i]),0),tendonMeshes:[t0,t1].filter((x):x is TissueMesh=>!!x),maxBellyShiftMm:Math.max(...flat.map(n=>Math.abs(n.inner-n.prior))),reference:{sourceParts:fit.parts.map(q=>q.part).join(', '),sourceRows:fit.rows.length,packedNodes:flat.length,capLimitedNodes:flat.filter(n=>n.thickness*factor>n.cap-n.inner).length,thicknessFactor:factor,volumeRelativeError:Math.abs(actual/target.volume-1),insertionYRegistrationMm:deltaY,sourceModel:'BodyParts3D v3 one donor quantitative angular bands; no atlas mesh import'}};
+}
+
 function quadratus(r:AnatomyRig,s:Side,map:Map<string,TissueMesh>,volumes:Record<BoneName,BoneVolumeReceipt>){
  const q=sideSign(s),body=r.body,j=body[s],v=(id:string)=>r.vertebrae.find(x=>x.id===id)!.center,
   crest=surface(map,s+'.osCoxae',j.iliacCrest),t12=surface(map,'T12',add(v('T12'),[q*12,0,-38])),len=dist(j.hip,j.knee)+dist(j.knee,j.ankle),
   t=targetVolume(r,'Quadratus lumborum',volumes,len),rings=genericRings([add(crest.point,[-q*15,0,-8]),[q*53,body.lumbar[1]+15,v('L3')[2]-22],t12.point],[q,0,0],1.2);
  return makeMuscle('Quadratus lumborum',s,'torso',rings,crest,t12,t.volume,t.model,t.r2);
 }
-function sourceUpper(r:AnatomyRig,s:Side,map:Map<string,TissueMesh>,volumes:Record<BoneName,BoneVolumeReceipt>,ext:ReturnType<typeof externalTargets>,lower:MuscleGeometry[],viscera:VisceralVolume,ql:MuscleGeometry){
+function sourceUpper(r:AnatomyRig,s:Side,map:Map<string,TissueMesh>,volumes:Record<BoneName,BoneVolumeReceipt>,ext:ReturnType<typeof externalTargets>,lower:MuscleGeometry[],viscera:VisceralVolume,ql:MuscleGeometry,cartilage:CartilageSolid[]){
  const q=sideSign(s),j=r.body[s],sh=frame(j.shoulder,j.elbow,s),fore=frame(j.elbow,j.wrist,s);
  const body=r.body,k=r.params.sexProfile==='male'?0:1;
  const len=dist(j.hip,j.knee)+dist(j.knee,j.ankle);
@@ -748,16 +800,7 @@ function sourceUpper(r:AnatomyRig,s:Side,map:Map<string,TissueMesh>,volumes:Reco
  // Use bony thoracic support as the anterior/posterior center rather
  // than centering the chest on the spinal column.
  const chestCenterZ=(r.sternum.joint[2]+v('T6')[2])/2;
- const frontBone=(x:number,y:number,fallback:number)=>{
-  let z=-Infinity;
-  for(const [id,m] of map)if(id.startsWith('sternum')||id.startsWith(s+'.rib')){
-   for(let i=0;i<m.positions.length;i+=3){
-    if(Math.abs(m.positions[i]-x)<22&&Math.abs(m.positions[i+1]-y)<25)z=Math.max(z,m.positions[i+2]);
-   }
-  }
-  return Number.isFinite(z)?z:fallback;
- };
- const chestFront=chestCenterZ+chestZ*.78,chestBack=chestCenterZ-chestZ*.75;
+ const chestBack=chestCenterZ-chestZ*.75;
  const waistCenterZ=(v('L3')[2]+chestCenterZ)/2,waistFront=waistCenterZ+waistZ*.78,waistBack=waistCenterZ-waistZ*.72;
  const crest=bone(pelvis,body[s].iliacCrest),pub=bone(pelvis,[q*18,body.pelvis[1]-55,j.hip[2]+60]);
  const t6=bone('T6',add(v('T6'),[q*14,0,-42])),t12=bone('T12',add(v('T12'),[q*12,0,-38]));
@@ -768,24 +811,11 @@ function sourceUpper(r:AnatomyRig,s:Side,map:Map<string,TissueMesh>,volumes:Reco
   const clear=clip?{mesh:clip===sh?map.get(humerus)!:combinedSupport(map.get(radius)!,map.get(ulna)!),frame:clip}:undefined;
   out.push(makeMuscle(name,s,region,rings,a,b,target.volume,target.model,target.r2,clear,!!wide));
  };
- const pecWidth=Math.max(35,dist(r.sternum.top,r.sternum.lowerJoint)*.37);
- // Broad sheet-like muscles retain an attachment-derived transverse
- // width profile; only thickness is solved to the measured volume.
- addMuscle('Pectoralis major','torso',sternumMid,proximalAnterior,
-  [[q*25,body.thoraxMid[1]+20,frontBone(q*25,body.thoraxMid[1]+20,chestFront-15)+10],
-   [q*chestX*.48,body.thoraxMid[1]+42,frontBone(q*chestX*.48,body.thoraxMid[1]+42,chestFront-15)+12],
-   [q*chestX*.88,j.shoulder[1]-34,frontBone(q*chestX*.88,j.shoulder[1]-34,chestCenterZ+chestZ*.5)+8],lerp(j.shoulder,proximalAnterior.point,.75)],
-  Y,1,[pecWidth*.85,pecWidth,pecWidth*.48,7]);
  addMuscle('Pectoralis minor','torso',bone(rib5.id,ribPoint(rib5,.82)),cor,
   [add(ribPoint(rib5,.82),[q*8,4,9]),[q*chestX*.72,body.thoraxMid[1]+35,chestCenterZ+chestZ*.52],lerp(cor.point,j.shoulder,.24)],Y,1,[24,35,6]);
  const serrOrigin=bone(rib8.id,ribPoint(rib8,.65)),serr=trunkSheet(r,s,'Serratus anterior',serrOrigin,scapMed,map,ext,targetVolume(r,'Serratus anterior',volumes,len));
  out.push(serr,trunkSheet(r,s,'Latissimus dorsi',l5,proximalAnterior,map,ext,targetVolume(r,'Latissimus dorsi',volumes,len),[serr]));
- // Broad thoracic trapezius starts below C7; inherited cervical
- // field supplies the upper neck portion in this first preview.
- addMuscle('Trapezius','torso',t6,acro,
-  [add(t6.point,[q*12,35,-10]),[q*chestX*.38,body.thoraxTop[1]-82,chestBack-7],
-   [q*chestX*.78,body.thoraxTop[1]-38,chestBack+8],add(acro.point,[0,-8,-5])],
-  Y,1,[64,71,32,7]);
+ out.push(upperTorsoSheet(r,s,'Pectoralis major',sternumMid,proximalAnterior,map,ext,targetVolume(r,'Pectoralis major',volumes,len),cartilage,out.filter(m=>['Pectoralis minor','Serratus anterior'].includes(m.name))));
  addMuscle('Rhomboid','torso',t6,scapMed,[add(t6.point,[q*5,0,-4]),lerp(t6.point,scapMed.point,.55),scapMed.point],Y,1,[25,33,8]);
  addMuscle('Levator scapulae','shoulder',c7,scapMed,[add(c7.point,[q*8,15,0]),lerp(c7.point,scapMed.point,.55),scapMed.point],Z,1.3);
  addMuscle('Erector spinae','torso',l5,c7,
@@ -818,6 +848,7 @@ function sourceUpper(r:AnatomyRig,s:Side,map:Map<string,TissueMesh>,volumes:Reco
  }
  addMuscle('Subscapularis','shoulder',scapMed,proximalAnterior,[add(scapMed.point,[q*5,-15,10]),add(lerp(scapMed.point,proximalAnterior.point,.55),[0,-8,12]),proximalAnterior.point],Y,1,[29,43,6]);
  addMuscle('Teres major','shoulder',scapInf,proximalAnterior,[add(scapInf.point,[q*8,4,2]),add(lerp(scapInf.point,proximalAnterior.point,.55),[0,-6,-5]),proximalAnterior.point],Y,1.6);
+ out.push(upperTorsoSheet(r,s,'Trapezius',t6,acro,map,ext,targetVolume(r,'Trapezius',volumes,len),cartilage,out.filter(m=>['Rhomboid','Levator scapulae','Erector spinae','Multifidus','Latissimus dorsi','Supraspinatus','Infraspinatus','Deltoid','Teres minor'].includes(m.name))));
  addMuscle('Biceps brachii','upperArm',cor,radix,[at(sh,.11,0,24),at(sh,.42,0,34),at(sh,.74,-4,27),at(sh,.91,-4,16)],sh.lat,1.0,undefined,sh);
  addMuscle('Triceps brachii','upperArm',infraGlenoid,elbowBack,[at(sh,.12,-3,-28),at(sh,.44,-1,-32),at(sh,.73,1,-25),at(sh,.95,0,-18)],sh.lat,1.2,undefined,sh);
  addMuscle('Brachialis','upperArm',bone(humerus,at(sh,.34,0,18)),ulnaInsert,[at(sh,.40,1,19),at(sh,.67,0,26),at(sh,.86,-2,18),at(sh,.97,-2,10)],sh.lat,1.2,undefined,sh);
@@ -884,8 +915,15 @@ export function buildBodySoftTissue(r:AnatomyRig):BodySoftTissue{
  const old=softCache.get(r);if(old)return old;
  const boneMeshes=skeletonMeshes(r),volumes=boneVolumes(r,boneMeshes),external=externalTargets(r);
  const sides=['left','right'] as const,lower=sides.map(s=>sourceLower(r,s,boneMeshes,volumes[s],external)),cartilageMeshes=buildBodyCartilage(r,boneMeshes),deep=sides.map(s=>quadratus(r,s,boneMeshes,volumes[s])),
-  viscera=buildVisceralCavity(r,external,boneMeshes,cartilageMeshes,[...lower.flat(),...deep]),upper=sides.map((s,i)=>sourceUpper(r,s,boneMeshes,volumes[s],external,lower[i],viscera,deep[i]));
+  viscera=buildVisceralCavity(r,external,boneMeshes,cartilageMeshes,[...lower.flat(),...deep]),upper=sides.map((s,i)=>sourceUpper(r,s,boneMeshes,volumes[s],external,lower[i],viscera,deep[i],cartilageMeshes));
  const muscles=sides.flatMap((s,i)=>[...lower[i],...upper[i].muscles]);
+ // Exact emitted source-registered neck tissue, in the same local
+ // coordinate frame as the head membrane, not a second neck model.
+ const neckPoints:Vec3[]=[];for(const m of muscles.filter(q=>q.name==='Trapezius'))for(let i=0;i<m.positions.length;i+=3){
+  const [x,y,z]=difference(point(m,i/3),r.body.headOrigin);
+  if(y>=-148*r.sy-4)neckPoints.push([x,y,z]);
+ }
+ registerHeadNeckSupport(r,neckPoints);
  const rectus=upper.map(q=>q.muscles.find(m=>m.name==='Rectus abdominis')!),linea=buildLineaAlba(r,rectus[0],rectus[1],viscera,navelLandmark(r).y);
  const wallMuscles=[...buildBodyWalls(r,boneMeshes,cartilageMeshes),...upper.flatMap(q=>q.abdominalWalls),...(linea?[linea]:[])];
  const handIntrinsic=sides.flatMap(s=>buildIntrinsicHandTissues(r,s,boneMeshes));

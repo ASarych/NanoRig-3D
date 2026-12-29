@@ -1,0 +1,52 @@
+{
+  "actualBodyOrigin": [
+    0,
+    1505.5128648565378,
+    -3.170193182383507
+  ],
+  "sourceActualPoints": 3300,
+  "registeredPoints": 900,
+  "headOnlyUpperCoverage": {
+    "samples": 700,
+    "outsideGT3mm": 0,
+    "maxFieldMm": -2.142863891015864,
+    "outsidePositive": 0
+  },
+  "overlapHeadCoverage": {
+    "samples": 100,
+    "outsideGT3mm": 0,
+    "maxFieldMm": -2.368295517028045,
+    "outsidePositive": 0
+  },
+  "headQA": {
+    "ok": true,
+    "vertices": 99308,
+    "triangles": 198704,
+    "components": 1,
+    "boundaryEdges": 0,
+    "nonManifoldEdges": 0,
+    "minGlobeClearanceMm": 0.628,
+    "bounds": {
+      "min": [
+        -82.64769744873047,
+        -140.92698669433594,
+        -106.78109741210938
+      ],
+      "max": [
+        82.64936828613281,
+        102.45050048828125,
+        88.50520324707031
+      ]
+    },
+    "warnings": []
+  },
+  "skinStepMm": 2.5,
+  "headSkinMaxSupportResidualMm": 0,
+  "independentActualHeadMeshWitness": {
+    "upperPoints": 700,
+    "outsideMeshBoundingBox": 0,
+    "selectedRayParityTested": 80,
+    "selectedInsideWithDepthGT0.1mm": 80,
+    "maxSampledInteriorDepthMm": 20.928017640896098
+  }
+}

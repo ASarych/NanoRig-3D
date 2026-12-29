@@ -2,7 +2,7 @@ import {regionalMuscularity} from './bodyComposition.ts';
 import {solveBodyInverse,effectiveBodyParameters,inverseOsteometricTargets,refinePhysicalAxes,recordFinalSkeletalCalibration,type PhysicalAxes,type BodyInverseReceipt} from './bodyInverse.ts';
 import {faceMuscleField,faceMuscleSupportPoints} from './faceMuscles.ts';
 import {headCartilageFields,buildHeadCartilage} from './headCartilage.ts';
-import {headSkinReference,headMembraneFields,headMembraneSkinField} from './headSkin.ts';
+import {headSkinReference,headMembraneFields,headMembraneSkinField,generatedHeadNeckSupport} from './headSkin.ts';
 import {cranialCavities,applyCranialCavities,applyMaxillaryAlveolar,mandibularCondyleField,temporalFossaField} from './cranialCavities.ts';
 import {hipLandmarks,type HipLandmarks} from './hip.ts';
 import {buildPatella,buildHyoid,type PatellaSpec,type HyoidSpec} from './kneeHyoid.ts';
@@ -998,7 +998,10 @@ function evaluateHeadTissuesInternal(px: number, py: number, pz: number, rig: An
       ),
       5 * cs
     );
-    // Posterior trapezius / splenius neck support
+    // A head-only preview retains the older local neck proxy. In the
+    // full-body path the actual registered trapezius is a separate
+    // generated anatomical mesh and supplies the head membrane.
+    if(!generatedHeadNeckSupport(rig)){
     const trapTop: Vec3 = [sign * 22 * cs, -52 * sy, -42 * sz];
     const trapBot: Vec3 = [sign * 46 * cs * profile.neckGracility, -162 * sy, -38 * sz];
     muscle = smin(
@@ -1006,6 +1009,7 @@ function evaluateHeadTissuesInternal(px: number, py: number, pz: number, rig: An
       sdSegment(px, py, pz, trapTop, trapBot, 16 * cs * profile.neckGracility, 26 * cs * profile.neckGracility * muscleScale),
       8 * cs
     );
+    }
   }
   // Source-conditioned facial expression muscles: the actual 10 named
   // BodyParts3D cross-sectional interval profiles replace the oversized
@@ -1089,6 +1093,7 @@ export function solveHeadSkinReference(rig:AnatomyRig){
  const cortex=(x:number,y:number,z:number)=>evaluateBoneFieldsLocal(x,y,z,rig).bone;
  return headSkinReference(rig,(x,y,z)=>evaluateHeadTissuesInternal(x,y,z,rig,true),cortex,()=>{
   const p=faceMuscleSupportPoints(rig,cortex);
+  p.push(...(generatedHeadNeckSupport(rig)??[]));
   for(const q of buildHeadCartilage(rig))if(q.id.startsWith('nasal.'))
    for(let i=0;i<q.mesh.positions.length;i+=3)p.push([q.mesh.positions[i],q.mesh.positions[i+1],q.mesh.positions[i+2]]);
   return p;

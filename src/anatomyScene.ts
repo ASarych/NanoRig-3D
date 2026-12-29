@@ -451,7 +451,7 @@ export class SkinnedAnatomyHuman {
 
     this.clear();
 
-    const rig = solveAnatomyRig(params);
+    const rig = solveAnatomyRig(params),soft=buildBodySoftTissue(rig);
     const { volume, skinMesh, qa } = buildAnatomyHead(rig, step, appearance.skinColor);
     const {cranium,mandible,boneMesh}=buildAnatomyHeadBones(rig);
 
@@ -571,7 +571,7 @@ export class SkinnedAnatomyHuman {
     // 3–5. Source-conditioned muscle/fat/skin geometry in the same
     // existing animation hierarchy. All emitted neutral meshes are
     // also available to the independent CPU witness.
-    const soft=buildBodySoftTissue(rig),envelope=buildBodyEnvelope(rig,soft),unified=buildUnifiedBodyEnvelope(rig,envelope);
+    const envelope=buildBodyEnvelope(rig,soft),unified=buildUnifiedBodyEnvelope(rig,envelope);
     const muscleMat=new THREE.MeshStandardMaterial({color:'#9a4635',roughness:.76,wireframe:this.wireframe});
     const tendonMat=new THREE.MeshStandardMaterial({color:'#e2d3b5',roughness:.70,wireframe:this.wireframe});
     const fatMat=new THREE.MeshStandardMaterial({color:'#d9aa50',roughness:.78,wireframe:this.wireframe});

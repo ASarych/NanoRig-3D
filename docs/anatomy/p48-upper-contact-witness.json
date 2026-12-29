@@ -1,0 +1,601 @@
+{
+  "model": "actual direct female profile",
+  "targetSheets": {
+    "left.muscle.pectoralis_major": {
+      "actualVolumeMl": 184.54747693932228,
+      "boundsMm": [
+        [
+          4.720983505249023,
+          1100.392578125,
+          -64.75440979003906
+        ],
+        [
+          159.50729370117188,
+          1311.173583984375,
+          57.127498626708984
+        ]
+      ],
+      "vertices": 1100,
+      "triangles": 2196,
+      "nonmanifoldEdges": 0,
+      "aggregate": {
+        "bone": {
+          "tested": 2837,
+          "penetratingGT0.1mm": 87,
+          "worstDepthMm": 5.0271577704064905
+        },
+        "cartilage": {
+          "tested": 1112,
+          "penetratingGT0.1mm": 126,
+          "worstDepthMm": 3.03198113929543
+        },
+        "muscle": {
+          "tested": 1029,
+          "penetratingGT0.1mm": 61,
+          "worstDepthMm": 8.751790831756555
+        }
+      },
+      "pairs": {
+        "left.costalCartilage1": {
+          "kind": "cartilage",
+          "tested": 92,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.costalCartilage2": {
+          "kind": "cartilage",
+          "tested": 80,
+          "penetratingGT0.1mm": 7,
+          "maxDepthMm": 1.3181404450064966
+        },
+        "left.costalCartilage3": {
+          "kind": "cartilage",
+          "tested": 94,
+          "penetratingGT0.1mm": 44,
+          "maxDepthMm": 2.6316237638077986
+        },
+        "left.costalCartilage4": {
+          "kind": "cartilage",
+          "tested": 111,
+          "penetratingGT0.1mm": 38,
+          "maxDepthMm": 3.03198113929543
+        },
+        "left.costalCartilage5": {
+          "kind": "cartilage",
+          "tested": 160,
+          "penetratingGT0.1mm": 12,
+          "maxDepthMm": 1.5086141958866626
+        },
+        "left.costalCartilage6": {
+          "kind": "cartilage",
+          "tested": 160,
+          "penetratingGT0.1mm": 11,
+          "maxDepthMm": 1.5098509497730863
+        },
+        "left.costalCartilage7": {
+          "kind": "cartilage",
+          "tested": 160,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.shoulder.humerus.cartilage.1": {
+          "kind": "cartilage",
+          "tested": 89,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.shoulder.scapula.cartilage.1": {
+          "kind": "cartilage",
+          "tested": 86,
+          "penetratingGT0.1mm": 14,
+          "maxDepthMm": 2.251381101192853
+        },
+        "left.shoulder.scapula.cartilage.2": {
+          "kind": "cartilage",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.muscle.pectoralis_minor": {
+          "kind": "muscle",
+          "tested": 160,
+          "penetratingGT0.1mm": 7,
+          "maxDepthMm": 2.9124963374661164
+        },
+        "left.muscle.serratus_anterior": {
+          "kind": "muscle",
+          "tested": 160,
+          "penetratingGT0.1mm": 4,
+          "maxDepthMm": 3.5395918570467644
+        },
+        "left.muscle.latissimus_dorsi": {
+          "kind": "muscle",
+          "tested": 82,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.muscle.erector_spinae": {
+          "kind": "muscle",
+          "tested": 0,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.muscle.multifidus": {
+          "kind": "muscle",
+          "tested": 3,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.muscle.deltoid": {
+          "kind": "muscle",
+          "tested": 52,
+          "penetratingGT0.1mm": 10,
+          "maxDepthMm": 5.147523955579521
+        },
+        "left.muscle.supraspinatus": {
+          "kind": "muscle",
+          "tested": 144,
+          "penetratingGT0.1mm": 29,
+          "maxDepthMm": 6.244772545928799
+        },
+        "left.muscle.infraspinatus": {
+          "kind": "muscle",
+          "tested": 75,
+          "penetratingGT0.1mm": 1,
+          "maxDepthMm": 2.627916662505631
+        },
+        "left.muscle.teres_minor": {
+          "kind": "muscle",
+          "tested": 87,
+          "penetratingGT0.1mm": 2,
+          "maxDepthMm": 8.751790831756555
+        },
+        "left.muscle.subscapularis": {
+          "kind": "muscle",
+          "tested": 160,
+          "penetratingGT0.1mm": 8,
+          "maxDepthMm": 3.2651115336019814
+        },
+        "left.muscle.teres_major": {
+          "kind": "muscle",
+          "tested": 106,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.muscle.trapezius": {
+          "kind": "muscle",
+          "tested": 0,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.humerus": {
+          "kind": "bone",
+          "tested": 86,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.clavicle": {
+          "kind": "bone",
+          "tested": 160,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.scapula": {
+          "kind": "bone",
+          "tested": 160,
+          "penetratingGT0.1mm": 5,
+          "maxDepthMm": 1.4073771147017298
+        },
+        "left.rib1": {
+          "kind": "bone",
+          "tested": 145,
+          "penetratingGT0.1mm": 10,
+          "maxDepthMm": 1.2708644698727234
+        },
+        "left.rib2": {
+          "kind": "bone",
+          "tested": 160,
+          "penetratingGT0.1mm": 25,
+          "maxDepthMm": 3.099316141205865
+        },
+        "left.rib3": {
+          "kind": "bone",
+          "tested": 160,
+          "penetratingGT0.1mm": 23,
+          "maxDepthMm": 3.0699428125621977
+        },
+        "left.rib4": {
+          "kind": "bone",
+          "tested": 160,
+          "penetratingGT0.1mm": 20,
+          "maxDepthMm": 5.0271577704064905
+        },
+        "left.rib5": {
+          "kind": "bone",
+          "tested": 160,
+          "penetratingGT0.1mm": 2,
+          "maxDepthMm": 0.17634265806133403
+        },
+        "left.rib6": {
+          "kind": "bone",
+          "tested": 160,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.rib7": {
+          "kind": "bone",
+          "tested": 160,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.rib8": {
+          "kind": "bone",
+          "tested": 160,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.rib9": {
+          "kind": "bone",
+          "tested": 93,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.rib10": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.rib11": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "sternum.manubrium": {
+          "kind": "bone",
+          "tested": 36,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "sternum.body": {
+          "kind": "bone",
+          "tested": 69,
+          "penetratingGT0.1mm": 2,
+          "maxDepthMm": 1.3147232713392185
+        },
+        "sternum.xiphoid": {
+          "kind": "bone",
+          "tested": 8,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "T11": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "T10": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "T9": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "T8": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "T7": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "T6": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "T5": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "T4": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "T3": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "T2": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        }
+      }
+    },
+    "left.muscle.trapezius": {
+      "actualVolumeMl": 150.21782904576062,
+      "boundsMm": [
+        [
+          1.3563415450335015e-05,
+          1082.3375244140625,
+          -138.72915649414062
+        ],
+        [
+          126.9140396118164,
+          1473.099365234375,
+          -62.9459228515625
+        ]
+      ],
+      "vertices": 1650,
+      "triangles": 3296,
+      "nonmanifoldEdges": 0,
+      "aggregate": {
+        "bone": {
+          "tested": 2059,
+          "penetratingGT0.1mm": 0,
+          "worstDepthMm": 0
+        },
+        "cartilage": {
+          "tested": 0,
+          "penetratingGT0.1mm": 0,
+          "worstDepthMm": 0
+        },
+        "muscle": {
+          "tested": 1311,
+          "penetratingGT0.1mm": 7,
+          "worstDepthMm": 2.0204339506353093
+        }
+      },
+      "pairs": {
+        "left.muscle.serratus_anterior": {
+          "kind": "muscle",
+          "tested": 83,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.muscle.latissimus_dorsi": {
+          "kind": "muscle",
+          "tested": 160,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.muscle.pectoralis_major": {
+          "kind": "muscle",
+          "tested": 0,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.muscle.rhomboid": {
+          "kind": "muscle",
+          "tested": 141,
+          "penetratingGT0.1mm": 5,
+          "maxDepthMm": 2.0204339506353093
+        },
+        "left.muscle.levator_scapulae": {
+          "kind": "muscle",
+          "tested": 160,
+          "penetratingGT0.1mm": 2,
+          "maxDepthMm": 0.8326373069406642
+        },
+        "left.muscle.erector_spinae": {
+          "kind": "muscle",
+          "tested": 160,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.muscle.multifidus": {
+          "kind": "muscle",
+          "tested": 160,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.muscle.supraspinatus": {
+          "kind": "muscle",
+          "tested": 95,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.muscle.infraspinatus": {
+          "kind": "muscle",
+          "tested": 104,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.muscle.teres_minor": {
+          "kind": "muscle",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.muscle.subscapularis": {
+          "kind": "muscle",
+          "tested": 88,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.muscle.teres_major": {
+          "kind": "muscle",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.scapula": {
+          "kind": "bone",
+          "tested": 160,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.rib2": {
+          "kind": "bone",
+          "tested": 86,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.rib3": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.rib4": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.rib5": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.rib6": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.rib7": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.rib8": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.rib9": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.rib10": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "left.rib11": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "T12": {
+          "kind": "bone",
+          "tested": 36,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "T11": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "T10": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "T9": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "T8": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "T7": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "T6": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "T5": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "T4": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "T3": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "T2": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "T1": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "C7": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "C6": {
+          "kind": "bone",
+          "tested": 17,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "C2": {
+          "kind": "bone",
+          "tested": 80,
+          "penetratingGT0.1mm": 0,
+          "maxDepthMm": 0
+        }
+      }
+    }
+  }
+}

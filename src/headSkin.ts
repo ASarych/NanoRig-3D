@@ -17,6 +17,15 @@ export type HeadSupportSampler=(x:number,y:number,z:number)=>RawHeadSupport;
 export interface HeadSkinRing extends SurfaceRingResult{y:number;z:number;target:number[];support:number[];normalSkin:number[];nominalSAT:number[];sourceY:number;}
 export interface HeadSkinReference{rows:HeadSkinRing[];sourceCorticalRays:number;actualCorticalRays:number;outerTopY:number;maxSupportResidualMm:number;nominalSkinRangeMm:[number,number];}
 const cache=new WeakMap<AnatomyRig,HeadSkinReference>();
+// Full-body generation emits the actual named posterior cervical
+// trapezius. Its real geometry must participate in head/neck skin
+// solving, not a second overlapping proxy or a visible exposed layer.
+const neckSupport=new WeakMap<AnatomyRig,Vec3[]>();
+export function registerHeadNeckSupport(r:AnatomyRig,points:Vec3[]){
+ neckSupport.set(r,points);cache.delete(r);
+}
+export function generatedHeadNeckSupport(r:AnatomyRig){return neckSupport.get(r);}
+
 function interp(x:number,src:readonly number[],dst:readonly number[]){let i=1;while(i<src.length-1&&src[i]<x)i++;return mix(dst[i-1],dst[i],clamp((x-src[i-1])/Math.max(.001,src[i]-src[i-1]),0,1));}
 function sampleAngle(a:readonly number[],ang:number){const t=((ang%TAU+TAU)%TAU)/TAU*N,i=Math.floor(t),j=(i+1)%N;return mix(a[i],a[j],t-i);}
 function sampleCortical(a:readonly (number|null)[],ang:number){const t=((ang%TAU+TAU)%TAU)/TAU*N,i=Math.floor(t),j=(i+1)%N;

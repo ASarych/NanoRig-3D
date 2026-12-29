@@ -19,21 +19,22 @@ def sample(a,b,bf,lo,hi,lim=80):
  depths=[closest_triangle_distance(p,b,bf) for p in hits];depths=[q for q in depths if q>.1]
  return len(depths),len(a),max(depths,default=0)
 
-for line in sys.stdin:
- j=json.loads(line);objs=[]
- for o in j['objects']:
-  v=np.array(o['p']).reshape(-1,3);f=np.array(o['i']).reshape(-1,3);objs.append((o,v,f,v.min(0),v.max(0)))
- out={}
- for scope in ['muscle-bone','muscle-muscle']:
-  probes=hits=0;worst=[];pairs=0
-  for a,b in itertools.combinations(objs,2):
-   o,p,f,l,h=a;q,v,g,m,n=b
-   types=[o['kind'],q['kind']]
-   if 'muscle' not in types:continue
-   if scope=='muscle-bone' and 'bone' not in types:continue
-   if scope=='muscle-muscle' and 'bone' in types:continue
-   if np.any(h<m) or np.any(n<l):continue
-   x,c,d=sample(p,v,g,m,n);y,k,e=sample(v,p,f,l,h);probes+=c+k;hits+=x+y;pairs+=1
-   if x+y:worst.append({'a':o['id'],'b':q['id'],'penetratingProbes':x+y,'depthMm':max(d,e)})
-  out[scope]={'overlappingAABBPairs':pairs,'testedProbes':probes,'penetratingProbesGT0.1mm':hits,'pairsWithHits':len(worst),'worst':sorted(worst,key=lambda x:-x['depthMm'])[:12]}
- print(json.dumps({'sexProfile':j['sexProfile'],'model':j['model'],'result':out}),flush=True)
+if __name__=='__main__':
+ for line in sys.stdin:
+  j=json.loads(line);objs=[]
+  for o in j['objects']:
+   v=np.array(o['p']).reshape(-1,3);f=np.array(o['i']).reshape(-1,3);objs.append((o,v,f,v.min(0),v.max(0)))
+  out={}
+  for scope in ['muscle-bone','muscle-muscle']:
+   probes=hits=0;worst=[];pairs=0
+   for a,b in itertools.combinations(objs,2):
+    o,p,f,l,h=a;q,v,g,m,n=b
+    types=[o['kind'],q['kind']]
+    if 'muscle' not in types:continue
+    if scope=='muscle-bone' and 'bone' not in types:continue
+    if scope=='muscle-muscle' and 'bone' in types:continue
+    if np.any(h<m) or np.any(n<l):continue
+    x,c,d=sample(p,v,g,m,n);y,k,e=sample(v,p,f,l,h);probes+=c+k;hits+=x+y;pairs+=1
+    if x+y:worst.append({'a':o['id'],'b':q['id'],'penetratingProbes':x+y,'depthMm':max(d,e)})
+   out[scope]={'overlappingAABBPairs':pairs,'testedProbes':probes,'penetratingProbesGT0.1mm':hits,'pairsWithHits':len(worst),'worst':sorted(worst,key=lambda x:-x['depthMm'])[:12]}
+  print(json.dumps({'sexProfile':j['sexProfile'],'model':j['model'],'result':out}),flush=True)
