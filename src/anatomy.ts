@@ -576,8 +576,7 @@ function assembleAnatomyRig(requested:AnatomyParams,bodyInverse?:BodyInverseRece
   const hipHalf=pelvisAnatomy.hip[0]; // source H-point, scaled through measured independent pelvic dimensions.
   // The previous pose implied 16/25.5 mm lateral offsets. Preserve that as a pose prior,
   // not the quadriceps Q-angle, which requires ASIS, patella and tibial tuberosity.
-  const kneeHalf=Math.max(35,hipHalf-(profile.id==='male'?16:25.5)*pelvisScale);
-  const ankleHalf=kneeHalf*.94;
+  const legacyKneeHalf=Math.max(35,hipHalf-(profile.id==='male'?16:25.5)*pelvisScale);
   // Separate adult skeletal stature reference for source regressions. This
   // is Ruff 2012 European Holocene femur maximum length RMA, not geometry
   // and not a measurement of this generated character's external height.
@@ -590,6 +589,10 @@ function assembleAnatomyRig(requested:AnatomyParams,bodyInverse?:BodyInverseRece
   long.tibia.ankle={t:ankleT};long.tibia.distalOffset=ankleT.medialTip;
   long.tibia.distalDiameters=[ankleT.tibWidth,ankleT.tibDepth];
   const ankleY=ankleHeight(footDimensions,long.tibia.distalOffset);
+  // Direct-profile preferred quiet stance: heel centers 170 mm (McIlroy & Maki, 262 adults).
+  const heelShift=bodyInverse?buildFoot(params.sexProfile,1,footDimensions,[0,ankleY,-10*hScale]).heel[0]:0,
+    ankleHalf=bodyInverse?85-heelShift:legacyKneeHalf*.94,
+    kneeHalf=bodyInverse?hipHalf+(ankleHalf-hipHalf)*jointSpan(long.femur)/(jointSpan(long.femur)+jointSpan(long.tibia)+long.femur.distalOffset+long.tibia.proximalOffset+5):legacyKneeHalf;
   // The knee rotation center is inside the distal femoral condyles. The
   // tibial plateau is below the physical femoral surface by a reference gap.
   const femY=Math.sqrt(jointSpan(long.femur)**2-(hipHalf-kneeHalf)**2-(14*hScale)**2);

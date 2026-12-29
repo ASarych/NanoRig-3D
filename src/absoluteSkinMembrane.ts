@@ -116,29 +116,33 @@ export function solveAbsoluteSkinMembrane(constraints:RingConstraint[],frames:Sk
  // The physical surface must bridge a sharp obstacle without printing
  // every attached muscle and cortical ridge. Constrain absolute
  // curvature before the normal-thickness fat/cutis interfaces are made.
- // This raises only surface volume, never reduces underlying support.
+ // This can raise neighboring skin or lower artificial excess to
+ // actual support plus minimum normal tissue thickness.
  let bendingReceipt:BendingReceipt|undefined;
  const originalSurface=skin.map(q=>q.slice()),region=constraints[0].curvatureRegion;
  for(let pass=0;pass<(region?2:1);pass++){
   // Closure after updated surface normal; every actual support is
   // authoritative over a requested external tape.
-  for(let i=0;i<count;i++)for(let j=0;j<N;j++){
-   const q=constraints[i],c=cosine(i,j),allowance=(q.minimumSAT?.[j]??Math.max(.12,q.nominalSAT[j]*.30));
-   skin[i][j]=Math.max(skin[i][j],q.support[j]+.07+(q.skinNormal[j]+allowance)/c);
-  }
+  const physicalFloor=constraints.map((q,i)=>q.support.map((s,j)=>{
+   const c=cosine(i,j),allowance=q.minimumSAT?.[j]??Math.max(.12,q.nominalSAT[j]*.30);
+   return Math.max(q.lower[j],s+.07+(q.skinNormal[j]+allowance)/c)-feat[i][j];
+  }));
+  for(let i=0;i<count;i++)for(let j=0;j<N;j++)skin[i][j]=Math.max(skin[i][j],physicalFloor[i][j]+feat[i][j]);
   if(region){
-   const v=skin.map((q,i)=>q.map((r,j)=>r-feat[i][j])),ceiling=hi.map((q,i)=>q.map((z,j)=>Math.max(z,v[i][j]))),
-    receipt=projectSkinBending(v,reference,ceiling,frames,region);
+   const v=skin.map((q,i)=>q.map((r,j)=>r-feat[i][j])),ceiling=hi.map((q,i)=>q.map((z,j)=>Math.max(z,physicalFloor[i][j]))),
+    receipt=projectSkinBending(v,reference,ceiling,frames,region,physicalFloor);
    for(let i=0;i<count;i++)for(let j=0;j<N;j++)skin[i][j]=v[i][j]+feat[i][j];
    bendingReceipt={...receipt,projectedConstraints:(bendingReceipt?.projectedConstraints??0)+receipt.projectedConstraints,
     iterations:(bendingReceipt?.iterations??0)+receipt.iterations};
   }
  }
- if(bendingReceipt){const delta=skin.flatMap((q,i)=>q.map((v,j)=>v-originalSurface[i][j]));bendingReceipt.maxAddedMm=Math.max(0,...delta);bendingReceipt.meanAddedMm=delta.reduce((a,b)=>a+b,0)/delta.length;}
+ if(bendingReceipt){const delta=skin.flatMap((q,i)=>q.map((v,j)=>v-originalSurface[i][j]));bendingReceipt.maxAddedMm=Math.max(0,...delta);bendingReceipt.maxRemovedMm=Math.max(0,...delta.map(v=>-v));bendingReceipt.meanAddedMm=delta.reduce((a,b)=>a+Math.max(0,b),0)/delta.length;bendingReceipt.meanSignedChangeMm=delta.reduce((a,b)=>a+b,0)/delta.length;}
  return constraints.map((q,i)=>{
   const fat:number[]=[],inner:number[]=[],st:number[]=[],sat:number[]=[];let residual=0;
   for(let j=0;j<N;j++){
-   const c=cosine(i,j),cutis=q.skinNormal[j]/c,deep=Math.max(q.support[j]+.07,skin[i][j]-cutis);
+   const c=cosine(i,j),cutis=q.skinNormal[j]/c,minimum=(q.minimumSAT?.[j]??Math.max(.12,q.nominalSAT[j]*.30))/c;
+   skin[i][j]=Math.max(skin[i][j],q.lower[j],q.support[j]+.07+minimum+cutis);
+   const deep=Math.max(q.support[j]+.07,skin[i][j]-cutis);
    skin[i][j]=Math.max(skin[i][j],deep+cutis);const fascia=Math.min(deep-.03,Math.max(.25,q.support[j],deep-q.nominalSAT[j]/c));
    fat.push(deep);inner.push(fascia);st.push((skin[i][j]-deep)*c);sat.push((deep-fascia)*c);residual=Math.max(residual,q.support[j]-fascia);
   }

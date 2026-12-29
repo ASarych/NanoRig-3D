@@ -16,6 +16,7 @@ import {buildAbdominalLayers} from './abdominalWall.ts';
 import {buildVisceralCavity,type VisceralVolume} from './visceralCavity.ts';
 import {buildIntrinsicHandTissues,type HandIntrinsic} from './handSkin.ts';
 import {buildGlutealLayers} from './glutealSheet.ts';
+import {routeLegTendons} from './legTendonRoutes.ts';
 import {localSAT,localSkin} from './skinFit.ts';
 import {regionalAdiposity,regionalMuscularity} from './bodyComposition.ts';
 import {LOWER_EXACT_SHAPES} from './lowerMuscleShape.ts';
@@ -381,7 +382,7 @@ function sourceLower(r:AnatomyRig,s:Side,map:Map<string,TissueMesh>,volumes:Reco
   const [region,srcVolume,srcLength,stations]=LOWER_SHAPE_FIT.muscles[def.shape];
   const f=region==='thigh'?thigh:calf,baseline=region==='thigh'?LOWER_SHAPE_FIT.femurMm:LOWER_SHAPE_FIT.tibiaMm;
   const scale=f.length/baseline,target=targetVolume(r,def.name,volumes,length);
-  const bellyStations=def.name==='Tibialis posterior'?stations.filter(q=>q[0]<1):stations;
+  const bellyStations=def.region==='calf'&&['Tibialis anterior','Tibialis posterior','Fibularis','Phalangeal extensors','Flexor digitorum longus','Flexor hallucis longus'].includes(def.name)?stations.filter(q=>q[0]<1):stations;
   const exact=LOWER_EXACT_SHAPES[def.shape as keyof typeof LOWER_EXACT_SHAPES];
   const rings:Ring[]=bellyStations.map(([t,lat,ap,aspect,area]:readonly [number,number,number,number,number],i)=>{
     const src=exact?.[i];
@@ -403,7 +404,7 @@ function sourceLower(r:AnatomyRig,s:Side,map:Map<string,TissueMesh>,volumes:Reco
   'Gluteus medius':{origin:anchors.iliacCrest,insertion:anchors.greaterTrochanter,target:targetVolume(r,'Gluteus medius',volumes,length)}
  },old);
  for(const m of gluteal){const a=tendon(m.origin.point,nearest(m,m.origin.point),2.2),b=tendon(nearest(m,m.insertion.point),m.insertion.point,2.2);m.tendonMeshes=[a,b].filter((x):x is TissueMesh=>!!x);}
- const all=[...gluteal,...old];return lowerDefs.map(def=>all.find(m=>m.name===def.name)!);
+ const all=[...gluteal,...old];routeLegTendons(r,s,map,all);return lowerDefs.map(def=>all.find(m=>m.name===def.name)!);
 }
 
 export function measureBodyBoneVolumes(r:AnatomyRig){const map=skeletonMeshes(r);return boneVolumes(r,map);}

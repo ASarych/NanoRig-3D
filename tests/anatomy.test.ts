@@ -1666,3 +1666,15 @@ test('regional composition, independently selected breadths, pubic support and s
  assert.ok(values[7][4]-(values[7][3]+values[7][5])/2<before*.4);
  assert.ok(receipt.projectedConstraints>0&&receipt.meanAddedMm<8);
 });
+
+test('source female leg geometry and bidirectional physical skin bound are independent',async()=>{
+ const {femaleLegLandmarks}=await import('../src/femaleLegProfile.ts'),{projectSkinBending}=await import('../src/skinBending.ts');
+ assert.ok(femaleLegLandmarks.suprapatellarFraction>.85&&femaleLegLandmarks.ankleMinimumFraction<1);
+ assert.ok(femaleLegLandmarks.calfPeakFraction>0&&femaleLegLandmarks.calfPeakFraction<.3);
+ const N=64,frames=Array.from({length:15},(_,i)=>({p:[0,i*10,0] as Vec3,axis:[0,1,0] as Vec3,u:[1,0,0] as Vec3,v:[0,0,1] as Vec3})),
+  ref=frames.map(()=>Array(N).fill(80)),values=ref.map(q=>q.slice()),upper=ref.map(q=>q.map(()=>Infinity)),floor=ref.map(q=>q.map(()=>70));
+ values[7][4]=100;values[7][20]=100;floor[7][20]=100;
+ const receipt=projectSkinBending(values,ref,upper,frames,'femaleTorso',floor);
+ assert.ok(values[7][4]<90&&values[7][20]===100);assert.ok(values.flat().every(v=>Number.isFinite(v)&&v>=70));
+ assert.ok(receipt.maxRemovedMm!>10&&receipt.remainingViolationMm>=0);
+});

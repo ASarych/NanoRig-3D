@@ -1,24 +1,27 @@
 // Conservative curvature-constrained physical outer envelope. The
 // underlying skeleton, visceral occupancy and tissue meshes are never
 // moved by this operation; adipose/skin can bridge local protrusions
-// only by adding supported envelope volume before mesh extraction.
+// by solving measured physical lower support and normal thickness before mesh extraction.
 import type {SkinMembraneFrame} from './absoluteSkinMembrane.ts';
 import type {Vec3} from './anatomy.ts';
 import {difference,dot,move} from './postcranial.ts';
 import {SKIN_CURVATURE} from './skinBendingFit.ts';
-export type BendingRegion=keyof typeof SKIN_CURVATURE.angular;
+import {FEMALE_LEG_REFERENCE} from './femaleLegFit.ts';
+export type BendingRegion=keyof typeof SKIN_CURVATURE.angular|'femaleLeg';
 interface Constraint {indices:[number,number,number];weights:[number,number];origin:number;min:number;max:number;}
-export interface BendingReceipt {maxAddedMm:number;meanAddedMm:number;projectedConstraints:number;remainingViolationMm:number;iterations:number;}
+export interface BendingReceipt {maxAddedMm:number;meanAddedMm:number;maxRemovedMm?:number;meanSignedChangeMm?:number;projectedConstraints:number;remainingViolationMm:number;iterations:number;}
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
 const norm=(x:Vec3)=>Math.hypot(...x);
 /** A unilateral projection of curvature in physical coordinates.
  * The second-difference baseline is the independently solved exterior
  * target, preserving real source concavities and landmark features.
  * K99/01 are geometric priors, not tissue-material parameters. */
-export function projectSkinBending(values:number[][],reference:number[][],upper:number[][],frames:SkinMembraneFrame[],region:BendingRegion):BendingReceipt {
- const m=values.length,N=values[0].length,prior=SKIN_CURVATURE.angular[region],axial=SKIN_CURVATURE.femaleAxial,
+export function projectSkinBending(values:number[][],reference:number[][],upper:number[][],frames:SkinMembraneFrame[],region:BendingRegion,physicalLower?:number[][]):BendingReceipt {
+ const m=values.length,N=values[0].length,prior=region==='femaleLeg'?FEMALE_LEG_REFERENCE.curvature.angular:SKIN_CURVATURE.angular[region],axial=region==='femaleLeg'?FEMALE_LEG_REFERENCE.curvature.axial:SKIN_CURVATURE.femaleAxial,
   dir=frames.flatMap(f=>Array.from({length:N},(_,j)=>move(move([0,0,0],f.u,Math.cos(2*Math.PI*j/N)),f.v,Math.sin(2*Math.PI*j/N))));
- const original=values.flat(),x=original.slice(),ref=reference.flat(),hi=upper.flat(),cs:Constraint[]=[];
+ const original=values.flat(),ref=reference.flat(),hi=upper.flat(),floorArray=physicalLower?.flat()??original,
+  floorValues=floorArray.map((v,k)=>Math.max(.2,v)),x=original.map((v,k)=>clamp(v,floorValues[k],Math.max(floorValues[k],hi[k]))),
+  fidelity=original.slice(),cs:Constraint[]=[];
  const at=(i:number,j:number)=>i*N+(j+N)%N,P=(v:number[],k:number)=>move(frames[Math.floor(k/N)].p,dir[k],v[k]);
  function add(i:number,j:number,a:number,b:number,prevDist:number,nextDist:number,kind:'angular'|'axial'){
   const k=at(i,j),wa=nextDist/(prevDist+nextDist),wb=1-wa,normal=dir[k],center=frames[i].p;
@@ -43,8 +46,9 @@ export function projectSkinBending(values:number[][],reference:number[][],upper:
  // raise-only greedy alternate projection can amplify neighboring
  // corrections indefinitely when upper constraints conflict. Solve
  // the bounded quadratic piecewise energy by coordinate minimization
- // instead; previously added skin may relax, original anatomical
- // lower surface never decreases.
+ // instead; previously generated skin may relax inward only down to the
+ // actual measured support/normal-layer minimum. The old raise-only
+ // API remains for sections that have no independent physical floor.
  const link:{c:Constraint;coef:number}[][]=x.map(()=>[]);
  for(const c of cs){const [k,a,b]=c.indices,[u,v]=c.weights;link[k].push({c,coef:1});link[a].push({c,coef:-u});link[b].push({c,coef:-v});}
  let iterations=0,projectedConstraints=0;
@@ -56,9 +60,10 @@ export function projectSkinBending(values:number[][],reference:number[][],upper:
  for(let pass=0;pass<100;pass++){
   let change=0;iterations=pass+1;
   for(let h=0;h<x.length;h++){
-   const k=pass%2?h:x.length-1-h,old=x[k],floor=original[k],cap=Math.max(floor,hi[k]),terms=link[k].map(({c,coef})=>({c,coef,q:value(c)}));
+   const k=pass%2?h:x.length-1-h,old=x[k],floor=floorValues[k],cap=Math.max(floor,hi[k]),terms=link[k].map(({c,coef})=>({c,coef,q:value(c)}));
    if(cap-floor<1e-5)continue;
-   const derivative=(v:number)=>{let g=v-floor;for(const t of terms){const q=t.q+t.coef*(v-old),d=q>t.c.max?q-t.c.max:q<t.c.min?q-t.c.min:0;g+=penalty*t.coef*d;}return g;};
+   const derivative=(v:number)=>{let g=v-fidelity[k];for(const t of terms){const q=t.q+t.coef*(v-old),d=q>t.c.max?q-t.c.max:q<t.c.min?q-t.c.min:0;g+=penalty*t.coef*d;}return g;};
+   if(Math.abs(derivative(old))<1e-5)continue;
    let v=floor;
    if(derivative(floor)<-1e-6){
     let lo=floor,upper=Math.min(cap,Math.max(floor+1,old+1));
@@ -70,7 +75,7 @@ export function projectSkinBending(values:number[][],reference:number[][],upper:
   }
   if(change<.006)break;
  }
- let maxAdded=0,sum=0;for(let k=0;k<x.length;k++){const v=x[k]-original[k];maxAdded=Math.max(maxAdded,v);sum+=v;values[Math.floor(k/N)][k%N]=x[k];}
+ let maxAdded=0,maxRemoved=0,sum=0,added=0;for(let k=0;k<x.length;k++){const v=x[k]-original[k];maxAdded=Math.max(maxAdded,v);maxRemoved=Math.max(maxRemoved,-v);sum+=v;added+=Math.max(0,v);values[Math.floor(k/N)][k%N]=x[k];}
  const remaining=cs.reduce((n,c)=>Math.max(n,value(c)-c.max,c.min-value(c)),0);
- return {maxAddedMm:maxAdded,meanAddedMm:sum/x.length,projectedConstraints,remainingViolationMm:remaining,iterations};
+ return {maxAddedMm:maxAdded,meanAddedMm:added/x.length,maxRemovedMm:maxRemoved,meanSignedChangeMm:sum/x.length,projectedConstraints,remainingViolationMm:remaining,iterations};
 }

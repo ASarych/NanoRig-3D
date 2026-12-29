@@ -320,7 +320,7 @@ export function ringConstraint(r:AnatomyRig,s:SkinStation,id:string,side:Side|un
  }
  const y=s.p[1],body=r.body,joint=side?body[side]:undefined;
  const join=torso?(y>body.neckBase[1]-43||y<body.pelvis[1]+30):id.includes('.arm')?y>joint!.shoulder[1]-75:id.includes('.leg')?y>joint!.hip[1]-65:false;
- return {target,support,nominalSAT:sat,minimumSAT,skinNormal:skin,lower,upper:pubicUpper.some(Number.isFinite)?pubicUpper:undefined,navelTarget,anatomicalFeature,slopeLimit:join?1.1:.27,tensionScale:join?.55:1,curvatureRegion:torso?(r.params.sexProfile==='female'&&r.bodyInverse?'femaleTorso':'otherTorso'):id.includes('.arm')?'arm':id.includes('.leg')?'leg':undefined};
+ return {target,support,nominalSAT:sat,minimumSAT,skinNormal:skin,lower,upper:pubicUpper.some(Number.isFinite)?pubicUpper:undefined,navelTarget,anatomicalFeature,slopeLimit:join?1.1:.27,tensionScale:join?.55:1,curvatureRegion:torso?(r.params.sexProfile==='female'&&r.bodyInverse?'femaleTorso':'otherTorso'):id.includes('.arm')?'arm':id.includes('.leg')?(r.params.sexProfile==='female'&&r.bodyInverse?'femaleLeg':'leg'):undefined};
 }
 export interface SurfaceRingResult {skin:number[];fat:number[];inner:number[];fatMeanMm:number;skinMeanMm:number;maxSupportResidualMm:number;bendingReceipt?:BendingReceipt;}
 /** Numerical obstacle membrane solve in physical rest coordinates. The
