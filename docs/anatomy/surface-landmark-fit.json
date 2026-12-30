@@ -1,0 +1,265 @@
+{
+  "source": "ANSUR II 2012 adult military anthropometry; physical measurement protocol",
+  "male": {
+    "subjects": 4082,
+    "installations": 11,
+    "sourceSHA256": "0547aea0170e5293de519389981135e75803f02e6d40c77ace740decc0caac64",
+    "predictorMean": [
+      1756.2146006859382,
+      345.7332190102891
+    ],
+    "predictorRange01_99": [
+      [
+        1601.62,
+        1927.0
+      ],
+      [
+        295.0,
+        408.19000000000005
+      ]
+    ],
+    "targets": {
+      "crotchBelowTrochanter": {
+        "mean": 55.00073493385597,
+        "coefficients": [
+          0.027681447786131658,
+          0.0
+        ],
+        "model": "stature",
+        "wholeInstallationRMSE": {
+          "mean": 19.605584638396145,
+          "stature": 19.525486624038567,
+          "hipbreadth": 19.580985466420525,
+          "both": 19.52891465784508
+        },
+        "residual05_95": [
+          -32.70309676810891,
+          32.80343801037423
+        ],
+        "observed01_99": [
+          9.0,
+          101.0
+        ]
+      },
+      "waistAboveTrochanter": {
+        "mean": 155.55463008329255,
+        "coefficients": [
+          0.08925530606369471,
+          -0.057979101194499456
+        ],
+        "model": "both",
+        "wholeInstallationRMSE": {
+          "mean": 25.03417267299537,
+          "stature": 24.428829392662333,
+          "hipbreadth": 25.03763412489041,
+          "both": 24.41523503846697
+        },
+        "residual05_95": [
+          -43.12935243042207,
+          37.66718099594587
+        ],
+        "observed01_99": [
+          92.0,
+          209.0
+        ]
+      },
+      "chestAboveTrochanter": {
+        "mean": 390.18789808917205,
+        "coefficients": [
+          0.15126003203191005,
+          0.19650319050072082
+        ],
+        "model": "both",
+        "wholeInstallationRMSE": {
+          "mean": 27.753510463857157,
+          "stature": 24.983336772505325,
+          "hipbreadth": 26.36445720910212,
+          "both": 24.6013977256171
+        },
+        "residual05_95": [
+          -40.16377708984635,
+          40.72314739556429
+        ],
+        "observed01_99": [
+          325.81,
+          454.0
+        ]
+      },
+      "frontCrotchArc": {
+        "mean": 266.42626163645275,
+        "coefficients": [
+          0.0,
+          0.8026292164866395
+        ],
+        "model": "hipbreadth",
+        "wholeInstallationRMSE": {
+          "mean": 35.63073390937079,
+          "stature": 34.86812211441743,
+          "hipbreadth": 29.942032038383015,
+          "both": 29.962045149950594
+        },
+        "residual05_95": [
+          -47.29414031830701,
+          52.664878945397966
+        ],
+        "observed01_99": [
+          192.0,
+          352.0
+        ]
+      },
+      "backCrotchArc": {
+        "mean": 355.9174424301813,
+        "coefficients": [
+          0.12465592226937132,
+          0.31362778288277016
+        ],
+        "model": "both",
+        "wholeInstallationRMSE": {
+          "mean": 30.817803425743108,
+          "stature": 28.512752380710847,
+          "hipbreadth": 28.801190853271574,
+          "both": 27.6472972869789
+        },
+        "residual05_95": [
+          -45.76830014159809,
+          45.19766103586501
+        ],
+        "observed01_99": [
+          293.0,
+          427.0
+        ]
+      }
+    }
+  },
+  "female": {
+    "subjects": 1986,
+    "installations": 11,
+    "sourceSHA256": "ed7e800aa97a4d42f8286b988be2fe1883a2e789588169db959864b707d1757a",
+    "predictorMean": [
+      1628.4733131923465,
+      353.8368580060423
+    ],
+    "predictorRange01_99": [
+      [
+        1482.55,
+        1777.6000000000004
+      ],
+      [
+        293.0,
+        423.0
+      ]
+    ],
+    "targets": {
+      "crotchBelowTrochanter": {
+        "mean": 63.03373615307147,
+        "coefficients": [
+          -0.014203052458258838,
+          0.12969406275534423
+        ],
+        "model": "both",
+        "wholeInstallationRMSE": {
+          "mean": 16.240061483247292,
+          "stature": 16.24231963364708,
+          "hipbreadth": 15.973286126490148,
+          "both": 15.970756272916459
+        },
+        "residual05_95": [
+          -26.19922399521695,
+          26.57752525896893
+        ],
+        "observed01_99": [
+          27.0,
+          102.15000000000009
+        ]
+      },
+      "waistAboveTrochanter": {
+        "mean": 134.7980866062437,
+        "coefficients": [
+          0.13173318841251244,
+          -0.12804938116306644
+        ],
+        "model": "both",
+        "wholeInstallationRMSE": {
+          "mean": 23.067827507340315,
+          "stature": 21.946252202859892,
+          "hipbreadth": 23.08677157920017,
+          "both": 21.794729509558348
+        },
+        "residual05_95": [
+          -35.90007001787534,
+          33.88023942360492
+        ],
+        "observed01_99": [
+          79.85,
+          185.0
+        ]
+      },
+      "chestAboveTrochanter": {
+        "mean": 326.28549848942595,
+        "coefficients": [
+          0.20951106616072437,
+          -0.09476388656429995
+        ],
+        "model": "both",
+        "wholeInstallationRMSE": {
+          "mean": 28.81263338242579,
+          "stature": 26.05215407312723,
+          "hipbreadth": 28.672120593996713,
+          "both": 25.999041658680436
+        },
+        "residual05_95": [
+          -44.46492512226365,
+          41.19815778569395
+        ],
+        "observed01_99": [
+          255.85,
+          388.1500000000001
+        ]
+      },
+      "frontCrotchArc": {
+        "mean": 278.98237663645523,
+        "coefficients": [
+          0.0412790303475972,
+          0.5212549037610457
+        ],
+        "model": "both",
+        "wholeInstallationRMSE": {
+          "mean": 30.152434090610825,
+          "stature": 29.086031719054763,
+          "hipbreadth": 26.20602248017503,
+          "both": 26.102866943969833
+        },
+        "residual05_95": [
+          -44.083567366232145,
+          42.04005980284681
+        ],
+        "observed01_99": [
+          210.0,
+          348.0
+        ]
+      },
+      "backCrotchArc": {
+        "mean": 341.8580060422961,
+        "coefficients": [
+          0.12305824160778042,
+          0.2869697709128545
+        ],
+        "model": "both",
+        "wholeInstallationRMSE": {
+          "mean": 28.82575927648039,
+          "stature": 26.728106917856028,
+          "hipbreadth": 26.774368716137737,
+          "both": 25.789388320962782
+        },
+        "residual05_95": [
+          -42.33368288247945,
+          42.49358199733932
+        ],
+        "observed01_99": [
+          278.0,
+          408.0
+        ]
+      }
+    }
+  }
+}

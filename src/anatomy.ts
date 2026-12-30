@@ -1,10 +1,33 @@
+import {regionalMuscularity} from './bodyComposition.ts';
+import {solveBodyInverse,effectiveBodyParameters,inverseOsteometricTargets,refinePhysicalAxes,recordFinalSkeletalCalibration,type PhysicalAxes,type BodyInverseReceipt} from './bodyInverse.ts';
+import {faceMuscleField,faceMuscleSupportPoints} from './faceMuscles.ts';
+import {headCartilageFields,buildHeadCartilage} from './headCartilage.ts';
+import {headSkinReference,headMembraneFields,headMembraneSkinField,generatedHeadNeckSupport} from './headSkin.ts';
+import {cranialCavities,applyCranialCavities,applyMaxillaryAlveolar,mandibularCondyleField,temporalFossaField} from './cranialCavities.ts';
+import {hipLandmarks,type HipLandmarks} from './hip.ts';
+import {buildPatella,buildHyoid,type PatellaSpec,type HyoidSpec} from './kneeHyoid.ts';
+import {ankleTargets,talarEnvelope} from './ankle.ts';
+import {wristTargets} from './wrist.ts';
+import { footTargets, buildFoot, ankleHeight, footBoneMesh, type FootSpec } from './foot.ts';
+import { registerHand, type HandSpec } from './hand.ts';
+import { buildCraniovertebral, condyleField, foramenMagnumField, type CraniovertebralSpec } from './upperCervical.ts';
+import { buildShoulder, type ShoulderGirdle } from './shoulder.ts';
+import { buildSternum,type SternumSpec } from './sternum.ts';
+import { buildRibs,ribDemographics,type RibDemographics,type RibSpec } from './ribs.ts';
+import {solveStandingSpine,type StandingAlignmentReceipt} from './standingSpine.ts';
+import { vertebralChain, type VertebraSpec } from './spine.ts';
+import { pelvisAnchors, type PelvisAnchors } from './pelvis.ts';
+import { postcranialTargets, postcranialReference, longBoneDimensions, companionLongBones, jointSpan, vectorUnit, move, tibialRegistration, radialRegistration, femurHipWorld, type PostcranialMeasurements, type LongBoneSpec } from './postcranial.ts';
+import { mandibleTargets, placeMandible, type MandibleTargets } from './mandible.ts';
+import { cranialTargets, cranialResidual, maxillaryLandmarks, type CranialMeasurements } from './cranial.ts';
+
 // Bone-first craniofacial & post-cranial anatomy engine (v18).
 // Units: millimetres (mm), Y up, Z forward, X lateral (+X left, -X right).
 // Forward dependency pipeline:
 //   sexProfile + morphs -> skeletal dimensions -> landmarks -> bone -> muscle -> cartilage -> fat -> skin -> mesh & QA.
 
 export type SexProfile = 'male' | 'female';
-export type TissueLayer = 'skin' | 'bone' | 'muscle' | 'cartilage' | 'fat';
+export type TissueLayer = 'skin' | 'bone' | 'mandible' | 'cranium' | 'muscle' | 'cartilage' | 'fat';
 
 export const ANATOMY_MORPH_KEYS = [
   'breadth',
@@ -14,6 +37,9 @@ export const ANATOMY_MORPH_KEYS = [
   'ridge',
   'asymmetry',
   'jaw',
+  'jawSpan',
+  'ramus',
+  'jawDepth',
   'brow',
   'occiput',
   'temple',
@@ -23,6 +49,26 @@ export const ANATOMY_MORPH_KEYS = [
   'cheek',
   'adiposity',
   'muscleMass',
+  'glutealDevelopment',
+  'shoulderDevelopment',
+  'armDevelopment',
+  'chestDevelopment',
+  'backDevelopment',
+  'thighDevelopment',
+  'calfDevelopment',
+  'abdominalDevelopment',
+  'glutealAdiposity',
+  'femurLength',
+  'humerusLength',
+  'pelvicBreadth',
+  'shoulderBreadthControl',
+  'hipBreadthControl',
+  'acetabularVersion',
+  'acetabularInclination',
+  'spineReference',
+  'ribAge',
+  'ribWeight',
+  'costalArchAttachment',
 ] as const;
 
 export type AnatomyMorphKey = (typeof ANATOMY_MORPH_KEYS)[number];
@@ -36,6 +82,9 @@ export interface AnatomyParams {
   ridge: number;
   asymmetry: number;
   jaw: number;
+  jawSpan: number;
+  ramus: number;
+  jawDepth: number;
   brow: number;
   occiput: number;
   temple: number;
@@ -45,6 +94,38 @@ export interface AnatomyParams {
   cheek: number;
   adiposity: number;
   muscleMass: number;
+  muscleDevelopment:number; // 0..1, measured adult male natural development coordinate (separate normal residual)
+  glutealDevelopment:number;
+  shoulderDevelopment:number;
+  armDevelopment:number;
+  chestDevelopment:number;
+  backDevelopment:number;
+  thighDevelopment:number;
+  calfDevelopment:number;
+  abdominalDevelopment:number;
+  glutealAdiposity:number;
+  femurLength:number;
+  humerusLength:number;
+  pelvicBreadth:number;
+  shoulderBreadthControl:number; // conditional width residual if exterior direct profile active
+  hipBreadthControl:number;
+  acetabularVersion:number;
+  acetabularInclination:number;
+  spineReference:number;
+  ribAge:number;
+  ribWeight:number;
+  costalArchAttachment:number; // -1 free 8–10, 0 modal 8 joined / 9–10 free, +1 joined 8–10
+  chestCircumferenceMm:number; // 0 = source reference
+  waistCircumferenceMm:number;
+  hipCircumferenceMm:number;
+  bodyStatureMm:number; // 0 = conditional prior
+  bodyWeightKg:number; // 0 = conditional prior
+  bodyAgeYears:number; // 0 = adult source median in inverse mode
+  breastVolumeMl:number; // 0 = source-conditioned adult profile
+  breastProjectionMm:number; // 0 = source-conditioned forward projection
+  areolaDiameterMm:number; // 0 = source profile
+  nippleDiameterMm:number; // 0 = source profile
+  nippleProjectionMm:number; // 0 = source profile
   blink: number; // [0, 1]
   jawOpen: number; // [0, 1]
 }
@@ -58,6 +139,9 @@ export const DEFAULT_ANATOMY_PARAMS: AnatomyParams = {
   ridge: 0,
   asymmetry: 0,
   jaw: 0,
+  jawSpan: 0,
+  ramus: 0,
+  jawDepth: 0,
   brow: 0,
   occiput: 0,
   temple: 0,
@@ -67,9 +151,46 @@ export const DEFAULT_ANATOMY_PARAMS: AnatomyParams = {
   cheek: 0,
   adiposity: 0,
   muscleMass: 0,
+  muscleDevelopment:0,
+  glutealDevelopment:0,
+  shoulderDevelopment:0,
+  armDevelopment:0,
+  chestDevelopment:0,
+  backDevelopment:0,
+  thighDevelopment:0,
+  calfDevelopment:0,
+  abdominalDevelopment:0,
+  glutealAdiposity:0,
+  femurLength:0,
+  humerusLength:0,
+  pelvicBreadth:0,
+  shoulderBreadthControl:0,
+  hipBreadthControl:0,
+  acetabularVersion:0,
+  acetabularInclination:0,
+  spineReference:0,
+  ribAge:0,
+  ribWeight:0,
+  costalArchAttachment:0,
+  chestCircumferenceMm:0,
+  waistCircumferenceMm:0,
+  hipCircumferenceMm:0,
+  bodyStatureMm:0,
+  bodyWeightKg:0,
+  bodyAgeYears:0,
+  breastVolumeMl:0,
+  breastProjectionMm:0,
+  areolaDiameterMm:0,
+  nippleDiameterMm:0,
+  nippleProjectionMm:0,
   blink: 0,
   jawOpen: 0,
 };
+
+/** Example adult exterior target. Skeleton/tissues are conditioned
+ * automatically from all paired anthropometry and the other controls. */
+export const FEMALE_90_60_90_PARAMS:Partial<AnatomyParams>={sexProfile:'female',chestCircumferenceMm:900,waistCircumferenceMm:600,hipCircumferenceMm:900,breastProjectionMm:40,shoulderBreadthControl:-1,hipBreadthControl:1,glutealDevelopment:.75};
+export const FEMALE_85_55_93_PARAMS:Partial<AnatomyParams>={sexProfile:'female',chestCircumferenceMm:850,waistCircumferenceMm:550,hipCircumferenceMm:930,breastVolumeMl:310,breastProjectionMm:42,shoulderBreadthControl:-1,hipBreadthControl:1,glutealDevelopment:.72,glutealAdiposity:.25};
 
 export interface SexProfileSpec {
   id: SexProfile;
@@ -129,28 +250,28 @@ export const SEX_PROFILES: Record<SexProfile, SexProfileSpec> = {
   female: {
     id: 'female',
     label: 'Женский скелет',
-    statureMm: 1630,
-    headOriginY: 1540,
-    cranialScale: 0.935,
-    browStrength: 0.22,
-    jawWidthFactor: 0.86,
-    chinWidthFactor: 0.78,
-    gonialSoftness: 0.55,
-    malarLiftMm: 4.0,
-    orbitHeightFactor: 1.07,
-    orbitTiltBonus: 0.025,
-    noseProjFactor: 0.88,
-    noseWidthFactor: 0.89,
-    lipFullnessBonus: 1.4,
-    neckGracility: 0.82,
-    shoulderWidthMm: 362,
-    thoraxWidthMm: 268,
-    thoraxDepthMm: 192,
-    pelvisWidthMm: 302,
-    pelvisDepthMm: 204,
-    hipSpacingMm: 204,
+    statureMm: 1650,
+    headOriginY: 1555,
+    cranialScale: 0.925,
+    browStrength: 0.08,
+    jawWidthFactor: 0.80,
+    chinWidthFactor: 0.68,
+    gonialSoftness: 0.78,
+    malarLiftMm: 5.5,
+    orbitHeightFactor: 1.14,
+    orbitTiltBonus: 0.045,
+    noseProjFactor: 0.82,
+    noseWidthFactor: 0.80,
+    lipFullnessBonus: 2.6,
+    neckGracility: 0.78,
+    shoulderWidthMm: 342,
+    thoraxWidthMm: 256,
+    thoraxDepthMm: 184,
+    pelvisWidthMm: 318,
+    pelvisDepthMm: 210,
+    hipSpacingMm: 212,
     qAngleDeg: 16,
-    limbGracility: 0.84,
+    limbGracility: 0.80,
   },
 };
 
@@ -170,6 +291,9 @@ export interface OrbitSpec {
 
 export interface SideLandmarks {
   condyle: Vec3;
+  condylion: Vec3;
+  mentale: Vec3;
+  notch: Vec3;
   coronoid: Vec3;
   gonion: Vec3;
   body: Vec3;
@@ -228,6 +352,8 @@ export interface AnatomyRig {
   sx: number;
   sy: number;
   sz: number;
+  cranial: CranialMeasurements;
+  mandibular: MandibleTargets;
   jawWidthScale: number;
   jawAngleRad: number;
   orbit: OrbitSpec;
@@ -235,6 +361,12 @@ export interface AnatomyRig {
   right: SideLandmarks;
   midline: {
     nasion: Vec3;
+    basion: Vec3;
+    prosthion: Vec3;
+    infradentale: Vec3;
+    gnathion: Vec3;
+    pogonion: Vec3;
+    symphysis: Vec3;
     glabella: Vec3;
     noseTip: Vec3;
     subnasale: Vec3;
@@ -243,10 +375,32 @@ export interface AnatomyRig {
     menton: Vec3;
   };
   body: BodyJoints;
+  postcranial:PostcranialMeasurements;
+  longBones:LongBoneSpec[];
+  pairedBones:LongBoneSpec[];
+  pelvisAnatomy:PelvisAnchors;
+  vertebrae:VertebraSpec[];
+  ribDemographics:RibDemographics;
+  ribs:RibSpec[];
+  sternum:SternumSpec;
+  shoulderGirdle:{left:ShoulderGirdle;right:ShoulderGirdle};
+  craniovertebral:CraniovertebralSpec;
+  hands:{left:HandSpec;right:HandSpec};
+  feet:{left:FootSpec;right:FootSpec};
+  patellae:{left:PatellaSpec;right:PatellaSpec};
+  hyoid:HyoidSpec;
+  hips:{left:HipLandmarks;right:HipLandmarks};
+  statureReferenceMm:number;
+  statureProxyMm:number;
+  anthropometryStatureMm:number;
+  bodyInverse?:BodyInverseReceipt;
+  standingAlignment:StandingAlignmentReceipt;
 }
 
 export interface TissueSample {
   bone: number;
+  cranium: number;
+  mandible: number;
   muscle: number;
   cartilage: number;
   fat: number;
@@ -286,7 +440,16 @@ export function validateAnatomyParams(input: Partial<AnatomyParams> = {}): Anato
       throw new Error(`Anatomy morph "${key}" must be finite in [-1, 1], got ${v}`);
     }
   }
-  for (const key of ['blink', 'jawOpen'] as const) {
+  // Direct physical controls: zero selects a measured cohort reference.
+  // The numerical control limits are operational geometry bounds, not
+  // universal anatomical or clinical limits.
+  const direct={chestCircumferenceMm:[500,1500],waistCircumferenceMm:[500,1500],hipCircumferenceMm:[500,1500],bodyStatureMm:[1350,2000],bodyWeightKg:[35,180],bodyAgeYears:[18,83],breastVolumeMl:[148,500],breastProjectionMm:[20,60],areolaDiameterMm:[10,60],nippleDiameterMm:[2,20],nippleProjectionMm:[.1,20]} as const;
+  for(const key of Object.keys(direct) as (keyof typeof direct)[]){
+    const v=merged[key],[lo,hi]=direct[key];if(typeof v!=='number'||!Number.isFinite(v)||v!==0&&(v<lo||v>hi))throw new Error(`Physical anatomy control "${key}" must be 0 (auto) or in [${lo},${hi}], got ${v}`);
+  }
+  const areola=merged.areolaDiameterMm||(merged.sexProfile==='female'?40:24.7),nipple=merged.nippleDiameterMm||(merged.sexProfile==='female'?13:5);
+  if(nipple>=areola)throw new Error('Physical nipple diameter must be smaller than areola diameter');
+  for (const key of ['blink', 'jawOpen','muscleDevelopment'] as const) {
     const v = merged[key];
     if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 1) {
       throw new Error(`Anatomy control "${key}" must be finite in [0, 1], got ${v}`);
@@ -305,20 +468,43 @@ function rotateAroundCondyle(pt: Vec3, pivot: Vec3, angleRad: number): Vec3 {
   return [pt[0], pivot[1] + dy * c - dz * s, pivot[2] + dy * s + dz * c];
 }
 
+const rigSolveCache = new Map<string, AnatomyRig>();
+
 export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig {
-  const params = validateAnatomyParams(input);
+  const requested=validateAnatomyParams(input);
+  const cacheKey = JSON.stringify(requested);
+  const cached = rigSolveCache.get(cacheKey);
+  if (cached) return cached;
+  const bodyInverse=solveBodyInverse(requested);
+  const base=assembleAnatomyRig(requested,bodyInverse,undefined,true);
+  if(!bodyInverse){
+    if(rigSolveCache.size>24)rigSolveCache.clear();
+    rigSolveCache.set(cacheKey,base);
+    return base;
+  }
+  const physicalAxes=refinePhysicalAxes(requested,base,bodyInverse),next=assembleAnatomyRig(requested,bodyInverse,physicalAxes,false);
+  recordFinalSkeletalCalibration(next);
+  if(rigSolveCache.size>24)rigSolveCache.clear();
+  rigSolveCache.set(cacheKey,next);
+  return next;
+}
+function assembleAnatomyRig(requested:AnatomyParams,bodyInverse?:BodyInverseReceipt,physicalAxes?:PhysicalAxes,fastPass=false):AnatomyRig{
+  const params=effectiveBodyParameters(requested,bodyInverse);
   const profile = SEX_PROFILES[params.sexProfile];
   const cs = profile.cranialScale;
 
-  // Coupled cranial dimensions (from DEPENDENCIES.md & skull_morphology_v12)
-  const sx = cs * (1 + 0.1 * params.breadth - 0.035 * params.length);
-  const sy = cs * (1 + 0.09 * params.vault - 0.025 * params.breadth);
-  const sz = cs * (1 + 0.11 * params.length - 0.04 * params.breadth);
+  // Direct physical control values; conditional craniofacial dimensions come from osteometry.
+  const cranial = cranialTargets(params.sexProfile, params);
+  const sx = cranial.XCB / 140; // XCB = max cranial breadth; proxy vault has 70 mm half-width.
+  const sy = cranial.BBH / 134; // BBH is basion-bregma, not overall vault height.
+  const sz = cranial.GOL / 183; // GOL is glabella-occiput, not a pure sagittal extent.
+  // DKB = medial span, EKB = outer span. Projection assumes coplanar symmetric rims.
+  // OBB (oblique caliper breadth) retained as a distinct target; not silently equated.
 
   const orbit: OrbitSpec = {
-    separation: 66 * sx,
-    width: 40 * sx,
-    height: 33 * (1 + 0.04 * params.vault) * profile.orbitHeightFactor * cs,
+    separation: (cranial.EKB + cranial.DKB) / 2,
+    width: (cranial.EKB - cranial.DKB) / 2,
+    height: cranial.OBH,
     depth: 38 * sz,
     radius: 12 * cs,
     z: 71.5 * sz,
@@ -333,42 +519,47 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
     throw new Error('Orbital constraint violated: globe does not fit inside orbit');
   }
 
-  const jawWidthScale = profile.jawWidthFactor * (1 + 0.12 * params.jaw);
-  const chinZShift = (7 * params.jaw - 2.5 * profile.gonialSoftness) * sz;
-  const midfaceShiftZ = (7 * params.midface + 2 * params.jaw) * sz;
-  const jawAngleRad = params.jawOpen * 0.28; // up to ~16° physiological opening
+  const mandibular = mandibleTargets(params.sexProfile,params);
+  const jawWidthScale = mandibular.gonialSpan / 100.19101189376161;
+  cranial.BPL += cranialResidual('BPL', params.midface);
+  const nasion: Vec3 = [0, -16 * sy, (71 + 1.6 * profile.browStrength) * sz];
+  const { basion, prosthion } = maxillaryLandmarks(nasion, cranial, sy, sz);
+  const midfaceShiftZ = prosthion[2] - 59.5 * sz;
+  const jawAngleRad = params.jawOpen * 0.28; // provisional hinge-only range
+  const jawThickness = (1 - 0.14 * profile.gonialSoftness) * cs;
+  const pivot: Vec3 = [0,-28 * sy,-8 * sz];
+  const top: Vec3 = [0,pivot[1]+7.5*jawThickness,pivot[2]];
+  const { place } = placeMandible(mandibular,top,prosthion,pivot,jawAngleRad);
+  const ml = mandibular.landmarks;
+  const infradentale = place(ml.infradentale);
+  const gnathion = place(ml.gnathion);
+  const pogonion = place(ml.pogonion);
+  const symphysis = place(ml.symphysis);
 
   const buildSide = (side: -1 | 1): SideLandmarks => {
-    const condyle: Vec3 = [side * 54 * sx, -28 * sy, -8 * sz];
-    const coronoidBase: Vec3 = [side * 46 * sx * (0.94 + 0.06 * jawWidthScale), -45 * sy, 16 * sz];
-    const gonionBase: Vec3 = [
-      side * 52 * sx * jawWidthScale,
-      (-90 + 4.5 * profile.gonialSoftness) * sy,
-      (3 + 2.5 * profile.gonialSoftness) * sz,
-    ];
-    const bodyBase: Vec3 = [side * 34 * sx * jawWidthScale, -106 * sy, 42 * sz + 0.45 * chinZShift];
-    const chinBase: Vec3 = [
-      side * 12.5 * sx * profile.chinWidthFactor * (1 + 0.1 * params.jaw),
-      -111 * sy,
-      64 * sz + chinZShift,
-    ];
-    const coronoid = rotateAroundCondyle(coronoidBase, condyle, jawAngleRad);
-    const gonion = rotateAroundCondyle(gonionBase, condyle, jawAngleRad);
-    const body = rotateAroundCondyle(bodyBase, condyle, jawAngleRad);
-    const chin = rotateAroundCondyle(chinBase, condyle, jawAngleRad);
+    const condyle: Vec3 = [side * mandibular.condylarSpan/2,pivot[1],pivot[2]];
+    const condylion = place([mandibular.condylarSpan/2,0,0],side);
+    const coronoid = place(ml.coronion,side);
+    const gonion = place(ml.gonion,side);
+    const mentale = place(ml.mentale,side);
+    const notch = place(ml.notch,side);
+    // Body/chin sweep centers are engineering offsets from measured surface landmarks.
+    const body = place([Math.max(4,ml.mentale[0]-3*cs),ml.mentale[1]-6*cs,ml.mentale[2]-5*cs],side);
+    const chin = place([12.5*cs*profile.chinWidthFactor,(ml.gnathion[1]+ml.pogonion[1])/2+5*cs,
+      (ml.gnathion[2]+ml.pogonion[2])/2-5*cs],side);
 
     const zygoma: Vec3 = [
-      side * (57 + 4.5 * params.cheek) * sx,
+      side * (cranial.ZYB / 2 - 8.2 * cs + 4.5 * params.cheek * sx),
       (-32 + profile.malarLiftMm + 2.5 * params.cheek) * sy,
       (48 + 3.5 * params.cheek + 0.35 * midfaceShiftZ / Math.max(sz, 0.5)) * sz,
     ];
     const temple: Vec3 = [side * (58 + 3.5 * params.temple) * sx, 20 * sy, -8 * sz];
     const mastoid: Vec3 = [side * 54 * sx, -42 * sy, -30 * sz];
-    const upperAlveolar: Vec3 = [side * 33 * sx, -66 * sy, 62 * sz + midfaceShiftZ * 0.65];
+    const upperAlveolar: Vec3 = [side * 33 * sx, prosthion[1] + 17 * sy, prosthion[2] + 2.5 * sz];
     const mouthCornerBase: Vec3 = [
       side * (24 * (1 + 0.07 * params.jaw + 0.05 * params.midface)) * sx,
-      -83 * sy,
-      73 * sz + midfaceShiftZ * 0.55,
+      prosthion[1],
+      prosthion[2] + 13.5 * sz,
     ];
     const mouthCorner = rotateAroundCondyle(mouthCornerBase, condyle, jawAngleRad * 0.35);
 
@@ -384,6 +575,9 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
     ];
     return {
       condyle,
+      condylion,
+      mentale,
+      notch,
       coronoid,
       gonion,
       body,
@@ -405,72 +599,161 @@ export function solveAnatomyRig(input: Partial<AnatomyParams> = {}): AnatomyRig 
   const noseLen = (1 + 0.11 * params.nose + 0.04 * params.midface) * sy;
   const glabellaZ = (74 + 4.2 * profile.browStrength + 4.5 * params.brow) * sz;
 
-  const nasion: Vec3 = [0, -16 * sy, (71 + 1.6 * profile.browStrength) * sz];
   const glabella: Vec3 = [0, 0 * sy, glabellaZ];
   const noseTip: Vec3 = [0, (-16 - 37 * noseLen / sy) * sy, 71 * sz + noseProj];
   const subnasale: Vec3 = [0, -60 * sy, 72 * sz + midfaceShiftZ * 0.6];
-  const upperLip: Vec3 = [0, -76 * sy, 77 * sz + midfaceShiftZ * 0.55 + profile.lipFullnessBonus * cs];
-  const lowerLipBase: Vec3 = [0, -88 * sy, 75 * sz + chinZShift * 0.45 + profile.lipFullnessBonus * cs];
-  const lowerLip = rotateAroundCondyle(lowerLipBase, [0, -28 * sy, -8 * sz], jawAngleRad * 0.85);
-  const menton = rotateAroundCondyle([0, -114 * sy, 66 * sz + chinZShift], [0, -28 * sy, -8 * sz], jawAngleRad);
+  const upperLip: Vec3 = [0, prosthion[1] + 7 * sy, prosthion[2] + 17.5 * sz + profile.lipFullnessBonus * cs];
+  const lowerLipBase: Vec3 = place(ml.infradentale,1,0);
+  // Lip thickness remains a tissue prior; the lower lip follows the lower alveolar landmark.
+  lowerLipBase[1] -= 6 * sy;
+  lowerLipBase[2] += 12 * sz + profile.lipFullnessBonus * cs;
+  const lowerLip = rotateAroundCondyle(lowerLipBase,pivot,jawAngleRad * 0.85);
+  const menton = gnathion;
 
-  // Full-body post-cranial skeleton in mm (floor Y = 0)
-  const hScale = profile.statureMm / 1755;
-  const pelvisY = 920 * hScale;
-  const kneeY = 485 * hScale;
-  const ankleY = 78 * hScale;
-  const shoulderY = 1435 * hScale;
-  const neckBaseY = 1470 * hScale;
-  const qTan = Math.tan((profile.qAngleDeg * Math.PI) / 180);
-  const hipHalf = profile.hipSpacingMm * 0.5;
-  // Femur converges inward from greater trochanter/hip toward knee according to Q-angle
-  const kneeHalf = Math.max(76 * hScale, hipHalf - (pelvisY - kneeY) * qTan * 0.22);
-  const ankleHalf = kneeHalf * 0.94;
-  const shoulderHalf = profile.shoulderWidthMm * 0.5;
-  const iliacHalf = profile.pelvisWidthMm * 0.5;
+  // Physical long-bone measurements; axial end-to-end extent is distinct from joint centers.
+  const postcranial=physicalAxes?inverseOsteometricTargets(params,physicalAxes):postcranialTargets(params.sexProfile,params);
+  const reference=postcranialReference(params.sexProfile);
+  const long=longBoneDimensions(postcranial,params.sexProfile);
+  const hScale=profile.statureMm/1755; // torso/head/foot sizing only, not limb lengths
+  const pelvisScale=postcranial.BIB/reference.BIB;
+  const pelvisAnatomy=pelvisAnchors(profile.id,postcranial,params.acetabularVersion,params.acetabularInclination,bodyInverse?.pelvisSuperiorHeightMm);
+  const hipHalf=pelvisAnatomy.hip[0]; // source H-point, scaled through measured independent pelvic dimensions.
+  // The previous pose implied 16/25.5 mm lateral offsets. Preserve that as a pose prior,
+  // not the quadriceps Q-angle, which requires ASIS, patella and tibial tuberosity.
+  const legacyKneeHalf=Math.max(35,hipHalf-(profile.id==='male'?16:25.5)*pelvisScale);
+  // Separate adult skeletal stature reference for source regressions. This
+  // is Ruff 2012 European Holocene femur maximum length RMA, not geometry
+  // and not a measurement of this generated character's external height.
+  const statureReferenceMm=(params.sexProfile==='male'?428.5:435.6)+2.72*postcranial.FML;
+  const anthropometryStatureMm=bodyInverse?.predicted.stature??statureReferenceMm;
+  const wristT=wristTargets(params.sexProfile,postcranial.RML,reference.RML,anthropometryStatureMm);
+  long.radius.wrist={t:wristT};long.radius.distalOffset=wristT.radiusOffset;long.radius.distalDiameters=[wristT.grossWidth,wristT.cut[0][1]];
+  const footDimensions=footTargets(params.sexProfile,anthropometryStatureMm,postcranial.FML,postcranial.TML);
+  const ankleT=ankleTargets(params.sexProfile,postcranial.TML,reference.TML,footDimensions.talus[1]);
+  long.tibia.ankle={t:ankleT};long.tibia.distalOffset=ankleT.medialTip;
+  long.tibia.distalDiameters=[ankleT.tibWidth,ankleT.tibDepth];
+  const ankleY=ankleHeight(footDimensions,long.tibia.distalOffset);
+  // Direct-profile preferred quiet stance: heel centers 170 mm (McIlroy & Maki, 262 adults).
+  const heelShift=bodyInverse?buildFoot(params.sexProfile,1,footDimensions,[0,ankleY,-10*hScale]).heel[0]:0,
+    ankleHalf=bodyInverse?85-heelShift:legacyKneeHalf*.94,
+    kneeHalf=bodyInverse?hipHalf+(ankleHalf-hipHalf)*jointSpan(long.femur)/(jointSpan(long.femur)+jointSpan(long.tibia)+long.femur.distalOffset+long.tibia.proximalOffset+5):legacyKneeHalf;
+  // The knee rotation center is inside the distal femoral condyles. The
+  // tibial plateau is below the physical femoral surface by a reference gap.
+  const femY=Math.sqrt(jointSpan(long.femur)**2-(hipHalf-kneeHalf)**2-(14*hScale)**2);
+  const femAxis=vectorUnit([kneeHalf-hipHalf,-femY,14*hScale]);
+  const kneeProxy:LongBoneSpec={id:'left.femur',name:'femur',proximal:move([0,0,0],femAxis,-jointSpan(long.femur)),distal:[0,0,0],...long.femur};
+  let kneeSpan=jointSpan(long.tibia)+long.femur.distalOffset+long.tibia.proximalOffset+5;
+  let kneeY=0,tibiaRegistrationOffset=0;
+  for(let i=0;i<8;i++){
+    kneeY=ankleY+Math.sqrt(kneeSpan**2-(kneeHalf-ankleHalf)**2-(18*hScale)**2);
+    const tibAxis=vectorUnit([ankleHalf-kneeHalf,ankleY-kneeY,-18*hScale]);
+    tibiaRegistrationOffset=tibialRegistration(kneeProxy,tibAxis,params.sexProfile,long.tibia.proximalOffset,long.tibia.tibialPlateau!.referenceY).offset;
+    kneeSpan=jointSpan(long.tibia)+tibiaRegistrationOffset;
+  }
+  const pelvisY=kneeY+Math.sqrt(jointSpan(long.femur)**2-(hipHalf-kneeHalf)**2-(14*hScale)**2);
 
-  const buildBodySide = (side: -1 | 1) => ({
-    clavicleEnd: [side * (shoulderHalf * 0.92), shoulderY + 26 * hScale, 18 * hScale] as Vec3,
-    shoulder: [side * shoulderHalf, shoulderY, -8 * hScale] as Vec3,
-    elbow: [side * (shoulderHalf + 78 * hScale), 1125 * hScale, -6 * hScale] as Vec3,
-    wrist: [side * (shoulderHalf + 130 * hScale), 875 * hScale, 16 * hScale] as Vec3,
-    hand: [side * (shoulderHalf + 150 * hScale), 765 * hScale, 24 * hScale] as Vec3,
-    iliacCrest: [side * iliacHalf, pelvisY + 72 * hScale, -4 * hScale] as Vec3,
-    hip: [side * hipHalf, pelvisY, -6 * hScale] as Vec3,
-    trochanter: [side * (hipHalf + 34 * hScale), pelvisY - 12 * hScale, -10 * hScale] as Vec3,
-    knee: [side * kneeHalf, kneeY, 8 * hScale] as Vec3,
-    ankle: [side * ankleHalf, ankleY, -10 * hScale] as Vec3,
-    heel: [side * ankleHalf, 22 * hScale, -46 * hScale] as Vec3,
-    toe: [side * ankleHalf, 16 * hScale, 150 * hScale] as Vec3,
-  });
-
-  const body: BodyJoints = {
-    pelvis: [0, pelvisY, -8 * hScale],
-    sacrum: [0, pelvisY + 28 * hScale, -34 * hScale],
-    lumbar: [0, 1085 * hScale, 2 * hScale],
-    thoraxLow: [0, 1185 * hScale, -16 * hScale],
-    thoraxMid: [0, 1305 * hScale, -24 * hScale],
-    thoraxTop: [0, 1415 * hScale, -18 * hScale],
-    neckBase: [0, neckBaseY, -12 * hScale],
-    headOrigin: [0, profile.headOriginY, 0],
-    left: buildBodySide(1),
-    right: buildBodySide(-1),
+  const pelvicWorld=(p:Vec3,side=1):Vec3=>[side*p[0],pelvisY+p[1],-6*hScale+p[2]];
+  const sacrumTop:Vec3=pelvicWorld(pelvisAnatomy.points[177].map((v,i)=>(v+pelvisAnatomy.points[216][i])/2) as Vec3);
+  const template=vertebralChain(params.spineReference,sacrumTop,params.sexProfile,undefined,undefined,bodyInverse?.spineAxialScale??1),
+    standing=solveStandingSpine(template,pelvicWorld(pelvisAnatomy.points[177]),pelvicWorld(pelvisAnatomy.points[216]),[0,pelvisY,-6*hScale],params.sexProfile,bodyInverse?.predicted.ageYears??40),
+    vertebrae=standing.vertebrae;
+  // Actual balanced standing joint chain; no carried-over translation of
+  // the upper thorax from a recumbent disc wedge construction.
+  const vc=(id:string)=>vertebrae.find(v=>v.id===id)!.center;
+  const neckBaseY=vc('C7')[1];
+  const craniovertebral=buildCraniovertebral(params.sexProfile,vertebrae.find(v=>v.id==='C3')!,basion);
+  const headOrigin=craniovertebral.headOrigin;
+  const statureProxyMm=profile.statureMm+(headOrigin[1]-profile.headOriginY);
+  const ribDemo=ribDemographics(params.sexProfile,params.ribAge,params.ribWeight,anthropometryStatureMm);
+  const ribs=buildRibs(vertebrae,ribDemo);
+  const sternum=buildSternum(params.sexProfile,ribs);
+  const shoulderGirdle={
+    left:buildShoulder(params.sexProfile,1,anthropometryStatureMm,sternum,postcranial.HHD,bodyInverse?.predicted.biacromialbreadth,params.shoulderBreadthControl,undefined),
+    right:buildShoulder(params.sexProfile,-1,anthropometryStatureMm,sternum,postcranial.HHD,bodyInverse?.predicted.biacromialbreadth,params.shoulderBreadthControl,undefined),
   };
+  const buildBodySide=(side:-1|1)=>{
+    const g=side===1?shoulderGirdle.left:shoulderGirdle.right;
+    const shoulder=g.humeralCenter;
+    const elbow=move(shoulder,vectorUnit([side*78,-310,2]),jointSpan(long.humerus));
+    const foreAxis=vectorUnit([side*52,-250,22]);
+    const humerus:LongBoneSpec={id:side===1?'left.humerus':'right.humerus',name:'humerus',proximal:shoulder,distal:elbow,...long.humerus};
+    const radialHead=radialRegistration(humerus,foreAxis,long.radius.proximalOffset).head;
+    const wrist=move(radialHead,foreAxis,jointSpan(long.radius));
+    return {
+      clavicleEnd:g.clavicle.ac,
+      shoulder,elbow,wrist,hand:move(wrist,[side*20,-110,8],hScale),
+      iliacCrest:pelvicWorld(pelvisAnatomy.crest,side),
+      hip:[side*hipHalf,pelvisY,-6*hScale] as Vec3,
+      trochanter:[side*(hipHalf+34*hScale),pelvisY-12*hScale,-10*hScale] as Vec3,
+      knee:[side*kneeHalf,kneeY,8*hScale] as Vec3,
+      ankle:[side*ankleHalf,ankleY,-10*hScale] as Vec3,
+      heel:[side*ankleHalf,22*hScale,-46*hScale] as Vec3,
+      toe:[side*ankleHalf,16*hScale,150*hScale] as Vec3,
+    };
+  };
+  const body:BodyJoints={
+    pelvis:[0,pelvisY,-8*hScale],
+    sacrum:pelvicWorld(pelvisAnatomy.sacralBody),
+    lumbar:vc('L3'),
+    thoraxLow:vc('T12'),
+    thoraxMid:vc('T6'),
+    thoraxTop:vc('T1'),
+    neckBase:vc('C7'),
+    headOrigin,
+    left:buildBodySide(1),right:buildBodySide(-1),
+  };
+  const longBones:LongBoneSpec[]=[];
+  for(const side of ['left','right'] as const){
+    const j=body[side];
+    longBones.push(
+      {id:side+'.femur',name:'femur',proximal:j.hip,distal:j.knee,...long.femur,knee:{...long.femur.knee!,side:side==='left'?1:-1}},
+      {id:side+'.tibia',name:'tibia',proximal:move(j.knee,vectorUnit(j.ankle.map((p,i)=>p-j.knee[i]) as Vec3),tibiaRegistrationOffset),distal:j.ankle,...long.tibia},
+      {id:side+'.humerus',name:'humerus',proximal:j.shoulder,distal:j.elbow,...long.humerus},
+      {id:side+'.radius',name:'radius',proximal:move(j.wrist,vectorUnit([side==='left'?52:-52,-250,22]),-jointSpan(long.radius)),distal:j.wrist,...long.radius},
+    );
+  }
 
-  return {
+  const hipSide=(side:'left'|'right')=>{
+    const b=longBones.find(b=>b.id===side+'.femur')!,h=hipLandmarks(b.hip!,jointSpan(b));
+    body[side].trochanter=femurHipWorld(b,h.gt);return h;
+  };
+  const hips={left:hipSide('left'),right:hipSide('right')};
+  const pairedBones=companionLongBones(longBones,params.sexProfile);
+  const kneeSide=(side:'left'|'right')=>buildPatella(params.sexProfile,side==='left'?1:-1,longBones.find(b=>b.id===side+'.femur')!,longBones.find(b=>b.id===side+'.tibia')!,reference.FEB);
+  const patellae={left:kneeSide('left'),right:kneeSide('right')};
+  const hyoid=buildHyoid(params.sexProfile,vertebrae.find(v=>v.id==='C3')!);
+  const handSide=(side:'left'|'right')=>registerHand(params.sexProfile,side==='left'?1:-1,anthropometryStatureMm,longBones.find(b=>b.id===side+'.radius')!,pairedBones.find(b=>b.id===side+'.ulna')!,params.age);
+  const hands={left:handSide('left'),right:handSide('right')};
+  body.left.hand=hands.left.registration.mcp[2];body.right.hand=hands.right.registration.mcp[2];
+  const feet={left:buildFoot(params.sexProfile,1,footDimensions,body.left.ankle),right:buildFoot(params.sexProfile,-1,footDimensions,body.right.ankle)};
+  for(const side of ['left','right'] as const){
+    const b=feet[side].bones.find(b=>b.id.endsWith('.talus'))!,m=footBoneMesh(b);
+    const key=JSON.stringify([params.sexProfile,footDimensions.talus,footDimensions.tch,footDimensions.external]);
+    const surface=talarEnvelope(m.positions,m.indices,body[side].ankle,side==='left'?1:-1,key);
+    for(const a of [...longBones,...pairedBones])if(a.id.startsWith(side+'.')&&a.ankle)a.ankle={t:a.ankle.t,surface,origin:body[side].ankle};
+    body[side].heel=feet[side].heel;
+    body[side].toe=feet[side].tip.reduce((a,b)=>a[2]>b[2]?a:b);
+  }
+
+  const rig:AnatomyRig={
     params,
     profile,
     sx,
     sy,
     sz,
+    cranial,
+    mandibular,
     jawWidthScale,
     jawAngleRad,
     orbit,
     left,
     right,
-    midline: { nasion, glabella, noseTip, subnasale, upperLip, lowerLip, menton },
-    body,
+    midline: { nasion, basion, prosthion, infradentale, gnathion, pogonion, symphysis, glabella, noseTip, subnasale, upperLip, lowerLip, menton },
+    body,postcranial,longBones,pairedBones,pelvisAnatomy,vertebrae,statureProxyMm,ribDemographics:ribDemo,ribs,sternum,shoulderGirdle,craniovertebral,statureReferenceMm,anthropometryStatureMm,bodyInverse,standingAlignment:standing.alignment,hands,feet,patellae,hyoid,hips,
   };
+  orbit.depth=cranialCavities(rig).orbit.depth;
+  if(orbit.depth<2*orbit.radius)throw new Error('Fitted orbital depth cannot contain the globe');
+  return rig;
 }
 
 // --- Smooth SDF Primitives (negative inside, mm) ---
@@ -522,15 +805,34 @@ function sdSegment(
   return Math.hypot(dx, dy, dz) - (r0 + (r1 - r0) * t);
 }
 
-function orbitAperture(dx: number, orbit: OrbitSpec, blink: number): [number, number] {
-  const a = Math.min(0.36 * orbit.width, 0.94 * orbit.radius);
-  const q = Math.max(-1, Math.min(1, dx / a));
-  const arch = Math.pow(Math.max(0, 1 - q * q), 0.85);
-  const center = orbit.tilt * dx;
-  const meeting = -0.06 * orbit.height * arch;
-  const hi = center + 0.19 * orbit.height * arch * (1 - blink) + meeting * blink;
-  const lo = center - 0.12 * orbit.height * arch * (1 - blink) + meeting * blink;
-  return [hi, lo];
+// Flattened muscle belly along a skeletal attachment axis; thickness is lateral,
+// width lies in the sagittal plane. Tendon ends taper independently of belly width.
+function sdMuscleBelly(px: number, py: number, pz: number, a: Vec3, b: Vec3,
+  thickness: number, width: number, tendon: number): number {
+  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+  const length = Math.hypot(dx, dy, dz);
+  if (length < 1e-6) return Math.hypot(px-a[0], py-a[1], pz-a[2]) - tendon;
+  const ux = dx/length, uy = dy/length, uz = dz/length;
+  const lateral = Math.hypot(uy, uz);
+  if (lateral < 1e-6) return sdSegment(px, py, pz, a, b, tendon, tendon);
+  const vx = lateral, vy = -ux*uy/lateral, vz = -ux*uz/lateral;
+  const wx = 0, wy = uz/lateral, wz = -uy/lateral;
+  const x = px-a[0], y = py-a[1], z = pz-a[2];
+  const along = x*ux+y*uy+z*uz;
+  const t = Math.max(0, Math.min(1, along/length));
+  const belly = Math.sin(Math.PI*t);
+  const rt = tendon+(thickness-tendon)*belly;
+  const rw = tendon+(width-tendon)*belly;
+  const q = Math.hypot((x*vx+y*vy+z*vz)/rt, (x*wx+y*wy+z*wz)/rw,
+    (along-t*length)/tendon);
+  return (q-1)*Math.min(rt,rw,tendon);
+}
+
+function orbitAperture(dx:number,orbit:OrbitSpec,blink:number,sex:SexProfile):[number,number,number] {
+  // Adult palpebral fissure: softer, slightly taller almond aperture on female profile
+  const a=Math.min((sex==='male'?27:27.4)/2,orbit.width*.44),height=sex==='male'?8.2:9.5;
+  const q=Math.max(-1,Math.min(1,dx/a)),arch=Math.pow(Math.max(0,1-q*q),.68),center=orbit.tilt*dx,meeting=-.06*height*arch;
+  return [center+height*.60*arch*(1-blink)+meeting*blink,center-height*.40*arch*(1-blink)+meeting*blink,a];
 }
 
 // Inverse cranial vault warp (matching skull_morphology_v12 & DEPENDENCIES.md)
@@ -557,12 +859,65 @@ function inverseVaultCoords(
   return [X * sx, Y * sy, Z * sz];
 }
 
-// Evaluates all 5 separate tissue fields at head-local coordinates (px, py, pz) in mm.
-export function evaluateTissuesLocal(px: number, py: number, pz: number, rig: AnatomyRig): TissueSample {
-  const { params, profile, sx, sy, sz, orbit, left, right, midline } = rig;
+function ramusField(px:number,py:number,pz:number,condyle:Vec3,coronoid:Vec3,gonion:Vec3,jt:number,cs:number){
+  const u=vectorUnit(gonion.map((v,i)=>v-condyle[i]) as Vec3);
+  const neck=move(condyle,u,10*cs);
+  // Coronion is a measured process tip, not the center of a sphere.
+  const towardGonion=vectorUnit(gonion.map((v,i)=>v-coronoid[i]) as Vec3);
+  const tipCenter=move(coronoid,towardGonion,6*jt);
+  return smin(sdSegment(px,py,pz,neck,gonion,4.5*jt,9.5*jt),
+    sdSegment(px,py,pz,tipCenter,gonion,6*jt,8.5*jt),3*cs);
+}
+const ramusSweepCache=new WeakMap<AnatomyRig,{condyle:Vec3;coronoid:Vec3;gonion:Vec3}[]>();
+function infratemporalClearance(bone:number,px:number,py:number,pz:number,rig:AnatomyRig,jt:number){
+  const c=rig.left.condyle,ax=Math.abs(px),cs=rig.profile.cranialScale;
+  // The coronoid and anterior ramus pass MEDIAL to the zygomatic arch.
+  // The old solid sphenoid blocked this corridor. Cut the invariant
+  // sweep of the actual measured ramus, not whichever pose is visible.
+  if(bone>3||ax<Math.min(c[0],rig.left.coronoid[0])-16||ax>c[0]+16||
+     py>c[1]+3||py<c[1]-75||pz<c[2]-18||pz>c[2]+65)return bone;
+  // Below the condylar head the posterior neck/ramus also needs
+  // clearance. Preserve the measured anterior/posterior TMJ cardinal
+  // support at the actual head center and above it.
+  if(pz<c[2]+2&&py>c[1]-4)return bone;
+  let sweep=ramusSweepCache.get(rig);
+  if(!sweep){
+    const cor=rotateAroundCondyle(rig.left.coronoid,c,-rig.jawAngleRad);
+    const go=rotateAroundCondyle(rig.left.gonion,c,-rig.jawAngleRad);
+    sweep=[0,.07,.14,.21,.28].map(a=>({condyle:c,coronoid:rotateAroundCondyle(cor,c,a),gonion:rotateAroundCondyle(go,c,a)}));
+    ramusSweepCache.set(rig,sweep);
+  }
+  let d=Infinity;
+  for(const q of sweep)d=Math.min(d,ramusField(ax,py,pz,q.condyle,q.coronoid,q.gonion,jt,cs));
+  // The regional 1.5 mm clearance is a geometric prior, not a TMJ
+  // measurement; the actual TMJ fossa uses its own primary evidence.
+  return Math.max(bone,1.5-d);
+}
+
+const maxillaryJawCache=new WeakMap<AnatomyRig,{gonion:Vec3;body:Vec3;chin:Vec3}>();
+function posteriorAlveolarClearance(bone:number,x:number,y:number,z:number,rig:AnatomyRig,jt:number){
+  const p=rig.midline.prosthion,ax=Math.abs(x),cs=rig.profile.cranialScale;
+  // Independent maxillary and mandibular osteometry can disagree
+  // near the posterior alveolar region. Keep the anterior prosthion
+  // and upper MAB construction; trim only the lower posterior body
+  // against the actual neutral lower mandibular sweep.
+  if(bone>3||ax<11||y>p[1]+7||z<p[2]-62||z>p[2]-12)return bone;
+  let q=maxillaryJawCache.get(rig);
+  if(!q){
+    const l=rig.left,c=l.condyle;
+    q={gonion:rotateAroundCondyle(l.gonion,c,-rig.jawAngleRad),body:rotateAroundCondyle(l.body,c,-rig.jawAngleRad),
+      chin:rotateAroundCondyle(l.chin,c,-rig.jawAngleRad)};maxillaryJawCache.set(rig,q);
+  }
+  const lower=smin(sdSegment(ax,y,z,q.gonion,q.body,9.5*jt,10.5*jt),
+    sdSegment(ax,y,z,q.body,q.chin,10.5*jt,9.5*jt),4*cs);
+  const local=Math.min(1.2-lower,p[1]+7-y,z-(p[2]-62),p[2]-12-z,ax-11);
+  return Math.max(bone,local);
+}
+
+/** Independent bone field for high-resolution cranial surfaces. */
+export function evaluateBoneFieldsLocal(px:number,py:number,pz:number,rig:AnatomyRig) {
+  const { profile, sx, sy, sz, orbit, left, right, midline } = rig;
   const cs = profile.cranialScale;
-  const muscleScale = 1 + 0.22 * params.muscleMass;
-  const fatScale = 1 + 0.35 * params.adiposity;
 
   // --- 1. BONE FIELD ---
   const [vx, vy, vz] = inverseVaultCoords(px, py, pz, rig);
@@ -574,8 +929,8 @@ export function evaluateTissuesLocal(px: number, py: number, pz: number, rig: An
   bone = smin(bone, sphenoid, 9 * cs);
 
   // Maxilla & midface alveolar block (responds to midface!)
-  const midZ = (7 * params.midface + 2 * params.jaw) * sz;
-  const maxilla = sdEllipsoid(px, py, pz, 0, -52 * sy, 44 * sz + midZ * 0.6, 46 * sx, 34 * sy, 34 * sz);
+  const maxilla = sdEllipsoid(px, py, pz, 0, (midline.prosthion[1] + midline.nasion[1]) / 2 - 2.5 * sy,
+    midline.prosthion[2] - 15.5 * sz, 46 * sx, 34 * sy, 34 * sz);
   bone = smin(bone, maxilla, 9 * cs);
 
   // Solid orbital rim + posterior orbital socket backing (eliminates V17 thin-shell detachment!)
@@ -583,7 +938,7 @@ export function evaluateTissuesLocal(px: number, py: number, pz: number, rig: An
   const odx = ax - orbit.separation * 0.5;
   const ody = py - orbit.y;
   const odz = pz - orbit.z;
-  const orbitalBack = sdEllipsoid(odx, ody, odz, 0, 0, -14 * sz, 21 * sx, 17 * sy, 23 * sz);
+  const orbitalBack = sdEllipsoid(odx, ody, odz, 0, 0, -14 * sz, orbit.width * .525, orbit.height * .515, 23 * sz);
   bone = smin(bone, orbitalBack, 7 * cs);
 
   // Nasal root bone (nasion -> upper bridge)
@@ -597,26 +952,67 @@ export function evaluateTissuesLocal(px: number, py: number, pz: number, rig: An
   // Mandible + zygomatic arch (bilateral)
   const jawThickness = (1 - 0.14 * profile.gonialSoftness) * cs;
   const sides = [left, right];
+  let mandible = 1e4;
   for (let s = 0; s < 2; s++) {
     const l = sides[s];
-    // Ramus: condyle -> gonion
-    bone = smin(bone, sdSegment(px, py, pz, l.condyle, l.gonion, 7.5 * jawThickness, 9.5 * jawThickness), 4 * cs);
-    // Coronoid process: coronoid -> gonion (proper temporalis attachment!)
-    bone = smin(bone, sdSegment(px, py, pz, l.coronoid, l.gonion, 6.0 * jawThickness, 8.5 * jawThickness), 4 * cs);
+    // Measured ML/AP condylar head and coronion/ramus.
+    mandible=smin(mandible,mandibularCondyleField(px,py,pz,rig,l.condyle),1.4*cs);
+    mandible=smin(mandible,ramusField(px,py,pz,l.condyle,l.coronoid,l.gonion,jawThickness,cs),2.5*cs);
     // Mandibular body & symphysis
-    bone = smin(bone, sdSegment(px, py, pz, l.gonion, l.body, 9.5 * jawThickness, 10.5 * jawThickness), 4 * cs);
-    bone = smin(bone, sdSegment(px, py, pz, l.body, l.chin, 10.5 * jawThickness, 9.5 * jawThickness), 4 * cs);
+    mandible = smin(mandible, sdSegment(px, py, pz, l.gonion, l.body, 9.5 * jawThickness, 10.5 * jawThickness), 4 * cs);
+    mandible = smin(mandible, sdSegment(px, py, pz, l.body, l.chin, 10.5 * jawThickness, 9.5 * jawThickness), 4 * cs);
     // Zygomatic arch: zygoma -> temple
     bone = smin(bone, sdSegment(px, py, pz, l.zygoma, l.temple, 8.2 * cs, 6.8 * cs), 5 * cs);
   }
   // Symphyseal mental protuberance (chin bridge connecting L/R chin landmarks)
-  bone = smin(bone, sdSegment(px, py, pz, left.chin, right.chin, 9.2 * jawThickness, 9.2 * jawThickness), 4 * cs);
+  mandible = smin(mandible, sdSegment(px, py, pz, left.chin, right.chin, 9.2 * jawThickness, 9.2 * jawThickness), 4 * cs);
 
-  // Cervical spine column (C1 -> C5) supporting head base
+  // Keep the V19 soft-tissue neck envelope but remove its fake bone
+  // cylinder: all seven cervical vertebrae now have separate named geometry.
   const cTop: Vec3 = [0, -45 * sy, -22 * sz];
   const cBot: Vec3 = [0, -162 * sy, -18 * sz];
-  bone = smin(bone, sdSegment(px, py, pz, cTop, cBot, 23 * cs * profile.neckGracility, 25 * cs * profile.neckGracility), 7 * cs);
+  const neckEnvelope = sdSegment(px, py, pz, cTop, cBot, 23 * cs * profile.neckGracility, 25 * cs * profile.neckGracility);
+  const skinSupport=Math.min(smin(bone,neckEnvelope,7*cs),mandible);
 
+  // Basicranial aperture, paired occipital condyles and a hollow neurocranial
+  // cavity. Thickness/shape of the cavity remains an explicit surface prior.
+  const base=rig.craniovertebral.skullBase,by=midline.basion[1],bz=midline.basion[2];
+  const basalArea=(1-Math.hypot(px/46,(pz-(bz-13))/35))*35;
+  bone=Math.max(bone,Math.min(by-.6-py,basalArea));
+  const innerVault=sdEllipsoid(vx,vy,vz,0,24*sy,-22*sz,61*sx,69*sy,76*sz);
+  bone=Math.max(bone,-innerVault);
+  // Bony basioccipital buttresses join each measured condylar lobe to the
+  // surrounding vault; internal shape of these attachments is unmeasured.
+  for(const sign of [-1,1]){
+    const a:Vec3=[sign*base.condyleCenterX,base.condyleCenterY+base.condyleHeight*.3,base.condyleCenterZ];
+    const b:Vec3=[sign*(base.condyleCenterX+20),by+1,base.condyleCenterZ-2];
+    bone=smin(bone,sdSegment(px,py,pz,a,b,5.5,7.0),1.8*cs);
+  }
+  bone=smin(bone,condyleField(px,py,pz,base),1.8*cs);
+  const fm=foramenMagnumField(px,py,pz,base,by);
+  // The frontonasal/medial orbital buttress must stay attached when
+  // the skull is narrow. The source interorbital distance bounds this
+  // central bony support; the actual orbital and nasal voids are cut
+  // afterwards. A previous narrow-only grid exposed two tiny
+  // unsupported medial fragments at the nasal root.
+  const nasalBridge:Vec3=[0,midline.nasion[1]-5*sy,midline.nasion[2]-12*sz];
+  const rootRadius=Math.min(8*cs,rig.cranial.DKB/2-1);
+  bone=smin(bone,sdSegment(px,py,pz,midline.nasion,nasalBridge,rootRadius,rootRadius),2*cs);
+  bone=applyMaxillaryAlveolar(bone,px,py,pz,rig);
+  bone=applyCranialCavities(bone,px,py,pz,rig);
+  bone=temporalFossaField(bone,px,py,pz,rig);
+  bone=infratemporalClearance(bone,px,py,pz,rig,jawThickness);
+  bone=posteriorAlveolarClearance(bone,px,py,pz,rig,jawThickness);
+  const cranium=Math.max(bone,-fm);
+  bone = Math.min(cranium,mandible); // preserve the two independent bone fields
+  return {bone,cranium,mandible,skinSupport,vx,vy,vz,nasalBoneEnd,ax,odx,ody,odz,sides};
+}
+
+// Evaluate the independent tissues at head-local coordinates, in mm.
+function evaluateHeadTissuesInternal(px: number, py: number, pz: number, rig: AnatomyRig,rawOnly=false): TissueSample & {nasal:number;earSkin:number} {
+  const {params,profile,sx,sy,sz,orbit,left,right,midline}=rig;
+  const cs=profile.cranialScale,muscleScale=1+.22*regionalMuscularity(rig,'head'),fatScale=1+.35*params.adiposity;
+  const {bone,cranium,mandible,vx,vy,vz,odx,ody,odz,sides}=evaluateBoneFieldsLocal(px,py,pz,rig);
   // --- 2. MUSCLE & TENDON FIELD ---
   let muscle = 1e4;
   for (let s = 0; s < 2; s++) {
@@ -625,39 +1021,28 @@ export function evaluateTissuesLocal(px: number, py: number, pz: number, rig: An
     // Masseter: zygoma -> gonion
     muscle = smin(
       muscle,
-      sdSegment(px, py, pz, l.zygoma, l.gonion, 11.5 * cs * muscleScale, 12.5 * cs * muscleScale),
+      sdMuscleBelly(px, py, pz, l.zygoma, l.gonion, (params.sexProfile==='male'?11.83:9.84)*.5*muscleScale, 17 * cs, Math.min(3.5,3.5*cs)),
       5 * cs
     );
     // Temporalis: temporal fossa -> CORONOID process (fixing V17!)
     muscle = smin(
       muscle,
-      sdSegment(px, py, pz, l.temple, l.coronoid, 11.0 * cs * muscleScale, 8.5 * cs * muscleScale),
+      smin(
+        sdMuscleBelly(px, py, pz, [l.temple[0], l.temple[1] + 24 * sy, l.temple[2] + 15 * sz],
+          l.coronoid, 4.5 * cs * muscleScale, 10 * cs, 3 * cs),
+        smin(
+          sdMuscleBelly(px, py, pz, l.temple, l.coronoid, 5 * cs * muscleScale, 12 * cs, 3 * cs),
+          sdMuscleBelly(px, py, pz, [l.temple[0] - sign * 5 * sx, l.temple[1] + 12 * sy, l.temple[2] - 25 * sz],
+            l.coronoid, 4 * cs * muscleScale, 10 * cs, 3 * cs),
+          2 * cs
+        ), 2 * cs
+      ),
       5 * cs
     );
-    // Buccinator: maxillary alveolar -> mandibular body -> mouth corner
-    muscle = smin(
-      muscle,
-      sdSegment(px, py, pz, l.upperAlveolar, l.body, 11.5 * cs, 12.5 * cs),
-      5 * cs
-    );
-    muscle = smin(
-      muscle,
-      sdSegment(px, py, pz, l.upperAlveolar, l.mouthCorner, 9.5 * cs, 8.5 * cs),
-      5 * cs
-    );
-    muscle = smin(
-      muscle,
-      sdSegment(px, py, pz, l.body, l.mouthCorner, 10.5 * cs, 8.5 * cs),
-      5 * cs
-    );
-    // Sternocleidomastoid (mastoid -> anterior sternoclavicular base)
-    const scmBot: Vec3 = [sign * 18 * cs * profile.neckGracility, -158 * sy, 14 * sz];
-    muscle = smin(
-      muscle,
-      sdSegment(px, py, pz, l.mastoid, scmBot, 13 * cs * profile.neckGracility * muscleScale, 15 * cs * profile.neckGracility * muscleScale),
-      7 * cs
-    );
-    // Posterior trapezius / splenius neck support
+    // A head-only preview retains the older local neck proxy. In the
+    // full-body path the actual registered trapezius is a separate
+    // generated anatomical mesh and supplies the head membrane.
+    if(!generatedHeadNeckSupport(rig)){
     const trapTop: Vec3 = [sign * 22 * cs, -52 * sy, -42 * sz];
     const trapBot: Vec3 = [sign * 46 * cs * profile.neckGracility, -162 * sy, -38 * sz];
     muscle = smin(
@@ -665,149 +1050,98 @@ export function evaluateTissuesLocal(px: number, py: number, pz: number, rig: An
       sdSegment(px, py, pz, trapTop, trapBot, 16 * cs * profile.neckGracility, 26 * cs * profile.neckGracility * muscleScale),
       8 * cs
     );
+    }
   }
-  // Continuous perioral Orbicularis Oris ring (distinct upper & lower lip arches!)
-  const lipR = (6.8 + 0.6 * profile.lipFullnessBonus) * cs;
-  const upperArch = smin(
-    sdSegment(px, py, pz, left.mouthCorner, midline.upperLip, lipR * 0.85, lipR * 1.15),
-    sdSegment(px, py, pz, right.mouthCorner, midline.upperLip, lipR * 0.85, lipR * 1.15),
-    4 * cs
-  );
-  const lowerArch = smin(
-    sdSegment(px, py, pz, left.mouthCorner, midline.lowerLip, lipR * 0.85, lipR * 1.12),
-    sdSegment(px, py, pz, right.mouthCorner, midline.lowerLip, lipR * 0.85, lipR * 1.12),
-    4 * cs
-  );
-  muscle = smin(muscle, smin(upperArch, lowerArch, 3.2 * cs), 5 * cs);
+  // Source-conditioned facial expression muscles: the actual 10 named
+  // BodyParts3D cross-sectional interval profiles replace the oversized
+  // old fusiform mouth, cheek and anterior neck geometric priors.
+  muscle=Math.min(muscle,faceMuscleField(px,py,pz,rig,(x,y,z)=>evaluateBoneFieldsLocal(x,y,z,rig).bone));
 
-  // Periorbital Orbicularis Oculi mound anchored into the orbital rim
-  const oculiMound = sdEllipsoid(odx, ody, odz, 0, 0, -9 * sz, 20.5 * sx, 16.5 * sy, 24 * sz);
-  muscle = smin(muscle, oculiMound, 6 * cs);
+  // Orbicularis oculi: measured 1.56-mm full thickness (52 adults,
+  // ultrasound), not the former 11–15 mm mound. The ring width and
+  // course are explicit geometric priors following the actual orbital rim.
+  const orbitalRing = Math.hypot(odx / (orbit.width*.5125), ody / (orbit.height*.5));
+  const ringDepth = -5 * sz + 5 * sz * Math.max(0, 1 - orbitalRing);
+  const oculiSheet = (Math.hypot((orbitalRing-.86)*17*cs/4.2,(odz-ringDepth)/.78)-1)*.78;
+  muscle = smin(muscle,oculiSheet,1.0);
 
-  // --- 3. CARTILAGE FIELD (Nasal + Auricular) ---
-  const noseW = profile.noseWidthFactor * (1 + 0.1 * params.nose + 0.05 * params.breadth);
-  let cartilage = sdSegment(px, py, pz, nasalBoneEnd, midline.noseTip, 6.2 * cs * noseW, 7.6 * cs * noseW);
-  // Nasal columella (tip -> subnasale)
-  cartilage = smin(cartilage, sdSegment(px, py, pz, midline.noseTip, midline.subnasale, 6.0 * cs * noseW, 5.2 * cs * noseW), 3.2 * cs);
-  // Paired alar cartilages (nostril wings)
-  const wingX = 11.5 * cs * noseW;
-  const wingY = midline.noseTip[1] - 3.5 * sy;
-  const wingZ = midline.noseTip[2] - 12 * sz;
-  const alar = sdEllipsoid(ax, py, pz, wingX, wingY, wingZ, 7.2 * cs * noseW, 6.2 * cs, 8.0 * cs);
-  cartilage = smin(cartilage, alar, 3.5 * cs);
+  // --- 3. INDEPENDENT NASAL & AURICULAR CARTILAGE PLATES ---
+  const {cartilage,nasal,earSkin}=headCartilageFields(px,py,pz,rig);
 
-  // Paired auricular ear cartilage (helix + antihelix + lobe, anchored to temporal bone)
-  for (let s = 0; s < 2; s++) {
-    const l = sides[s];
-    const sign = s === 0 ? 1 : -1;
-    const [ecx, ecy, ecz] = l.earCenter;
-    const [erx, ery, erz] = l.earRadii;
-    const earBody = sdEllipsoid(px, py, pz, ecx, ecy, ecz, erx, ery, erz);
-    // Subtle outer concha depression without piercing through the back of the ear
-    const concha = sdEllipsoid(
-      px,
-      py,
-      pz,
-      ecx + sign * erx * 0.58,
-      ecy + ery * 0.06,
-      ecz + erz * 0.14,
-      erx * 0.58,
-      ery * 0.62,
-      erz * 0.52
-    );
-    const earSculpted = smax(earBody, -concha, 2.5 * cs);
-    cartilage = smin(cartilage, earSculpted, 4 * cs);
+  // --- 4. INDEPENDENT DEEP FACIAL ADIPOSE SUPPORT ---
+  // Superficial SAT is independently measured and solved as a shell,
+  // not three large balls in front of the facial cortex. The buccal
+  // fat is deep; primary 80-cadaver data: total 10.2 / 8.9 ml and
+  // mean thickness 6 mm. A single thin deep compartment represents
+  // the total envelope as an explicit prior; individual lobes remain
+  // unresolved. This controls volume without an oversized lateral pad.
+  const ageDrop=4.2*Math.max(0,params.age)*sy,cheekFactor=1+.25*params.cheek;
+  let fat=1e4;
+  for(const l of sides){
+   const sign=Math.sign(l.zygoma[0]),targetMl=(params.sexProfile==='male'?10.2:8.9)*fatScale*cheekFactor,
+    halfX=3*fatScale,halfY=Math.max(21,Math.abs(l.zygoma[1]-l.chin[1])*.43),
+    halfZ=targetMl*1000/(4*Math.PI/3*halfX*halfY),
+    c:Vec3=[sign*(Math.abs(l.upperAlveolar[0])*.75+5),.56*l.zygoma[1]+.44*l.mouthCorner[1]-ageDrop*.5,
+     .52*l.zygoma[2]+.48*l.mouthCorner[2]-17*sz];
+   fat=Math.min(fat,sdEllipsoid(px,py,pz,c[0],c[1],c[2],halfX,halfY,halfZ));
   }
+  // Only a locally measured 6-mm superficial submental support,
+  // anchored to the actual moving mandible, not a 22-mm deep ball.
+  const submental=sdEllipsoid(px,py,pz,0,midline.menton[1]-2.5*sy,midline.menton[2]-15*sz,19*sx,3*fatScale,17*sz);
+  fat=Math.min(fat,submental);
 
-  // --- 4. SEPARATE SUBCUTANEOUS FAT FIELD ---
-  // Age redistributes malar fat subtly downward & medial rather than uniformly thinning
-  const ageDrop = 4.2 * Math.max(0, params.age) * sy;
-  const ageMedial = 2.5 * Math.max(0, params.age) * sx;
-  const cheekFactor = 1 + 0.25 * params.cheek;
-  let fat = 1e4;
-  for (let s = 0; s < 2; s++) {
-    const l = sides[s];
-    const sign = s === 0 ? 1 : -1;
-    // Malar / zygomatic fat pad
-    const malarC: Vec3 = [
-      l.zygoma[0] * 0.84 - sign * ageMedial,
-      l.zygoma[1] - 11 * sy - ageDrop,
-      l.zygoma[2] + 15 * sz,
-    ];
-    fat = smin(
-      fat,
-      sdEllipsoid(px, py, pz, malarC[0], malarC[1], malarC[2], 15 * sx * fatScale * cheekFactor, 16 * sy * fatScale, 13 * sz * fatScale * cheekFactor),
-      6 * cs
-    );
-    // Buccal fat pad (between zygoma & mouth corner)
-    const bucC: Vec3 = [
-      0.52 * l.zygoma[0] + 0.48 * l.mouthCorner[0],
-      0.48 * l.zygoma[1] + 0.52 * l.mouthCorner[1] - ageDrop * 0.5,
-      0.55 * l.zygoma[2] + 0.45 * l.mouthCorner[2] - 2 * sz,
-    ];
-    fat = smin(
-      fat,
-      sdEllipsoid(px, py, pz, bucC[0], bucC[1], bucC[2], 13 * sx * fatScale * cheekFactor, 18 * sy * fatScale, 11 * sz * fatScale),
-      6 * cs
-    );
-  }
-  // Submental / chin pad
-  const submental = sdEllipsoid(
-    px,
-    py,
-    pz,
-    0,
-    midline.menton[1] - 3 * sy,
-    midline.menton[2] - 16 * sz,
-    22 * sx * fatScale,
-    11 * sy * fatScale,
-    20 * sz * fatScale
-  );
-  fat = smin(fat, submental, 6 * cs);
+  // --- 5. INDEPENDENT HEAD SKIN/SAT MEMBRANE ---
+  // The one-time rest solve samples only the actual interior fields;
+  // no old skin union is a hidden target or a recursive dependency.
+  if(rawOnly)return {bone,cranium,mandible,muscle,cartilage,fat,skin:1e4,nasal,earSkin};
+  const reference=solveHeadSkinReference(rig),membrane=headMembraneFields(reference,px,py,pz,rig);
+  const skin=evaluateHeadSurfaceLocal(px,py,pz,rig,membrane.skin,earSkin);
+  fat=Math.min(fat,membrane.fat);
+  return {bone,cranium,mandible,muscle,cartilage,fat,skin,nasal,earSkin};
+}
+/** Exterior surface only: the rest membrane is already computed from the
+ * actual internal geometry. Fine sampling never repeats all muscle fields. */
+export function evaluateHeadSurfaceLocal(px:number,py:number,pz:number,rig:AnatomyRig,radial?:number,ear?:number){
+ const {params,profile,sy,sz,orbit,midline,left}=rig,cs=profile.cranialScale;
+ const base=radial??headMembraneSkinField(solveHeadSkinReference(rig),px,py,pz,rig),
+  earSkin=ear??headCartilageFields(px,py,pz,rig).earSkin;
+ let skin=smin(base,earSkin,2.4*cs);
+ const odx=Math.abs(px)-orbit.separation*.5,ody=py-orbit.y,odz=pz-orbit.z,dist=Math.hypot(odx,ody,odz);
+ // The globe is now a direct lower support in the solved membrane.
+ // No second detached lid shell is pasted over that surface.
+ if(params.blink<.995){
+  const [hi,lo,a]=orbitAperture(odx,orbit,params.blink,params.sexProfile);
+  const aperture=Math.max(Math.abs(odx)-a,ody-hi,lo-ody,-(odz-1.2*cs));
+  skin=Math.max(skin,-aperture);
+ }
+ skin=Math.max(skin,orbit.radius+.85*cs-dist);
+ const lipMidY=(midline.upperLip[1]+midline.lowerLip[1])/2,lipMidZ=(midline.upperLip[2]+midline.lowerLip[2])/2,
+  mouthHalfW=Math.abs(left.mouthCorner[0])*.92,fissureH=(1.5+8.5*params.jawOpen)*cs;
+ const oralCut=sdEllipsoid(px,py,pz,0,lipMidY,lipMidZ+3*cs,mouthHalfW,fissureH,12*cs);
+ skin=smax(skin,-oralCut,.9*cs);
+ // Geometric vestibule prior anchored to the separate nasal plates.
+ const nostrilX=rig.cranial.NLB*.25,nostrilY=midline.noseTip[1]-7*sy,nostrilZ=midline.noseTip[2]-8*sz;
+ const nasalVestibule=sdEllipsoid(Math.abs(px),py,pz,nostrilX,nostrilY,nostrilZ,2*cs,4.8*sy,5.4*sz);
+ if(nasalVestibule<2){
+  const cartilage=headCartilageFields(px,py,pz,rig).nasal,protectedVestibule=Math.max(nasalVestibule,.75-cartilage);
+  skin=smax(skin,-protectedVestibule,.45*cs);
+ }
+ return smax(skin,-148*sy-py,2.0*cs);
+}
 
-  // --- 5. REGIONAL SKIN ENVELOPE + CLEAN CAVITIES ---
-  // Regional skin thickness: thinner over nose/temples/ears, thicker over cheeks/chin/scalp
-  const boneOffset = (5.2 - 0.6 * Math.max(0, params.age)) * cs;
-  const muscleOffset = (3.8 - 0.8 * Math.max(0, params.age)) * cs;
-  const fatOffset = (2.8 + 0.6 * params.adiposity) * cs;
-  const cartOffset = 1.9 * cs;
-
-  let skin = smin(bone - boneOffset, muscle - muscleOffset, 8 * cs);
-  skin = smin(skin, fat - fatOffset, 8 * cs);
-  skin = smin(skin, cartilage - cartOffset, 4.5 * cs);
-
-  // Smooth orbital lid shell + anterior palpebral opening + guaranteed globe clearance
-  const globeDist = Math.hypot(odx, ody, odz);
-  const lidOuter = globeDist - (orbit.radius + orbit.thickness + 0.45 * cs);
-  const lidFront = smax(lidOuter, -(odz + 4 * cs), 2 * cs);
-  skin = smin(skin, lidFront, 4.5 * cs);
-
-  // Carve anterior palpebral aperture (smoothly bounded in front of globe, never piercing back!)
-  if (params.blink < 0.995) {
-    const [hi, lo] = orbitAperture(odx, orbit, params.blink);
-    const halfW = Math.min(0.36 * orbit.width, 0.92 * orbit.radius);
-    const boxOpen = Math.max(Math.abs(odx) - halfW, ody - hi, lo - ody, -(odz - 1.5 * cs));
-    const cylOpen = Math.hypot(odx, ody) - (orbit.radius - 0.25 * cs);
-    const aperture = Math.max(boxOpen, cylOpen);
-    skin = smax(skin, -aperture, 0.9 * cs);
-  }
-  // Guarantee spherical clearance around eyeball (>= 0.85 mm in SDF so coarse chords never intersect globe)
-  const globeCavity = orbit.radius + 0.85 * cs - globeDist;
-  skin = Math.max(skin, globeCavity);
-
-  // Subtle oral fissure / mouth opening between upper & lower lips
-  const lipMidY = 0.5 * (midline.upperLip[1] + midline.lowerLip[1]);
-  const lipMidZ = 0.5 * (midline.upperLip[2] + midline.lowerLip[2]);
-  const mouthHalfW = Math.abs(left.mouthCorner[0]) * 0.92;
-  const fissureH = (1.5 + 8.5 * params.jawOpen) * cs;
-  const oralCut = sdEllipsoid(px, py, pz, 0, lipMidY, lipMidZ + 3 * cs, mouthHalfW, fissureH, 12 * cs);
-  skin = smax(skin, -oralCut, 1.4 * cs);
-
-  // Smooth watertight neck-base cap so the bust is 100% closed (0 boundary edges)
-  const neckFloorY = -148 * sy;
-  skin = smax(skin, neckFloorY - py, 4.5 * cs);
-
-  return { bone, muscle, cartilage, fat, skin };
+/** Independent head membrane with auditable measured skin and SAT depths. */
+export function solveHeadSkinReference(rig:AnatomyRig){
+ const cortex=(x:number,y:number,z:number)=>evaluateBoneFieldsLocal(x,y,z,rig).bone;
+ return headSkinReference(rig,(x,y,z)=>evaluateHeadTissuesInternal(x,y,z,rig,true),cortex,()=>{
+  const p=faceMuscleSupportPoints(rig,cortex);
+  p.push(...(generatedHeadNeckSupport(rig)??[]));
+  for(const q of buildHeadCartilage(rig))if(q.id.startsWith('nasal.'))
+   for(let i=0;i<q.mesh.positions.length;i+=3)p.push([q.mesh.positions[i],q.mesh.positions[i+1],q.mesh.positions[i+2]]);
+  return p;
+ });
+}
+export function evaluateTissuesLocal(px:number,py:number,pz:number,rig:AnatomyRig):TissueSample{
+ return evaluateHeadTissuesInternal(px,py,pz,rig);
 }
 
 // --- Watertight Marching Tetrahedra (6 Kuhn tets per cell, 0 cracks, 0 non-manifold) ---
@@ -856,14 +1190,16 @@ export interface GridSpec {
 }
 
 export function defaultHeadGrid(rig: AnatomyRig, step = 4.5): GridSpec {
-  const s = rig.profile.cranialScale;
+  const x = Math.max(rig.sx, rig.profile.cranialScale);
+  const y = Math.max(rig.sy, rig.profile.cranialScale);
+  const z = Math.max(rig.sz, rig.profile.cranialScale);
   return {
-    minX: -Math.ceil((116 * s) / step) * step,
-    maxX: Math.ceil((116 * s) / step) * step,
-    minY: -Math.ceil((164 * s) / step) * step,
-    maxY: Math.ceil((136 * s) / step) * step,
-    minZ: -Math.ceil((136 * s) / step) * step,
-    maxZ: Math.ceil((124 * s) / step) * step,
+    minX: -Math.ceil((116 * x) / step) * step,
+    maxX: Math.ceil((116 * x) / step) * step,
+    minY: -Math.ceil((164 * y) / step) * step,
+    maxY: Math.ceil((136 * y) / step) * step,
+    minZ: -Math.ceil((136 * z) / step) * step,
+    maxZ: Math.ceil((124 * z) / step) * step,
     step,
   };
 }
@@ -885,6 +1221,8 @@ export function sampleAnatomyVolume(rig: AnatomyRig, step = 4.5): AnatomyVolume 
   const total = nx * ny * nz;
   const fields: Record<TissueLayer, Float32Array> = {
     bone: new Float32Array(total),
+    cranium: new Float32Array(total),
+    mandible: new Float32Array(total),
     muscle: new Float32Array(total),
     cartilage: new Float32Array(total),
     fat: new Float32Array(total),
@@ -900,6 +1238,8 @@ export function sampleAnatomyVolume(rig: AnatomyRig, step = 4.5): AnatomyVolume 
         const pz = grid.minZ + iz * step;
         const sample = evaluateTissuesLocal(px, py, pz, rig);
         fields.bone[idx] = sample.bone;
+        fields.cranium[idx] = sample.cranium;
+        fields.mandible[idx] = sample.mandible;
         fields.muscle[idx] = sample.muscle;
         fields.cartilage[idx] = sample.cartilage;
         fields.fat[idx] = sample.fat;
@@ -910,6 +1250,60 @@ export function sampleAnatomyVolume(rig: AnatomyRig, step = 4.5): AnatomyVolume 
   }
   sealInternalCavities(fields.skin, nx, ny, nz);
   return { rig, grid, nx, ny, nz, fields };
+}
+
+export function sampleHeadSkinVolume(rig:AnatomyRig,step=2.5):AnatomyVolume{
+ const grid=defaultHeadGrid(rig,step),nx=Math.round((grid.maxX-grid.minX)/step)+1,ny=Math.round((grid.maxY-grid.minY)/step)+1,nz=Math.round((grid.maxZ-grid.minZ)/step)+1,
+  skin=new Float32Array(nx*ny*nz),empty=new Float32Array(0),ref=solveHeadSkinReference(rig);
+ let i=0;
+ for(let x=0;x<nx;x++)for(let y=0;y<ny;y++)for(let z=0;z<nz;z++){
+  const px=grid.minX+x*step,py=grid.minY+y*step,pz=grid.minZ+z*step;
+  skin[i++]=evaluateHeadSurfaceLocal(px,py,pz,rig,headMembraneSkinField(ref,px,py,pz,rig));
+ }
+ sealInternalCavities(skin,nx,ny,nz);
+ return {rig,grid,nx,ny,nz,fields:{skin,bone:empty,cranium:empty,mandible:empty,muscle:empty,cartilage:empty,fat:empty}};
+}
+
+/** Cranial and mandibular bone-only sampling uses a finer grid than skin,
+ * avoiding repeated evaluation of unrelated muscle, fat and cartilage. */
+export function sampleAnatomyBoneVolume(rig:AnatomyRig,step=2):AnatomyVolume {
+  const grid=defaultHeadGrid(rig,step);
+  // Neck is a separate vertebral chain; no skin/neck envelope in this field.
+  const lower=Math.min(rig.midline.gnathion[1],rig.left.chin[1],rig.right.chin[1],rig.left.body[1],rig.right.body[1],
+    rig.left.gonion[1],rig.right.gonion[1],rig.midline.prosthion[1])-16;
+  grid.minY=Math.floor(lower/step)*step;
+  const nx=Math.round((grid.maxX-grid.minX)/step)+1,ny=Math.round((grid.maxY-grid.minY)/step)+1,nz=Math.round((grid.maxZ-grid.minZ)/step)+1;
+  const total=nx*ny*nz,empty=new Float32Array(0);
+  const fields:Record<TissueLayer,Float32Array>={bone:new Float32Array(total),cranium:new Float32Array(total),
+    mandible:new Float32Array(total),skin:empty,fat:empty,cartilage:empty,muscle:empty};
+  let i=0;
+  for(let ix=0;ix<nx;ix++)for(let iy=0;iy<ny;iy++)for(let iz=0;iz<nz;iz++){
+    const x=grid.minX+ix*step,y=grid.minY+iy*step,z=grid.minZ+iz*step;
+    const b=evaluateBoneFieldsLocal(x,y,z,rig);
+    fields.bone[i]=b.bone;fields.cranium[i]=b.cranium;fields.mandible[i]=b.mandible;i++;
+  }
+  return {rig,grid,nx,ny,nz,fields};
+}
+export function extractAnatomyBoneLayer(volume:AnatomyVolume,layer:'bone'|'cranium'|'mandible'='bone'){
+  return extractAnatomyLayer(volume,layer,'#ffffff',(x,y,z)=>evaluateBoneFieldsLocal(x,y,z,volume.rig)[layer]);
+}
+/** Preserve separate skull and mandible solids in the scene; packed mesh
+ * is only the compatibility/export representation, not a boolean union. */
+export function buildAnatomyHeadBones(rig:AnatomyRig,step=2){
+  const volume=sampleAnatomyBoneVolume(rig,step);
+  const cranium=extractAnatomyBoneLayer(volume,'cranium'),mandible=extractAnatomyBoneLayer(volume,'mandible');
+  const positions=new Float32Array(cranium.positions.length+mandible.positions.length);
+  const normals=new Float32Array(positions.length),colors=new Uint16Array(cranium.colors.length+mandible.colors.length);
+  const indices=new Uint32Array(cranium.indices.length+mandible.indices.length);
+  positions.set(cranium.positions);positions.set(mandible.positions,cranium.positions.length);
+  normals.set(cranium.normals);normals.set(mandible.normals,cranium.normals.length);
+  colors.set(cranium.colors);colors.set(mandible.colors,cranium.colors.length);
+  indices.set(cranium.indices);
+  for(let j=0;j<mandible.indices.length;j++)indices[cranium.indices.length+j]=mandible.indices[j]+cranium.vertexCount;
+  const bounds={min:cranium.bounds.min.map((v,i)=>Math.min(v,mandible.bounds.min[i])) as Vec3,
+    max:cranium.bounds.max.map((v,i)=>Math.max(v,mandible.bounds.max[i])) as Vec3};
+  const boneMesh={positions,normals,colors,indices,bounds,vertexCount:positions.length/3,triangleCount:indices.length/3};
+  return {cranium,mandible,boneMesh};
 }
 
 // 6-neighbor volumetric exterior flood-fill (VALIDATION.md):
@@ -994,49 +1388,68 @@ function skinColorAt(
   let g = baseRgb[1];
   let b = baseRgb[2];
 
-  // Natural vermilion lip tint over orbicularis oris front zone (relative to skin tone)
+  // Natural vermilion lip tint with subtle Cupid's-bow shaping
   const lipY = 0.5 * (rig.midline.upperLip[1] + rig.midline.lowerLip[1]);
   const lipZ = 0.5 * (rig.midline.upperLip[2] + rig.midline.lowerLip[2]);
-  const mouthW = Math.abs(rig.left.mouthCorner[0]) * 1.02;
+  const mouthW = Math.abs(rig.left.mouthCorner[0]) * (female ? 0.96 : 1.02);
+  const bowOffset = female ? 1.3 * Math.cos(Math.min(Math.PI, (Math.abs(px) / Math.max(4, mouthW * 0.42)) * Math.PI)) : 0;
+  const lipH = (female ? 7.6 : 7.8) * rig.profile.cranialScale;
   const lipW = Math.exp(
     -((px / mouthW) ** 2) -
-      (((py - lipY) / (8.0 * rig.profile.cranialScale)) ** 2) -
-      (((pz - lipZ) / (11 * rig.profile.cranialScale)) ** 2)
+      (((py - (lipY + (py > lipY ? bowOffset * 0.45 : 0))) / lipH) ** 2) -
+      (((pz - lipZ) / (10.5 * rig.profile.cranialScale)) ** 2)
   );
-  if (lipW > 0.02 && pz > lipZ - 12) {
-    const k = Math.min(1, lipW * (female ? 0.62 : 0.42));
-    const lr = Math.min(1, r * 0.92 + 0.14);
-    const lg = g * 0.56;
-    const lb = b * 0.58;
+  if (lipW > 0.02 && pz > lipZ - 11) {
+    const k = Math.min(1, lipW * (female ? 0.68 : 0.42));
+    const lr = Math.min(1, r * 0.94 + (female ? 0.16 : 0.12));
+    const lg = g * (female ? 0.54 : 0.58);
+    const lb = b * (female ? 0.58 : 0.60);
     r = r * (1 - k) + lr * k;
     g = g * (1 - k) + lg * k;
     b = b * (1 - k) + lb * k;
   }
 
-  // Subtle malar cheek warmth
+  // Soft warm malar cheek blush
   const cheekW = Math.exp(
-    -(((Math.abs(px) - rig.left.zygoma[0] * 0.78) / 22) ** 2) -
-      (((py - (rig.left.zygoma[1] - 10)) / 20) ** 2) -
+    -(((Math.abs(px) - rig.left.zygoma[0] * 0.76) / 23) ** 2) -
+      (((py - (rig.left.zygoma[1] - 6)) / 18) ** 2) -
       (((pz - (rig.left.zygoma[2] + 18)) / 24) ** 2)
   );
   if (cheekW > 0.02) {
-    const k = cheekW * (female ? 0.16 : 0.09);
-    r = Math.min(1, r * (1 + 0.1 * k));
+    const k = cheekW * (female ? 0.20 : 0.09);
+    r = Math.min(1, r * (1 + 0.11 * k));
     g = Math.max(0, g * (1 - 0.08 * k));
-    b = Math.max(0, b * (1 - 0.08 * k));
+    b = Math.max(0, b * (1 - 0.07 * k));
   }
 
-  // Subtle brow shadow
+  // Soft arched brow & subtle upper lashline definition
+  const ax = Math.abs(px);
+  const bx = ax - rig.orbit.separation * 0.5;
+  const browArch = female ? 2.6 * Math.exp(-(((bx - 5.5) / 11) ** 2)) - 1.2 * Math.max(0, (bx - 12) / 10) : 0;
   const browW = Math.exp(
-    -(((Math.abs(px) - rig.orbit.separation * 0.5) / 17) ** 2) -
-      (((py - (rig.orbit.y + 15 * rig.sy)) / 5.0) ** 2) -
-      (((pz - (rig.orbit.z + 4)) / 13) ** 2)
+    -((bx / (female ? 15.5 : 17)) ** 2) -
+      (((py - (rig.orbit.y + (female ? 14.5 : 15) * rig.sy + browArch)) / (female ? 3.4 : 4.8)) ** 2) -
+      (((pz - (rig.orbit.z + 4)) / 12) ** 2)
   );
   if (browW > 0.05) {
-    const k = browW * 0.24;
-    r *= 1 - k * 0.42;
-    g *= 1 - k * 0.48;
-    b *= 1 - k * 0.52;
+    const k = browW * (female ? 0.26 : 0.24);
+    r *= 1 - k * 0.44;
+    g *= 1 - k * 0.50;
+    b *= 1 - k * 0.54;
+  }
+
+  if (female) {
+    const lashW = Math.exp(
+      -((bx / 12.5) ** 2) -
+        (((py - (rig.orbit.y + 4.4 * rig.sy)) / 2.0) ** 2) -
+        (((pz - (rig.orbit.z + 11.5)) / 5.0) ** 2)
+    );
+    if (lashW > 0.08) {
+      const k = lashW * 0.30;
+      r *= 1 - k * 0.52;
+      g *= 1 - k * 0.56;
+      b *= 1 - k * 0.58;
+    }
   }
 
   out[0] = Math.max(0, Math.min(1, r));
@@ -1045,6 +1458,8 @@ function skinColorAt(
 }
 
 const LAYER_BASE_COLOR: Record<Exclude<TissueLayer, 'skin'>, [number, number, number]> = {
+  cranium: [0.86,0.84,0.73],
+  mandible: [0.92,0.82,0.66],
   bone: [0.91, 0.87, 0.78],
   muscle: [0.68, 0.22, 0.2],
   cartilage: [0.58, 0.78, 0.84],
@@ -1054,7 +1469,8 @@ const LAYER_BASE_COLOR: Record<Exclude<TissueLayer, 'skin'>, [number, number, nu
 export function extractAnatomyLayer(
   volume: AnatomyVolume,
   layer: TissueLayer = 'skin',
-  skinColorHex = '#dfb89d'
+  skinColorHex = '#dfb89d',
+  evaluateOverride?: (x:number,y:number,z:number)=>number
 ): ExtractedMesh {
   const { rig, grid, nx, ny, nz } = volume;
   const field = volume.fields[layer];
@@ -1184,9 +1600,12 @@ export function extractAnatomyLayer(
   const positions = new Float32Array(posList);
   const indices = new Uint32Array(triList);
 
-  // One volume-preserving Taubin smoothing pass to remove tetrahedral grid micro-ripples
+  // Volume-preserving Taubin fairing passes for smooth outer skin (removes tetrahedral micro-ripples & harsh ridges)
   if (vertexCount > 0 && indices.length > 0) {
-    taubinSmooth(positions, indices, 0.34, -0.35);
+    const smoothPasses = layer === 'skin' ? 3 : 1;
+    for (let p = 0; p < smoothPasses; p++) {
+      taubinSmooth(positions, indices, 0.33, -0.34);
+    }
     // Hard anatomical clearance projection around both eyeballs so eyelids never clip the cornea
     if (layer === 'skin') {
       const minClear = rig.orbit.radius + 0.45 * rig.profile.cranialScale;
@@ -1216,6 +1635,7 @@ export function extractAnatomyLayer(
   const normals = new Float32Array(vertexCount * 3);
   const colors = new Uint16Array(vertexCount * 4);
   const eps = Math.max(0.45, step * 0.16);
+  const fieldAt=evaluateOverride??((x:number,y:number,z:number)=>evaluateTissuesLocal(x,y,z,rig)[layer]);
   const min: Vec3 = [Infinity, Infinity, Infinity];
   const max: Vec3 = [-Infinity, -Infinity, -Infinity];
   const rgb: [number, number, number] = [0.85, 0.72, 0.62];
@@ -1232,9 +1652,9 @@ export function extractAnatomyLayer(
     if (py > max[1]) max[1] = py;
     if (pz > max[2]) max[2] = pz;
 
-    const gx = evaluateTissuesLocal(px + eps, py, pz, rig)[layer] - evaluateTissuesLocal(px - eps, py, pz, rig)[layer];
-    const gy = evaluateTissuesLocal(px, py + eps, pz, rig)[layer] - evaluateTissuesLocal(px, py - eps, pz, rig)[layer];
-    const gz = evaluateTissuesLocal(px, py, pz + eps, rig)[layer] - evaluateTissuesLocal(px, py, pz - eps, rig)[layer];
+    const gx = fieldAt(px+eps,py,pz)-fieldAt(px-eps,py,pz);
+    const gy = fieldAt(px,py+eps,pz)-fieldAt(px,py-eps,pz);
+    const gz = fieldAt(px,py,pz+eps)-fieldAt(px,py,pz-eps);
     const len = Math.hypot(gx, gy, gz) || 1;
     normals[i * 3] = gx / len;
     normals[i * 3 + 1] = gy / len;
@@ -1385,6 +1805,26 @@ export function validateAnatomyMesh(mesh: ExtractedMesh, rig: AnatomyRig): Anato
     bounds: mesh.bounds,
     warnings,
   };
+}
+
+/** Refine an undersampled shell, not its topology. Never delete detached geometry to pass QA. */
+export function buildAnatomyHead(rig:AnatomyRig,step=4.5,skinColorHex='#dfb89d'){
+ const volume=sampleAnatomyVolume(rig,step),skinStep=Math.min(step,2.5);
+ let surface=sampleHeadSkinVolume(rig,skinStep),skinMesh=extractAnatomyLayer(surface,'skin',skinColorHex,(x,y,z)=>evaluateHeadSurfaceLocal(x,y,z,rig)),qa=validateAnatomyMesh(skinMesh,rig);
+ if(!qa.ok&&skinStep>1.8){
+  surface=sampleHeadSkinVolume(rig,1.8);skinMesh=extractAnatomyLayer(surface,'skin',skinColorHex,(x,y,z)=>evaluateHeadSurfaceLocal(x,y,z,rig));qa=validateAnatomyMesh(skinMesh,rig);
+ }
+ return {volume,skinMesh,qa};
+}
+
+/** Outer skin surface ONLY: internal skull/muscles/cartilage/fat remain pure mathematics; no internal meshes or 7-layer volumes are generated. */
+export function buildAnatomyHeadSkinOnly(rig:AnatomyRig,step=3.2,skinColorHex='#dfb89d'){
+ const skinStep=Math.max(2.4,Math.min(step,3.4));
+ let surface=sampleHeadSkinVolume(rig,skinStep),skinMesh=extractAnatomyLayer(surface,'skin',skinColorHex,(x,y,z)=>evaluateHeadSurfaceLocal(x,y,z,rig)),qa=validateAnatomyMesh(skinMesh,rig);
+ if(!qa.ok&&skinStep>2.4){
+  surface=sampleHeadSkinVolume(rig,2.4);skinMesh=extractAnatomyLayer(surface,'skin',skinColorHex,(x,y,z)=>evaluateHeadSurfaceLocal(x,y,z,rig));qa=validateAnatomyMesh(skinMesh,rig);
+ }
+ return {skinMesh,qa};
 }
 
 // --- Static glTF 2.0 (.glb) Exporter (compatible with cleanMesh & external DCCs) ---

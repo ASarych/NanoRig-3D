@@ -1,0 +1,563 @@
+{
+  "sourceLocalCheckpoint": "fee1545a9480b451751aa6540853c6d969300810",
+  "baseRemoteP54": "9b5493c39cdc1c661da5ad7ecfee80d156cbcd32",
+  "inputActualMeshSHA256": "f37492f58f276920a3b40d453ac1a015d3b9f0d64204f73d3a6bcfc5a66d0a93",
+  "scope": "one actual left lumbar fascia-only generation on saved P54 bones/deep muscles, no body or exterior",
+  "elapsedSeconds": 43.357,
+  "fasciaSHA256": "9e23c85adc2299033491a0091642aa16daee8a2d345261521de42bf5bedfdc21",
+  "actualFascia": {
+    "id": "left.fascia.thoracolumbar.posterior",
+    "volumeMl": 42.8143074714682,
+    "reference": {
+      "stations": 114,
+      "rays": 63,
+      "axialStepMm": 2.1446539102689814,
+      "maxTransverseStepMm": 1.3479778303252763,
+      "minActualWidthMm": 1.825,
+      "maxActualWidthMm": 83.57462548016713,
+      "maxLateralBridgeMm": 34.63594403074038,
+      "maxSectionBridgeMm": 56.36425787764777,
+      "maxLongitudinalBridgeMm": 71.6876875448787,
+      "missingSupportNodes": 204,
+      "maxNormalCorrectedDepthMm": 6.6,
+      "maxNodeConstraintResidualMm": 0,
+      "geometricRelaxationLengthMm": 16.674701198281696,
+      "lumbarExtentMm": 242.3458918603949,
+      "medialActualSpinousTipCount": 6,
+      "sourcePSISxMm": 37.32073847422563,
+      "sourcePSISyMm": 901.4471006772854,
+      "thicknessProtocol": "measured local L3 transverse thickness; constant elsewhere prior; posterior-only shared sheath, medial interspinous bridge, no clinical stiffness claim"
+    }
+  },
+  "unchangedInput": {
+    "bones": 27,
+    "discMeshes": 23,
+    "deepMuscles": [
+      "left.muscle.multifidus",
+      "left.muscle.erector_spinae",
+      "left.muscle.quadratus_lumborum"
+    ]
+  },
+  "independent": {
+    "scope": "actual fascia-only overlay; unchanged local deep tissue, no skin",
+    "xMm": [
+      1.0,
+      15.0,
+      30.0,
+      45.0,
+      59.0,
+      75.0
+    ],
+    "stepYmm": 3,
+    "fascia": {
+      "before": {
+        "valid3mmTriples": [
+          60,
+          60,
+          60,
+          60,
+          42,
+          0
+        ],
+        "p95SagittaMm": [
+          5.26725878587662,
+          1.7522039366330584,
+          1.5296260726119284,
+          16.069024358352255,
+          0.878255897638988,
+          null
+        ],
+        "maxSagittaMm": [
+          5.908314468273712,
+          2.9630637814928633,
+          5.164546309713941,
+          17.567420001250206,
+          1.388892491818595,
+          null
+        ],
+        "p95AdjacentSlope": [
+          3.374792328734993,
+          1.350532630140061,
+          0.8804020455214451,
+          5.117163376797369,
+          1.0467628395750466,
+          null
+        ]
+      },
+      "after": {
+        "valid3mmTriples": [
+          60,
+          60,
+          60,
+          60,
+          55,
+          1
+        ],
+        "p95SagittaMm": [
+          1.6806185523004484,
+          0.777653459578723,
+          0.6565015414654326,
+          1.4458688703989193,
+          0.5650857287908855,
+          0.034192734198136066
+        ],
+        "maxSagittaMm": [
+          3.027429744313217,
+          1.159711784550467,
+          0.9388856148413822,
+          2.389998321627033,
+          1.9139396510499935,
+          0.034192734198136066
+        ],
+        "p95AdjacentSlope": [
+          1.3816995031489843,
+          0.8480918904709872,
+          0.6242010006814714,
+          1.2870825982999794,
+          1.1281676340723283,
+          0.36797498682623886
+        ]
+      },
+      "matched3mmTriplets": {
+        "count": [
+          60,
+          60,
+          60,
+          60,
+          42,
+          0
+        ],
+        "beforeP95Mm": [
+          5.26725878587662,
+          1.7522039366330584,
+          1.5296260726119284,
+          16.069024358352255,
+          0.878255897638988,
+          null
+        ],
+        "afterP95Mm": [
+          1.6806185523004484,
+          0.777653459578723,
+          0.6565015414654326,
+          1.4458688703989193,
+          0.3874218506791351,
+          null
+        ]
+      },
+      "maxMatchedPosteriorChangeMm": [
+        25.427535391995505,
+        7.023570885165512,
+        12.386605031384974,
+        33.294306646957196,
+        43.75570750424963,
+        16.699965940547088
+      ],
+      "selectedWorstRegion": [
+        {
+          "yMm": 920.27,
+          "beforeZMm": [
+            -62.21821322080255,
+            -99.98700970731986,
+            -107.34694521548387,
+            -108.73253304054123,
+            -66.59919985450223,
+            null
+          ],
+          "afterZMm": [
+            -69.1807739711428,
+            -103.76038736968364,
+            -114.54134104439467,
+            -116.44582205358745,
+            -97.94194734004641,
+            null
+          ]
+        },
+        {
+          "yMm": 923.27,
+          "beforeZMm": [
+            -63.40402010417289,
+            -100.81201272335718,
+            -108.06351236235929,
+            -113.96001115105771,
+            -62.928090737821755,
+            null
+          ],
+          "afterZMm": [
+            -69.99776125846886,
+            -104.18452133441288,
+            -114.31386606524259,
+            -118.19053175696362,
+            -100.24094294816368,
+            null
+          ]
+        },
+        {
+          "yMm": 926.27,
+          "beforeZMm": [
+            -64.0929780556884,
+            -102.13542330379086,
+            -108.71942632503584,
+            -119.49677999374656,
+            null,
+            null
+          ],
+          "afterZMm": [
+            -74.14285976791581,
+            -104.87299962853692,
+            -114.35011937020708,
+            -120.66810516651623,
+            -102.8245487878819,
+            null
+          ]
+        },
+        {
+          "yMm": 929.27,
+          "beforeZMm": [
+            -63.983829304807685,
+            -103.75155794162855,
+            -109.22584670927637,
+            -120.59944125630433,
+            null,
+            null
+          ],
+          "afterZMm": [
+            -78.8584829386454,
+            -105.74543009844756,
+            -114.5639936703471,
+            -123.00330135869662,
+            -104.220793189169,
+            null
+          ]
+        },
+        {
+          "yMm": 932.27,
+          "beforeZMm": [
+            -60.1104358316122,
+            -99.80854881395085,
+            -106.67538613897138,
+            -112.56851088850973,
+            -58.03345078410649,
+            null
+          ],
+          "afterZMm": [
+            -77.51924662074855,
+            -104.29843699925726,
+            -113.0181624596355,
+            -120.55850090762294,
+            -101.78915828835612,
+            null
+          ]
+        },
+        {
+          "yMm": 935.27,
+          "beforeZMm": [
+            -58.639761058110025,
+            -95.68509237195619,
+            -104.3995976391096,
+            -111.2981834447405,
+            -56.87566517653855,
+            null
+          ],
+          "afterZMm": [
+            -75.34567932748955,
+            -102.15653906121322,
+            -110.97726402463543,
+            -116.30936607934017,
+            -97.45405705950715,
+            null
+          ]
+        },
+        {
+          "yMm": 938.27,
+          "beforeZMm": [
+            -57.79396234010779,
+            -93.29596057104796,
+            -102.78482898735663,
+            -107.53252344242924,
+            -57.245056387510445,
+            null
+          ],
+          "afterZMm": [
+            -67.9103024783676,
+            -100.31953145621347,
+            -109.10466102259102,
+            -112.44811828444023,
+            -92.60352205901648,
+            null
+          ]
+        },
+        {
+          "yMm": 941.27,
+          "beforeZMm": [
+            -57.78286104292667,
+            -93.09509511529265,
+            -101.97850697837391,
+            -103.09703002035474,
+            -58.24544090138133,
+            null
+          ],
+          "afterZMm": [
+            -64.4655545009666,
+            -99.02394878414026,
+            -107.53722124659294,
+            -108.9614288114383,
+            -88.59874563915663,
+            null
+          ]
+        }
+      ]
+    },
+    "coverage": {
+      "before": {
+        "matched": [
+          34,
+          62,
+          62,
+          59,
+          44,
+          0
+        ],
+        "exposedPosteriorDeepSamplesGT0.1Mm": [
+          18,
+          3,
+          1,
+          3,
+          0,
+          0
+        ],
+        "maxDeepOutsideMm": [
+          17.600864380604442,
+          2.443369847509757,
+          0.4480064762239522,
+          2.93350975419591,
+          0.0,
+          null
+        ],
+        "medianFascialBridgeMm": [
+          -0.7847375073891634,
+          4.112881998453297,
+          3.6711133441941044,
+          4.915678435363148,
+          3.9263688359597495,
+          null
+        ]
+      },
+      "after": {
+        "matched": [
+          34,
+          62,
+          62,
+          59,
+          46,
+          0
+        ],
+        "exposedPosteriorDeepSamplesGT0.1Mm": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "maxDeepOutsideMm": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          null
+        ],
+        "medianFascialBridgeMm": [
+          7.016659033357541,
+          8.8855768743378,
+          8.654469570883279,
+          14.601138698565848,
+          17.022872821611262,
+          null
+        ]
+      }
+    },
+    "contacts": {
+      "left.muscle.multifidus": {
+        "before": {
+          "samples": 280,
+          "hitsGT0.1mm": 1,
+          "maxDepthMm": 0.32541379373766804
+        },
+        "after": {
+          "samples": 280,
+          "hitsGT0.1mm": 1,
+          "maxDepthMm": 0.24150252690505952
+        }
+      },
+      "left.muscle.erector_spinae": {
+        "before": {
+          "samples": 280,
+          "hitsGT0.1mm": 6,
+          "maxDepthMm": 0.7893836516434751
+        },
+        "after": {
+          "samples": 280,
+          "hitsGT0.1mm": 1,
+          "maxDepthMm": 0.21881538117980903
+        }
+      },
+      "left.muscle.quadratus_lumborum": {
+        "before": {
+          "samples": 268,
+          "hitsGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "after": {
+          "samples": 48,
+          "hitsGT0.1mm": 0,
+          "maxDepthMm": 0
+        }
+      },
+      "sacrum": {
+        "before": {
+          "samples": 239,
+          "hitsGT0.1mm": 1,
+          "maxDepthMm": 0.6496685770623873
+        },
+        "after": {
+          "samples": 280,
+          "hitsGT0.1mm": 0,
+          "maxDepthMm": 0
+        }
+      },
+      "left.osCoxae": {
+        "before": {
+          "samples": 261,
+          "hitsGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "after": {
+          "samples": 233,
+          "hitsGT0.1mm": 0,
+          "maxDepthMm": 0
+        }
+      },
+      "left.rib12": {
+        "before": {
+          "samples": 140,
+          "hitsGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "after": {
+          "samples": 140,
+          "hitsGT0.1mm": 0,
+          "maxDepthMm": 0
+        }
+      },
+      "L5": {
+        "before": {
+          "samples": 146,
+          "hitsGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "after": {
+          "samples": 149,
+          "hitsGT0.1mm": 0,
+          "maxDepthMm": 0
+        }
+      },
+      "L4": {
+        "before": {
+          "samples": 145,
+          "hitsGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "after": {
+          "samples": 0,
+          "hitsGT0.1mm": 0,
+          "maxDepthMm": 0
+        }
+      },
+      "L3": {
+        "before": {
+          "samples": 147,
+          "hitsGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "after": {
+          "samples": 46,
+          "hitsGT0.1mm": 0,
+          "maxDepthMm": 0
+        }
+      },
+      "L2": {
+        "before": {
+          "samples": 146,
+          "hitsGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "after": {
+          "samples": 142,
+          "hitsGT0.1mm": 0,
+          "maxDepthMm": 0
+        }
+      },
+      "L1": {
+        "before": {
+          "samples": 146,
+          "hitsGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "after": {
+          "samples": 149,
+          "hitsGT0.1mm": 0,
+          "maxDepthMm": 0
+        }
+      },
+      "T12": {
+        "before": {
+          "samples": 148,
+          "hitsGT0.1mm": 0,
+          "maxDepthMm": 0
+        },
+        "after": {
+          "samples": 149,
+          "hitsGT0.1mm": 0,
+          "maxDepthMm": 0
+        }
+      }
+    },
+    "topology": {
+      "before": {
+        "vertices": 1600,
+        "triangles": 3196,
+        "nonTwoIncidentEdges": 0,
+        "components": 1,
+        "componentsGE100Vertices": 1,
+        "largestComponents": [
+          1600
+        ]
+      },
+      "after": {
+        "vertices": 14364,
+        "triangles": 28724,
+        "nonTwoIncidentEdges": 0,
+        "components": 1,
+        "componentsGE100Vertices": 1,
+        "largestComponents": [
+          14364
+        ]
+      }
+    }
+  },
+  "posteriorGapAssessment": {
+    "matchedDeepFascialRays": 1249,
+    "gapOuterFascialMedianMm": 10.349742653448942,
+    "gapOuterFascialP95Mm": 36.235324556240435,
+    "gapOuterFascialMaxMm": 64.38623258744221,
+    "sampledPosteriorBridgeOuterVolumeMl": 148.71566555011773,
+    "historicalSkinMatchedRays": 1359,
+    "newFasciaOutsideHistoricalSkinRays": 0,
+    "maxOutsideHistoricalSkinMm": 0.0,
+    "stepMm": 3,
+    "includesFasciaThickness": true,
+    "historicalSkinOnly": true
+  },
+  "status": "LOCAL improved geometric continuity, sampled coverage and contact; large residual posterior bridge volume NOT validated anatomically, P56 slack-aware fit required before full preview; no exterior claim."
+}

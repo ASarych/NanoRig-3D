@@ -1,0 +1,253 @@
+{
+  "profile-a-slim.json.gz": {
+    "bodyVolumeWitness": {
+      "bodyShellLitres": 53.26180229151471,
+      "headShellSignedVolumeLitres": 3.439395358427695,
+      "sumShellUpperProxyLitres": 56.70119764994241,
+      "massKg": 52.903166600864616,
+      "fatPctPrior": 30.14740536287364,
+      "twoComponentTissueVolumeLitres": 51.31579430077773,
+      "interpretation": "two-component volume is a mass-based prior, excludes respiratory/gastrointestinal gas; separate head/body shells overlap at neck and may not be equivalent to whole living volume"
+    },
+    "localMinimumTissueWitness": {
+      "torso": {
+        "samples": 4416,
+        "underMinimumByOverPoint1mm": 2,
+        "maxShortfallMm": 0.47452284113753507,
+        "p01ClearanceMm": -0.0001259677533256287
+      },
+      "left.arm": {
+        "samples": 2560,
+        "underMinimumByOverPoint1mm": 0,
+        "maxShortfallMm": 0.008890007474200878,
+        "p01ClearanceMm": -2.311484337269576e-15
+      },
+      "left.leg": {
+        "samples": 4928,
+        "underMinimumByOverPoint1mm": 0,
+        "maxShortfallMm": 0.003994344734944644,
+        "p01ClearanceMm": -8.881784197001252e-16
+      },
+      "left.foot": {
+        "samples": 2752,
+        "underMinimumByOverPoint1mm": 0,
+        "maxShortfallMm": 6.97501767710218e-05,
+        "p01ClearanceMm": 1.7763568394002505e-15
+      },
+      "pelvic.chart": {
+        "samples": 1728,
+        "underMinimumByOverPoint1mm": 0,
+        "maxShortfallMm": 5.7579291437903635e-05,
+        "p01ClearanceMm": -6.483702463810918e-16
+      }
+    },
+    "legTapeProxies": {
+      "thighcircumference": {
+        "yMm": 721.5664318902789,
+        "targetMm": 524.6313254333305,
+        "actualMm": 541.9159981096132,
+        "boundsXZMm": [
+          [
+            1.7914425360165507,
+            -103.92189545812849
+          ],
+          [
+            166.45861052367894,
+            72.44880190419187
+          ]
+        ]
+      },
+      "lowerthighcircumference": {
+        "yMm": 458.2019770430401,
+        "targetMm": 361.39109792674174,
+        "actualMm": 374.409875097116,
+        "boundsXZMm": [
+          [
+            18.977227253912492,
+            -51.3977583927749
+          ],
+          [
+            131.58829639325526,
+            71.8774227991727
+          ]
+        ]
+      },
+      "calfcircumference": {
+        "yMm": 384.49279935351416,
+        "targetMm": 350.35583266030363,
+        "actualMm": 380.79209564007704,
+        "boundsXZMm": [
+          [
+            20.31618924260414,
+            -72.32742717409137
+          ],
+          [
+            138.5829509573184,
+            48.925450977826245
+          ]
+        ]
+      },
+      "anklecircumference": {
+        "yMm": 123.77868945284166,
+        "targetMm": 207.2411317332277,
+        "actualMm": 214.58442919252005,
+        "boundsXZMm": [
+          [
+            49.27373200139265,
+            -63.87249837074995
+          ],
+          [
+            112.12793314723952,
+            11.502791369085843
+          ]
+        ]
+      }
+    },
+    "shoulderBideltProxy": {
+      "breadthMm": 426.28901663426154,
+      "yMm": 1253.7094230627986
+    },
+    "largestPelvisBreadth": {
+      "breadthMm": 331.1855293451507,
+      "yMm": 809.2443874627245
+    },
+    "grossLowerFront": [
+      {
+        "aboveCrotchMm": 8,
+        "frontRelativeHipMm": 48.00096081549299
+      },
+      {
+        "aboveCrotchMm": 18,
+        "frontRelativeHipMm": 56.17260437772227
+      },
+      {
+        "aboveCrotchMm": 28,
+        "frontRelativeHipMm": 63.28956177333646
+      },
+      {
+        "aboveCrotchMm": 38,
+        "frontRelativeHipMm": 69.2451133833169
+      },
+      {
+        "aboveCrotchMm": 48,
+        "frontRelativeHipMm": 73.79694448497202
+      },
+      {
+        "aboveCrotchMm": 58,
+        "frontRelativeHipMm": 78.74346187262574
+      },
+      {
+        "aboveCrotchMm": 68,
+        "frontRelativeHipMm": 83.85763657919024
+      },
+      {
+        "aboveCrotchMm": 78,
+        "frontRelativeHipMm": 89.39678193309759
+      },
+      {
+        "aboveCrotchMm": 88,
+        "frontRelativeHipMm": 95.83077435484209
+      }
+    ],
+    "legSections": {
+      "thigh": {
+        "axialSagittaRmsMm": [
+          0.2720000521658232,
+          0.19269288839415555,
+          0.1084983321770207,
+          0.23962298781937214
+        ],
+        "maxSagittaMm": [
+          0.8066739061048622,
+          0.5992357884897664,
+          0.2931779449969838,
+          0.600153115419392
+        ],
+        "maxBreadthMm": 164.54088240921462,
+        "maxDepthMm": 174.83156123619057,
+        "samples": 28
+      },
+      "calf": {
+        "axialSagittaRmsMm": [
+          0.39346312702545017,
+          0.6262106511889683,
+          0.30053533093693496,
+          0.4818272465116781
+        ],
+        "maxSagittaMm": [
+          0.928387002733345,
+          1.3950738052878258,
+          0.8972087957603838,
+          1.4678745762982643
+        ],
+        "maxBreadthMm": 118.26313011873481,
+        "maxDepthMm": 122.71514959793407,
+        "samples": 28
+      }
+    },
+    "skinBending": [
+      {
+        "id": "torso",
+        "maxAddedMm": 28.759310683526152,
+        "meanAddedMm": 1.146961860634173,
+        "maxRemovedMm": 16.809756953867975,
+        "meanSignedChangeMm": 1.0143269167128177,
+        "projectedConstraints": 179349,
+        "remainingViolationMm": 5.108266298461846,
+        "iterations": 200
+      },
+      {
+        "id": "left.arm",
+        "maxAddedMm": 14.42132157308317,
+        "meanAddedMm": 0.14669451573218895,
+        "maxRemovedMm": 1.7946102594718312,
+        "meanSignedChangeMm": 0.13273381737869228,
+        "projectedConstraints": 24877,
+        "remainingViolationMm": 0.7274803685732588,
+        "iterations": 109
+      },
+      {
+        "id": "left.leg",
+        "maxAddedMm": 27.07144958745083,
+        "meanAddedMm": 0.33109366595033274,
+        "maxRemovedMm": 2.7373704566116572,
+        "meanSignedChangeMm": 0.3149902312662609,
+        "projectedConstraints": 79224,
+        "remainingViolationMm": 1.6948249711391927,
+        "iterations": 194
+      },
+      {
+        "id": "right.arm",
+        "maxAddedMm": 14.494926472378985,
+        "meanAddedMm": 0.15734209500089252,
+        "maxRemovedMm": 1.6967785702028095,
+        "meanSignedChangeMm": 0.14235045447411843,
+        "projectedConstraints": 32057,
+        "remainingViolationMm": 0.7442133374554882,
+        "iterations": 168
+      },
+      {
+        "id": "right.leg",
+        "maxAddedMm": 27.084347533741365,
+        "meanAddedMm": 0.3305386871735533,
+        "maxRemovedMm": 2.737576727099537,
+        "meanSignedChangeMm": 0.31494688327135734,
+        "projectedConstraints": 78738,
+        "remainingViolationMm": 1.6927240056143253,
+        "iterations": 199
+      }
+    ],
+    "statureMm": 1595.5128648565378,
+    "boneShoulderWidth": {
+      "targetBiacromialMm": 336.4097225898364,
+      "actualBiacromialProxyMm": 338.8664116492198,
+      "residualMm": 2.456689059383393,
+      "sourceChordMm": 136.03519428922652,
+      "actualChordMm": 118.72863317665431,
+      "retractionDeg": 25.77573,
+      "sourceChordSDMm": 13,
+      "sourceRetractionSDDeg": 5,
+      "bounded": false
+    }
+  }
+}

@@ -1,0 +1,1635 @@
+{
+  "dti": {
+    "subjectCount": 10,
+    "sexCounts": [
+      5,
+      5
+    ],
+    "inputSha256": [
+      "7e6cc22710af8432eb91abdfe1a64335adb804686bb97e5a4d037240b3706ac9",
+      "bdef3c91a25cec23805aded4d51e212bdbc4ccdd82c9ff00eff7c1234121b0db",
+      "5916e1404dc70a4c8e5614c5aa79f74ddb69b3902bc9c604becb4b1823feaff8",
+      "d4d53e16527fb6cccfbb49a24ee63d97901e5672a7ff3ea2f9fb708283a1d463",
+      "70ccd67809f223788ddc9d617eb82cbb747f95f51478b503c58ee2605e9c7ad6",
+      "2646f2946f2baa2cdb1889c80ff2838860b65046c1d6ec68efb1fa0933b36aa0",
+      "0029fdf6021324abc4a995c13e0aada6b45de67502597d017d27107693f35e73",
+      "ffd200857ce76febf2aac66045ae9ca5d21a38b07cac0351857df7392c42b2f1",
+      "03a72b1f820fbfa02812b4b4a4615a0d2cc7efcdce723aebc523fa35e0f6484e",
+      "da5c389242a76546df919c13d816836dcbd1e56d8bf8e7ad4f68a018f8813638"
+    ],
+    "limbLengthRangeMm": [
+      726.0,
+      890.0
+    ],
+    "limbLengthSexMeanMm": [
+      856.0,
+      771.6
+    ],
+    "totalMuscleVolumeSexRangeCm3": [
+      [
+        4809.6,
+        5127.0,
+        6376.8
+      ],
+      [
+        3034.2,
+        3990.0,
+        4315.4
+      ]
+    ],
+    "targets": {
+      "Adductor magnus": {
+        "volumeCm3": {
+          "model": "sexmean",
+          "mean": 566.6,
+          "sexMeans": [
+            691.0,
+            442.2
+          ],
+          "sexAllometric": [
+            1.1102188073810351e-06,
+            9.602835172464417e-07
+          ],
+          "power": 3,
+          "observedRange": [
+            347.85,
+            863.8999999999996
+          ],
+          "LOSO_RMSE": {
+            "mean": 207.13638377040738,
+            "sexmean": 173.55690709389816,
+            "sexallometric": 183.5590874587547
+          }
+        },
+        "bellyLengthMm": {
+          "model": "mean",
+          "mean": 303.0,
+          "sexMeans": [
+            302.0,
+            304.0
+          ],
+          "sexAllometric": [
+            0.3528629289146557,
+            0.3951011007390878
+          ],
+          "power": 1,
+          "observedRange": [
+            263.4,
+            342.75
+          ],
+          "LOSO_RMSE": {
+            "mean": 33.89526351702976,
+            "sexmean": 38.11167800031901,
+            "sexallometric": 41.481786901667164
+          }
+        }
+      },
+      "Adductor longus": {
+        "volumeCm3": {
+          "model": "sexallometric",
+          "mean": 158.7,
+          "sexMeans": [
+            206.2,
+            111.2
+          ],
+          "sexAllometric": [
+            3.275798363063378e-07,
+            2.410729659377943e-07
+          ],
+          "power": 3,
+          "observedRange": [
+            93.05,
+            247.79999999999995
+          ],
+          "LOSO_RMSE": {
+            "mean": 62.60408616806313,
+            "sexmean": 37.880568897523176,
+            "sexallometric": 31.309948760166886
+          }
+        },
+        "bellyLengthMm": {
+          "model": "sexallometric",
+          "mean": 218.7,
+          "sexMeans": [
+            233.8,
+            203.6
+          ],
+          "sexAllometric": [
+            0.2727706384499783,
+            0.2637468987992527
+          ],
+          "power": 1,
+          "observedRange": [
+            181.95,
+            256.15
+          ],
+          "LOSO_RMSE": {
+            "mean": 29.5315274090439,
+            "sexmean": 27.340446228984632,
+            "sexallometric": 22.844421234783578
+          }
+        }
+      },
+      "Adductor brevis": {
+        "volumeCm3": {
+          "model": "mean",
+          "mean": 92.8,
+          "sexMeans": [
+            101.4,
+            84.2
+          ],
+          "sexAllometric": [
+            1.629454655439763e-07,
+            1.819415050406983e-07
+          ],
+          "power": 3,
+          "observedRange": [
+            64.9,
+            123.64999999999999
+          ],
+          "LOSO_RMSE": {
+            "mean": 23.385127699691186,
+            "sexmean": 24.011715890373182,
+            "sexallometric": 23.952466611626946
+          }
+        },
+        "bellyLengthMm": {
+          "model": "mean",
+          "mean": 151.3,
+          "sexMeans": [
+            149.4,
+            153.2
+          ],
+          "sexAllometric": [
+            0.17464499426661148,
+            0.19814854990788433
+          ],
+          "power": 1,
+          "observedRange": [
+            123.9,
+            195.99999999999994
+          ],
+          "LOSO_RMSE": {
+            "mean": 31.18661472926494,
+            "sexmean": 35.0044640010385,
+            "sexallometric": 33.7143313407541
+          }
+        }
+      },
+      "Gracilis": {
+        "volumeCm3": {
+          "model": "sexallometric",
+          "mean": 90.8,
+          "sexMeans": [
+            112.0,
+            69.6
+          ],
+          "sexAllometric": [
+            1.7715902102991644e-07,
+            1.4920523745250782e-07
+          ],
+          "power": 3,
+          "observedRange": [
+            50.65,
+            149.24999999999997
+          ],
+          "LOSO_RMSE": {
+            "mean": 36.13008048772356,
+            "sexmean": 30.820042180373473,
+            "sexallometric": 25.71417451897024
+          }
+        },
+        "bellyLengthMm": {
+          "model": "sexallometric",
+          "mean": 343.4,
+          "sexMeans": [
+            359.6,
+            327.2
+          ],
+          "sexAllometric": [
+            0.4204919177145509,
+            0.42397128128905726
+          ],
+          "power": 1,
+          "observedRange": [
+            295.65,
+            377.95
+          ],
+          "LOSO_RMSE": {
+            "mean": 31.341212563305074,
+            "sexmean": 28.86390479474321,
+            "sexallometric": 27.643276632609542
+          }
+        }
+      },
+      "Semimembranosus": {
+        "volumeCm3": {
+          "model": "sexallometric",
+          "mean": 244.4,
+          "sexMeans": [
+            276.8,
+            212.0
+          ],
+          "sexAllometric": [
+            4.396763528653462e-07,
+            4.573572781146842e-07
+          ],
+          "power": 3,
+          "observedRange": [
+            157.25,
+            322.94999999999993
+          ],
+          "LOSO_RMSE": {
+            "mean": 63.07589001539786,
+            "sexmean": 58.26770117311992,
+            "sexallometric": 45.0822042159798
+          }
+        },
+        "bellyLengthMm": {
+          "model": "sexallometric",
+          "mean": 271.8,
+          "sexMeans": [
+            294.8,
+            248.8
+          ],
+          "sexAllometric": [
+            0.3440577123008747,
+            0.32259406732336926
+          ],
+          "power": 1,
+          "observedRange": [
+            231.7,
+            315.84999999999997
+          ],
+          "LOSO_RMSE": {
+            "mean": 32.61749890117115,
+            "sexmean": 22.802138057647138,
+            "sexallometric": 17.028834880792243
+          }
+        }
+      },
+      "Semitendinosus": {
+        "volumeCm3": {
+          "model": "sexallometric",
+          "mean": 186.3,
+          "sexMeans": [
+            231.8,
+            140.8
+          ],
+          "sexAllometric": [
+            3.7105866895150147e-07,
+            3.037868161889433e-07
+          ],
+          "power": 3,
+          "observedRange": [
+            114.95,
+            265.7
+          ],
+          "LOSO_RMSE": {
+            "mean": 60.981782343399715,
+            "sexmean": 38.364208580394305,
+            "sexallometric": 37.415938323162656
+          }
+        },
+        "bellyLengthMm": {
+          "model": "sexallometric",
+          "mean": 324.5,
+          "sexMeans": [
+            337.0,
+            312.0
+          ],
+          "sexAllometric": [
+            0.39406660635666346,
+            0.40438163797782306
+          ],
+          "power": 1,
+          "observedRange": [
+            280.85,
+            355.0
+          ],
+          "LOSO_RMSE": {
+            "mean": 29.009364175668235,
+            "sexmean": 28.65200691051152,
+            "sexallometric": 28.338864031345647
+          }
+        }
+      },
+      "Biceps femoris- long head": {
+        "volumeCm3": {
+          "model": "sexmean",
+          "mean": 194.1,
+          "sexMeans": [
+            235.8,
+            152.4
+          ],
+          "sexAllometric": [
+            3.781507326532229e-07,
+            3.300556585492031e-07
+          ],
+          "power": 3,
+          "observedRange": [
+            128.25,
+            286.0999999999999
+          ],
+          "LOSO_RMSE": {
+            "mean": 61.64103571445419,
+            "sexmean": 45.73702001661236,
+            "sexallometric": 48.306243397886824
+          }
+        },
+        "bellyLengthMm": {
+          "model": "mean",
+          "mean": 260.7,
+          "sexMeans": [
+            266.8,
+            254.6
+          ],
+          "sexAllometric": [
+            0.3118297486012076,
+            0.33083639263874653
+          ],
+          "power": 1,
+          "observedRange": [
+            220.25,
+            294.9
+          ],
+          "LOSO_RMSE": {
+            "mean": 29.31754625678143,
+            "sexmean": 32.08874413248359,
+            "sexallometric": 34.88250385479941
+          }
+        }
+      },
+      "Biceps femoris- short head": {
+        "volumeCm3": {
+          "model": "sexallometric",
+          "mean": 91.8,
+          "sexMeans": [
+            104.4,
+            79.2
+          ],
+          "sexAllometric": [
+            1.6609604642763558e-07,
+            1.7274622299226108e-07
+          ],
+          "power": 3,
+          "observedRange": [
+            68.45,
+            130.39999999999998
+          ],
+          "LOSO_RMSE": {
+            "mean": 24.89880754742987,
+            "sexmean": 23.163818769797004,
+            "sexallometric": 22.266391402983757
+          }
+        },
+        "bellyLengthMm": {
+          "model": "sexallometric",
+          "mean": 279.0,
+          "sexMeans": [
+            297.6,
+            260.4
+          ],
+          "sexAllometric": [
+            0.3467277252824464,
+            0.33844668278150425
+          ],
+          "power": 1,
+          "observedRange": [
+            222.95,
+            331.65
+          ],
+          "LOSO_RMSE": {
+            "mean": 43.46134936801766,
+            "sexmean": 43.012352876819,
+            "sexallometric": 40.3274950205977
+          }
+        }
+      },
+      "Popliteus": {
+        "volumeCm3": {
+          "model": "sexmean",
+          "mean": 14.8,
+          "sexMeans": [
+            18.4,
+            11.2
+          ],
+          "sexAllometric": [
+            2.9577256900559804e-08,
+            2.4195460700523472e-08
+          ],
+          "power": 3,
+          "observedRange": [
+            8.9,
+            23.749999999999993
+          ],
+          "LOSO_RMSE": {
+            "mean": 6.061414087549269,
+            "sexmean": 5.123475382979799,
+            "sexallometric": 5.34414246093368
+          }
+        },
+        "bellyLengthMm": {
+          "model": "mean",
+          "mean": 97.7,
+          "sexMeans": [
+            103.8,
+            91.6
+          ],
+          "sexAllometric": [
+            0.12137712277475868,
+            0.11862203881075635
+          ],
+          "power": 1,
+          "observedRange": [
+            66.05,
+            125.1
+          ],
+          "LOSO_RMSE": {
+            "mean": 24.635866656684236,
+            "sexmean": 26.645825188948457,
+            "sexallometric": 26.478982323436274
+          }
+        }
+      },
+      "Sartorius": {
+        "volumeCm3": {
+          "model": "sexallometric",
+          "mean": 142.6,
+          "sexMeans": [
+            162.0,
+            123.2
+          ],
+          "sexAllometric": [
+            2.576625555519641e-07,
+            2.6461744797562075e-07
+          ],
+          "power": 3,
+          "observedRange": [
+            88.8,
+            202.09999999999997
+          ],
+          "LOSO_RMSE": {
+            "mean": 42.65624872812371,
+            "sexmean": 41.410294613779314,
+            "sexallometric": 35.43970146410083
+          }
+        },
+        "bellyLengthMm": {
+          "model": "sexmean",
+          "mean": 503.7,
+          "sexMeans": [
+            542.4,
+            465.0
+          ],
+          "sexAllometric": [
+            0.6342490898667763,
+            0.603531631652979
+          ],
+          "power": 1,
+          "observedRange": [
+            425.85,
+            559.8
+          ],
+          "LOSO_RMSE": {
+            "mean": 53.07123095949023,
+            "sexmean": 34.993749441864615,
+            "sexallometric": 40.37606344946849
+          }
+        }
+      },
+      "Rectus femoris": {
+        "volumeCm3": {
+          "model": "sexallometric",
+          "mean": 249.1,
+          "sexMeans": [
+            298.6,
+            199.6
+          ],
+          "sexAllometric": [
+            4.761992593021884e-07,
+            4.294686584886637e-07
+          ],
+          "power": 3,
+          "observedRange": [
+            153.45,
+            337.4
+          ],
+          "LOSO_RMSE": {
+            "mean": 72.48575849906784,
+            "sexmean": 53.11602865425841,
+            "sexallometric": 42.96803202185688
+          }
+        },
+        "bellyLengthMm": {
+          "model": "sexallometric",
+          "mean": 322.8,
+          "sexMeans": [
+            347.8,
+            297.8
+          ],
+          "sexAllometric": [
+            0.4066076889857529,
+            0.3860782392661451
+          ],
+          "power": 1,
+          "observedRange": [
+            287.9,
+            360.9
+          ],
+          "LOSO_RMSE": {
+            "mean": 30.91525653168275,
+            "sexmean": 15.266384640772026,
+            "sexallometric": 14.474629651540022
+          }
+        }
+      },
+      "Vastus lateralis": {
+        "volumeCm3": {
+          "model": "sexmean",
+          "mean": 605.9,
+          "sexMeans": [
+            706.0,
+            505.8
+          ],
+          "sexAllometric": [
+            1.13265396924382e-06,
+            1.0927694972838815e-06
+          ],
+          "power": 3,
+          "observedRange": [
+            402.0,
+            852.7499999999999
+          ],
+          "LOSO_RMSE": {
+            "mean": 167.2231081556451,
+            "sexmean": 140.48176038190866,
+            "sexallometric": 141.2059099497316
+          }
+        },
+        "bellyLengthMm": {
+          "model": "sexallometric",
+          "mean": 335.2,
+          "sexMeans": [
+            344.0,
+            326.4
+          ],
+          "sexAllometric": [
+            0.40184706470962334,
+            0.4233640888332446
+          ],
+          "power": 1,
+          "observedRange": [
+            311.15,
+            365.55
+          ],
+          "LOSO_RMSE": {
+            "mean": 23.912391539446705,
+            "sexmean": 24.5496944991175,
+            "sexallometric": 22.637763278098316
+          }
+        }
+      },
+      "Vastus medialis": {
+        "volumeCm3": {
+          "model": "sexmean",
+          "mean": 415.2,
+          "sexMeans": [
+            502.8,
+            327.6
+          ],
+          "sexAllometric": [
+            8.082844963895315e-07,
+            7.105603933864558e-07
+          ],
+          "power": 3,
+          "observedRange": [
+            262.15,
+            601.0999999999999
+          ],
+          "LOSO_RMSE": {
+            "mean": 127.81622609950972,
+            "sexmean": 93.20005364805323,
+            "sexallometric": 101.21314279774596
+          }
+        },
+        "bellyLengthMm": {
+          "model": "mean",
+          "mean": 336.2,
+          "sexMeans": [
+            345.2,
+            327.2
+          ],
+          "sexAllometric": [
+            0.40241093618501533,
+            0.4243319752487772
+          ],
+          "power": 1,
+          "observedRange": [
+            271.75,
+            398.25
+          ],
+          "LOSO_RMSE": {
+            "mean": 48.85554418416464,
+            "sexmean": 53.798815042712604,
+            "sexallometric": 48.86330778161833
+          }
+        }
+      },
+      "Vastus intermedius": {
+        "volumeCm3": {
+          "model": "sexmean",
+          "mean": 520.9,
+          "sexMeans": [
+            620.6,
+            421.2
+          ],
+          "sexAllometric": [
+            1.0013261883948173e-06,
+            9.106213137618408e-07
+          ],
+          "power": 3,
+          "observedRange": [
+            317.7,
+            685.6999999999999
+          ],
+          "LOSO_RMSE": {
+            "mean": 137.70827099791273,
+            "sexmean": 92.02920732028501,
+            "sexallometric": 110.5232051386864
+          }
+        },
+        "bellyLengthMm": {
+          "model": "sexallometric",
+          "mean": 353.2,
+          "sexMeans": [
+            366.4,
+            340.0
+          ],
+          "sexAllometric": [
+            0.4279826060562429,
+            0.4408510873596101
+          ],
+          "power": 1,
+          "observedRange": [
+            319.35,
+            396.0999999999999
+          ],
+          "LOSO_RMSE": {
+            "mean": 31.25680172891954,
+            "sexmean": 31.052375110448477,
+            "sexallometric": 27.847589491248176
+          }
+        }
+      },
+      "Tibialis anterior": {
+        "volumeCm3": {
+          "model": "sexmean",
+          "mean": 129.0,
+          "sexMeans": [
+            147.0,
+            111.0
+          ],
+          "sexAllometric": [
+            2.3667902043806066e-07,
+            2.403396851158075e-07
+          ],
+          "power": 3,
+          "observedRange": [
+            90.05,
+            152.1
+          ],
+          "LOSO_RMSE": {
+            "mean": 24.72565519235755,
+            "sexmean": 16.355427233796124,
+            "sexallometric": 19.954848748657238
+          }
+        },
+        "bellyLengthMm": {
+          "model": "sexmean",
+          "mean": 300.2,
+          "sexMeans": [
+            332.6,
+            267.8
+          ],
+          "sexAllometric": [
+            0.39020261945123574,
+            0.3472349298428844
+          ],
+          "power": 1,
+          "observedRange": [
+            249.65,
+            376.84999999999997
+          ],
+          "LOSO_RMSE": {
+            "mean": 48.20941970349932,
+            "sexmean": 36.07284297085551,
+            "sexallometric": 43.5789995961858
+          }
+        }
+      },
+      "Extensor digitorum longus": {
+        "volumeCm3": {
+          "model": "sexallometric",
+          "mean": 76.2,
+          "sexMeans": [
+            87.4,
+            65.0
+          ],
+          "sexAllometric": [
+            1.4000633999750438e-07,
+            1.4107643099005074e-07
+          ],
+          "power": 3,
+          "observedRange": [
+            52.7,
+            98.39999999999999
+          ],
+          "LOSO_RMSE": {
+            "mean": 18.544574262244502,
+            "sexmean": 15.46770829825802,
+            "sexallometric": 14.755894456847836
+          }
+        },
+        "bellyLengthMm": {
+          "model": "sexallometric",
+          "mean": 348.3,
+          "sexMeans": [
+            367.6,
+            329.0
+          ],
+          "sexAllometric": [
+            0.4292673451982429,
+            0.42641452311216915
+          ],
+          "power": 1,
+          "observedRange": [
+            315.05,
+            391.2
+          ],
+          "LOSO_RMSE": {
+            "mean": 32.64871010629576,
+            "sexmean": 27.695893197367727,
+            "sexallometric": 21.315510402432302
+          }
+        }
+      },
+      "Extensor hallucis longus": {
+        "volumeCm3": {
+          "model": "sexmean",
+          "mean": 20.6,
+          "sexMeans": [
+            25.4,
+            15.8
+          ],
+          "sexAllometric": [
+            4.1589883655600176e-08,
+            3.4951620876946484e-08
+          ],
+          "power": 3,
+          "observedRange": [
+            9.5,
+            30.65
+          ],
+          "LOSO_RMSE": {
+            "mean": 7.875575620741934,
+            "sexmean": 6.519202405202649,
+            "sexallometric": 8.590567196171461
+          }
+        },
+        "bellyLengthMm": {
+          "model": "mean",
+          "mean": 238.5,
+          "sexMeans": [
+            247.0,
+            230.0
+          ],
+          "sexAllometric": [
+            0.2885875769279812,
+            0.2984535375338947
+          ],
+          "power": 1,
+          "observedRange": [
+            180.5,
+            308.7499999999999
+          ],
+          "LOSO_RMSE": {
+            "mean": 50.779722792799696,
+            "sexmean": 56.130428467988736,
+            "sexallometric": 56.450323887000664
+          }
+        }
+      },
+      "Medial gastrocnemius": {
+        "volumeCm3": {
+          "model": "sexallometric",
+          "mean": 230.0,
+          "sexMeans": [
+            262.4,
+            197.6
+          ],
+          "sexAllometric": [
+            4.184936535664888e-07,
+            4.26350706742414e-07
+          ],
+          "power": 3,
+          "observedRange": [
+            156.9,
+            298.84999999999997
+          ],
+          "LOSO_RMSE": {
+            "mean": 53.159438728469716,
+            "sexmean": 44.003550993073276,
+            "sexallometric": 34.6979125911193
+          }
+        },
+        "bellyLengthMm": {
+          "model": "sexallometric",
+          "mean": 253.6,
+          "sexMeans": [
+            267.2,
+            240.0
+          ],
+          "sexAllometric": [
+            0.31214974909021387,
+            0.3108601226965675
+          ],
+          "power": 1,
+          "observedRange": [
+            226.8,
+            294.2
+          ],
+          "LOSO_RMSE": {
+            "mean": 26.898070057896458,
+            "sexmean": 25.033727249452888,
+            "sexallometric": 21.194949553583402
+          }
+        }
+      },
+      "Lateral gastrocnemius": {
+        "volumeCm3": {
+          "model": "sexallometric",
+          "mean": 128.0,
+          "sexMeans": [
+            153.6,
+            102.4
+          ],
+          "sexAllometric": [
+            2.4639365392590467e-07,
+            2.2069730335842768e-07
+          ],
+          "power": 3,
+          "observedRange": [
+            79.8,
+            183.04999999999995
+          ],
+          "LOSO_RMSE": {
+            "mean": 38.42902709485097,
+            "sexmean": 29.069958720300928,
+            "sexallometric": 27.859257503910875
+          }
+        },
+        "bellyLengthMm": {
+          "model": "mean",
+          "mean": 240.4,
+          "sexMeans": [
+            256.0,
+            224.8
+          ],
+          "sexAllometric": [
+            0.2991509392115781,
+            0.2908827687464051
+          ],
+          "power": 1,
+          "observedRange": [
+            189.4,
+            316.84999999999997
+          ],
+          "LOSO_RMSE": {
+            "mean": 50.00543180372051,
+            "sexmean": 52.76836173314461,
+            "sexallometric": 50.850828018907045
+          }
+        }
+      },
+      "Soleus": {
+        "volumeCm3": {
+          "model": "sexmean",
+          "mean": 460.6,
+          "sexMeans": [
+            554.4,
+            366.8
+          ],
+          "sexAllometric": [
+            8.892460373285973e-07,
+            7.988184700185327e-07
+          ],
+          "power": 3,
+          "observedRange": [
+            332.2,
+            621.6999999999999
+          ],
+          "LOSO_RMSE": {
+            "mean": 120.37308259052635,
+            "sexmean": 67.75645725685486,
+            "sexallometric": 76.4897788605621
+          }
+        },
+        "bellyLengthMm": {
+          "model": "sexmean",
+          "mean": 349.6,
+          "sexMeans": [
+            368.6,
+            330.6
+          ],
+          "sexAllometric": [
+            0.4313599288567046,
+            0.42924987485458266
+          ],
+          "power": 1,
+          "observedRange": [
+            300.1,
+            383.95
+          ],
+          "LOSO_RMSE": {
+            "mean": 30.84489272809046,
+            "sexmean": 25.29945651590168,
+            "sexallometric": 32.64337169917262
+          }
+        }
+      }
+    }
+  },
+  "external": {
+    "male": {
+      "subjects": 4082,
+      "sites": 11,
+      "heightMean": 1756.2146006859382,
+      "heightRange": [
+        1601.62,
+        1927.0
+      ],
+      "sha256": "0547aea0170e5293de519389981135e75803f02e6d40c77ace740decc0caac64",
+      "targets": {
+        "chestbreadth": {
+          "model": "linear",
+          "center": 289.44145026947575,
+          "slope": 0.09112388441644963,
+          "proportional": 0.16469777226915433,
+          "range": [
+            250.0,
+            335.0
+          ],
+          "residual": [
+            -27.165262490078852,
+            29.088599193090282
+          ],
+          "groupRmse": {
+            "mean": 18.329090866978557,
+            "proportional": 17.968247040785023,
+            "linear": 17.25198699992304
+          }
+        },
+        "chestdepth": {
+          "model": "linear",
+          "center": 253.84713375796179,
+          "slope": 0.08428678213068946,
+          "proportional": 0.14445056384182678,
+          "range": [
+            197.81,
+            316.0
+          ],
+          "residual": [
+            -42.40286487487057,
+            42.82673210969496
+          ],
+          "groupRmse": {
+            "mean": 26.301346328748583,
+            "proportional": 25.98447220868339,
+            "linear": 25.668879274505763
+          }
+        },
+        "chestcircumference": {
+          "model": "linear",
+          "center": 1058.7055365017147,
+          "slope": 0.31554352177760026,
+          "proportional": 0.6023968671794232,
+          "range": [
+            872.81,
+            1276.19
+          ],
+          "residual": [
+            -135.83591448646874,
+            143.80537927243913
+          ],
+          "groupRmse": {
+            "mean": 87.58443530762035,
+            "proportional": 87.09189075101743,
+            "linear": 84.91169663619111
+          }
+        },
+        "waistbreadth": {
+          "model": "linear",
+          "center": 326.437285644292,
+          "slope": 0.12623583437502056,
+          "proportional": 0.18578480428396488,
+          "range": [
+            257.0,
+            413.0
+          ],
+          "residual": [
+            -52.65634946375625,
+            56.45478906512422
+          ],
+          "groupRmse": {
+            "mean": 34.82965483964743,
+            "proportional": 33.97145865407164,
+            "linear": 33.759146072771024
+          }
+        },
+        "waistdepth": {
+          "model": "linear",
+          "center": 237.77143557079862,
+          "slope": 0.07939726076921888,
+          "proportional": 0.13530344215694326,
+          "range": [
+            174.0,
+            329.0
+          ],
+          "residual": [
+            -49.35759289763289,
+            61.13385588462164
+          ],
+          "groupRmse": {
+            "mean": 34.83330674202784,
+            "proportional": 34.61742804908363,
+            "linear": 34.425298622355626
+          }
+        },
+        "waistcircumference": {
+          "model": "linear",
+          "center": 940.577413032827,
+          "slope": 0.33875847402164727,
+          "proportional": 0.5352715547679527,
+          "range": [
+            724.81,
+            1214.0
+          ],
+          "residual": [
+            -170.4122937222804,
+            185.03458986855608
+          ],
+          "groupRmse": {
+            "mean": 112.01895270461974,
+            "proportional": 110.37778020920338,
+            "linear": 109.64056216724794
+          }
+        },
+        "hipbreadth": {
+          "model": "linear",
+          "center": 345.7332190102891,
+          "slope": 0.13517265924238916,
+          "proportional": 0.1967689155943353,
+          "range": [
+            295.0,
+            408.19000000000005
+          ],
+          "residual": [
+            -33.78406790052965,
+            39.31967822529527
+          ],
+          "groupRmse": {
+            "mean": 24.210356661864786,
+            "proportional": 22.75074505918362,
+            "linear": 22.38199181705525
+          }
+        },
+        "buttockdepth": {
+          "model": "linear",
+          "center": 245.84933855952966,
+          "slope": 0.0828325798945078,
+          "proportional": 0.13990128180624517,
+          "range": [
+            192.0,
+            313.0
+          ],
+          "residual": [
+            -41.95567823461484,
+            43.90763454044396
+          ],
+          "groupRmse": {
+            "mean": 26.56759256914064,
+            "proportional": 26.235246067830733,
+            "linear": 25.961406719163136
+          }
+        },
+        "buttockcircumference": {
+          "model": "linear",
+          "center": 1019.5188633023027,
+          "slope": 0.3799004995351577,
+          "proportional": 0.5802155380377941,
+          "range": [
+            861.81,
+            1218.0
+          ],
+          "residual": [
+            -114.92802119896928,
+            121.36062678992359
+          ],
+          "groupRmse": {
+            "mean": 76.74138706240801,
+            "proportional": 73.47030433474066,
+            "linear": 72.24179918581348
+          }
+        },
+        "bicepscircumferenceflexed": {
+          "model": "linear",
+          "center": 358.1357177853993,
+          "slope": 0.09682525044592354,
+          "proportional": 0.20376191542199432,
+          "range": [
+            280.0,
+            448.0
+          ],
+          "residual": [
+            -54.96318451692882,
+            58.09257839478392
+          ],
+          "groupRmse": {
+            "mean": 34.673534723462375,
+            "proportional": 34.81046508678932,
+            "linear": 34.046283839779754
+          }
+        },
+        "forearmcircumferenceflexed": {
+          "model": "linear",
+          "center": 310.05854973052425,
+          "slope": 0.09662077096317168,
+          "proportional": 0.1764277881650347,
+          "range": [
+            263.0,
+            365.0
+          ],
+          "residual": [
+            -33.48788630403225,
+            34.89702832207544
+          ],
+          "groupRmse": {
+            "mean": 22.04145003439937,
+            "proportional": 21.72875491382139,
+            "linear": 21.029262327384306
+          }
+        },
+        "thighcircumference": {
+          "model": "linear",
+          "center": 625.1423321901029,
+          "slope": 0.21770111350763605,
+          "proportional": 0.35574982526733734,
+          "range": [
+            497.0,
+            774.0
+          ],
+          "residual": [
+            -93.10772809193254,
+            94.78590255091224
+          ],
+          "groupRmse": {
+            "mean": 58.48185266828257,
+            "proportional": 57.32580315306621,
+            "linear": 56.57113780223454
+          }
+        },
+        "lowerthighcircumference": {
+          "model": "linear",
+          "center": 409.2878490935816,
+          "slope": 0.1396364966668562,
+          "proportional": 0.23290908464341561,
+          "range": [
+            343.0,
+            491.3800000000001
+          ],
+          "residual": [
+            -48.65287300717111,
+            50.90249219360317
+          ],
+          "groupRmse": {
+            "mean": 31.89429889078254,
+            "proportional": 31.08727901636194,
+            "linear": 30.4391450117584
+          }
+        },
+        "calfcircumference": {
+          "model": "linear",
+          "center": 392.2606565409113,
+          "slope": 0.11524720110438091,
+          "proportional": 0.2231913425753166,
+          "range": [
+            329.81,
+            467.0
+          ],
+          "residual": [
+            -46.03818022768899,
+            49.91079286333133
+          ],
+          "groupRmse": {
+            "mean": 29.72042896745646,
+            "proportional": 29.588595706742336,
+            "linear": 28.663000555478295
+          }
+        },
+        "anklecircumference": {
+          "model": "linear",
+          "center": 229.343949044586,
+          "slope": 0.07883720163122639,
+          "proportional": 0.13051122311445862,
+          "range": [
+            198.0,
+            268.0
+          ],
+          "residual": [
+            -21.238591435552078,
+            23.067477067190776
+          ],
+          "groupRmse": {
+            "mean": 14.674044627027536,
+            "proportional": 14.087070979128555,
+            "linear": 13.643015238478773
+          }
+        },
+        "wristcircumference": {
+          "model": "linear",
+          "center": 175.91670749632533,
+          "slope": 0.06400346091420579,
+          "proportional": 0.1001131127713005,
+          "range": [
+            156.0,
+            198.0
+          ],
+          "residual": [
+            -12.411673902829822,
+            13.425632919970523
+          ],
+          "groupRmse": {
+            "mean": 8.999208420442768,
+            "proportional": 8.232412320129962,
+            "linear": 7.855051660065996
+          }
+        },
+        "neckcircumference": {
+          "model": "linear",
+          "center": 397.6489465948065,
+          "slope": 0.07337411739249285,
+          "proportional": 0.22619111858178653,
+          "range": [
+            346.0,
+            467.19000000000005
+          ],
+          "residual": [
+            -37.03706412412509,
+            44.36677588688458
+          ],
+          "groupRmse": {
+            "mean": 25.830005168694438,
+            "proportional": 27.409875793424273,
+            "linear": 25.347585002369456
+          }
+        }
+      }
+    },
+    "female": {
+      "subjects": 1986,
+      "sites": 11,
+      "heightMean": 1628.4733131923465,
+      "heightRange": [
+        1482.55,
+        1777.6000000000004
+      ],
+      "sha256": "ed7e800aa97a4d42f8286b988be2fe1883a2e789588169db959864b707d1757a",
+      "targets": {
+        "chestbreadth": {
+          "model": "linear",
+          "center": 269.3298086606244,
+          "slope": 0.10017489468206614,
+          "proportional": 0.16528677187333785,
+          "range": [
+            232.0,
+            313.1500000000001
+          ],
+          "residual": [
+            -27.280203606204154,
+            30.33496300289474
+          ],
+          "groupRmse": {
+            "mean": 18.67024896285962,
+            "proportional": 18.048569204142105,
+            "linear": 17.547386736155282
+          }
+        },
+        "chestdepth": {
+          "model": "linear",
+          "center": 247.4043303121853,
+          "slope": 0.09791608738541542,
+          "proportional": 0.151840326589083,
+          "range": [
+            189.85,
+            321.1500000000001
+          ],
+          "residual": [
+            -41.60804520446621,
+            46.103027992734305
+          ],
+          "groupRmse": {
+            "mean": 27.432600823421875,
+            "proportional": 26.92726324748459,
+            "linear": 26.71787748182727
+          }
+        },
+        "chestcircumference": {
+          "model": "linear",
+          "center": 946.8580060422961,
+          "slope": 0.33435763028039045,
+          "proportional": 0.5810558472157823,
+          "range": [
+            784.0,
+            1160.15
+          ],
+          "residual": [
+            -119.73583930499925,
+            141.50681744088132
+          ],
+          "groupRmse": {
+            "mean": 83.09631429346149,
+            "proportional": 81.80586346760361,
+            "linear": 80.29805806528262
+          }
+        },
+        "waistbreadth": {
+          "model": "linear",
+          "center": 299.89425981873114,
+          "slope": 0.14120005457348941,
+          "proportional": 0.18409006752470372,
+          "range": [
+            232.0,
+            385.0
+          ],
+          "residual": [
+            -48.08176207925146,
+            55.567108260683156
+          ],
+          "groupRmse": {
+            "mean": 33.06033495893697,
+            "proportional": 31.89895594970162,
+            "linear": 31.794198554627485
+          }
+        },
+        "waistdepth": {
+          "model": "linear",
+          "center": 213.03071500503523,
+          "slope": 0.07595587092045357,
+          "proportional": 0.13073112705740766,
+          "range": [
+            159.0,
+            300.0
+          ],
+          "residual": [
+            -42.90454464786643,
+            56.74630352682768
+          ],
+          "groupRmse": {
+            "mean": 31.456640711331357,
+            "proportional": 31.264802450726062,
+            "linear": 31.079417942368448
+          }
+        },
+        "waistcircumference": {
+          "model": "linear",
+          "center": 860.9053373615308,
+          "slope": 0.35670760079824126,
+          "proportional": 0.5283912405748256,
+          "range": [
+            665.0,
+            1115.0500000000006
+          ],
+          "residual": [
+            -145.39023382713063,
+            172.99756588852625
+          ],
+          "groupRmse": {
+            "mean": 100.24114642798173,
+            "proportional": 98.15051016241189,
+            "linear": 97.57592563697237
+          }
+        },
+        "hipbreadth": {
+          "model": "linear",
+          "center": 353.8368580060423,
+          "slope": 0.16083401829201863,
+          "proportional": 0.21719378724588376,
+          "range": [
+            293.0,
+            423.0
+          ],
+          "residual": [
+            -39.871679761975784,
+            41.639147156358845
+          ],
+          "groupRmse": {
+            "mean": 26.812182869817885,
+            "proportional": 25.013858496728787,
+            "linear": 24.786905959065045
+          }
+        },
+        "buttockdepth": {
+          "model": "linear",
+          "center": 232.9269889224572,
+          "slope": 0.09148971268629082,
+          "proportional": 0.14295401666605168,
+          "range": [
+            185.85,
+            299.1500000000001
+          ],
+          "residual": [
+            -35.06810423243161,
+            42.89754850915185
+          ],
+          "groupRmse": {
+            "mean": 24.362288643541614,
+            "proportional": 23.863791332194065,
+            "linear": 23.642662491440444
+          }
+        },
+        "buttockcircumference": {
+          "model": "linear",
+          "center": 1021.2477341389728,
+          "slope": 0.44784731134506056,
+          "proportional": 0.6268416737223387,
+          "range": [
+            867.0,
+            1206.3000000000002
+          ],
+          "residual": [
+            -110.55841572283009,
+            122.7786147383024
+          ],
+          "groupRmse": {
+            "mean": 76.1665784205876,
+            "proportional": 71.42772612308515,
+            "linear": 70.56051729881062
+          }
+        },
+        "bicepscircumferenceflexed": {
+          "model": "linear",
+          "center": 305.5785498489426,
+          "slope": 0.11871908775964878,
+          "proportional": 0.187540349731111,
+          "range": [
+            244.0,
+            388.0
+          ],
+          "residual": [
+            -45.20982857584147,
+            52.71169570830975
+          ],
+          "groupRmse": {
+            "mean": 30.81241264424585,
+            "proportional": 30.174361448347693,
+            "linear": 29.857825716299995
+          }
+        },
+        "forearmcircumferenceflexed": {
+          "model": "linear",
+          "center": 264.0815709969788,
+          "slope": 0.1029473461531662,
+          "proportional": 0.1620732742138615,
+          "range": [
+            225.0,
+            312.1500000000001
+          ],
+          "residual": [
+            -27.595171311842137,
+            30.392019027722654
+          ],
+          "groupRmse": {
+            "mean": 18.568527375404425,
+            "proportional": 17.738671595296637,
+            "linear": 17.33967187794565
+          }
+        },
+        "thighcircumference": {
+          "model": "linear",
+          "center": 616.1485397784492,
+          "slope": 0.2751505041240352,
+          "proportional": 0.37819954101012593,
+          "range": [
+            495.0,
+            757.0
+          ],
+          "residual": [
+            -85.42366417254425,
+            86.9966069007254
+          ],
+          "groupRmse": {
+            "mean": 55.88833032576832,
+            "proportional": 53.406624777282595,
+            "linear": 53.02991629446568
+          }
+        },
+        "lowerthighcircumference": {
+          "model": "linear",
+          "center": 400.7084592145015,
+          "slope": 0.17685912392486863,
+          "proportional": 0.24595654237597422,
+          "range": [
+            329.0,
+            501.1500000000001
+          ],
+          "residual": [
+            -49.615478627366684,
+            57.93432952898843
+          ],
+          "groupRmse": {
+            "mean": 35.2523344736377,
+            "proportional": 33.66493951361559,
+            "linear": 33.37728699534731
+          }
+        },
+        "calfcircumference": {
+          "model": "linear",
+          "center": 373.257804632427,
+          "slope": 0.15217580741072478,
+          "proportional": 0.22908772268628366,
+          "range": [
+            312.7,
+            452.0
+          ],
+          "residual": [
+            -40.99627005662424,
+            46.195948080272714
+          ],
+          "groupRmse": {
+            "mean": 28.548941253173368,
+            "proportional": 27.279445247277238,
+            "linear": 26.83022377540605
+          }
+        },
+        "anklecircumference": {
+          "model": "linear",
+          "center": 215.73967774420947,
+          "slope": 0.08540880397205762,
+          "proportional": 0.13240670679447908,
+          "range": [
+            185.0,
+            255.0
+          ],
+          "residual": [
+            -21.954510460552527,
+            24.285107007493977
+          ],
+          "groupRmse": {
+            "mean": 14.972036585469754,
+            "proportional": 14.260054141881156,
+            "linear": 13.943799101000192
+          }
+        },
+        "wristcircumference": {
+          "model": "linear",
+          "center": 154.7925478348439,
+          "slope": 0.06623249925541437,
+          "proportional": 0.09500908077010614,
+          "range": [
+            138.0,
+            174.0
+          ],
+          "residual": [
+            -10.41547798186921,
+            11.196222523570938
+          ],
+          "groupRmse": {
+            "mean": 7.852153378231591,
+            "proportional": 6.83686765893002,
+            "linear": 6.589599197827117
+          }
+        },
+        "neckcircumference": {
+          "model": "linear",
+          "center": 329.7955689828802,
+          "slope": 0.0882317507510118,
+          "proportional": 0.20234099474897846,
+          "range": [
+            291.0,
+            384.1500000000001
+          ],
+          "residual": [
+            -26.318508725699516,
+            32.315822761506624
+          ],
+          "groupRmse": {
+            "mean": 19.273778929712186,
+            "proportional": 19.826103620135452,
+            "linear": 18.42915534349793
+          }
+        }
+      }
+    }
+  }
+}

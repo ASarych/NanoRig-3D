@@ -1,0 +1,854 @@
+[
+  {
+    "case": "male",
+    "objects": 182,
+    "vertices": 943608,
+    "candidatePairs": 352,
+    "sampled": 59957,
+    "eligible": 726604,
+    "hits": [
+      {
+        "a": "sacrum",
+        "b": "L5",
+        "inside": [
+          39,
+          58
+        ],
+        "samples": [
+          160,
+          160
+        ],
+        "depthMm": 7.731
+      },
+      {
+        "a": "left.osCoxae",
+        "b": "sacrum",
+        "inside": [
+          18,
+          12
+        ],
+        "samples": [
+          160,
+          160
+        ],
+        "depthMm": 6.409
+      },
+      {
+        "a": "right.osCoxae",
+        "b": "sacrum",
+        "inside": [
+          18,
+          7
+        ],
+        "samples": [
+          160,
+          160
+        ],
+        "depthMm": 6.409
+      },
+      {
+        "a": "T11",
+        "b": "left.rib11",
+        "inside": [
+          14,
+          39
+        ],
+        "samples": [
+          160,
+          105
+        ],
+        "depthMm": 3.789
+      },
+      {
+        "a": "T10",
+        "b": "left.rib10",
+        "inside": [
+          21,
+          23
+        ],
+        "samples": [
+          160,
+          77
+        ],
+        "depthMm": 3.76
+      },
+      {
+        "a": "T9",
+        "b": "left.rib9",
+        "inside": [
+          18,
+          15
+        ],
+        "samples": [
+          160,
+          63
+        ],
+        "depthMm": 3.134
+      },
+      {
+        "a": "T12",
+        "b": "left.rib12",
+        "inside": [
+          13,
+          49
+        ],
+        "samples": [
+          160,
+          160
+        ],
+        "depthMm": 3.019
+      },
+      {
+        "a": "T12",
+        "b": "right.rib12",
+        "inside": [
+          11,
+          46
+        ],
+        "samples": [
+          160,
+          160
+        ],
+        "depthMm": 2.918
+      },
+      {
+        "a": "T10",
+        "b": "right.rib10",
+        "inside": [
+          20,
+          21
+        ],
+        "samples": [
+          160,
+          76
+        ],
+        "depthMm": 2.855
+      },
+      {
+        "a": "T1",
+        "b": "left.rib1",
+        "inside": [
+          41,
+          15
+        ],
+        "samples": [
+          160,
+          115
+        ],
+        "depthMm": 2.842
+      },
+      {
+        "a": "T9",
+        "b": "right.rib9",
+        "inside": [
+          11,
+          13
+        ],
+        "samples": [
+          160,
+          63
+        ],
+        "depthMm": 2.813
+      },
+      {
+        "a": "T1",
+        "b": "right.rib1",
+        "inside": [
+          26,
+          14
+        ],
+        "samples": [
+          160,
+          115
+        ],
+        "depthMm": 2.792
+      },
+      {
+        "a": "T8",
+        "b": "right.rib8",
+        "inside": [
+          12,
+          12
+        ],
+        "samples": [
+          160,
+          64
+        ],
+        "depthMm": 2.791
+      },
+      {
+        "a": "T11",
+        "b": "right.rib11",
+        "inside": [
+          10,
+          26
+        ],
+        "samples": [
+          160,
+          105
+        ],
+        "depthMm": 2.691
+      },
+      {
+        "a": "T8",
+        "b": "left.rib8",
+        "inside": [
+          9,
+          12
+        ],
+        "samples": [
+          160,
+          64
+        ],
+        "depthMm": 2.676
+      },
+      {
+        "a": "T2",
+        "b": "left.rib2",
+        "inside": [
+          20,
+          9
+        ],
+        "samples": [
+          160,
+          42
+        ],
+        "depthMm": 2.572
+      },
+      {
+        "a": "T2",
+        "b": "right.rib2",
+        "inside": [
+          14,
+          9
+        ],
+        "samples": [
+          160,
+          42
+        ],
+        "depthMm": 2.546
+      },
+      {
+        "a": "T3",
+        "b": "left.rib3",
+        "inside": [
+          19,
+          8
+        ],
+        "samples": [
+          160,
+          21
+        ],
+        "depthMm": 2.42
+      },
+      {
+        "a": "T7",
+        "b": "right.rib7",
+        "inside": [
+          12,
+          9
+        ],
+        "samples": [
+          160,
+          51
+        ],
+        "depthMm": 2.383
+      },
+      {
+        "a": "sternum.manubrium",
+        "b": "right.clavicle",
+        "inside": [
+          1,
+          4
+        ],
+        "samples": [
+          3,
+          49
+        ],
+        "depthMm": 2.352
+      },
+      {
+        "a": "T3",
+        "b": "right.rib3",
+        "inside": [
+          16,
+          8
+        ],
+        "samples": [
+          160,
+          21
+        ],
+        "depthMm": 2.301
+      },
+      {
+        "a": "T4",
+        "b": "left.rib4",
+        "inside": [
+          15,
+          7
+        ],
+        "samples": [
+          160,
+          18
+        ],
+        "depthMm": 2.192
+      },
+      {
+        "a": "T7",
+        "b": "left.rib7",
+        "inside": [
+          12,
+          8
+        ],
+        "samples": [
+          160,
+          51
+        ],
+        "depthMm": 2.18
+      },
+      {
+        "a": "sternum.manubrium",
+        "b": "left.clavicle",
+        "inside": [
+          1,
+          4
+        ],
+        "samples": [
+          3,
+          49
+        ],
+        "depthMm": 2.165
+      },
+      {
+        "a": "T6",
+        "b": "left.rib6",
+        "inside": [
+          9,
+          7
+        ],
+        "samples": [
+          160,
+          31
+        ],
+        "depthMm": 2.043
+      },
+      {
+        "a": "T6",
+        "b": "right.rib6",
+        "inside": [
+          14,
+          7
+        ],
+        "samples": [
+          160,
+          31
+        ],
+        "depthMm": 2.032
+      },
+      {
+        "a": "T4",
+        "b": "right.rib4",
+        "inside": [
+          13,
+          7
+        ],
+        "samples": [
+          160,
+          18
+        ],
+        "depthMm": 1.959
+      },
+      {
+        "a": "T5",
+        "b": "right.rib5",
+        "inside": [
+          16,
+          7
+        ],
+        "samples": [
+          160,
+          28
+        ],
+        "depthMm": 1.919
+      },
+      {
+        "a": "T5",
+        "b": "left.rib5",
+        "inside": [
+          16,
+          7
+        ],
+        "samples": [
+          160,
+          28
+        ],
+        "depthMm": 1.769
+      },
+      {
+        "a": "left.hand.index.metacarpal",
+        "b": "left.hand.trapezium",
+        "inside": [
+          1,
+          7
+        ],
+        "samples": [
+          11,
+          31
+        ],
+        "depthMm": 0.726
+      },
+      {
+        "a": "right.hand.index.metacarpal",
+        "b": "right.hand.trapezium",
+        "inside": [
+          1,
+          7
+        ],
+        "samples": [
+          11,
+          31
+        ],
+        "depthMm": 0.726
+      },
+      {
+        "a": "sternum.manubrium",
+        "b": "sternum.body",
+        "inside": [
+          5,
+          7
+        ],
+        "samples": [
+          12,
+          14
+        ],
+        "depthMm": 0.23
+      }
+    ]
+  },
+  {
+    "case": "female",
+    "objects": 182,
+    "vertices": 846496,
+    "candidatePairs": 351,
+    "sampled": 61510,
+    "eligible": 662675,
+    "hits": [
+      {
+        "a": "sacrum",
+        "b": "L5",
+        "inside": [
+          53,
+          55
+        ],
+        "samples": [
+          160,
+          160
+        ],
+        "depthMm": 7.384
+      },
+      {
+        "a": "T11",
+        "b": "left.rib11",
+        "inside": [
+          16,
+          56
+        ],
+        "samples": [
+          160,
+          141
+        ],
+        "depthMm": 3.909
+      },
+      {
+        "a": "T10",
+        "b": "left.rib10",
+        "inside": [
+          25,
+          29
+        ],
+        "samples": [
+          160,
+          103
+        ],
+        "depthMm": 3.86
+      },
+      {
+        "a": "left.osCoxae",
+        "b": "sacrum",
+        "inside": [
+          18,
+          15
+        ],
+        "samples": [
+          160,
+          160
+        ],
+        "depthMm": 3.745
+      },
+      {
+        "a": "right.osCoxae",
+        "b": "sacrum",
+        "inside": [
+          18,
+          5
+        ],
+        "samples": [
+          160,
+          160
+        ],
+        "depthMm": 3.744
+      },
+      {
+        "a": "T12",
+        "b": "left.rib12",
+        "inside": [
+          15,
+          50
+        ],
+        "samples": [
+          160,
+          160
+        ],
+        "depthMm": 3.063
+      },
+      {
+        "a": "T9",
+        "b": "left.rib9",
+        "inside": [
+          20,
+          19
+        ],
+        "samples": [
+          160,
+          97
+        ],
+        "depthMm": 3.048
+      },
+      {
+        "a": "T1",
+        "b": "left.rib1",
+        "inside": [
+          35,
+          21
+        ],
+        "samples": [
+          160,
+          160
+        ],
+        "depthMm": 3.039
+      },
+      {
+        "a": "T12",
+        "b": "right.rib12",
+        "inside": [
+          15,
+          49
+        ],
+        "samples": [
+          160,
+          160
+        ],
+        "depthMm": 2.962
+      },
+      {
+        "a": "T9",
+        "b": "right.rib9",
+        "inside": [
+          13,
+          15
+        ],
+        "samples": [
+          160,
+          97
+        ],
+        "depthMm": 2.957
+      },
+      {
+        "a": "T10",
+        "b": "right.rib10",
+        "inside": [
+          16,
+          22
+        ],
+        "samples": [
+          160,
+          103
+        ],
+        "depthMm": 2.953
+      },
+      {
+        "a": "T2",
+        "b": "left.rib2",
+        "inside": [
+          22,
+          9
+        ],
+        "samples": [
+          160,
+          70
+        ],
+        "depthMm": 2.885
+      },
+      {
+        "a": "T11",
+        "b": "right.rib11",
+        "inside": [
+          10,
+          36
+        ],
+        "samples": [
+          160,
+          141
+        ],
+        "depthMm": 2.815
+      },
+      {
+        "a": "sternum.manubrium",
+        "b": "right.clavicle",
+        "inside": [
+          1,
+          5
+        ],
+        "samples": [
+          3,
+          44
+        ],
+        "depthMm": 2.747
+      },
+      {
+        "a": "T1",
+        "b": "right.rib1",
+        "inside": [
+          36,
+          21
+        ],
+        "samples": [
+          160,
+          160
+        ],
+        "depthMm": 2.725
+      },
+      {
+        "a": "T8",
+        "b": "right.rib8",
+        "inside": [
+          11,
+          10
+        ],
+        "samples": [
+          160,
+          91
+        ],
+        "depthMm": 2.707
+      },
+      {
+        "a": "sternum.manubrium",
+        "b": "left.clavicle",
+        "inside": [
+          1,
+          5
+        ],
+        "samples": [
+          3,
+          44
+        ],
+        "depthMm": 2.662
+      },
+      {
+        "a": "T8",
+        "b": "left.rib8",
+        "inside": [
+          12,
+          10
+        ],
+        "samples": [
+          160,
+          91
+        ],
+        "depthMm": 2.584
+      },
+      {
+        "a": "T2",
+        "b": "right.rib2",
+        "inside": [
+          17,
+          9
+        ],
+        "samples": [
+          160,
+          70
+        ],
+        "depthMm": 2.568
+      },
+      {
+        "a": "T3",
+        "b": "left.rib3",
+        "inside": [
+          11,
+          8
+        ],
+        "samples": [
+          160,
+          47
+        ],
+        "depthMm": 2.52
+      },
+      {
+        "a": "T3",
+        "b": "right.rib3",
+        "inside": [
+          11,
+          8
+        ],
+        "samples": [
+          160,
+          47
+        ],
+        "depthMm": 2.278
+      },
+      {
+        "a": "T4",
+        "b": "left.rib4",
+        "inside": [
+          19,
+          7
+        ],
+        "samples": [
+          160,
+          36
+        ],
+        "depthMm": 2.262
+      },
+      {
+        "a": "T7",
+        "b": "right.rib7",
+        "inside": [
+          11,
+          12
+        ],
+        "samples": [
+          160,
+          78
+        ],
+        "depthMm": 2.248
+      },
+      {
+        "a": "T5",
+        "b": "right.rib5",
+        "inside": [
+          10,
+          7
+        ],
+        "samples": [
+          160,
+          47
+        ],
+        "depthMm": 2.179
+      },
+      {
+        "a": "T6",
+        "b": "right.rib6",
+        "inside": [
+          10,
+          9
+        ],
+        "samples": [
+          160,
+          56
+        ],
+        "depthMm": 2.058
+      },
+      {
+        "a": "T7",
+        "b": "left.rib7",
+        "inside": [
+          8,
+          10
+        ],
+        "samples": [
+          160,
+          78
+        ],
+        "depthMm": 2.041
+      },
+      {
+        "a": "T5",
+        "b": "left.rib5",
+        "inside": [
+          12,
+          7
+        ],
+        "samples": [
+          160,
+          47
+        ],
+        "depthMm": 2.036
+      },
+      {
+        "a": "T4",
+        "b": "right.rib4",
+        "inside": [
+          14,
+          7
+        ],
+        "samples": [
+          160,
+          36
+        ],
+        "depthMm": 1.994
+      },
+      {
+        "a": "T6",
+        "b": "left.rib6",
+        "inside": [
+          13,
+          9
+        ],
+        "samples": [
+          160,
+          56
+        ],
+        "depthMm": 1.961
+      },
+      {
+        "a": "left.hand.index.metacarpal",
+        "b": "left.hand.trapezium",
+        "inside": [
+          1,
+          8
+        ],
+        "samples": [
+          11,
+          34
+        ],
+        "depthMm": 0.772
+      },
+      {
+        "a": "right.hand.index.metacarpal",
+        "b": "right.hand.trapezium",
+        "inside": [
+          1,
+          8
+        ],
+        "samples": [
+          11,
+          34
+        ],
+        "depthMm": 0.772
+      },
+      {
+        "a": "sternum.manubrium",
+        "b": "sternum.body",
+        "inside": [
+          5,
+          7
+        ],
+        "samples": [
+          12,
+          14
+        ],
+        "depthMm": 0.18
+      }
+    ]
+  }
+]

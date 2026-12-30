@@ -1,0 +1,609 @@
+{
+  "actualPhysicalSupportEquivalence": {
+    "torso": {
+      "rays": 4416,
+      "maxAbsoluteSupportDifferenceMm": 0.0,
+      "maxFrameCenterDifferenceMm": 0.0
+    },
+    "left.arm": {
+      "rays": 2560,
+      "maxAbsoluteSupportDifferenceMm": 0.0,
+      "maxFrameCenterDifferenceMm": 0.0
+    },
+    "left.leg": {
+      "rays": 4928,
+      "maxAbsoluteSupportDifferenceMm": 0.0,
+      "maxFrameCenterDifferenceMm": 0.0
+    },
+    "left.foot": {
+      "rays": 2752,
+      "maxAbsoluteSupportDifferenceMm": 0.0,
+      "maxFrameCenterDifferenceMm": 0.0
+    },
+    "pelvic.chart": {
+      "rays": 1728,
+      "maxAbsoluteSupportDifferenceMm": 0.0,
+      "maxFrameCenterDifferenceMm": 0.0
+    }
+  },
+  "profile": "same direct female generated body",
+  "crotchYmm": 743.2443874627245,
+  "measurementStepMm": 5,
+  "previous": {
+    "rows": [
+      {
+        "yMm": 703.2443874627245,
+        "rightLateralMm": 376.5777750141015,
+        "hipCenterFrontMm": 72.83599286182567,
+        "hipCenterBackMm": -93.73838039985638,
+        "outerThighFrontMm": 70.99202379996451,
+        "outerThighBackMm": -86.37390504944186,
+        "innerThighFrontMm": 57.30062910143531,
+        "innerThighBackMm": -80.13913146677736
+      },
+      {
+        "yMm": 708.2443874627245,
+        "rightLateralMm": 377.58721256548364,
+        "hipCenterFrontMm": 72.28662972501557,
+        "hipCenterBackMm": -96.25218777961518,
+        "outerThighFrontMm": 70.5463283635463,
+        "outerThighBackMm": -88.90022890704721,
+        "innerThighFrontMm": 56.64839644908834,
+        "innerThighBackMm": -82.62184937774029
+      },
+      {
+        "yMm": 713.2443874627245,
+        "rightLateralMm": 375.3944683888572,
+        "hipCenterFrontMm": 71.72500945293747,
+        "hipCenterBackMm": -99.31077380628376,
+        "outerThighFrontMm": 70.07636957206736,
+        "outerThighBackMm": -92.26691757423617,
+        "innerThighFrontMm": 56.0224074801206,
+        "innerThighBackMm": -85.61837970868078
+      },
+      {
+        "yMm": 718.2443874627245,
+        "rightLateralMm": 371.6492985397098,
+        "hipCenterFrontMm": 71.30290569109636,
+        "hipCenterBackMm": -102.23893876883928,
+        "outerThighFrontMm": 69.70812951128816,
+        "outerThighBackMm": -95.68425602768212,
+        "innerThighFrontMm": 55.58828448645278,
+        "innerThighBackMm": -88.43285149409502
+      },
+      {
+        "yMm": 723.2443874627245,
+        "rightLateralMm": 366.3078204917663,
+        "hipCenterFrontMm": 71.10910859927091,
+        "hipCenterBackMm": -104.66366311719439,
+        "outerThighFrontMm": 69.56561838645229,
+        "outerThighBackMm": -98.18457295627087,
+        "innerThighFrontMm": 55.36064767530477,
+        "innerThighBackMm": -90.91780616268794
+      },
+      {
+        "yMm": 728.2443874627245,
+        "rightLateralMm": 361.19831886822755,
+        "hipCenterFrontMm": 70.8562080482119,
+        "hipCenterBackMm": -107.9857544659123,
+        "outerThighFrontMm": 69.45942914711061,
+        "outerThighBackMm": -100.4283094067657,
+        "innerThighFrontMm": 54.944758067083754,
+        "innerThighBackMm": -95.34414231497465
+      },
+      {
+        "yMm": 733.2443874627245,
+        "rightLateralMm": 357.1377812828348,
+        "hipCenterFrontMm": 70.52444876917079,
+        "hipCenterBackMm": -111.90129103172406,
+        "outerThighFrontMm": 69.30485132121086,
+        "outerThighBackMm": -102.53831197966775,
+        "innerThighFrontMm": 54.33096016116633,
+        "innerThighBackMm": -100.79134392280322
+      },
+      {
+        "yMm": 738.2443874627245,
+        "rightLateralMm": 352.89843961707135,
+        "hipCenterFrontMm": 70.368840840361,
+        "hipCenterBackMm": -114.97000062956342,
+        "outerThighFrontMm": 69.24376944048747,
+        "outerThighBackMm": -104.10873770150423,
+        "innerThighFrontMm": 53.95596796419926,
+        "innerThighBackMm": -104.96142763975845
+      },
+      {
+        "yMm": 743.2443874627245,
+        "rightLateralMm": 348.5410791803261,
+        "hipCenterFrontMm": 70.4974008061856,
+        "hipCenterBackMm": -117.13049934757122,
+        "outerThighFrontMm": 69.42742298065085,
+        "outerThighBackMm": -104.9781228010508,
+        "innerThighFrontMm": 53.97884505507407,
+        "innerThighBackMm": -111.73722437532291
+      },
+      {
+        "yMm": 748.2443874627245,
+        "rightLateralMm": 344.3855678249948,
+        "hipCenterFrontMm": 70.74214535704111,
+        "hipCenterBackMm": -119.85297280026772,
+        "outerThighFrontMm": 69.72279645732965,
+        "outerThighBackMm": -105.26128051732978,
+        "innerThighFrontMm": 54.34588589682771,
+        "innerThighBackMm": -119.50003854827186
+      },
+      {
+        "yMm": 753.2443874627245,
+        "rightLateralMm": 339.10777452196476,
+        "hipCenterFrontMm": 70.71558868735134,
+        "hipCenterBackMm": -123.28862485310411,
+        "outerThighFrontMm": 69.78735065283676,
+        "outerThighBackMm": -105.19255453443895,
+        "innerThighFrontMm": 54.81768387822332,
+        "innerThighBackMm": -122.88096395211193
+      },
+      {
+        "yMm": 758.2443874627245,
+        "rightLateralMm": 329.74920546350717,
+        "hipCenterFrontMm": 68.3005010884849,
+        "hipCenterBackMm": -125.4313345336905,
+        "outerThighFrontMm": 67.69962953811874,
+        "outerThighBackMm": -106.86670150487366,
+        "innerThighFrontMm": 54.727533137578874,
+        "innerThighBackMm": -125.44106449902513
+      },
+      {
+        "yMm": 763.2443874627245,
+        "rightLateralMm": 324.9584167911087,
+        "hipCenterFrontMm": 64.75122515292077,
+        "hipCenterBackMm": -125.69657515551525,
+        "outerThighFrontMm": 63.54733120738565,
+        "outerThighBackMm": -111.7154495988093,
+        "innerThighFrontMm": 54.26473591505458,
+        "innerThighBackMm": -128.1811838708707
+      },
+      {
+        "yMm": 768.2443874627245,
+        "rightLateralMm": 315.6638805866018,
+        "hipCenterFrontMm": 62.10139455286281,
+        "hipCenterBackMm": -125.16214723585259,
+        "outerThighFrontMm": 59.917734424184246,
+        "outerThighBackMm": -113.48275509707771,
+        "innerThighFrontMm": 54.26340468192991,
+        "innerThighBackMm": -130.7810003055716
+      },
+      {
+        "yMm": 773.2443874627245,
+        "rightLateralMm": 306.27666311432955,
+        "hipCenterFrontMm": 61.26224820854836,
+        "hipCenterBackMm": -124.31130252152786,
+        "outerThighFrontMm": 58.23830341320053,
+        "outerThighBackMm": -112.27966410264742,
+        "innerThighFrontMm": 55.30998808054132,
+        "innerThighBackMm": -131.87026198043708
+      },
+      {
+        "yMm": 778.2443874627245,
+        "rightLateralMm": 304.67617663460186,
+        "hipCenterFrontMm": 62.06754237403778,
+        "hipCenterBackMm": -123.36683572111953,
+        "outerThighFrontMm": 58.696867734443416,
+        "outerThighBackMm": -110.68570159048286,
+        "innerThighFrontMm": 57.303996236078106,
+        "innerThighBackMm": -132.665063003672
+      },
+      {
+        "yMm": 783.2443874627245,
+        "rightLateralMm": 303.12553815823145,
+        "hipCenterFrontMm": 63.60681963072707,
+        "hipCenterBackMm": -122.5145002752362,
+        "outerThighFrontMm": 60.000929095130004,
+        "outerThighBackMm": -109.31988121585316,
+        "innerThighFrontMm": 59.637592530556496,
+        "innerThighBackMm": -133.7805836700295
+      },
+      {
+        "yMm": 788.2443874627245,
+        "rightLateralMm": 301.6128046172237,
+        "hipCenterFrontMm": 65.3480864140027,
+        "hipCenterBackMm": -121.69983573950503,
+        "outerThighFrontMm": 61.45362228942208,
+        "outerThighBackMm": -108.01609194585733,
+        "innerThighFrontMm": 62.11965042779214,
+        "innerThighBackMm": -133.8110760263391
+      },
+      {
+        "yMm": 793.2443874627245,
+        "rightLateralMm": 300.1597212066219,
+        "hipCenterFrontMm": 67.23706920174703,
+        "hipCenterBackMm": -120.86170830353018,
+        "outerThighFrontMm": 62.913180864252915,
+        "outerThighBackMm": -106.77327560054286,
+        "innerThighFrontMm": 64.72664772840162,
+        "innerThighBackMm": -133.3039827259826
+      },
+      {
+        "yMm": 798.2443874627245,
+        "rightLateralMm": 299.33553366958705,
+        "hipCenterFrontMm": 69.18273608951722,
+        "hipCenterBackMm": -120.07219241330365,
+        "outerThighFrontMm": 64.30701867699082,
+        "outerThighBackMm": -105.62648500700983,
+        "innerThighFrontMm": 67.39727977839951,
+        "innerThighBackMm": -133.00291066592786
+      },
+      {
+        "yMm": 803.2443874627245,
+        "rightLateralMm": 298.47561022692526,
+        "hipCenterFrontMm": 71.1418270109036,
+        "hipCenterBackMm": -119.66031782090468,
+        "outerThighFrontMm": 65.6574535241826,
+        "outerThighBackMm": -104.55391940560116,
+        "innerThighFrontMm": 70.20003771211887,
+        "innerThighBackMm": -132.66976277040987
+      },
+      {
+        "yMm": 808.2443874627245,
+        "rightLateralMm": 297.37520924018855,
+        "hipCenterFrontMm": 73.10510910804024,
+        "hipCenterBackMm": -119.60714770465185,
+        "outerThighFrontMm": 66.9603488750618,
+        "outerThighBackMm": -103.55336524005506,
+        "innerThighFrontMm": 73.03303232160215,
+        "innerThighBackMm": -132.10996276942547
+      },
+      {
+        "yMm": 813.2443874627245,
+        "rightLateralMm": 296.88027919360604,
+        "hipCenterFrontMm": 74.95292406213414,
+        "hipCenterBackMm": -119.22556119214757,
+        "outerThighFrontMm": 68.14923132507026,
+        "outerThighBackMm": -102.68387923937537,
+        "innerThighFrontMm": 75.88912682795149,
+        "innerThighBackMm": -131.37223755604822
+      },
+      {
+        "yMm": 818.2443874627245,
+        "rightLateralMm": 296.4417283521491,
+        "hipCenterFrontMm": 76.74432270536336,
+        "hipCenterBackMm": -118.04634769273298,
+        "outerThighFrontMm": 69.18382437951992,
+        "outerThighBackMm": -102.11236466829354,
+        "innerThighFrontMm": 78.71139401242156,
+        "innerThighBackMm": -129.46585143340076
+      }
+    ],
+    "stats": {
+      "rightLateralMm": {
+        "maxAbsSlopeChange": 1.5573461985089123,
+        "maxAbsSlopeChangeYmm": 773.2443874627245,
+        "p90AbsSlopeChange": 0.8922900708880595,
+        "maxAbsSlope": 1.877443494454451
+      },
+      "hipCenterFrontMm": {
+        "maxAbsSlopeChange": 0.4777061858353335,
+        "maxAbsSlopeChangeYmm": 753.2443874627245,
+        "p90AbsSlopeChange": 0.31868305849865114,
+        "maxAbsSlope": 0.7098551871128279
+      },
+      "hipCenterBackMm": {
+        "maxAbsSlopeChange": 0.37549381175232954,
+        "maxAbsSlopeChangeYmm": 758.2443874627245,
+        "p90AbsSlopeChange": 0.1814252983769362,
+        "maxAbsSlope": 0.7831073131623526
+      },
+      "outerThighFrontMm": {
+        "maxAbsSlopeChange": 0.43045506204502715,
+        "maxAbsSlopeChangeYmm": 753.2443874627245,
+        "p90AbsSlopeChange": 0.410627214327066,
+        "maxAbsSlope": 0.8304596661466178
+      },
+      "outerThighBackMm": {
+        "maxAbsSlopeChange": 0.634920224700187,
+        "maxAbsSlopeChangeYmm": 758.2443874627245,
+        "p90AbsSlopeChange": 0.5695288277522792,
+        "maxAbsSlope": 0.9697496187871281
+      },
+      "innerThighFrontMm": {
+        "maxAbsSlopeChange": 0.20958292634721545,
+        "maxAbsSlopeChangeYmm": 768.2443874627245,
+        "p90AbsSlopeChange": 0.11038008975520289,
+        "maxAbsSlope": 0.5712189012698673
+      },
+      "innerThighBackMm": {
+        "maxAbsSlopeChange": 0.8763777538217766,
+        "maxAbsSlopeChangeYmm": 748.2443874627245,
+        "p90AbsSlopeChange": 0.3796597622615907,
+        "maxAbsSlope": 1.55256283458979
+      }
+    }
+  },
+  "candidate": {
+    "rows": [
+      {
+        "yMm": 703.2443874627245,
+        "rightLateralMm": 376.5777750141015,
+        "hipCenterFrontMm": 71.64556540931862,
+        "hipCenterBackMm": -94.43309369592319,
+        "outerThighFrontMm": 68.63796207303754,
+        "outerThighBackMm": -86.5219187167312,
+        "innerThighFrontMm": 57.244307332273145,
+        "innerThighBackMm": -80.0979553985273
+      },
+      {
+        "yMm": 708.2443874627245,
+        "rightLateralMm": 377.58721256548364,
+        "hipCenterFrontMm": 70.79467955185874,
+        "hipCenterBackMm": -96.96099271450736,
+        "outerThighFrontMm": 67.63115686253327,
+        "outerThighBackMm": -88.92465582038446,
+        "innerThighFrontMm": 56.58510220103277,
+        "innerThighBackMm": -82.58203831766617
+      },
+      {
+        "yMm": 713.2443874627245,
+        "rightLateralMm": 375.3944683888572,
+        "hipCenterFrontMm": 69.77872529109804,
+        "hipCenterBackMm": -99.8202222210256,
+        "outerThighFrontMm": 66.3416132050838,
+        "outerThighBackMm": -91.67275587976643,
+        "innerThighFrontMm": 55.95074463341254,
+        "innerThighBackMm": -85.59921539503848
+      },
+      {
+        "yMm": 718.2443874627245,
+        "rightLateralMm": 371.6492985397098,
+        "hipCenterFrontMm": 68.93557546433559,
+        "hipCenterBackMm": -102.3949634010654,
+        "outerThighFrontMm": 65.23861510720225,
+        "outerThighBackMm": -94.25694847122283,
+        "innerThighFrontMm": 55.50920336538396,
+        "innerThighBackMm": -88.4558664274658
+      },
+      {
+        "yMm": 723.2443874627245,
+        "rightLateralMm": 366.3078204917663,
+        "hipCenterFrontMm": 68.50006833252431,
+        "hipCenterBackMm": -104.38749941432158,
+        "outerThighFrontMm": 64.64479766335887,
+        "outerThighBackMm": -96.28564631221023,
+        "innerThighFrontMm": 55.28054904563063,
+        "innerThighBackMm": -91.00555449508617
+      },
+      {
+        "yMm": 728.2443874627245,
+        "rightLateralMm": 361.19831886822755,
+        "hipCenterFrontMm": 67.77294676603957,
+        "hipCenterBackMm": -107.26538315002766,
+        "outerThighFrontMm": 63.60902809350428,
+        "outerThighBackMm": -98.98639208517888,
+        "innerThighFrontMm": 54.852076571092496,
+        "innerThighBackMm": -95.52954958399995
+      },
+      {
+        "yMm": 733.2443874627245,
+        "rightLateralMm": 357.1377812828348,
+        "hipCenterFrontMm": 66.72097787710217,
+        "hipCenterBackMm": -110.89924916509601,
+        "outerThighFrontMm": 61.992708153820125,
+        "outerThighBackMm": -102.2368782275462,
+        "innerThighFrontMm": 54.20366611559572,
+        "innerThighBackMm": -101.06829434916513
+      },
+      {
+        "yMm": 738.2443874627245,
+        "rightLateralMm": 352.89843961707135,
+        "hipCenterFrontMm": 65.7429019342534,
+        "hipCenterBackMm": -114.073219443196,
+        "outerThighFrontMm": 60.2644182901882,
+        "outerThighBackMm": -105.04466021575752,
+        "innerThighFrontMm": 53.789118747663096,
+        "innerThighBackMm": -105.31001995140663
+      },
+      {
+        "yMm": 743.2443874627245,
+        "rightLateralMm": 348.5410791803261,
+        "hipCenterFrontMm": 64.89245201519233,
+        "hipCenterBackMm": -116.66234977609962,
+        "outerThighFrontMm": 58.50038781759611,
+        "outerThighBackMm": -107.45248881252523,
+        "innerThighFrontMm": 53.79691542531666,
+        "innerThighBackMm": -111.97324150545961
+      },
+      {
+        "yMm": 748.2443874627245,
+        "rightLateralMm": 344.3855678249948,
+        "hipCenterFrontMm": 64.29577743038065,
+        "hipCenterBackMm": -119.81887991019826,
+        "outerThighFrontMm": 57.094717445406815,
+        "outerThighBackMm": -109.43766137226204,
+        "innerThighFrontMm": 54.15943845038258,
+        "innerThighBackMm": -119.56887816603438
+      },
+      {
+        "yMm": 753.2443874627245,
+        "rightLateralMm": 339.10777452196476,
+        "hipCenterFrontMm": 63.95497154009576,
+        "hipCenterBackMm": -123.4028731670785,
+        "outerThighFrontMm": 56.40657712368641,
+        "outerThighBackMm": -110.68149914272172,
+        "innerThighFrontMm": 54.60284419250944,
+        "innerThighBackMm": -122.90481119232113
+      },
+      {
+        "yMm": 758.2443874627245,
+        "rightLateralMm": 329.74920546350717,
+        "hipCenterFrontMm": 62.77914125596959,
+        "hipCenterBackMm": -125.53383277164652,
+        "outerThighFrontMm": 55.89569019046156,
+        "outerThighBackMm": -112.06620506363471,
+        "innerThighFrontMm": 54.4967906090246,
+        "innerThighBackMm": -125.44316373233296
+      },
+      {
+        "yMm": 763.2443874627245,
+        "rightLateralMm": 324.9584167911087,
+        "hipCenterFrontMm": 61.48941570097368,
+        "hipCenterBackMm": -125.78017291425027,
+        "outerThighFrontMm": 56.06015542916809,
+        "outerThighBackMm": -114.1510060547794,
+        "innerThighFrontMm": 54.09549530972408,
+        "innerThighBackMm": -128.17715362801772
+      },
+      {
+        "yMm": 768.2443874627245,
+        "rightLateralMm": 315.6638805866018,
+        "hipCenterFrontMm": 60.794382099451745,
+        "hipCenterBackMm": -125.22761155351253,
+        "outerThighFrontMm": 57.044406144980464,
+        "outerThighBackMm": -114.26218053526313,
+        "innerThighFrontMm": 54.1696219326694,
+        "innerThighBackMm": -130.78021977163573
+      },
+      {
+        "yMm": 773.2443874627245,
+        "rightLateralMm": 306.27666311432955,
+        "hipCenterFrontMm": 60.94474779424723,
+        "hipCenterBackMm": -124.33307566161862,
+        "outerThighFrontMm": 57.73641378270565,
+        "outerThighBackMm": -112.43637284180774,
+        "innerThighFrontMm": 55.28361531765225,
+        "innerThighBackMm": -131.8704410307072
+      },
+      {
+        "yMm": 778.2443874627245,
+        "rightLateralMm": 304.67617663460186,
+        "hipCenterFrontMm": 62.04159308243341,
+        "hipCenterBackMm": -123.37001278676762,
+        "outerThighFrontMm": 58.669818756758694,
+        "outerThighBackMm": -110.69611218691604,
+        "innerThighFrontMm": 57.30234729136043,
+        "innerThighBackMm": -132.66506297081446
+      },
+      {
+        "yMm": 783.2443874627245,
+        "rightLateralMm": 303.12553815823145,
+        "hipCenterFrontMm": 63.606931801251655,
+        "hipCenterBackMm": -122.51445380102521,
+        "outerThighFrontMm": 60.0012373195433,
+        "outerThighBackMm": -109.31962088532956,
+        "innerThighFrontMm": 59.63759656410717,
+        "innerThighBackMm": -133.7805836700295
+      },
+      {
+        "yMm": 788.2443874627245,
+        "rightLateralMm": 301.6128046172237,
+        "hipCenterFrontMm": 65.3480864140027,
+        "hipCenterBackMm": -121.69983573950503,
+        "outerThighFrontMm": 61.45362228942208,
+        "outerThighBackMm": -108.01609194585733,
+        "innerThighFrontMm": 62.11965042779214,
+        "innerThighBackMm": -133.8110760263391
+      },
+      {
+        "yMm": 793.2443874627245,
+        "rightLateralMm": 300.1597212066219,
+        "hipCenterFrontMm": 67.23706920174703,
+        "hipCenterBackMm": -120.86170830353018,
+        "outerThighFrontMm": 62.913180864252915,
+        "outerThighBackMm": -106.77327560054286,
+        "innerThighFrontMm": 64.72664772840162,
+        "innerThighBackMm": -133.3039827259826
+      },
+      {
+        "yMm": 798.2443874627245,
+        "rightLateralMm": 299.33553366958705,
+        "hipCenterFrontMm": 69.18273608951722,
+        "hipCenterBackMm": -120.07219241330365,
+        "outerThighFrontMm": 64.30701867699082,
+        "outerThighBackMm": -105.62648500700983,
+        "innerThighFrontMm": 67.39727977839951,
+        "innerThighBackMm": -133.00291066592786
+      },
+      {
+        "yMm": 803.2443874627245,
+        "rightLateralMm": 298.47561022692526,
+        "hipCenterFrontMm": 71.1418270109036,
+        "hipCenterBackMm": -119.66031782090468,
+        "outerThighFrontMm": 65.6574535241826,
+        "outerThighBackMm": -104.55391940560116,
+        "innerThighFrontMm": 70.20003771211887,
+        "innerThighBackMm": -132.66976277040987
+      },
+      {
+        "yMm": 808.2443874627245,
+        "rightLateralMm": 297.37520924018855,
+        "hipCenterFrontMm": 73.10510910804024,
+        "hipCenterBackMm": -119.60714770465185,
+        "outerThighFrontMm": 66.9603488750618,
+        "outerThighBackMm": -103.55336524005506,
+        "innerThighFrontMm": 73.03303232160215,
+        "innerThighBackMm": -132.10996276942547
+      },
+      {
+        "yMm": 813.2443874627245,
+        "rightLateralMm": 296.88027919360604,
+        "hipCenterFrontMm": 74.95292406213414,
+        "hipCenterBackMm": -119.22556119214757,
+        "outerThighFrontMm": 68.14923132507026,
+        "outerThighBackMm": -102.68387923937537,
+        "innerThighFrontMm": 75.88912682795149,
+        "innerThighBackMm": -131.37223755604822
+      },
+      {
+        "yMm": 818.2443874627245,
+        "rightLateralMm": 296.4417283521491,
+        "hipCenterFrontMm": 76.74432270536336,
+        "hipCenterBackMm": -118.04634769273298,
+        "outerThighFrontMm": 69.18382437951992,
+        "outerThighBackMm": -102.11236466829354,
+        "innerThighFrontMm": 78.71139401242156,
+        "innerThighBackMm": -129.46585143340076
+      }
+    ],
+    "stats": {
+      "rightLateralMm": {
+        "maxAbsSlopeChange": 1.5573461985089123,
+        "maxAbsSlopeChangeYmm": 773.2443874627245,
+        "p90AbsSlopeChange": 0.8922900708880595,
+        "maxAbsSlope": 1.877443494454451
+      },
+      "hipCenterFrontMm": {
+        "maxAbsSlopeChange": 0.1892959186781397,
+        "maxAbsSlopeChangeYmm": 773.2443874627245,
+        "p90AbsSlopeChange": 0.16219822996091007,
+        "maxAbsSlope": 0.39265641942732826
+      },
+      "hipCenterBackMm": {
+        "maxAbsSlopeChange": 0.3769238923928526,
+        "maxAbsSlopeChangeYmm": 758.2443874627245,
+        "p90AbsSlopeChange": 0.17534062010781082,
+        "maxAbsSlope": 0.7267732030136699
+      },
+      "outerThighFrontMm": {
+        "maxAbsSlopeChange": 0.16395709542116776,
+        "maxAbsSlopeChangeYmm": 763.2443874627245,
+        "p90AbsSlopeChange": 0.13317439834424083,
+        "maxAbsSlope": 0.352806094518418
+      },
+      "outerThighBackMm": {
+        "maxAbsSlopeChange": 0.3947253021321927,
+        "maxAbsSlopeChangeYmm": 763.2443874627245,
+        "p90AbsSlopeChange": 0.14744216347451786,
+        "maxAbsSlope": 0.6500972284734644
+      },
+      "innerThighFrontMm": {
+        "maxAbsSlopeChange": 0.20797335240750528,
+        "maxAbsSlopeChangeYmm": 768.2443874627245,
+        "p90AbsSlopeChange": 0.10841111705502161,
+        "maxAbsSlope": 0.5712189012698673
+      },
+      "innerThighBackMm": {
+        "maxAbsSlopeChange": 0.8519407268576032,
+        "maxAbsSlopeChangeYmm": 748.2443874627245,
+        "p90AbsSlopeChange": 0.38563216152374497,
+        "maxAbsSlope": 1.5191273321149539
+      }
+    }
+  },
+  "interpretation": "Finite difference of physical cut contours at the same anatomical Cartesian rays; not clinical skin curvature or exact collision measure."
+}

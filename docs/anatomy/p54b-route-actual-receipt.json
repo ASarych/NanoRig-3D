@@ -1,0 +1,147 @@
+{
+  "sourceLocalCheckpoint": "d6a74d1ab54872b8677b43378cd4b7ab132b2e1d",
+  "inputActualMeshSHA256": "f37492f58f276920a3b40d453ac1a015d3b9f0d64204f73d3a6bcfc5a66d0a93",
+  "scope": "one actual regenerated LD tendon only, saved existing bones/muscles unchanged",
+  "elapsedSeconds": 29.917,
+  "routeSHA256": "6d277d3a1a3e459b12a5792b95e89e6cb497a2ea1ebae6cd57f82184ad489dd6",
+  "reference": {
+    "source": "BP3D donor actual terminal normal cross sections + Goldberg tendon 73mm & width33mm + Moatshe separate cortical footprint",
+    "actualRouteLengthMm": 105.66931775122596,
+    "sourceLengthScaledMm": 93.44,
+    "stationCount": 26,
+    "unresolvedStations": 2,
+    "maxSampledRadialConflictMm": 1.6193720369535969,
+    "maxPathShiftMm": 19.581030182741912,
+    "actualBellyJunctionWidthMm": 21.405222157641358,
+    "actualBellyJunctionThicknessMm": 6.393024164893511,
+    "actualHorizontalBellyCapWidthMm": 16.3364597214403,
+    "actualHorizontalBellyCapThicknessMm": 30.850663105484056,
+    "maxRouteStepMm": 10.079563368483575,
+    "routeCandidateCount": 1023,
+    "footprintAreaTargetMm2": 129.4844921870154,
+    "footprintLongAxisMm": 47.488
+  },
+  "unchangedInput": {
+    "start": [
+      139.777453029857,
+      1199.9832763671866,
+      -82.3177241157083
+    ],
+    "capPoints": 34,
+    "obstacles": [
+      "left.humerus",
+      "left.clavicle",
+      "left.scapula",
+      "left.rib1",
+      "left.rib2",
+      "left.rib3",
+      "left.rib4",
+      "left.rib5",
+      "left.rib6",
+      "left.rib7",
+      "left.muscle.pectoralis_minor",
+      "left.muscle.serratus_anterior",
+      "left.muscle.deltoid",
+      "left.muscle.supraspinatus",
+      "left.muscle.infraspinatus",
+      "left.muscle.teres_minor",
+      "left.muscle.subscapularis",
+      "left.muscle.teres_major"
+    ],
+    "attachment": [
+      173.885009765625,
+      1225.8468017578125,
+      -12.269229888916016
+    ]
+  },
+  "topology": {
+    "vertices": 450,
+    "triangles": 896,
+    "nonTwoIncidentEdges": 0,
+    "components": 1,
+    "componentsGE100Vertices": 1,
+    "largestComponents": [
+      450
+    ]
+  },
+  "contacts": [
+    {
+      "a": "left.humerus",
+      "b": "left.muscle.latissimus_dorsi.tendon0",
+      "samples": 240,
+      "hitsGT0.1mm": 10,
+      "maxDepthMm": 4.601870595607482
+    },
+    {
+      "a": "left.muscle.deltoid",
+      "b": "left.muscle.latissimus_dorsi.tendon0",
+      "samples": 197,
+      "hitsGT0.1mm": 9,
+      "maxDepthMm": 2.4622480331705656
+    },
+    {
+      "a": "left.muscle.teres_major",
+      "b": "left.muscle.latissimus_dorsi.tendon0",
+      "samples": 240,
+      "hitsGT0.1mm": 9,
+      "maxDepthMm": 1.6821192977771262
+    },
+    {
+      "a": "left.muscle.teres_major.tendon1",
+      "b": "left.muscle.latissimus_dorsi.tendon0",
+      "samples": 40,
+      "hitsGT0.1mm": 27,
+      "maxDepthMm": 1.6671949691122239
+    },
+    {
+      "a": "left.scapula",
+      "b": "left.muscle.latissimus_dorsi.tendon0",
+      "samples": 120,
+      "hitsGT0.1mm": 0,
+      "maxDepthMm": 0
+    },
+    {
+      "a": "left.muscle.serratus_anterior",
+      "b": "left.muscle.latissimus_dorsi.tendon0",
+      "samples": 122,
+      "hitsGT0.1mm": 0,
+      "maxDepthMm": 0
+    },
+    {
+      "a": "left.muscle.infraspinatus",
+      "b": "left.muscle.latissimus_dorsi.tendon0",
+      "samples": 162,
+      "hitsGT0.1mm": 0,
+      "maxDepthMm": 0
+    },
+    {
+      "a": "left.muscle.teres_minor",
+      "b": "left.muscle.latissimus_dorsi.tendon0",
+      "samples": 93,
+      "hitsGT0.1mm": 0,
+      "maxDepthMm": 0
+    },
+    {
+      "a": "left.muscle.subscapularis",
+      "b": "left.muscle.latissimus_dorsi.tendon0",
+      "samples": 48,
+      "hitsGT0.1mm": 0,
+      "maxDepthMm": 0
+    },
+    {
+      "a": "left.muscle.latissimus_dorsi.tendon0",
+      "b": "left.muscle.pectoralis_major",
+      "samples": 3,
+      "hitsGT0.1mm": 0,
+      "maxDepthMm": 0
+    },
+    {
+      "a": "left.muscle.latissimus_dorsi.tendon0",
+      "b": "left.muscle.pectoralis_major.tendon1",
+      "samples": 23,
+      "hitsGT0.1mm": 0,
+      "maxDepthMm": 0
+    }
+  ],
+  "status": "PARTIAL: global route continuity and shoulder contact substantially improved, but residual cortical and neighboring tendon contact remains; no claim of clean integration."
+}

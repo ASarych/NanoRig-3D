@@ -1,0 +1,26 @@
+// One new local posterior skin formula on the already saved full P56
+// native torso sections. No skeleton, muscles, whole skin or unified
+// body voxel field is regenerated.
+import {readFileSync} from 'node:fs';import {gunzipSync} from 'node:zlib';
+import {solvePosteriorSkinBand,posteriorNormalCosines,posteriorPhysicalFloor} from '../../src/posteriorSkinBand.ts';
+import {convexTape} from '../../src/bodyGirthFit.ts';
+const full=JSON.parse(gunzipSync(readFileSync(process.argv[2])));if(full.sexProfile!=='female'||!full.directProfile)throw Error('Expected actual female direct profile');
+const rows=full.diagnostics.rings.find(q=>q.id==='torso').rings,frames=rows.map(q=>({p:q.p,u:q.u,v:q.v,axis:q.axis})),before=rows.map(q=>q.radial),N=before[0].length;
+const constraints=rows.map(q=>({support:q.support,nominalSAT:q.nominalSAT,minimumSAT:q.minimumSAT,skinNormal:q.skinNormal,lower:q.support.map((r,j)=>Math.max(1,r+q.minimumSAT[j]+q.skinNormal[j]))}));
+const waistY=rows.find(q=>q.tag==='waistcircumference').p[1],solved=solvePosteriorSkinBand(frames,constraints,before,undefined,{range:[full.superiorIliacCrestY-60,full.body.thoraxLow[1]+55],waist:[waistY-35,waistY+20]}),after=solved.skin;
+// Reconstruct the exact source radial-layer semantics, not a whole
+// body mesh; local normal-layer values remain independently measured.
+function layers(s){const c=posteriorNormalCosines(frames,s);return s.map((row,i)=>row.map((v,j)=>{const q=constraints[i],cutis=q.skinNormal[j]/c[i][j],min=q.minimumSAT[j]/c[i][j],skin=Math.max(v,q.lower[j],q.support[j]+.07+min+cutis),fat=Math.max(q.support[j]+.07,skin-cutis),inner=Math.min(fat-.03,Math.max(.25,q.support[j],fat-q.nominalSAT[j]/c[i][j]));return {skin,fat,inner,normalSkin:(skin-fat)*c[i][j],normalSAT:(fat-inner)*c[i][j],normalGeometricBridge:Math.max(0,(inner-q.support[j])*c[i][j]),normalTotal:(skin-q.support[j])*c[i][j]};}));}
+const oldLayers=layers(before),newLayers=layers(after),final=newLayers.map(r=>r.map(q=>q.skin));
+const mix=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const slope=(d0,h0,d1,h1)=>d0*d1<=0?0:((2*h1+h0)+(h1+2*h0))/((2*h1+h0)/d0+(h1+2*h0)/d1);
+const hermite=(a,b,m0,m1,t)=>(2*t**3-3*t*t+1)*a+(t**3-2*t*t+t)*m0+(-2*t**3+3*t*t)*b+(t**3-t*t)*m1;
+function angular(r,a){const x=(a+2*Math.PI)%(2*Math.PI)*N/(2*Math.PI),j=Math.floor(x),k=(j+1)%N,t=x-j,p=r[(j+N-1)%N],q=r[(k+1)%N],d=r[k]-r[j],m=(a,b)=>a*b<=0?0:2*a*b/(a+b);return hermite(r[j],r[k],m(r[j]-p,d),m(d,q-r[k]),t);}
+const ys=frames.map(q=>q.p[1]);function axial(y,get){let i=0;while(i<ys.length-2&&y>ys[i+1])i++;const h=Math.max(.001,ys[i+1]-ys[i]),t=clamp((y-ys[i])/h,0,1),a=get(i),b=get(i+1),d=(b-a)/h,m0=i?slope((a-get(i-1))/(ys[i]-ys[i-1]),ys[i]-ys[i-1],d,h)*h:d*h,m1=i+2<ys.length?slope(d,h,(get(i+2)-b)/(ys[i+2]-ys[i+1]),ys[i+2]-ys[i+1])*h:d*h;return hermite(a,b,m0,m1,t);}
+function patch(r,id){const H=Math.ceil((ys.at(-1)-ys[0])/3)+1,A=129,p=[],ix=[];for(let i=0;i<H;i++){const y=mix(ys[0],ys.at(-1),i/(H-1)),cx=axial(y,k=>frames[k].p[0]),cz=axial(y,k=>frames[k].p[2]);for(let j=0;j<A;j++){const a=Math.PI+Math.PI*j/(A-1),rad=axial(y,k=>angular(r[k],a));p.push(cx+rad*Math.cos(a),y,cz+rad*Math.sin(a));}}
+ for(let i=0;i<H-1;i++)for(let j=0;j<A-1;j++){const a=i*A+j,b=a+1,c=a+A,d=c+1;ix.push(a,b,d,a,d,c);}return {id,kind:'posterior-skin-source-sheet',p,i:ix};}
+const old=oldLayers.map(r=>r.map(x=>x.skin));
+function occupancy(l){const s=l.map((row,i)=>row.reduce((a,q,j)=>{if(Math.sin(2*Math.PI*j/N)>=-.20)return a;const d=2*Math.PI/N,sup=constraints[i].support[j];a.skin+=.5*(q.skin*q.skin-q.fat*q.fat)*d;a.sat+=.5*(q.fat*q.fat-q.inner*q.inner)*d;a.bridge+=.5*Math.max(0,q.inner*q.inner-sup*sup)*d;return a;},{skin:0,sat:0,bridge:0}));const res={skin:0,sat:0,bridge:0};for(let i=1;i<s.length;i++)for(const k of Object.keys(res))res[k]+=(s[i-1][k]+s[i][k])*.5*(ys[i]-ys[i-1])/1000;return res;}
+const crest=full.superiorIliacCrestY,waist=rows.map((q,i)=>({i,y:ys[i]})).filter(q=>q.y>=crest+5&&q.y<=full.body.thoraxLow[1]-15),atWaist=(l)=>waist.map(q=>({...q,tapeMm:convexTape(l[q.i].map(x=>x.skin))})).sort((a,b)=>a.tapeMm-b.tapeMm)[0],section=(l,i)=>({yMm:ys[i],posteriorMidline:l[i][3*N/4|0],medianPosteriorNormalTotalMm:l[i].filter((_,j)=>Math.sin(2*Math.PI*j/N)<-.35).map(q=>q.normalTotal).sort((a,b)=>a-b).at(Math.floor(l[i].filter((_,j)=>Math.sin(2*Math.PI*j/N)<-.35).length/2))});
+const oldWaist=atWaist(oldLayers),newWaist=atWaist(newLayers),floor=posteriorPhysicalFloor(frames,constraints,final),minClearance=Math.min(...final.flatMap((r,i)=>r.filter((_,j)=>Math.sin(2*Math.PI*j/N)<-.2).map((_,k)=>{const ids=r.map((_,j)=>j).filter(j=>Math.sin(2*Math.PI*j/N)<-.2),j=ids[k];return r[j]-floor[i][j];})));
+console.log(JSON.stringify({model:'actual-local-posterior-skin-band-on-saved-P56',sourceStatureMm:full.statureMm,objects:[patch(old,'before.posterior.source'),patch(final,'after.posterior.source')],receipt:solved.receipt,waist:{before:oldWaist,after:newWaist,atBeforeY:{before:section(oldLayers,oldWaist.i),after:section(newLayers,oldWaist.i)},atAfterY:{before:section(oldLayers,newWaist.i),after:section(newLayers,newWaist.i)}},posteriorLayerQuadratureMl:{before:occupancy(oldLayers),after:occupancy(newLayers)},sampledFinalPhysicalFloorResidualMm:Math.max(0,-minClearance),sourceNativeRows:rows.length,radialSamples:N}));

@@ -1,0 +1,2106 @@
+{
+  "package": "P30",
+  "units": "mm and ml",
+  "interpretation": "Actual generated neutral geometry; historical tagged loops are not direct same-site tape. Independent sampled ray parity/triangle distance >0.10 mm; initial source layers and final packed layers are different geometry. No source body polygons distributed.",
+  "profiles": {
+    "male": {
+      "historicalP27TaggedRawGirths": {
+        "buttockcircumference": 916.9107054649428,
+        "waistcircumference": 1034.4650926372346,
+        "chestcircumference": 1035.8685104308522,
+        "neckcircumference": 391.1209461777259,
+        "bicepscircumferenceflexed": 361.1770756537327,
+        "forearmcircumferenceflexed": 284.67404308999267,
+        "wristcircumference": 180.2395842086912,
+        "thighcircumference": 649.1193099581529,
+        "lowerthighcircumference": 439.83087463539005,
+        "calfcircumference": 410.28554339003745,
+        "anklecircumference": 273.8089003635579
+      },
+      "finalTaggedRawGirths": {
+        "buttockcircumference": 900.2443954779446,
+        "waistcircumference": 995.4636034890269,
+        "chestcircumference": 1035.8553537740288,
+        "neckcircumference": 391.1209621425388,
+        "bicepscircumferenceflexed": 361.1770756537327,
+        "forearmcircumferenceflexed": 284.6740430895099,
+        "wristcircumference": 177.70021274676685,
+        "thighcircumference": 648.7707617726669,
+        "lowerthighcircumference": 439.83087463539016,
+        "calfcircumference": 410.28554339003745,
+        "anklecircumference": 273.8089003635579
+      },
+      "independentSourceGirths": {
+        "buttockcircumference": 967.5958328808207,
+        "waistcircumference": 894.2774829909796,
+        "chestcircumference": 1015.5785179782869,
+        "neckcircumference": 387.62051406065365,
+        "bicepscircumferenceflexed": 344.90209363762256,
+        "forearmcircumferenceflexed": 296.8528728867015,
+        "wristcircumference": 167.16901263366515,
+        "thighcircumference": 595.3879582083894,
+        "lowerthighcircumference": 390.20298325954406,
+        "calfcircumference": 376.509206000733,
+        "anklecircumference": 218.56884760799161
+      },
+      "layers": [
+        {
+          "id": "left.muscle.external_oblique",
+          "volumeMl": 202.71000928545283,
+          "targetMl": 202.71000000000038,
+          "reference": {
+            "localNormalProxyMm": 4.302121146703622,
+            "localMeasurementSamples": 12,
+            "localNearestSiteMm": 1.6552372898312344,
+            "localFarthestSiteMm": 12.3728354490486,
+            "siteY": 987.6475413076475,
+            "siteAngleRad": 0.37924529403036655,
+            "siteFoldSamples": 10,
+            "localSiteReached": "yes",
+            "independentUltrasoundMm": 5.4
+          },
+          "topology": {
+            "vertices": 3298,
+            "triangles": 6592,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.muscle.external_oblique",
+          "volumeMl": 202.7099934205107,
+          "targetMl": 202.71000000000038,
+          "reference": {
+            "localNormalProxyMm": 4.115971458921499,
+            "localMeasurementSamples": 12,
+            "localNearestSiteMm": 1.6607079590331306,
+            "localFarthestSiteMm": 12.4236343722634,
+            "siteY": 987.6475413076475,
+            "siteAngleRad": 0.37924529403036655,
+            "siteFoldSamples": 10,
+            "localSiteReached": "yes",
+            "independentUltrasoundMm": 5.7
+          },
+          "topology": {
+            "vertices": 3298,
+            "triangles": 6592,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "left.wall.transversus_abdominis",
+          "volumeMl": 123.79331472444946,
+          "reference": {
+            "localNormalProxyMm": 3.7999160875880764,
+            "localMeasurementSamples": 12,
+            "localNearestSiteMm": 1.4377167522795995,
+            "localFarthestSiteMm": 10.458024064338211,
+            "siteY": 987.6475413076475,
+            "siteAngleRad": 0.37924529403036655,
+            "siteFoldSamples": 10,
+            "localSiteReached": "yes",
+            "maxPackingShiftMm": 26.351510684674523
+          },
+          "topology": {
+            "vertices": 3352,
+            "triangles": 6700,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "left.wall.internal_oblique",
+          "volumeMl": 325.71469748068824,
+          "reference": {
+            "localNormalProxyMm": 8.49999602410887,
+            "localMeasurementSamples": 12,
+            "localNearestSiteMm": 1.5404763628307974,
+            "localFarthestSiteMm": 11.306141618995776,
+            "siteY": 987.6475413076475,
+            "siteAngleRad": 0.37924529403036655,
+            "siteFoldSamples": 10,
+            "localSiteReached": "yes",
+            "maxPackingShiftMm": 31.10552416416239
+          },
+          "topology": {
+            "vertices": 2058,
+            "triangles": 4112,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.wall.transversus_abdominis",
+          "volumeMl": 146.95711837181602,
+          "reference": {
+            "localNormalProxyMm": 4.499998599817017,
+            "localMeasurementSamples": 12,
+            "localNearestSiteMm": 1.4377167522795995,
+            "localFarthestSiteMm": 10.458024064338211,
+            "siteY": 987.6475413076475,
+            "siteAngleRad": 0.37924529403036655,
+            "siteFoldSamples": 10,
+            "localSiteReached": "yes",
+            "maxPackingShiftMm": 26.351510684674494
+          },
+          "topology": {
+            "vertices": 3352,
+            "triangles": 6700,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.wall.internal_oblique",
+          "volumeMl": 342.9731192705799,
+          "reference": {
+            "localNormalProxyMm": 8.900010128922926,
+            "localMeasurementSamples": 12,
+            "localNearestSiteMm": 1.5404763628307974,
+            "localFarthestSiteMm": 11.306141618995776,
+            "siteY": 987.6475413076475,
+            "siteAngleRad": 0.37924529403036655,
+            "siteFoldSamples": 10,
+            "localSiteReached": "yes",
+            "maxPackingShiftMm": 31.10552416416239
+          },
+          "topology": {
+            "vertices": 2058,
+            "triangles": 4112,
+            "components": 1,
+            "nonManifold": 0
+          }
+        }
+      ],
+      "coverage": {
+        "left.muscle.external_oblique": {
+          "n": 3298,
+          "above3mm": 0,
+          "maxOutsideMm": 0
+        },
+        "right.muscle.external_oblique": {
+          "n": 3298,
+          "above3mm": 0,
+          "maxOutsideMm": 0
+        },
+        "left.wall.transversus_abdominis": {
+          "n": 3352,
+          "above3mm": 0,
+          "maxOutsideMm": 0
+        },
+        "left.wall.internal_oblique": {
+          "n": 2058,
+          "above3mm": 0,
+          "maxOutsideMm": 0
+        },
+        "right.wall.transversus_abdominis": {
+          "n": 3352,
+          "above3mm": 0,
+          "maxOutsideMm": 0
+        },
+        "right.wall.internal_oblique": {
+          "n": 2058,
+          "above3mm": 0,
+          "maxOutsideMm": 0
+        }
+      },
+      "skin": {
+        "vertices": 302264,
+        "triangles": 604524,
+        "components": 1,
+        "nonManifold": 0
+      },
+      "fat": {
+        "vertices": 294638,
+        "triangles": 589272,
+        "components": 1,
+        "nonManifold": 0
+      },
+      "initialContactScreen": {
+        "samples": 26285,
+        "invalid": [],
+        "newToNewHitPairs": 0,
+        "allHitPairs": 42,
+        "allPenetratingSamples": 515,
+        "maxDepthMm": 9.015367679042987,
+        "boneHitPairs": 26,
+        "boneMaxDepthMm": 2.3888871477852405,
+        "hits": [
+          {
+            "a": "left.wall.transversus_abdominis",
+            "b": "left.muscle.quadratus_lumborum",
+            "inside": [
+              25,
+              4
+            ],
+            "depthMm": 9.015367679042987,
+            "named": false
+          },
+          {
+            "a": "right.wall.transversus_abdominis",
+            "b": "right.muscle.quadratus_lumborum",
+            "inside": [
+              25,
+              5
+            ],
+            "depthMm": 8.826419867139585,
+            "named": false
+          },
+          {
+            "a": "left.muscle.external_oblique",
+            "b": "left.muscle.rectus_abdominis",
+            "inside": [
+              30,
+              8
+            ],
+            "depthMm": 7.539251147787033,
+            "named": false
+          },
+          {
+            "a": "right.wall.internal_oblique",
+            "b": "right.muscle.quadratus_lumborum",
+            "inside": [
+              21,
+              9
+            ],
+            "depthMm": 7.512245942097721,
+            "named": false
+          },
+          {
+            "a": "left.wall.internal_oblique",
+            "b": "left.muscle.quadratus_lumborum",
+            "inside": [
+              21,
+              7
+            ],
+            "depthMm": 7.508897074066655,
+            "named": false
+          },
+          {
+            "a": "right.muscle.external_oblique",
+            "b": "right.muscle.rectus_abdominis",
+            "inside": [
+              32,
+              9
+            ],
+            "depthMm": 7.505329653805646,
+            "named": false
+          },
+          {
+            "a": "right.wall.internal_oblique",
+            "b": "right.muscle.rectus_abdominis",
+            "inside": [
+              18,
+              18
+            ],
+            "depthMm": 6.273322439742486,
+            "named": false
+          },
+          {
+            "a": "left.muscle.external_oblique",
+            "b": "left.muscle.quadratus_lumborum",
+            "inside": [
+              12,
+              8
+            ],
+            "depthMm": 5.643703461690279,
+            "named": false
+          },
+          {
+            "a": "left.wall.internal_oblique",
+            "b": "left.muscle.rectus_abdominis",
+            "inside": [
+              23,
+              20
+            ],
+            "depthMm": 5.590979098311262,
+            "named": false
+          },
+          {
+            "a": "right.muscle.external_oblique",
+            "b": "right.muscle.quadratus_lumborum",
+            "inside": [
+              11,
+              8
+            ],
+            "depthMm": 5.4440200271582375,
+            "named": false
+          },
+          {
+            "a": "left.wall.transversus_abdominis",
+            "b": "left.muscle.rectus_abdominis",
+            "inside": [
+              5,
+              2
+            ],
+            "depthMm": 4.458468783874858,
+            "named": false
+          },
+          {
+            "a": "right.wall.transversus_abdominis",
+            "b": "right.muscle.rectus_abdominis",
+            "inside": [
+              6,
+              2
+            ],
+            "depthMm": 4.458468783874858,
+            "named": false
+          },
+          {
+            "a": "right.rib10",
+            "b": "right.muscle.external_oblique",
+            "inside": [
+              13,
+              0
+            ],
+            "depthMm": 2.3888871477852405,
+            "named": false
+          },
+          {
+            "a": "left.rib10",
+            "b": "left.muscle.external_oblique",
+            "inside": [
+              13,
+              0
+            ],
+            "depthMm": 2.1322164857112895,
+            "named": false
+          },
+          {
+            "a": "right.muscle.external_oblique",
+            "b": "right.muscle.latissimus_dorsi",
+            "inside": [
+              2,
+              0
+            ],
+            "depthMm": 1.9576611020146668,
+            "named": false
+          },
+          {
+            "a": "right.rib10",
+            "b": "right.wall.transversus_abdominis",
+            "inside": [
+              14,
+              0
+            ],
+            "depthMm": 1.7144648502393451,
+            "named": true
+          },
+          {
+            "a": "left.rib11",
+            "b": "left.wall.transversus_abdominis",
+            "inside": [
+              8,
+              0
+            ],
+            "depthMm": 1.685680596599632,
+            "named": false
+          },
+          {
+            "a": "right.rib11",
+            "b": "right.wall.transversus_abdominis",
+            "inside": [
+              13,
+              0
+            ],
+            "depthMm": 1.6788242125769501,
+            "named": false
+          },
+          {
+            "a": "right.rib6",
+            "b": "right.muscle.external_oblique",
+            "inside": [
+              16,
+              0
+            ],
+            "depthMm": 1.4816529658404392,
+            "named": false
+          },
+          {
+            "a": "left.rib6",
+            "b": "left.muscle.external_oblique",
+            "inside": [
+              16,
+              0
+            ],
+            "depthMm": 1.400351504777982,
+            "named": false
+          },
+          {
+            "a": "right.rib9",
+            "b": "right.wall.transversus_abdominis",
+            "inside": [
+              13,
+              0
+            ],
+            "depthMm": 1.3754866505947603,
+            "named": false
+          },
+          {
+            "a": "left.rib9",
+            "b": "left.muscle.external_oblique",
+            "inside": [
+              2,
+              0
+            ],
+            "depthMm": 1.2938804118216811,
+            "named": false
+          },
+          {
+            "a": "left.rib9",
+            "b": "left.wall.transversus_abdominis",
+            "inside": [
+              10,
+              0
+            ],
+            "depthMm": 1.2051594797744722,
+            "named": false
+          },
+          {
+            "a": "left.osCoxae",
+            "b": "left.wall.internal_oblique",
+            "inside": [
+              3,
+              0
+            ],
+            "depthMm": 1.1967400883589925,
+            "named": true
+          },
+          {
+            "a": "left.rib10",
+            "b": "left.wall.transversus_abdominis",
+            "inside": [
+              9,
+              0
+            ],
+            "depthMm": 1.1295027127549502,
+            "named": true
+          },
+          {
+            "a": "right.rib11",
+            "b": "right.muscle.external_oblique",
+            "inside": [
+              3,
+              0
+            ],
+            "depthMm": 1.0275581959232984,
+            "named": false
+          },
+          {
+            "a": "left.wall.internal_oblique",
+            "b": "left.muscle.latissimus_dorsi",
+            "inside": [
+              2,
+              0
+            ],
+            "depthMm": 0.9783091451937658,
+            "named": false
+          },
+          {
+            "a": "left.rib11",
+            "b": "left.muscle.external_oblique",
+            "inside": [
+              2,
+              0
+            ],
+            "depthMm": 0.8601717748878288,
+            "named": false
+          },
+          {
+            "a": "left.osCoxae",
+            "b": "left.wall.transversus_abdominis",
+            "inside": [
+              2,
+              0
+            ],
+            "depthMm": 0.8551919787638973,
+            "named": true
+          },
+          {
+            "a": "right.wall.internal_oblique",
+            "b": "right.muscle.latissimus_dorsi",
+            "inside": [
+              2,
+              0
+            ],
+            "depthMm": 0.8442812239191262,
+            "named": false
+          },
+          {
+            "a": "right.rib8",
+            "b": "right.wall.transversus_abdominis",
+            "inside": [
+              8,
+              0
+            ],
+            "depthMm": 0.8408845529695038,
+            "named": false
+          },
+          {
+            "a": "right.osCoxae",
+            "b": "right.muscle.external_oblique",
+            "inside": [
+              7,
+              0
+            ],
+            "depthMm": 0.815714836908276,
+            "named": true
+          },
+          {
+            "a": "left.rib8",
+            "b": "left.muscle.external_oblique",
+            "inside": [
+              3,
+              0
+            ],
+            "depthMm": 0.7647673247691866,
+            "named": true
+          },
+          {
+            "a": "right.osCoxae",
+            "b": "right.wall.internal_oblique",
+            "inside": [
+              5,
+              0
+            ],
+            "depthMm": 0.738947640425268,
+            "named": true
+          },
+          {
+            "a": "right.rib8",
+            "b": "right.muscle.external_oblique",
+            "inside": [
+              5,
+              0
+            ],
+            "depthMm": 0.6111197838255139,
+            "named": true
+          },
+          {
+            "a": "left.rib7",
+            "b": "left.muscle.external_oblique",
+            "inside": [
+              1,
+              0
+            ],
+            "depthMm": 0.5734747096074895,
+            "named": false
+          },
+          {
+            "a": "right.rib9",
+            "b": "right.muscle.external_oblique",
+            "inside": [
+              1,
+              0
+            ],
+            "depthMm": 0.5719957047331286,
+            "named": false
+          },
+          {
+            "a": "right.rib7",
+            "b": "right.muscle.external_oblique",
+            "inside": [
+              3,
+              0
+            ],
+            "depthMm": 0.5686716440128728,
+            "named": false
+          },
+          {
+            "a": "left.osCoxae",
+            "b": "left.muscle.external_oblique",
+            "inside": [
+              6,
+              0
+            ],
+            "depthMm": 0.48768227002747283,
+            "named": true
+          },
+          {
+            "a": "right.osCoxae",
+            "b": "right.wall.transversus_abdominis",
+            "inside": [
+              1,
+              0
+            ],
+            "depthMm": 0.4381226046544959,
+            "named": true
+          },
+          {
+            "a": "left.muscle.external_oblique",
+            "b": "left.muscle.serratus_anterior",
+            "inside": [
+              0,
+              1
+            ],
+            "depthMm": 0.3201505084414884,
+            "named": false
+          },
+          {
+            "a": "left.rib8",
+            "b": "left.wall.transversus_abdominis",
+            "inside": [
+              2,
+              0
+            ],
+            "depthMm": 0.14208367031748773,
+            "named": false
+          }
+        ]
+      },
+      "finalContactScreen": {
+        "samples": 26654,
+        "invalid": [],
+        "newToNewHitPairs": 0,
+        "allHitPairs": 30,
+        "allPenetratingSamples": 74,
+        "maxDepthMm": 1.9370353463206968,
+        "boneHitPairs": 18,
+        "boneMaxDepthMm": 1.1314216116147338,
+        "hits": [
+          {
+            "a": "left.wall.internal_oblique",
+            "b": "left.muscle.quadratus_lumborum",
+            "inside": [
+              0,
+              5
+            ],
+            "depthMm": 1.9370353463206968,
+            "named": false
+          },
+          {
+            "a": "right.wall.internal_oblique",
+            "b": "right.muscle.quadratus_lumborum",
+            "inside": [
+              0,
+              6
+            ],
+            "depthMm": 1.8360143190241927,
+            "named": false
+          },
+          {
+            "a": "left.rib6",
+            "b": "left.muscle.external_oblique",
+            "inside": [
+              3,
+              0
+            ],
+            "depthMm": 1.1314216116147338,
+            "named": false
+          },
+          {
+            "a": "right.rib6",
+            "b": "right.muscle.external_oblique",
+            "inside": [
+              5,
+              0
+            ],
+            "depthMm": 1.1274472599048686,
+            "named": false
+          },
+          {
+            "a": "left.rib11",
+            "b": "left.wall.transversus_abdominis",
+            "inside": [
+              1,
+              0
+            ],
+            "depthMm": 0.8420474421576153,
+            "named": false
+          },
+          {
+            "a": "right.wall.internal_oblique",
+            "b": "right.muscle.rectus_abdominis",
+            "inside": [
+              0,
+              6
+            ],
+            "depthMm": 0.8392286114401726,
+            "named": false
+          },
+          {
+            "a": "right.rib11",
+            "b": "right.muscle.external_oblique",
+            "inside": [
+              2,
+              0
+            ],
+            "depthMm": 0.7100277645195356,
+            "named": false
+          },
+          {
+            "a": "left.rib11",
+            "b": "left.muscle.external_oblique",
+            "inside": [
+              2,
+              0
+            ],
+            "depthMm": 0.7100252779873171,
+            "named": false
+          },
+          {
+            "a": "right.wall.transversus_abdominis",
+            "b": "right.muscle.quadratus_lumborum",
+            "inside": [
+              0,
+              6
+            ],
+            "depthMm": 0.6914785582293909,
+            "named": false
+          },
+          {
+            "a": "left.osCoxae",
+            "b": "left.wall.internal_oblique",
+            "inside": [
+              3,
+              0
+            ],
+            "depthMm": 0.6117384345921122,
+            "named": true
+          },
+          {
+            "a": "right.rib7",
+            "b": "right.muscle.external_oblique",
+            "inside": [
+              2,
+              0
+            ],
+            "depthMm": 0.5817550916236384,
+            "named": false
+          },
+          {
+            "a": "left.wall.internal_oblique",
+            "b": "left.muscle.rectus_abdominis",
+            "inside": [
+              0,
+              6
+            ],
+            "depthMm": 0.5714051453212906,
+            "named": false
+          },
+          {
+            "a": "right.rib9",
+            "b": "right.wall.transversus_abdominis",
+            "inside": [
+              1,
+              0
+            ],
+            "depthMm": 0.542148553121362,
+            "named": false
+          },
+          {
+            "a": "right.osCoxae",
+            "b": "right.wall.internal_oblique",
+            "inside": [
+              1,
+              0
+            ],
+            "depthMm": 0.4994617912484388,
+            "named": true
+          },
+          {
+            "a": "right.muscle.external_oblique",
+            "b": "right.muscle.rectus_abdominis",
+            "inside": [
+              0,
+              2
+            ],
+            "depthMm": 0.4719876026654103,
+            "named": false
+          },
+          {
+            "a": "right.rib10",
+            "b": "right.muscle.external_oblique",
+            "inside": [
+              2,
+              0
+            ],
+            "depthMm": 0.46286658483369203,
+            "named": false
+          },
+          {
+            "a": "left.rib9",
+            "b": "left.muscle.external_oblique",
+            "inside": [
+              1,
+              0
+            ],
+            "depthMm": 0.4524947502794637,
+            "named": false
+          },
+          {
+            "a": "left.wall.transversus_abdominis",
+            "b": "left.muscle.quadratus_lumborum",
+            "inside": [
+              0,
+              6
+            ],
+            "depthMm": 0.40074745129292144,
+            "named": false
+          },
+          {
+            "a": "right.muscle.external_oblique",
+            "b": "right.muscle.latissimus_dorsi",
+            "inside": [
+              0,
+              1
+            ],
+            "depthMm": 0.3944030119682285,
+            "named": false
+          },
+          {
+            "a": "right.rib11",
+            "b": "right.wall.transversus_abdominis",
+            "inside": [
+              2,
+              0
+            ],
+            "depthMm": 0.38432765356144244,
+            "named": false
+          },
+          {
+            "a": "left.muscle.external_oblique",
+            "b": "left.muscle.serratus_anterior",
+            "inside": [
+              0,
+              1
+            ],
+            "depthMm": 0.32015070506881793,
+            "named": false
+          },
+          {
+            "a": "right.muscle.external_oblique",
+            "b": "right.muscle.serratus_anterior",
+            "inside": [
+              0,
+              1
+            ],
+            "depthMm": 0.3201503460290821,
+            "named": false
+          },
+          {
+            "a": "left.rib7",
+            "b": "left.muscle.external_oblique",
+            "inside": [
+              1,
+              0
+            ],
+            "depthMm": 0.2370157232508368,
+            "named": false
+          },
+          {
+            "a": "left.rib9",
+            "b": "left.wall.transversus_abdominis",
+            "inside": [
+              1,
+              0
+            ],
+            "depthMm": 0.23394658772186397,
+            "named": false
+          },
+          {
+            "a": "right.wall.internal_oblique",
+            "b": "right.muscle.latissimus_dorsi",
+            "inside": [
+              0,
+              1
+            ],
+            "depthMm": 0.21554473544466865,
+            "named": false
+          },
+          {
+            "a": "left.wall.internal_oblique",
+            "b": "left.muscle.latissimus_dorsi",
+            "inside": [
+              0,
+              1
+            ],
+            "depthMm": 0.21424679498323337,
+            "named": false
+          },
+          {
+            "a": "left.rib10",
+            "b": "left.muscle.external_oblique",
+            "inside": [
+              1,
+              0
+            ],
+            "depthMm": 0.18039725684562682,
+            "named": false
+          },
+          {
+            "a": "left.rib8",
+            "b": "left.muscle.external_oblique",
+            "inside": [
+              1,
+              0
+            ],
+            "depthMm": 0.17587903290687829,
+            "named": true
+          },
+          {
+            "a": "right.rib8",
+            "b": "right.muscle.external_oblique",
+            "inside": [
+              1,
+              0
+            ],
+            "depthMm": 0.17443303748774786,
+            "named": true
+          },
+          {
+            "a": "right.rib10",
+            "b": "right.wall.transversus_abdominis",
+            "inside": [
+              2,
+              0
+            ],
+            "depthMm": 0.1726221752431066,
+            "named": true
+          }
+        ]
+      },
+      "sections": {
+        "waist": {
+          "sourceLandmarkY": 983.3031509848593,
+          "sourceTargetMm": 894.2774829909796,
+          "regional": {
+            "tapeProxyMm": 987.5811974991467,
+            "breadthMm": 335.5517549439753,
+            "depthMm": 243.51623344800083,
+            "points": 64,
+            "rawLoopMm": 987.7472183311437
+          },
+          "unifiedCentral": {
+            "tapeProxyMm": 988.5588787959819,
+            "breadthMm": 335.8691614502427,
+            "depthMm": 243.48481634155584,
+            "points": 868,
+            "rawSegmentLengthMm": 988.7659759657104,
+            "boundsXZMm": [
+              [
+                -167.93408954128745,
+                -100.40833449627559
+              ],
+              [
+                167.93507190895525,
+                143.07648184528026
+              ]
+            ]
+          },
+          "sectionComponents": 3
+        },
+        "chest": {
+          "sourceLandmarkY": 1204.7604002715061,
+          "sourceTargetMm": 1015.5785179782869,
+          "regional": {
+            "tapeProxyMm": 1036.563712259329,
+            "breadthMm": 336.6687252855942,
+            "depthMm": 274.8393415701084,
+            "points": 64,
+            "rawLoopMm": 1039.0100956718402
+          },
+          "unifiedCentral": {
+            "tapeProxyMm": 1265.4515948155927,
+            "breadthMm": 524.3663341739148,
+            "depthMm": 275.1231639295061,
+            "points": 1309,
+            "rawSegmentLengthMm": 1462.5011499037905,
+            "boundsXZMm": [
+              [
+                -262.18234685639976,
+                -49.26810412313146
+              ],
+              [
+                262.18398731751495,
+                225.85505980637467
+              ]
+            ]
+          },
+          "sectionComponents": 1
+        }
+      }
+    },
+    "female": {
+      "historicalP27TaggedRawGirths": {
+        "buttockcircumference": 951.5926972310272,
+        "waistcircumference": 958.8300130652812,
+        "chestcircumference": 1032.2750063582675,
+        "neckcircumference": 322.89203235563696,
+        "bicepscircumferenceflexed": 315.88400587442055,
+        "forearmcircumferenceflexed": 245.20156428888174,
+        "wristcircumference": 163.50667555723166,
+        "thighcircumference": 632.889934795386,
+        "lowerthighcircumference": 414.7596514266882,
+        "calfcircumference": 380.2051340282199,
+        "anklecircumference": 263.6363587013522
+      },
+      "finalTaggedRawGirths": {
+        "buttockcircumference": 950.3464245881883,
+        "waistcircumference": 883.6686996264857,
+        "chestcircumference": 1032.9110060489593,
+        "neckcircumference": 322.8920323560163,
+        "bicepscircumferenceflexed": 315.88400587442055,
+        "forearmcircumferenceflexed": 245.20156428939293,
+        "wristcircumference": 161.5903691315098,
+        "thighcircumference": 632.3714752328652,
+        "lowerthighcircumference": 414.75965142667553,
+        "calfcircumference": 380.2051340282199,
+        "anklecircumference": 263.6363587013522
+      },
+      "independentSourceGirths": {
+        "buttockcircumference": 978.4398378221463,
+        "waistcircumference": 826.809113930644,
+        "chestcircumference": 914.8981250568413,
+        "neckcircumference": 321.36185610271457,
+        "bicepscircumferenceflexed": 294.230676877479,
+        "forearmcircumferenceflexed": 254.24125442329856,
+        "wristcircumference": 148.4616536012433,
+        "thighcircumference": 589.8480262905545,
+        "lowerthighcircumference": 383.8032175219991,
+        "calfcircumference": 358.7119404039184,
+        "anklecircumference": 207.57579882265708
+      },
+      "layers": [
+        {
+          "id": "left.muscle.external_oblique",
+          "volumeMl": 146.077629101097,
+          "targetMl": 146.0776190477602,
+          "reference": {
+            "localNormalProxyMm": 3.059468805803243,
+            "localMeasurementSamples": 12,
+            "localNearestSiteMm": 4.4441643859960385,
+            "localFarthestSiteMm": 13.259583685493984,
+            "siteY": 902.0077623816347,
+            "siteAngleRad": 0.2800075985401067,
+            "siteFoldSamples": 8,
+            "localSiteReached": "yes",
+            "independentUltrasoundMm": 4.8
+          },
+          "topology": {
+            "vertices": 3298,
+            "triangles": 6592,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.muscle.external_oblique",
+          "volumeMl": 146.07760387396382,
+          "targetMl": 146.0776190477602,
+          "reference": {
+            "localNormalProxyMm": 3.0683922836194197,
+            "localMeasurementSamples": 12,
+            "localNearestSiteMm": 4.443411054862652,
+            "localFarthestSiteMm": 13.259270851597476,
+            "siteY": 902.0077623816347,
+            "siteAngleRad": 0.2800752834582589,
+            "siteFoldSamples": 8,
+            "localSiteReached": "yes",
+            "independentUltrasoundMm": 4.8
+          },
+          "topology": {
+            "vertices": 3298,
+            "triangles": 6592,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "left.wall.transversus_abdominis",
+          "volumeMl": 100.28195264965431,
+          "reference": {
+            "localNormalProxyMm": 3.2999640353653086,
+            "localMeasurementSamples": 12,
+            "localNearestSiteMm": 4.4366510484370725,
+            "localFarthestSiteMm": 13.256633665844051,
+            "siteY": 902.0077623816347,
+            "siteAngleRad": 0.2800075985401067,
+            "siteFoldSamples": 8,
+            "localSiteReached": "yes",
+            "maxPackingShiftMm": 16.829062206367126
+          },
+          "topology": {
+            "vertices": 3352,
+            "triangles": 6700,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "left.wall.internal_oblique",
+          "volumeMl": 173.6056343861674,
+          "reference": {
+            "localNormalProxyMm": 5.800014122093717,
+            "localMeasurementSamples": 12,
+            "localNearestSiteMm": 4.440880153476949,
+            "localFarthestSiteMm": 13.54527499182974,
+            "siteY": 902.0077623816347,
+            "siteAngleRad": 0.2800075985401067,
+            "siteFoldSamples": 8,
+            "localSiteReached": "yes",
+            "maxPackingShiftMm": 26.38115030206791
+          },
+          "topology": {
+            "vertices": 2058,
+            "triangles": 4112,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.wall.transversus_abdominis",
+          "volumeMl": 106.44569402534862,
+          "reference": {
+            "localNormalProxyMm": 3.50008171759224,
+            "localMeasurementSamples": 12,
+            "localNearestSiteMm": 4.435972527872975,
+            "localFarthestSiteMm": 13.256396512623821,
+            "siteY": 902.0077623816347,
+            "siteAngleRad": 0.2800752834582589,
+            "siteFoldSamples": 8,
+            "localSiteReached": "yes",
+            "maxPackingShiftMm": 17.008265784506534
+          },
+          "topology": {
+            "vertices": 3352,
+            "triangles": 6700,
+            "components": 1,
+            "nonManifold": 0
+          }
+        },
+        {
+          "id": "right.wall.internal_oblique",
+          "volumeMl": 184.20606883842365,
+          "reference": {
+            "localNormalProxyMm": 6.099955413192205,
+            "localMeasurementSamples": 12,
+            "localNearestSiteMm": 4.44008772925481,
+            "localFarthestSiteMm": 13.542473940160239,
+            "siteY": 902.0077623816347,
+            "siteAngleRad": 0.2800752834582589,
+            "siteFoldSamples": 8,
+            "localSiteReached": "yes",
+            "maxPackingShiftMm": 26.38115030206791
+          },
+          "topology": {
+            "vertices": 2058,
+            "triangles": 4112,
+            "components": 1,
+            "nonManifold": 0
+          }
+        }
+      ],
+      "coverage": {
+        "left.muscle.external_oblique": {
+          "n": 3298,
+          "above3mm": 0,
+          "maxOutsideMm": 0
+        },
+        "right.muscle.external_oblique": {
+          "n": 3298,
+          "above3mm": 0,
+          "maxOutsideMm": 0
+        },
+        "left.wall.transversus_abdominis": {
+          "n": 3352,
+          "above3mm": 0,
+          "maxOutsideMm": 0
+        },
+        "left.wall.internal_oblique": {
+          "n": 2058,
+          "above3mm": 0,
+          "maxOutsideMm": 0
+        },
+        "right.wall.transversus_abdominis": {
+          "n": 3352,
+          "above3mm": 0,
+          "maxOutsideMm": 0
+        },
+        "right.wall.internal_oblique": {
+          "n": 2058,
+          "above3mm": 0,
+          "maxOutsideMm": 0
+        }
+      },
+      "skin": {
+        "vertices": 262314,
+        "triangles": 524644,
+        "components": 1,
+        "nonManifold": 0
+      },
+      "fat": {
+        "vertices": 256206,
+        "triangles": 512432,
+        "components": 1,
+        "nonManifold": 0
+      },
+      "initialContactScreen": {
+        "samples": 26809,
+        "invalid": [],
+        "newToNewHitPairs": 0,
+        "allHitPairs": 48,
+        "allPenetratingSamples": 408,
+        "maxDepthMm": 6.255664295242826,
+        "boneHitPairs": 26,
+        "boneMaxDepthMm": 1.784488945354255,
+        "hits": [
+          {
+            "a": "right.wall.transversus_abdominis",
+            "b": "right.muscle.quadratus_lumborum",
+            "inside": [
+              6,
+              3
+            ],
+            "depthMm": 6.255664295242826,
+            "named": false
+          },
+          {
+            "a": "left.wall.transversus_abdominis",
+            "b": "left.muscle.quadratus_lumborum",
+            "inside": [
+              7,
+              2
+            ],
+            "depthMm": 6.24657654871932,
+            "named": false
+          },
+          {
+            "a": "left.muscle.external_oblique",
+            "b": "left.muscle.latissimus_dorsi",
+            "inside": [
+              5,
+              0
+            ],
+            "depthMm": 5.089986003717466,
+            "named": false
+          },
+          {
+            "a": "right.muscle.external_oblique",
+            "b": "right.muscle.latissimus_dorsi",
+            "inside": [
+              5,
+              0
+            ],
+            "depthMm": 5.084693916831305,
+            "named": false
+          },
+          {
+            "a": "right.muscle.external_oblique",
+            "b": "right.muscle.rectus_abdominis",
+            "inside": [
+              10,
+              4
+            ],
+            "depthMm": 4.575679458036765,
+            "named": false
+          },
+          {
+            "a": "left.muscle.external_oblique",
+            "b": "left.muscle.rectus_abdominis",
+            "inside": [
+              13,
+              4
+            ],
+            "depthMm": 4.373279981703056,
+            "named": false
+          },
+          {
+            "a": "left.muscle.external_oblique",
+            "b": "left.muscle.gluteus_medius",
+            "inside": [
+              7,
+              2
+            ],
+            "depthMm": 4.013526274903141,
+            "named": false
+          },
+          {
+            "a": "right.muscle.external_oblique",
+            "b": "right.muscle.gluteus_medius",
+            "inside": [
+              8,
+              2
+            ],
+            "depthMm": 4.012614907387161,
+            "named": false
+          },
+          {
+            "a": "left.wall.internal_oblique",
+            "b": "left.muscle.rectus_abdominis",
+            "inside": [
+              7,
+              8
+            ],
+            "depthMm": 3.992134726141131,
+            "named": false
+          },
+          {
+            "a": "right.wall.internal_oblique",
+            "b": "right.muscle.quadratus_lumborum",
+            "inside": [
+              5,
+              6
+            ],
+            "depthMm": 3.07858779909519,
+            "named": false
+          },
+          {
+            "a": "left.wall.internal_oblique",
+            "b": "left.muscle.quadratus_lumborum",
+            "inside": [
+              5,
+              7
+            ],
+            "depthMm": 2.7762382485598947,
+            "named": false
+          },
+          {
+            "a": "right.wall.internal_oblique",
+            "b": "right.muscle.latissimus_dorsi",
+            "inside": [
+              2,
+              0
+            ],
+            "depthMm": 2.6843570519133455,
+            "named": false
+          },
+          {
+            "a": "right.wall.internal_oblique",
+            "b": "right.muscle.rectus_abdominis",
+            "inside": [
+              6,
+              7
+            ],
+            "depthMm": 2.4289148001976226,
+            "named": false
+          },
+          {
+            "a": "left.wall.internal_oblique",
+            "b": "left.muscle.latissimus_dorsi",
+            "inside": [
+              2,
+              0
+            ],
+            "depthMm": 2.017431433977174,
+            "named": false
+          },
+          {
+            "a": "left.wall.transversus_abdominis",
+            "b": "left.muscle.rectus_abdominis",
+            "inside": [
+              2,
+              0
+            ],
+            "depthMm": 1.8557304001440316,
+            "named": false
+          },
+          {
+            "a": "right.wall.transversus_abdominis",
+            "b": "right.muscle.rectus_abdominis",
+            "inside": [
+              2,
+              0
+            ],
+            "depthMm": 1.8557304001440316,
+            "named": false
+          },
+          {
+            "a": "left.osCoxae",
+            "b": "left.wall.internal_oblique",
+            "inside": [
+              11,
+              0
+            ],
+            "depthMm": 1.784488945354255,
+            "named": true
+          },
+          {
+            "a": "right.rib11",
+            "b": "right.wall.transversus_abdominis",
+            "inside": [
+              4,
+              0
+            ],
+            "depthMm": 1.5933514219419231,
+            "named": false
+          },
+          {
+            "a": "left.osCoxae",
+            "b": "left.muscle.external_oblique",
+            "inside": [
+              9,
+              0
+            ],
+            "depthMm": 1.586180666435203,
+            "named": true
+          },
+          {
+            "a": "right.osCoxae",
+            "b": "right.muscle.external_oblique",
+            "inside": [
+              9,
+              0
+            ],
+            "depthMm": 1.442133226546289,
+            "named": true
+          },
+          {
+            "a": "right.rib10",
+            "b": "right.wall.transversus_abdominis",
+            "inside": [
+              9,
+              0
+            ],
+            "depthMm": 1.4358110326905338,
+            "named": true
+          },
+          {
+            "a": "right.rib8",
+            "b": "right.wall.transversus_abdominis",
+            "inside": [
+              46,
+              0
+            ],
+            "depthMm": 1.4231322701923315,
+            "named": false
+          },
+          {
+            "a": "left.rib9",
+            "b": "left.wall.transversus_abdominis",
+            "inside": [
+              22,
+              0
+            ],
+            "depthMm": 1.374704667234296,
+            "named": false
+          },
+          {
+            "a": "right.osCoxae",
+            "b": "right.wall.internal_oblique",
+            "inside": [
+              4,
+              0
+            ],
+            "depthMm": 1.3686604486426994,
+            "named": true
+          },
+          {
+            "a": "left.rib10",
+            "b": "left.muscle.external_oblique",
+            "inside": [
+              1,
+              0
+            ],
+            "depthMm": 1.329793849446318,
+            "named": false
+          },
+          {
+            "a": "left.rib8",
+            "b": "left.wall.transversus_abdominis",
+            "inside": [
+              36,
+              0
+            ],
+            "depthMm": 1.3236250415328608,
+            "named": false
+          },
+          {
+            "a": "left.rib11",
+            "b": "left.muscle.external_oblique",
+            "inside": [
+              3,
+              0
+            ],
+            "depthMm": 1.2777809508145443,
+            "named": false
+          },
+          {
+            "a": "left.rib10",
+            "b": "left.wall.transversus_abdominis",
+            "inside": [
+              9,
+              0
+            ],
+            "depthMm": 1.2191431305563423,
+            "named": true
+          },
+          {
+            "a": "right.rib9",
+            "b": "right.wall.transversus_abdominis",
+            "inside": [
+              23,
+              0
+            ],
+            "depthMm": 1.109987461257581,
+            "named": false
+          },
+          {
+            "a": "left.rib6",
+            "b": "left.muscle.external_oblique",
+            "inside": [
+              17,
+              0
+            ],
+            "depthMm": 1.0396350291236345,
+            "named": false
+          },
+          {
+            "a": "right.rib6",
+            "b": "right.muscle.external_oblique",
+            "inside": [
+              17,
+              0
+            ],
+            "depthMm": 1.0310500137281247,
+            "named": false
+          },
+          {
+            "a": "right.rib7",
+            "b": "right.muscle.external_oblique",
+            "inside": [
+              7,
+              0
+            ],
+            "depthMm": 0.9659456626479721,
+            "named": false
+          },
+          {
+            "a": "right.rib9",
+            "b": "right.muscle.external_oblique",
+            "inside": [
+              6,
+              0
+            ],
+            "depthMm": 0.9634041992583575,
+            "named": false
+          },
+          {
+            "a": "left.muscle.external_oblique",
+            "b": "left.muscle.quadratus_lumborum",
+            "inside": [
+              1,
+              0
+            ],
+            "depthMm": 0.9585453585273527,
+            "named": false
+          },
+          {
+            "a": "right.rib10",
+            "b": "right.muscle.external_oblique",
+            "inside": [
+              3,
+              0
+            ],
+            "depthMm": 0.9390350580416574,
+            "named": false
+          },
+          {
+            "a": "right.muscle.external_oblique",
+            "b": "right.muscle.quadratus_lumborum",
+            "inside": [
+              1,
+              0
+            ],
+            "depthMm": 0.8769833507791043,
+            "named": false
+          },
+          {
+            "a": "left.rib7",
+            "b": "left.muscle.external_oblique",
+            "inside": [
+              10,
+              0
+            ],
+            "depthMm": 0.8249227082577191,
+            "named": false
+          },
+          {
+            "a": "left.rib11",
+            "b": "left.wall.transversus_abdominis",
+            "inside": [
+              3,
+              0
+            ],
+            "depthMm": 0.82471314057612,
+            "named": false
+          },
+          {
+            "a": "right.osCoxae",
+            "b": "right.wall.transversus_abdominis",
+            "inside": [
+              1,
+              0
+            ],
+            "depthMm": 0.8128182902567475,
+            "named": true
+          },
+          {
+            "a": "left.muscle.external_oblique",
+            "b": "left.muscle.serratus_anterior",
+            "inside": [
+              0,
+              1
+            ],
+            "depthMm": 0.7684638496461378,
+            "named": false
+          },
+          {
+            "a": "right.muscle.external_oblique",
+            "b": "right.muscle.serratus_anterior",
+            "inside": [
+              0,
+              1
+            ],
+            "depthMm": 0.7683863645161954,
+            "named": false
+          },
+          {
+            "a": "right.rib11",
+            "b": "right.muscle.external_oblique",
+            "inside": [
+              2,
+              0
+            ],
+            "depthMm": 0.7668338131150931,
+            "named": false
+          },
+          {
+            "a": "left.rib9",
+            "b": "left.muscle.external_oblique",
+            "inside": [
+              4,
+              0
+            ],
+            "depthMm": 0.7173095922860122,
+            "named": false
+          },
+          {
+            "a": "left.rib8",
+            "b": "left.muscle.external_oblique",
+            "inside": [
+              2,
+              0
+            ],
+            "depthMm": 0.7002191666967293,
+            "named": true
+          },
+          {
+            "a": "right.rib8",
+            "b": "right.muscle.external_oblique",
+            "inside": [
+              5,
+              0
+            ],
+            "depthMm": 0.6965622241803445,
+            "named": true
+          },
+          {
+            "a": "left.osCoxae",
+            "b": "left.wall.transversus_abdominis",
+            "inside": [
+              2,
+              0
+            ],
+            "depthMm": 0.4088674323744856,
+            "named": true
+          },
+          {
+            "a": "right.wall.transversus_abdominis",
+            "b": "right.muscle.latissimus_dorsi",
+            "inside": [
+              0,
+              1
+            ],
+            "depthMm": 0.2930750724918685,
+            "named": false
+          },
+          {
+            "a": "left.wall.transversus_abdominis",
+            "b": "left.muscle.latissimus_dorsi",
+            "inside": [
+              0,
+              1
+            ],
+            "depthMm": 0.20481084855124448,
+            "named": false
+          }
+        ]
+      },
+      "finalContactScreen": {
+        "samples": 26994,
+        "invalid": [],
+        "newToNewHitPairs": 0,
+        "allHitPairs": 29,
+        "allPenetratingSamples": 60,
+        "maxDepthMm": 1.073236797684724,
+        "boneHitPairs": 20,
+        "boneMaxDepthMm": 0.739495393514537,
+        "hits": [
+          {
+            "a": "right.wall.internal_oblique",
+            "b": "right.muscle.rectus_abdominis",
+            "inside": [
+              0,
+              2
+            ],
+            "depthMm": 1.073236797684724,
+            "named": false
+          },
+          {
+            "a": "left.wall.internal_oblique",
+            "b": "left.muscle.rectus_abdominis",
+            "inside": [
+              0,
+              2
+            ],
+            "depthMm": 1.0693537834465945,
+            "named": false
+          },
+          {
+            "a": "right.wall.transversus_abdominis",
+            "b": "right.muscle.quadratus_lumborum",
+            "inside": [
+              0,
+              5
+            ],
+            "depthMm": 0.8414472211053508,
+            "named": false
+          },
+          {
+            "a": "left.muscle.external_oblique",
+            "b": "left.muscle.serratus_anterior",
+            "inside": [
+              0,
+              1
+            ],
+            "depthMm": 0.7679176744475861,
+            "named": false
+          },
+          {
+            "a": "right.muscle.external_oblique",
+            "b": "right.muscle.serratus_anterior",
+            "inside": [
+              0,
+              1
+            ],
+            "depthMm": 0.7678390701402958,
+            "named": false
+          },
+          {
+            "a": "left.rib6",
+            "b": "left.muscle.external_oblique",
+            "inside": [
+              5,
+              0
+            ],
+            "depthMm": 0.739495393514537,
+            "named": false
+          },
+          {
+            "a": "left.wall.transversus_abdominis",
+            "b": "left.muscle.quadratus_lumborum",
+            "inside": [
+              0,
+              4
+            ],
+            "depthMm": 0.6710086423438281,
+            "named": false
+          },
+          {
+            "a": "left.muscle.external_oblique",
+            "b": "left.muscle.latissimus_dorsi",
+            "inside": [
+              0,
+              3
+            ],
+            "depthMm": 0.5617066586880537,
+            "named": false
+          },
+          {
+            "a": "right.muscle.external_oblique",
+            "b": "right.muscle.latissimus_dorsi",
+            "inside": [
+              0,
+              3
+            ],
+            "depthMm": 0.5610677496070586,
+            "named": false
+          },
+          {
+            "a": "right.rib11",
+            "b": "right.muscle.external_oblique",
+            "inside": [
+              2,
+              0
+            ],
+            "depthMm": 0.5144653022025302,
+            "named": false
+          },
+          {
+            "a": "left.muscle.external_oblique",
+            "b": "left.muscle.rectus_abdominis",
+            "inside": [
+              0,
+              1
+            ],
+            "depthMm": 0.49639988734925616,
+            "named": false
+          },
+          {
+            "a": "left.osCoxae",
+            "b": "left.wall.internal_oblique",
+            "inside": [
+              2,
+              0
+            ],
+            "depthMm": 0.4291977661088547,
+            "named": true
+          },
+          {
+            "a": "right.osCoxae",
+            "b": "right.wall.internal_oblique",
+            "inside": [
+              2,
+              0
+            ],
+            "depthMm": 0.4291977661088547,
+            "named": true
+          },
+          {
+            "a": "left.rib10",
+            "b": "left.muscle.external_oblique",
+            "inside": [
+              1,
+              0
+            ],
+            "depthMm": 0.36573855019456575,
+            "named": false
+          },
+          {
+            "a": "left.rib11",
+            "b": "left.wall.transversus_abdominis",
+            "inside": [
+              1,
+              0
+            ],
+            "depthMm": 0.35942704963618094,
+            "named": false
+          },
+          {
+            "a": "right.rib9",
+            "b": "right.muscle.external_oblique",
+            "inside": [
+              1,
+              0
+            ],
+            "depthMm": 0.3513705087402651,
+            "named": false
+          },
+          {
+            "a": "left.osCoxae",
+            "b": "left.wall.transversus_abdominis",
+            "inside": [
+              3,
+              0
+            ],
+            "depthMm": 0.3365512885495167,
+            "named": true
+          },
+          {
+            "a": "right.rib6",
+            "b": "right.muscle.external_oblique",
+            "inside": [
+              4,
+              0
+            ],
+            "depthMm": 0.30419487249707156,
+            "named": false
+          },
+          {
+            "a": "left.rib11",
+            "b": "left.muscle.external_oblique",
+            "inside": [
+              2,
+              0
+            ],
+            "depthMm": 0.2960642760875739,
+            "named": false
+          },
+          {
+            "a": "left.rib7",
+            "b": "left.muscle.external_oblique",
+            "inside": [
+              1,
+              0
+            ],
+            "depthMm": 0.2789654227172978,
+            "named": false
+          },
+          {
+            "a": "right.rib7",
+            "b": "right.muscle.external_oblique",
+            "inside": [
+              1,
+              0
+            ],
+            "depthMm": 0.27834332510343385,
+            "named": false
+          },
+          {
+            "a": "left.rib8",
+            "b": "left.muscle.external_oblique",
+            "inside": [
+              2,
+              0
+            ],
+            "depthMm": 0.24905291556000253,
+            "named": true
+          },
+          {
+            "a": "right.rib8",
+            "b": "right.muscle.external_oblique",
+            "inside": [
+              2,
+              0
+            ],
+            "depthMm": 0.24884802538762227,
+            "named": true
+          },
+          {
+            "a": "right.rib9",
+            "b": "right.wall.transversus_abdominis",
+            "inside": [
+              3,
+              0
+            ],
+            "depthMm": 0.22402083235566367,
+            "named": false
+          },
+          {
+            "a": "right.rib10",
+            "b": "right.wall.transversus_abdominis",
+            "inside": [
+              1,
+              0
+            ],
+            "depthMm": 0.1993486109791148,
+            "named": true
+          },
+          {
+            "a": "left.rib9",
+            "b": "left.muscle.external_oblique",
+            "inside": [
+              1,
+              0
+            ],
+            "depthMm": 0.19016836600590564,
+            "named": false
+          },
+          {
+            "a": "left.rib9",
+            "b": "left.wall.transversus_abdominis",
+            "inside": [
+              1,
+              0
+            ],
+            "depthMm": 0.14682720766924987,
+            "named": false
+          },
+          {
+            "a": "right.osCoxae",
+            "b": "right.wall.transversus_abdominis",
+            "inside": [
+              2,
+              0
+            ],
+            "depthMm": 0.12068649213421576,
+            "named": true
+          },
+          {
+            "a": "right.rib11",
+            "b": "right.wall.transversus_abdominis",
+            "inside": [
+              1,
+              0
+            ],
+            "depthMm": 0.10483983527871353,
+            "named": false
+          }
+        ]
+      },
+      "sections": {
+        "waist": {
+          "sourceLandmarkY": 892.503096008282,
+          "sourceTargetMm": 826.809113930644,
+          "regional": {
+            "tapeProxyMm": 876.2671317581021,
+            "breadthMm": 309.40174618863085,
+            "depthMm": 225.31581526481813,
+            "points": 64,
+            "rawLoopMm": 883.3213098259243
+          },
+          "unifiedCentral": {
+            "tapeProxyMm": 876.3990133081084,
+            "breadthMm": 309.06206755629205,
+            "depthMm": 225.1956342722713,
+            "points": 809,
+            "rawSegmentLengthMm": 882.4744062856702,
+            "boundsXZMm": [
+              [
+                -154.53094103283198,
+                -79.26253035267484
+              ],
+              [
+                154.5311265234601,
+                145.93310391959645
+              ]
+            ]
+          },
+          "sectionComponents": 3
+        },
+        "chest": {
+          "sourceLandmarkY": 1076.04432459568,
+          "sourceTargetMm": 914.8981250568413,
+          "regional": {
+            "tapeProxyMm": 1008.7939212515248,
+            "breadthMm": 319.3523402999283,
+            "depthMm": 283.30130470414196,
+            "points": 64,
+            "rawLoopMm": 1032.9110060489593
+          },
+          "unifiedCentral": {
+            "tapeProxyMm": 1203.2228976498477,
+            "breadthMm": 478.77407978832,
+            "depthMm": 283.3735656577346,
+            "points": 1417,
+            "rawSegmentLengthMm": 1576.1013933864072,
+            "boundsXZMm": [
+              [
+                -239.38509074687832,
+                -24.44059898506827
+              ],
+              [
+                239.38898904144168,
+                258.93296667266634
+              ]
+            ]
+          },
+          "sectionComponents": 1
+        }
+      }
+    }
+  },
+  "causalMale": {
+    "controlledChange": "muscleMass +1 SD, only left abdominal layer regenerated; same actual skeleton and other tissues, neutral skin recomputed",
+    "externalObliqueMl": [
+      202.71,
+      221.707
+    ],
+    "maxActualLocalSupportChangeMm": 16.351,
+    "maxActualLocalSkinRadiusChangeMm": 3.284,
+    "maxRemoteUpperContourChangeMm": 0.0,
+    "test": "bone-conditioned muscle attachments and volume respond to anatomy; unified soft body is manifold PASS"
+  }
+}

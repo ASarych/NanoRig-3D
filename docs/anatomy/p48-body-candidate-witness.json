@@ -1,0 +1,346 @@
+{
+  "statureMm": 1595.5128648565378,
+  "girths": {
+    "buttockcircumference": 890.1626657925347,
+    "waistcircumference": 703.4760506107988,
+    "underbustcircumference": 840.041104985384,
+    "chestcircumference": 956.492558374324,
+    "neckcircumference": 357.4742538788697,
+    "bicepscircumferenceflexed": 291.32912858498446,
+    "forearmcircumferenceflexed": 239.644416448009,
+    "wristcircumference": 148.29722528330663,
+    "thighcircumference": 541.6332404456052,
+    "lowerthighcircumference": 374.3401165034173,
+    "calfcircumference": 380.86289801453984,
+    "anklecircumference": 214.7429469899513
+  },
+  "directGirthFit": [
+    {
+      "tag": "waistcircumference",
+      "targetMm": 600,
+      "actualRegionalTapeMm": 689.1215331876899,
+      "ringLowerBoundTapeMm": 670.7442703864097,
+      "residualMm": 89.12153318768992,
+      "yMm": 999.2899934891622,
+      "globalActualTapeMm": 681.0043243562312,
+      "globalYmm": 979.3870163190367
+    },
+    {
+      "tag": "chestcircumference",
+      "targetMm": 900,
+      "actualRegionalTapeMm": 921.6115894554803,
+      "ringLowerBoundTapeMm": 905.9855257873554,
+      "residualMm": 21.61158945548027,
+      "yMm": 1146.4343831914975
+    },
+    {
+      "tag": "buttockcircumference",
+      "targetMm": 900,
+      "actualRegionalTapeMm": 897.3934529026001,
+      "ringLowerBoundTapeMm": 858.8414031387799,
+      "residualMm": -2.6065470973999254,
+      "yMm": 809.0863686313542
+    }
+  ],
+  "muscles": {
+    "count": 128,
+    "maxVolumeRelativeError": 0.004579305685126989,
+    "sourceTrunk": [
+      {
+        "name": "Serratus anterior",
+        "targetMl": 130.2756048580578,
+        "actualMl": 130.27560520076966,
+        "maxSupportShiftMm": 17.760681456134492,
+        "topology": {
+          "vertices": 748,
+          "triangles": 1492,
+          "components": 1,
+          "nonManifold": 0
+        },
+        "origin": {
+          "bone": "left.rib8",
+          "point": [
+            119.51486206054688,
+            1113.6087646484375,
+            -32.64533996582031
+          ]
+        },
+        "insertion": {
+          "bone": "left.scapula",
+          "point": [
+            77.37782287597656,
+            1293.8570556640625,
+            -120.53885650634766
+          ]
+        }
+      },
+      {
+        "name": "Latissimus dorsi",
+        "targetMl": 253.81437923050643,
+        "actualMl": 253.8143790836819,
+        "maxSupportShiftMm": 19.643453913244826,
+        "topology": {
+          "vertices": 748,
+          "triangles": 1492,
+          "components": 1,
+          "nonManifold": 0
+        },
+        "origin": {
+          "bone": "L5",
+          "point": [
+            12.621670722961426,
+            913.1356201171875,
+            -49.029354095458984
+          ]
+        },
+        "insertion": {
+          "bone": "left.humerus",
+          "point": [
+            161.81051635742188,
+            1253.4180908203125,
+            -14.471002578735352
+          ]
+        }
+      },
+      {
+        "name": "Pectoralis major",
+        "targetMl": 184.54747719534222,
+        "actualMl": 184.54747693932293,
+        "maxSupportShiftMm": 59.321128546378105,
+        "topology": {
+          "vertices": 1100,
+          "triangles": 2196,
+          "components": 1,
+          "nonManifold": 0
+        },
+        "origin": {
+          "bone": "sternum.body",
+          "point": [
+            8.874190330505371,
+            1240.8154296875,
+            35.498714447021484
+          ]
+        },
+        "insertion": {
+          "bone": "left.humerus",
+          "point": [
+            161.81051635742188,
+            1253.4180908203125,
+            -14.471002578735352
+          ]
+        },
+        "reference": {
+          "sourceParts": "clavicular, sternocostal, abdominal",
+          "sourceRows": 22,
+          "packedNodes": 550,
+          "capLimitedNodes": 8,
+          "thicknessFactor": 0.6752537011411042,
+          "volumeRelativeError": 1.3872814008664136e-09,
+          "insertionYRegistrationMm": 31.437629872441903,
+          "sourceModel": "BodyParts3D v3 one donor quantitative angular bands; no atlas mesh import"
+        }
+      },
+      {
+        "name": "Rectus abdominis",
+        "targetMl": 209.17402544139048,
+        "actualMl": 209.17400534220437,
+        "maxSupportShiftMm": 22.759522181269595,
+        "topology": {
+          "vertices": 482,
+          "triangles": 960,
+          "components": 1,
+          "nonManifold": 0
+        },
+        "origin": {
+          "bone": "left.osCoxae",
+          "point": [
+            12.303279876708984,
+            769.2625122070312,
+            35.22908401489258
+          ]
+        },
+        "insertion": {
+          "bone": "sternum.body",
+          "point": [
+            9.944785118103027,
+            1181.197021484375,
+            41.914058685302734
+          ]
+        }
+      },
+      {
+        "name": "Supraspinatus",
+        "targetMl": 36.97482632016429,
+        "actualMl": 36.974830776357,
+        "maxSupportShiftMm": 0,
+        "topology": {
+          "vertices": 482,
+          "triangles": 960,
+          "components": 1,
+          "nonManifold": 0
+        },
+        "origin": {
+          "bone": "left.scapula",
+          "point": [
+            77.37782287597656,
+            1293.8570556640625,
+            -120.53885650634766
+          ]
+        },
+        "insertion": {
+          "bone": "left.humerus",
+          "point": [
+            175.89149475097656,
+            1270.1514892578125,
+            -20.979093551635742
+          ]
+        }
+      },
+      {
+        "name": "Infraspinatus",
+        "targetMl": 79.35369985903333,
+        "actualMl": 79.35369770688689,
+        "maxSupportShiftMm": 0,
+        "topology": {
+          "vertices": 482,
+          "triangles": 960,
+          "components": 1,
+          "nonManifold": 0
+        },
+        "origin": {
+          "bone": "left.scapula",
+          "point": [
+            85.00128173828125,
+            1238.2176513671875,
+            -120.9328842163086
+          ]
+        },
+        "insertion": {
+          "bone": "left.humerus",
+          "point": [
+            168.3583526611328,
+            1259.930419921875,
+            -32.77410125732422
+          ]
+        }
+      },
+      {
+        "name": "Teres minor",
+        "targetMl": 27.1510257098333,
+        "actualMl": 27.1510263749953,
+        "maxSupportShiftMm": 0,
+        "topology": {
+          "vertices": 482,
+          "triangles": 960,
+          "components": 1,
+          "nonManifold": 0
+        },
+        "origin": {
+          "bone": "left.scapula",
+          "point": [
+            118.13644409179688,
+            1238.37353515625,
+            -86.16848754882812
+          ]
+        },
+        "insertion": {
+          "bone": "left.humerus",
+          "point": [
+            168.3583526611328,
+            1259.930419921875,
+            -32.77410125732422
+          ]
+        }
+      },
+      {
+        "name": "Trapezius",
+        "targetMl": 150.21782919555272,
+        "actualMl": 150.21782904576168,
+        "maxSupportShiftMm": 6.000453067067255,
+        "topology": {
+          "vertices": 1650,
+          "triangles": 3296,
+          "components": 1,
+          "nonManifold": 0
+        },
+        "origin": {
+          "bone": "T6",
+          "point": [
+            8.407771110534668,
+            1229.0601806640625,
+            -100.17957305908203
+          ]
+        },
+        "insertion": {
+          "bone": "left.scapula",
+          "point": [
+            170.81503295898438,
+            1308.98193359375,
+            -52.155555725097656
+          ]
+        },
+        "reference": {
+          "sourceParts": "ascending, transverse, descending",
+          "sourceRows": 33,
+          "packedNodes": 825,
+          "capLimitedNodes": 0,
+          "thicknessFactor": 0.9631974306087941,
+          "volumeRelativeError": 9.971589109980528e-10,
+          "insertionYRegistrationMm": -3.6223874981501467,
+          "sourceModel": "BodyParts3D v3 one donor quantitative angular bands; no atlas mesh import"
+        }
+      }
+    ]
+  },
+  "coverage": {
+    "samples": 56166,
+    "outside": 54,
+    "bodyOnlyOutside": 192,
+    "maxOutside": 15.28277840028204,
+    "outsideGroups": {
+      "left.muscle.trapezius": 27,
+      "right.muscle.trapezius": 27
+    },
+    "outsideWorst": {
+      "left.muscle.trapezius": {
+        "mm": 15.28277840028204,
+        "p": [
+          19.47325897216797,
+          1459.4378662109375,
+          -89.74488067626953
+        ]
+      },
+      "right.muscle.trapezius": {
+        "mm": 15.282778311168016,
+        "p": [
+          -19.47325897216797,
+          1459.4378662109375,
+          -89.74488067626953
+        ]
+      }
+    }
+  },
+  "boneCoverage": {
+    "samples": 117673,
+    "outside": 0,
+    "maxOutsideMm": 0,
+    "groups": {}
+  },
+  "skin": {
+    "vertices": 472875,
+    "triangles": 945766,
+    "components": 1,
+    "nonManifold": 0,
+    "discardedInteriorCavities": {
+      "count": 0,
+      "volumeMm3": 0
+    },
+    "unsupportedFootGridIslands": {
+      "count": 0,
+      "centers": []
+    }
+  },
+  "visceraVolumeMl": 4939.071772323569,
+  "visceraIntrusion": 0,
+  "bodySourceSHA256": "669fe6760c9756417a143885c511621fe29255336c3b16093065ff6b3e1cb842"
+}

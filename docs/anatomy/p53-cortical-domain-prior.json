@@ -1,0 +1,573 @@
+{
+  "baseP52": "411ff0788c0fc28196d40e814a2933a869de6c87",
+  "existingP52SourceStationYmm": [
+    848.7449438582499,
+    850.589545023861,
+    854.7921721555986,
+    862.3037821393623,
+    866.8866287502957,
+    872.9338570476442,
+    878.9810853449928,
+    885.0283136423413,
+    890.1677093505859,
+    896.7598264778005,
+    902.4914854642485,
+    908.2231444506964,
+    912.1380538173574,
+    914.5566959636195,
+    922.1872642277543,
+    929.8178324918892,
+    937.4484007560241,
+    946.2930019691933,
+    952.8222221007197,
+    960.5867955782361,
+    970.0345927056422,
+    976.1159425332688,
+    981.6416594828445,
+    983.8984846796717,
+    991.7253752588516,
+    999.5522658380314,
+    1007.3791564172113,
+    1014.9910618794079,
+    1022.6393620528991,
+    1030.0831986448025,
+    1037.5270352367056,
+    1046.2481969685966
+  ],
+  "existingP52CorticalLocalization": {
+    "L5/multifidus": {
+      "muscleVerticesInsideBone": {
+        "samples": 180,
+        "hitsGT0.1mm": 28,
+        "hitWithin0.1mmOfOriginalStation": 2,
+        "hitOver1mmFromOriginalStation": 20,
+        "worst": [
+          {
+            "pointMm": [
+              15.44392204284668,
+              925.34326171875,
+              -43.930633544921875
+            ],
+            "depthMm": 6.484879308336059,
+            "nearestOriginalStationYmm": 922.1872642277543,
+            "stationDistanceMm": 3.1559974909956736
+          },
+          {
+            "pointMm": [
+              15.140128135681152,
+              922.6015625,
+              -44.78923416137695
+            ],
+            "depthMm": 4.866887688222533,
+            "nearestOriginalStationYmm": 922.1872642277543,
+            "stationDistanceMm": 0.4142982722456736
+          },
+          {
+            "pointMm": [
+              15.627761840820312,
+              920.5610961914062,
+              -47.0757942199707
+            ],
+            "depthMm": 4.582745436336608,
+            "nearestOriginalStationYmm": 922.1872642277543,
+            "stationDistanceMm": 1.6261680363480764
+          },
+          {
+            "pointMm": [
+              17.273107528686523,
+              922.7628784179688,
+              -49.69414520263672
+            ],
+            "depthMm": 4.154889470301014,
+            "nearestOriginalStationYmm": 922.1872642277543,
+            "stationDistanceMm": 0.5756141902144236
+          },
+          {
+            "pointMm": [
+              13.860822677612305,
+              922.6874389648438,
+              -41.939815521240234
+            ],
+            "depthMm": 3.396049997939572,
+            "nearestOriginalStationYmm": 922.1872642277543,
+            "stationDistanceMm": 0.5001747370894236
+          }
+        ]
+      },
+      "boneVerticesInsideMuscle": {
+        "samples": 180,
+        "hitsGT0.1mm": 3,
+        "hitWithin0.1mmOfOriginalStation": 0,
+        "hitOver1mmFromOriginalStation": 1,
+        "worst": [
+          {
+            "pointMm": [
+              15.406673431396484,
+              917.3301391601562,
+              -56.43248748779297
+            ],
+            "depthMm": 0.8996066068447413,
+            "nearestOriginalStationYmm": 914.5566959636195,
+            "stationDistanceMm": 2.773443196536732
+          },
+          {
+            "pointMm": [
+              16.386280059814453,
+              912.9617919921875,
+              -52.97114181518555
+            ],
+            "depthMm": 0.8057509895024454,
+            "nearestOriginalStationYmm": 912.1380538173574,
+            "stationDistanceMm": 0.823738174830055
+          },
+          {
+            "pointMm": [
+              11.186182975769043,
+              915.1145629882812,
+              -53.30497360229492
+            ],
+            "depthMm": 0.3601674618108473,
+            "nearestOriginalStationYmm": 914.5566959636195,
+            "stationDistanceMm": 0.5578670246617321
+          }
+        ]
+      }
+    },
+    "L4/multifidus": {
+      "muscleVerticesInsideBone": {
+        "samples": 180,
+        "hitsGT0.1mm": 30,
+        "hitWithin0.1mmOfOriginalStation": 1,
+        "hitOver1mmFromOriginalStation": 26,
+        "worst": [
+          {
+            "pointMm": [
+              17.488805770874023,
+              946.2930297851562,
+              -27.743511199951172
+            ],
+            "depthMm": 6.098188569856716,
+            "nearestOriginalStationYmm": 946.2930019691933,
+            "stationDistanceMm": 2.7815962994282017e-05
+          },
+          {
+            "pointMm": [
+              17.777523040771484,
+              944.1911010742188,
+              -26.95655059814453
+            ],
+            "depthMm": 4.575610163912586,
+            "nearestOriginalStationYmm": 946.2930019691933,
+            "stationDistanceMm": 2.1019008949745057
+          },
+          {
+            "pointMm": [
+              15.393134117126465,
+              944.8682861328125,
+              -24.282703399658203
+            ],
+            "depthMm": 4.012905139169809,
+            "nearestOriginalStationYmm": 946.2930019691933,
+            "stationDistanceMm": 1.4247158363807557
+          },
+          {
+            "pointMm": [
+              3.8134605884552,
+              947.8317260742188,
+              -43.435218811035156
+            ],
+            "depthMm": 3.968591663978836,
+            "nearestOriginalStationYmm": 946.2930019691933,
+            "stationDistanceMm": 1.5387241050254943
+          },
+          {
+            "pointMm": [
+              15.55944538116455,
+              944.1911010742188,
+              -24.12103843688965
+            ],
+            "depthMm": 3.9169855223462036,
+            "nearestOriginalStationYmm": 946.2930019691933,
+            "stationDistanceMm": 2.1019008949745057
+          }
+        ]
+      },
+      "boneVerticesInsideMuscle": {
+        "samples": 180,
+        "hitsGT0.1mm": 15,
+        "hitWithin0.1mmOfOriginalStation": 0,
+        "hitOver1mmFromOriginalStation": 13,
+        "worst": [
+          {
+            "pointMm": [
+              16.771923065185547,
+              957.6683959960938,
+              -41.10913848876953
+            ],
+            "depthMm": 2.313850629058691,
+            "nearestOriginalStationYmm": 960.5867955782361,
+            "stationDistanceMm": 2.9183995821423423
+          },
+          {
+            "pointMm": [
+              14.687527656555176,
+              960.0259399414062,
+              -38.90098571777344
+            ],
+            "depthMm": 2.271780649789163,
+            "nearestOriginalStationYmm": 960.5867955782361,
+            "stationDistanceMm": 0.5608556368298423
+          },
+          {
+            "pointMm": [
+              13.414153099060059,
+              958.1959228515625,
+              -42.48798370361328
+            ],
+            "depthMm": 1.812588861220751,
+            "nearestOriginalStationYmm": 960.5867955782361,
+            "stationDistanceMm": 2.3908727266735923
+          },
+          {
+            "pointMm": [
+              15.401199340820312,
+              955.9476928710938,
+              -42.620548248291016
+            ],
+            "depthMm": 1.7131229216667136,
+            "nearestOriginalStationYmm": 952.8222221007197,
+            "stationDistanceMm": 3.1254707703740223
+          },
+          {
+            "pointMm": [
+              17.739274978637695,
+              956.7451171875,
+              -39.7381706237793
+            ],
+            "depthMm": 1.5442625999726778,
+            "nearestOriginalStationYmm": 960.5867955782361,
+            "stationDistanceMm": 3.8416783907360923
+          }
+        ]
+      }
+    },
+    "sacrum/multifidus": {
+      "muscleVerticesInsideBone": {
+        "samples": 180,
+        "hitsGT0.1mm": 18,
+        "hitWithin0.1mmOfOriginalStation": 0,
+        "hitOver1mmFromOriginalStation": 11,
+        "worst": [
+          {
+            "pointMm": [
+              25.775991439819336,
+              892.7246704101562,
+              -72.58309173583984
+            ],
+            "depthMm": 3.228986800856923,
+            "nearestOriginalStationYmm": 890.1677093505859,
+            "stationDistanceMm": 2.5569610595703125
+          },
+          {
+            "pointMm": [
+              20.19013023376465,
+              893.0346069335938,
+              -73.1720962524414
+            ],
+            "depthMm": 3.0374150040610823,
+            "nearestOriginalStationYmm": 890.1677093505859,
+            "stationDistanceMm": 2.8668975830078125
+          },
+          {
+            "pointMm": [
+              24.275896072387695,
+              892.3198852539062,
+              -74.79142761230469
+            ],
+            "depthMm": 2.039889124549243,
+            "nearestOriginalStationYmm": 890.1677093505859,
+            "stationDistanceMm": 2.1521759033203125
+          },
+          {
+            "pointMm": [
+              26.115407943725586,
+              894.1920776367188,
+              -69.25730895996094
+            ],
+            "depthMm": 1.763562558510926,
+            "nearestOriginalStationYmm": 896.7598264778005,
+            "stationDistanceMm": 2.567748841081766
+          },
+          {
+            "pointMm": [
+              5.355162620544434,
+              903.4227294921875,
+              -66.81892395019531
+            ],
+            "depthMm": 1.489510917666894,
+            "nearestOriginalStationYmm": 902.4914854642485,
+            "stationDistanceMm": 0.9312440279389875
+          }
+        ]
+      },
+      "boneVerticesInsideMuscle": {
+        "samples": 180,
+        "hitsGT0.1mm": 6,
+        "hitWithin0.1mmOfOriginalStation": 0,
+        "hitOver1mmFromOriginalStation": 2,
+        "worst": [
+          {
+            "pointMm": [
+              19.724096298217773,
+              892.334716796875,
+              -78.27655029296875
+            ],
+            "depthMm": 1.03822086562974,
+            "nearestOriginalStationYmm": 890.1677093505859,
+            "stationDistanceMm": 2.1670074462890625
+          },
+          {
+            "pointMm": [
+              15.966147422790527,
+              910.5426635742188,
+              -49.96580505371094
+            ],
+            "depthMm": 0.7772103633054808,
+            "nearestOriginalStationYmm": 912.1380538173574,
+            "stationDistanceMm": 1.595390243138695
+          },
+          {
+            "pointMm": [
+              25.240337371826172,
+              896.0537719726562,
+              -69.1369400024414
+            ],
+            "depthMm": 0.7031777004827398,
+            "nearestOriginalStationYmm": 896.7598264778005,
+            "stationDistanceMm": 0.7060545051442659
+          },
+          {
+            "pointMm": [
+              26.81682014465332,
+              890.990234375,
+              -77.33236694335938
+            ],
+            "depthMm": 0.48989547385193993,
+            "nearestOriginalStationYmm": 890.1677093505859,
+            "stationDistanceMm": 0.8225250244140625
+          },
+          {
+            "pointMm": [
+              20.564369201660156,
+              896.3646240234375,
+              -74.87708282470703
+            ],
+            "depthMm": 0.12566118696377046,
+            "nearestOriginalStationYmm": 896.7598264778005,
+            "stationDistanceMm": 0.39520245436301593
+          }
+        ]
+      }
+    },
+    "sacrum/erector_spinae": {
+      "muscleVerticesInsideBone": {
+        "samples": 180,
+        "hitsGT0.1mm": 8,
+        "hitWithin0.1mmOfOriginalStation": 1,
+        "hitOver1mmFromOriginalStation": 4,
+        "worst": [
+          {
+            "pointMm": [
+              10.696587562561035,
+              862.6202392578125,
+              -84.55113220214844
+            ],
+            "depthMm": 1.0862160487649288,
+            "nearestOriginalStationYmm": 862.3037821393623,
+            "stationDistanceMm": 0.3164571184502165
+          },
+          {
+            "pointMm": [
+              15.83173656463623,
+              856.58349609375,
+              -88.8461685180664
+            ],
+            "depthMm": 0.8534336809193784,
+            "nearestOriginalStationYmm": 854.7921721555986,
+            "stationDistanceMm": 1.7913239381514359
+          },
+          {
+            "pointMm": [
+              1.1028573513031006,
+              876.5762329101562,
+              -84.94139862060547
+            ],
+            "depthMm": 0.8521529571207881,
+            "nearestOriginalStationYmm": 878.9810853449928,
+            "stationDistanceMm": 2.4048524348365845
+          },
+          {
+            "pointMm": [
+              18.840160369873047,
+              862.3037719726562,
+              -86.20976257324219
+            ],
+            "depthMm": 0.7494359321791468,
+            "nearestOriginalStationYmm": 862.3037821393623,
+            "stationDistanceMm": 1.0166706033487571e-05
+          },
+          {
+            "pointMm": [
+              11.964855194091797,
+              863.1891479492188,
+              -86.99624633789062
+            ],
+            "depthMm": 0.6403615598119623,
+            "nearestOriginalStationYmm": 862.3037821393623,
+            "stationDistanceMm": 0.8853658098564665
+          }
+        ]
+      },
+      "boneVerticesInsideMuscle": {
+        "samples": 180,
+        "hitsGT0.1mm": 2,
+        "hitWithin0.1mmOfOriginalStation": 0,
+        "hitOver1mmFromOriginalStation": 1,
+        "worst": [
+          {
+            "pointMm": [
+              12.285564422607422,
+              865.1804809570312,
+              -84.8472671508789
+            ],
+            "depthMm": 0.41992137388286427,
+            "nearestOriginalStationYmm": 866.8866287502957,
+            "stationDistanceMm": 1.7061477932644493
+          },
+          {
+            "pointMm": [
+              19.069181442260742,
+              866.0723876953125,
+              -86.97552490234375
+            ],
+            "depthMm": 0.12008641344046168,
+            "nearestOriginalStationYmm": 866.8866287502957,
+            "stationDistanceMm": 0.8142410549831993
+          }
+        ]
+      }
+    }
+  },
+  "analyticAndOldPointMasks": {
+    "analyticProtectedMesh": {
+      "vertices": 1720,
+      "triangles": 3432,
+      "components": 2,
+      "nonTwoIncidentEdges": 0,
+      "verticesInsideProtectedCore": 0
+    },
+    "betweenStationObstacle": {
+      "first": {
+        "axialRows": 11,
+        "angularRays": 33,
+        "sourceRows": 3,
+        "sourceRays": 9,
+        "actualCortexRays": 363,
+        "newCortexEvaluations": 363,
+        "reusedCortexEvaluations": 0,
+        "partClippedRays": [
+          46
+        ],
+        "partRemovedQuadratureMl": [
+          0.5807490700571445
+        ],
+        "maxAxialStepMm": 2.2,
+        "maxAngularStepTargetMm": 1.45,
+        "maxAngularStepRealizedMm": 1.1245313085902633
+      },
+      "second": {
+        "axialRows": 11,
+        "angularRays": 33,
+        "sourceRows": 3,
+        "sourceRays": 9,
+        "actualCortexRays": 363,
+        "newCortexEvaluations": 0,
+        "reusedCortexEvaluations": 363,
+        "partClippedRays": [
+          46
+        ],
+        "partRemovedQuadratureMl": [
+          0.5807490700571445
+        ],
+        "maxAxialStepMm": 2.2,
+        "maxAngularStepTargetMm": 1.45,
+        "maxAngularStepRealizedMm": 1.1245313085902633
+      },
+      "middle": [
+        {
+          "y": 4,
+          "mask": [
+            [
+              26.68,
+              35.32
+            ]
+          ]
+        },
+        {
+          "y": 6,
+          "mask": [
+            [
+              26.68,
+              35.32
+            ]
+          ]
+        }
+      ]
+    },
+    "terminalPadding": {
+      "y": 20,
+      "rawRays": [],
+      "actualMask": [
+        [
+          26.68,
+          35.32
+        ]
+      ]
+    },
+    "actualP52OldPoints": [
+      {
+        "bone": "L4",
+        "pointMm": [
+          17.488805770874023,
+          946.2930297851562,
+          -27.743511199951172
+        ],
+        "radiusMm": 29.7850989149602,
+        "actualProtectedIntervals": [
+          [
+            0,
+            36.87251458266816
+          ]
+        ],
+        "priorDepthMm": 6.098188569856716
+      },
+      {
+        "bone": "L5",
+        "pointMm": [
+          15.44392204284668,
+          925.34326171875,
+          -43.930633544921875
+        ],
+        "radiusMm": 37.66014931320414,
+        "actualProtectedIntervals": [
+          [
+            28.582764709088053,
+            48.441651569085266
+          ]
+        ],
+        "priorDepthMm": 6.484879308336059
+      }
+    ]
+  },
+  "status": "Candidate source only. No P53 human geometry has been generated; one actual one-sided posterior witness required to verify contact, volume and continuity together."
+}

@@ -1,0 +1,1002 @@
+{
+  "sourceCheckpoint": "745a93dea7ded8c91d9c168172c87ddd8ebd464f",
+  "priorActual": "92a9c7ba1f78a89fb1fb7ecd4d168a1d09e3259a",
+  "profile": "female direct 900/600/900 mm input; one full export; color mask only",
+  "exportElapsedSeconds": 558.174,
+  "actualTapeMm": {
+    "actualBust": 930.49912883888,
+    "actualNaturalWaist": 734.1247688932326,
+    "actualRegisteredNaturalWaist": 734.809490530542,
+    "actualHipMaximum": 892.5428547774711
+  },
+  "actualSkin": {
+    "vertices": 474464,
+    "triangles": 948940,
+    "components": 1,
+    "nonManifold": 0,
+    "discardedInteriorCavities": {
+      "count": 0,
+      "volumeMm3": 0
+    },
+    "unsupportedFootGridIslands": {
+      "count": 0,
+      "centers": []
+    }
+  },
+  "boneCoverage": {
+    "samples": 125436,
+    "outside": 0,
+    "maxOutsideMm": 0
+  },
+  "softCoverage": {
+    "samples": 192728,
+    "outside": 25,
+    "bodyOnlyOutside": 943,
+    "maxOutside": 6.7702568145639805,
+    "outsideGroups": {
+      "left.muscle.erector_spinae": 12,
+      "right.muscle.erector_spinae": 11,
+      "left.fascia.thoracolumbar.posterior": 1,
+      "right.fascia.thoracolumbar.posterior": 1
+    },
+    "outsideWorst": {
+      "left.muscle.erector_spinae": {
+        "mm": 6.7702568145639805,
+        "p": [
+          59.27671432495117,
+          929.7753295898438,
+          -135.59725952148438
+        ]
+      },
+      "right.muscle.erector_spinae": {
+        "mm": 6.028887961146533,
+        "p": [
+          -58.862945556640625,
+          929.6864013671875,
+          -134.8223876953125
+        ]
+      },
+      "left.fascia.thoracolumbar.posterior": {
+        "mm": 3.4739336800884146,
+        "p": [
+          57.46674346923828,
+          929.1484375,
+          -133.1572265625
+        ]
+      },
+      "right.fascia.thoracolumbar.posterior": {
+        "mm": 3.1965966557207777,
+        "p": [
+          -57.27853012084961,
+          929.1484375,
+          -132.74896240234375
+        ]
+      }
+    }
+  },
+  "fascia": [
+    {
+      "id": "left.fascia.thoracolumbar.posterior",
+      "volumeMl": 44.33982340563859,
+      "reference": {
+        "stations": 32,
+        "rays": 25,
+        "lumbarExtentMm": 242.3458918603949,
+        "maxMembraneBridgeMm": 65.30808367982769,
+        "thicknessProtocol": "measured L3 transverse thickness, conservative constant lumbar extent prior, actual normal thickness correction"
+      },
+      "topology": {
+        "vertices": 1600,
+        "triangles": 3196,
+        "components": 1,
+        "nonManifold": 0
+      }
+    },
+    {
+      "id": "right.fascia.thoracolumbar.posterior",
+      "volumeMl": 44.232184277209385,
+      "reference": {
+        "stations": 32,
+        "rays": 25,
+        "lumbarExtentMm": 242.3458918603949,
+        "maxMembraneBridgeMm": 65.2735952029202,
+        "thicknessProtocol": "measured L3 transverse thickness, conservative constant lumbar extent prior, actual normal thickness correction"
+      },
+      "topology": {
+        "vertices": 1600,
+        "triangles": 3196,
+        "components": 1,
+        "nonManifold": 0
+      }
+    }
+  ],
+  "sourceBack": [
+    {
+      "name": "Multifidus",
+      "targetMl": 161.68087168079455,
+      "actualMl": 163.2332623737565,
+      "maxSupportShiftMm": 39.55733320977484,
+      "topology": {
+        "vertices": 203838,
+        "triangles": 407656,
+        "components": 65,
+        "nonManifold": 0
+      },
+      "origin": {
+        "bone": "sacrum",
+        "point": [
+          15.965730667114258,
+          874.1917724609375,
+          -60.58903121948242
+        ]
+      },
+      "insertion": {
+        "bone": "T6",
+        "point": [
+          8.407771110534668,
+          1229.0601806640625,
+          -100.17957305908203
+        ]
+      },
+      "reference": {
+        "sourceParts": "[{\"part\":\"multifidus\",\"sourceId\":\"FMA22879\",\"sourceMl\":35.9086617275634,\"targetMl\":161.68087168079455,\"actualMl\":163.2332623737565,\"sourceRows\":96,\"multi\":true,\"factor\":6.1754530290506,\"vertices\":203838,\"triangles\":407656}]",
+        "sourceModel": "BodyParts3D v3 direct cortical registrations, no atlas mesh transfer",
+        "sourceLayerNodes": 2390,
+        "actualNamedCortexAnchored": 1873,
+        "cappedNodes": 217,
+        "volumeRelativeError": 0.00960157300504183,
+        "attachmentModel": "broad actual source/cortical sheet, no fictitious isolated tendon"
+      }
+    },
+    {
+      "name": "Erector spinae",
+      "targetMl": 371.9793029102091,
+      "actualMl": 381.7200849533243,
+      "maxSupportShiftMm": 70.59773513074546,
+      "topology": {
+        "vertices": 265652,
+        "triangles": 531364,
+        "components": 85,
+        "nonManifold": 0
+      },
+      "origin": {
+        "bone": "sacrum",
+        "point": [
+          15.965730667114258,
+          874.1917724609375,
+          -60.58903121948242
+        ]
+      },
+      "insertion": {
+        "bone": "C7",
+        "point": [
+          9.801788330078125,
+          1353.087890625,
+          -65.85697937011719
+        ]
+      },
+      "reference": {
+        "sourceParts": "[{\"part\":\"iliocostalis lumborum\",\"sourceId\":\"FMA22741\",\"sourceMl\":54.613187938469665,\"targetMl\":99.76531308445999,\"actualMl\":106.23342870705305,\"sourceRows\":54,\"multi\":true,\"factor\":2.9508148175053193,\"vertices\":102032,\"triangles\":204156},{\"part\":\"iliocostalis thoracis\",\"sourceId\":\"FMA22743\",\"sourceMl\":24.396747544909676,\"targetMl\":44.56705878079614,\"actualMl\":44.553155625951426,\"sourceRows\":53,\"multi\":false,\"factor\":3.0011417001243506,\"vertices\":1118,\"triangles\":2224},{\"part\":\"longissimus thoracis\",\"sourceId\":\"FMA22753\",\"sourceMl\":116.91389522213295,\"targetMl\":213.57389672804155,\"actualMl\":217.04979204171946,\"sourceRows\":83,\"multi\":true,\"factor\":2.4974380825461457,\"vertices\":161546,\"triangles\":323080},{\"part\":\"spinalis thoracis\",\"sourceId\":\"FMA22780\",\"sourceMl\":7.703812520122662,\"targetMl\":14.073034316911489,\"actualMl\":14.060188179393943,\"sourceRows\":57,\"multi\":false,\"factor\":3.1120135549117545,\"vertices\":956,\"triangles\":1904}]",
+        "sourceModel": "BodyParts3D v3 direct cortical registrations, no atlas mesh transfer",
+        "sourceLayerNodes": 4606,
+        "actualNamedCortexAnchored": 3053,
+        "cappedNodes": 198,
+        "volumeRelativeError": 0.026186354904446096,
+        "attachmentModel": "broad actual source/cortical sheet, no fictitious isolated tendon"
+      }
+    },
+    {
+      "name": "Rhomboid",
+      "targetMl": 50.25913155227037,
+      "actualMl": 50.23708280207664,
+      "maxSupportShiftMm": 35.239339852027406,
+      "topology": {
+        "vertices": 2074,
+        "triangles": 4140,
+        "components": 2,
+        "nonManifold": 0
+      },
+      "origin": {
+        "bone": "T3",
+        "point": [
+          1.3834058046340942,
+          1296.864501953125,
+          -100.22256469726562
+        ]
+      },
+      "insertion": {
+        "bone": "left.scapula",
+        "point": [
+          77.37782287597656,
+          1293.8570556640625,
+          -120.53885650634766
+        ]
+      },
+      "reference": {
+        "sourceParts": "[{\"part\":\"major\",\"sourceId\":\"FMA13382\",\"sourceMl\":19.500352137457806,\"targetMl\":39.32000895135612,\"actualMl\":39.31388750298473,\"sourceRows\":31,\"multi\":false,\"factor\":2.8281354524510776,\"vertices\":1604,\"triangles\":3204},{\"part\":\"minor\",\"sourceId\":\"FMA13384\",\"sourceMl\":5.425144817656357,\"targetMl\":10.939122600914251,\"actualMl\":10.923195299091997,\"sourceRows\":18,\"multi\":false,\"factor\":3.2529264449194875,\"vertices\":470,\"triangles\":936}]",
+        "sourceModel": "BodyParts3D v3 direct cortical registrations, no atlas mesh transfer",
+        "sourceLayerNodes": 1037,
+        "actualNamedCortexAnchored": 694,
+        "cappedNodes": 2,
+        "volumeRelativeError": 0.00043870137650103835,
+        "attachmentModel": "broad actual source/cortical sheet, no fictitious isolated tendon"
+      }
+    },
+    {
+      "name": "Levator scapulae",
+      "targetMl": 29.070362563057316,
+      "actualMl": 29.090024107539325,
+      "maxSupportShiftMm": 39.41741226185775,
+      "topology": {
+        "vertices": 1048,
+        "triangles": 2088,
+        "components": 2,
+        "nonManifold": 0
+      },
+      "origin": {
+        "bone": "C3",
+        "point": [
+          15.378929138183594,
+          1417.8145751953125,
+          -43.518829345703125
+        ]
+      },
+      "insertion": {
+        "bone": "left.scapula",
+        "point": [
+          77.37782287597656,
+          1293.8570556640625,
+          -120.53885650634766
+        ]
+      },
+      "reference": {
+        "sourceParts": "[{\"part\":\"levator\",\"sourceId\":\"FMA32541\",\"sourceMl\":12.29555108125229,\"targetMl\":29.070362563057316,\"actualMl\":29.090024107539325,\"sourceRows\":24,\"multi\":false,\"factor\":3.6586865969848885,\"vertices\":1048,\"triangles\":2088}]",
+        "sourceModel": "BodyParts3D v3 direct cortical registrations, no atlas mesh transfer",
+        "sourceLayerNodes": 538,
+        "actualNamedCortexAnchored": 253,
+        "cappedNodes": 42,
+        "volumeRelativeError": 0.0006763432839669292,
+        "attachmentModel": "broad actual source/cortical sheet, no fictitious isolated tendon"
+      }
+    },
+    {
+      "name": "Latissimus dorsi",
+      "targetMl": 253.81437923050643,
+      "actualMl": 253.81437950078126,
+      "maxSupportShiftMm": 84.96169589863246,
+      "topology": {
+        "vertices": 748,
+        "triangles": 1492,
+        "components": 1,
+        "nonManifold": 0
+      },
+      "origin": {
+        "bone": "L5",
+        "point": [
+          12.621670722961426,
+          913.1356201171875,
+          -49.029354095458984
+        ]
+      },
+      "insertion": {
+        "bone": "left.humerus",
+        "point": [
+          161.81051635742188,
+          1253.4180908203125,
+          -14.471002578735352
+        ]
+      }
+    },
+    {
+      "name": "Trapezius",
+      "targetMl": 150.21782919555272,
+      "actualMl": 150.2178290687015,
+      "maxSupportShiftMm": 19.000406714397897,
+      "topology": {
+        "vertices": 1650,
+        "triangles": 3296,
+        "components": 1,
+        "nonManifold": 0
+      },
+      "origin": {
+        "bone": "T6",
+        "point": [
+          8.407771110534668,
+          1229.0601806640625,
+          -100.17957305908203
+        ]
+      },
+      "insertion": {
+        "bone": "left.scapula",
+        "point": [
+          170.81503295898438,
+          1308.98193359375,
+          -52.155555725097656
+        ]
+      },
+      "reference": {
+        "sourceParts": "ascending, transverse, descending",
+        "sourceRows": 33,
+        "packedNodes": 825,
+        "capLimitedNodes": 1,
+        "thicknessFactor": 0.959177515177056,
+        "volumeRelativeError": 8.444486221392822e-10,
+        "insertionYRegistrationMm": -3.6223874981501467,
+        "sourceModel": "BodyParts3D v3 one donor quantitative angular bands; no atlas mesh import"
+      }
+    }
+  ],
+  "visceralVolumeMl": 4939.071772323569,
+  "sameStatureMm": [
+    1595.5128648565378,
+    1595.5128648565378
+  ],
+  "registeredLandmarks": {
+    "left": {
+      "inferiorScapula": [
+        94.0778564228553,
+        1193.0124726879076,
+        -124.84456171935574
+      ],
+      "iliacCrest": [
+        117.70386749563467,
+        894.3179443686506,
+        21.54230594420026
+      ],
+      "shoulder": [
+        154.14258199855658,
+        1283.7094230627986,
+        -22.66659761859439
+      ]
+    },
+    "right": {
+      "inferiorScapula": [
+        -94.0778564228553,
+        1193.0124726879076,
+        -124.84456171935574
+      ],
+      "iliacCrest": [
+        -117.70386749563467,
+        894.3179443686506,
+        21.54230594420026
+      ],
+      "shoulder": [
+        -154.14258199855658,
+        1283.7094230627986,
+        -22.66659761859439
+      ]
+    }
+  },
+  "actualPosteriorSections": {
+    "regions": {
+      "pelvis-lumbar": {
+        "before": {
+          "samples": 65,
+          "validSamplesByRay": [
+            65,
+            65,
+            65,
+            65,
+            65,
+            65,
+            65
+          ],
+          "valid3mmTriplesByRay": [
+            63,
+            63,
+            63,
+            63,
+            63,
+            63,
+            63
+          ],
+          "xMm": [
+            -60.0,
+            -30.0,
+            -15.0,
+            0.0,
+            15.0,
+            30.0,
+            60.0
+          ],
+          "axialSagitta3mm": {
+            "p95": [
+              0.36539989309894383,
+              0.33260655007017514,
+              0.4343289260935867,
+              0.5472959588159609,
+              0.43726450724508364,
+              0.3466249646274938,
+              0.40128431731958114
+            ],
+            "max": [
+              0.6979473113692691,
+              0.5417495745188816,
+              0.6642026669655507,
+              0.9648192969393392,
+              0.7133714068683688,
+              0.5473819068668533,
+              0.6883964543624899
+            ]
+          },
+          "midlineRelative30Mm": {
+            "median": 6.759868628211336,
+            "p10": -2.02824133342672,
+            "p90": 7.946691739172735
+          }
+        },
+        "after": {
+          "samples": 65,
+          "validSamplesByRay": [
+            65,
+            65,
+            65,
+            65,
+            65,
+            65,
+            65
+          ],
+          "valid3mmTriplesByRay": [
+            63,
+            63,
+            63,
+            63,
+            63,
+            63,
+            63
+          ],
+          "xMm": [
+            -60.0,
+            -30.0,
+            -15.0,
+            0.0,
+            15.0,
+            30.0,
+            60.0
+          ],
+          "axialSagitta3mm": {
+            "p95": [
+              0.4202192276542092,
+              0.41651916235674163,
+              0.49938300609202024,
+              0.5434201119759975,
+              0.5400208856569769,
+              0.44297956145909645,
+              0.48546149256413557
+            ],
+            "max": [
+              0.8636826604363108,
+              0.6788167190876848,
+              0.7588763789182451,
+              0.7612259794710639,
+              0.7321350079763249,
+              0.7122287115329868,
+              0.8972710667542998
+            ]
+          },
+          "midlineRelative30Mm": {
+            "median": 7.440915966735247,
+            "p10": 3.0947835999198587,
+            "p90": 11.192709912488132
+          }
+        }
+      },
+      "middle-thoracic": {
+        "before": {
+          "samples": 27,
+          "validSamplesByRay": [
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27
+          ],
+          "valid3mmTriplesByRay": [
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25
+          ],
+          "xMm": [
+            -60.0,
+            -30.0,
+            -15.0,
+            0.0,
+            15.0,
+            30.0,
+            60.0
+          ],
+          "axialSagitta3mm": {
+            "p95": [
+              0.038705042217654285,
+              0.07531593326300191,
+              0.04845604907718409,
+              0.06824297386648222,
+              0.04861723324996489,
+              0.06628529788397654,
+              0.03873286764381731
+            ],
+            "max": [
+              0.058278548554341114,
+              0.12184802164748731,
+              0.05670972812806241,
+              0.0803943530483977,
+              0.051536810066181715,
+              0.12157463663427137,
+              0.065785766915468
+            ]
+          },
+          "midlineRelative30Mm": {
+            "median": 5.754931868359492,
+            "p10": 0.2537741386868391,
+            "p90": 6.246797057777712
+          }
+        },
+        "after": {
+          "samples": 27,
+          "validSamplesByRay": [
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27
+          ],
+          "valid3mmTriplesByRay": [
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25
+          ],
+          "xMm": [
+            -60.0,
+            -30.0,
+            -15.0,
+            0.0,
+            15.0,
+            30.0,
+            60.0
+          ],
+          "axialSagitta3mm": {
+            "p95": [
+              0.06668627390243101,
+              0.19336372209733083,
+              0.09269352670974049,
+              0.09192937124452526,
+              0.11805512033193674,
+              0.2162383500250327,
+              0.07337705173720079
+            ],
+            "max": [
+              0.16257780094382213,
+              0.2080551026877302,
+              0.12616429456163303,
+              0.18731998431192665,
+              0.19180477576163923,
+              0.26239316138663327,
+              0.1703373299719928
+            ]
+          },
+          "midlineRelative30Mm": {
+            "median": 5.205125844148114,
+            "p10": 4.366601365353381,
+            "p90": 6.498402670391732
+          }
+        }
+      },
+      "scapular-shoulder": {
+        "before": {
+          "samples": 44,
+          "validSamplesByRay": [
+            44,
+            44,
+            44,
+            44,
+            44,
+            44,
+            44
+          ],
+          "valid3mmTriplesByRay": [
+            42,
+            42,
+            42,
+            42,
+            42,
+            42,
+            42
+          ],
+          "xMm": [
+            -60.0,
+            -30.0,
+            -15.0,
+            0.0,
+            15.0,
+            30.0,
+            60.0
+          ],
+          "axialSagitta3mm": {
+            "p95": [
+              0.19421396693308848,
+              0.07074497779131901,
+              0.17147930465667358,
+              0.08175739340497179,
+              0.17892270344719943,
+              0.0689543844015389,
+              0.1958898675298357
+            ],
+            "max": [
+              0.28729277313408375,
+              0.09704978416459653,
+              0.25432863179223375,
+              0.12612985850363145,
+              0.2502100334910722,
+              0.10011999721220377,
+              0.3089506503503401
+            ]
+          },
+          "midlineRelative30Mm": {
+            "median": 4.040481546121299,
+            "p10": 3.595260837560417,
+            "p90": 4.880865144633401
+          }
+        },
+        "after": {
+          "samples": 44,
+          "validSamplesByRay": [
+            44,
+            44,
+            44,
+            44,
+            44,
+            44,
+            44
+          ],
+          "valid3mmTriplesByRay": [
+            42,
+            42,
+            42,
+            42,
+            42,
+            42,
+            42
+          ],
+          "xMm": [
+            -60.0,
+            -30.0,
+            -15.0,
+            0.0,
+            15.0,
+            30.0,
+            60.0
+          ],
+          "axialSagitta3mm": {
+            "p95": [
+              0.12959406259042916,
+              0.05872349570093646,
+              0.16291454195399152,
+              0.09053149469132919,
+              0.15727565632221843,
+              0.09530463707395771,
+              0.16701198552134272
+            ],
+            "max": [
+              0.17719115722057666,
+              0.11150364646819355,
+              0.2215070947857356,
+              0.13056213470862588,
+              0.2287145563402504,
+              0.11034029519359478,
+              0.377226879779343
+            ]
+          },
+          "midlineRelative30Mm": {
+            "median": 3.770109164907282,
+            "p10": 3.244777243164134,
+            "p90": 4.088248174487609
+          }
+        }
+      }
+    },
+    "lateralBack": {
+      "left-inferior-scapula": {
+        "before": {
+          "samples": 24,
+          "validSamplesByRay": [
+            24,
+            24,
+            24
+          ],
+          "valid3mmTriplesByRay": [
+            22,
+            22,
+            22
+          ],
+          "xMm": [
+            82.0778564228553,
+            94.0778564228553,
+            106.0778564228553
+          ],
+          "axialSagitta3mm": {
+            "p95": [
+              0.3606228603845181,
+              0.39478984699030933,
+              0.4359312870193348
+            ],
+            "max": [
+              0.4578438255908992,
+              0.4755822241016574,
+              0.5125168913775724
+            ]
+          },
+          "centralRayRelativeNeighborsMm": {
+            "median": -1.5088989387249825,
+            "p10": -1.7590887394628993,
+            "p90": -1.1404831963786792
+          }
+        },
+        "after": {
+          "samples": 24,
+          "validSamplesByRay": [
+            24,
+            24,
+            24
+          ],
+          "valid3mmTriplesByRay": [
+            22,
+            22,
+            22
+          ],
+          "xMm": [
+            82.0778564228553,
+            94.0778564228553,
+            106.0778564228553
+          ],
+          "axialSagitta3mm": {
+            "p95": [
+              0.32865381248695436,
+              0.3863705158302188,
+              0.4530069291314518
+            ],
+            "max": [
+              0.515657563756065,
+              0.4686995338374089,
+              0.4750592803555804
+            ]
+          },
+          "centralRayRelativeNeighborsMm": {
+            "median": -1.555536164693848,
+            "p10": -1.6647786715700192,
+            "p90": -0.5131799479630077
+          }
+        }
+      },
+      "left-lumbar-pelvic-transition": {
+        "before": {
+          "samples": 28,
+          "validSamplesByRay": [
+            28,
+            28,
+            28
+          ],
+          "valid3mmTriplesByRay": [
+            26,
+            26,
+            26
+          ],
+          "xMm": [
+            52.9667403730356,
+            76.50751387216253,
+            100.04828737128946
+          ],
+          "axialSagitta3mm": {
+            "p95": [
+              0.05366552966588678,
+              0.04575642147741732,
+              0.11294333604391937
+            ],
+            "max": [
+              0.10380935306855577,
+              0.04976899047098016,
+              0.16320253255164374
+            ]
+          },
+          "centralRayRelativeNeighborsMm": {
+            "median": -2.041917046314225,
+            "p10": -2.587890230263143,
+            "p90": 0.0033296408210802438
+          }
+        },
+        "after": {
+          "samples": 28,
+          "validSamplesByRay": [
+            28,
+            28,
+            28
+          ],
+          "valid3mmTriplesByRay": [
+            26,
+            26,
+            26
+          ],
+          "xMm": [
+            52.9667403730356,
+            76.50751387216253,
+            100.04828737128946
+          ],
+          "axialSagitta3mm": {
+            "p95": [
+              0.3308950106718527,
+              0.38908165642152426,
+              0.03934298319039797
+            ],
+            "max": [
+              0.385521601961031,
+              0.43257573893620815,
+              0.13680664055857505
+            ]
+          },
+          "centralRayRelativeNeighborsMm": {
+            "median": -3.015556154358663,
+            "p10": -6.067181876322868,
+            "p90": 0.21416657545939305
+          }
+        }
+      },
+      "right-inferior-scapula": {
+        "before": {
+          "samples": 24,
+          "validSamplesByRay": [
+            24,
+            24,
+            24
+          ],
+          "valid3mmTriplesByRay": [
+            22,
+            22,
+            22
+          ],
+          "xMm": [
+            -106.0778564228553,
+            -94.0778564228553,
+            -82.0778564228553
+          ],
+          "axialSagitta3mm": {
+            "p95": [
+              0.39056933249421694,
+              0.37682003441250694,
+              0.3579691838882929
+            ],
+            "max": [
+              0.5585324749343243,
+              0.48045589201797156,
+              0.45823361350331027
+            ]
+          },
+          "centralRayRelativeNeighborsMm": {
+            "median": -1.5895726158401686,
+            "p10": -1.7500756009924943,
+            "p90": -1.212756883657042
+          }
+        },
+        "after": {
+          "samples": 24,
+          "validSamplesByRay": [
+            24,
+            24,
+            24
+          ],
+          "valid3mmTriplesByRay": [
+            22,
+            22,
+            22
+          ],
+          "xMm": [
+            -106.0778564228553,
+            -94.0778564228553,
+            -82.0778564228553
+          ],
+          "axialSagitta3mm": {
+            "p95": [
+              0.4531451551563513,
+              0.36807513580056717,
+              0.32344646535815325
+            ],
+            "max": [
+              0.496117675181452,
+              0.4953858427711282,
+              0.5476476445519296
+            ]
+          },
+          "centralRayRelativeNeighborsMm": {
+            "median": -1.5867022291471642,
+            "p10": -1.6665327815890294,
+            "p90": -0.4956822538812846
+          }
+        }
+      },
+      "right-lumbar-pelvic-transition": {
+        "before": {
+          "samples": 28,
+          "validSamplesByRay": [
+            28,
+            28,
+            28
+          ],
+          "valid3mmTriplesByRay": [
+            26,
+            26,
+            26
+          ],
+          "xMm": [
+            -100.04828737128946,
+            -76.50751387216253,
+            -52.9667403730356
+          ],
+          "axialSagitta3mm": {
+            "p95": [
+              0.1040635802841301,
+              0.04691844391729205,
+              0.0585743635824727
+            ],
+            "max": [
+              0.140060956960248,
+              0.05352917238728594,
+              0.0683676069293142
+            ]
+          },
+          "centralRayRelativeNeighborsMm": {
+            "median": -2.0355429354406596,
+            "p10": -2.595468282265409,
+            "p90": 0.0026414534909463827
+          }
+        },
+        "after": {
+          "samples": 28,
+          "validSamplesByRay": [
+            28,
+            28,
+            28
+          ],
+          "valid3mmTriplesByRay": [
+            26,
+            26,
+            26
+          ],
+          "xMm": [
+            -100.04828737128946,
+            -76.50751387216253,
+            -52.9667403730356
+          ],
+          "axialSagitta3mm": {
+            "p95": [
+              0.04316005226459119,
+              0.4245200914914662,
+              0.3660591049732176
+            ],
+            "max": [
+              0.16304945518473346,
+              0.519209565572254,
+              0.3752328858661116
+            ]
+          },
+          "centralRayRelativeNeighborsMm": {
+            "median": -3.046152358969408,
+            "p10": -6.2305843545393085,
+            "p90": 0.3894481946775259
+          }
+        }
+      }
+    }
+  },
+  "visualAssessment": "actual rear full, rear 3/4, close-up: horizontal lumbar ridges and scapular/shoulder relief are not yet natural; no claim of visual completion",
+  "limitations": "25 actual deep/fascial support samples outside >3 mm; local candidate contact results pre-final refinements, no final exhaustive internal intersection report; no other profile or full local regression"
+}

@@ -1,0 +1,2428 @@
+{
+  "protocol": "Independent Python triangle ray parity/closest triangle distance >0.10 mm. Initial complete regional witness retained with actual detected female SI failures; final SI-only remesh repeated on the exact repaired geometry; non-SI vertices and triangle support unchanged, pubic winding corrected separately. Counts across two checks are not summed as unique observations.",
+  "profiles": {
+    "male": {
+      "initialBroadRegionalScreen": {
+        "cartilageObjects": 51,
+        "samples": 21019,
+        "hits": [],
+        "invalid": []
+      },
+      "finalSIScreen": {
+        "cartilageObjects": 4,
+        "samples": 3000,
+        "hits": [],
+        "invalid": []
+      },
+      "finalNewBodies": 51,
+      "finalNewVolumeMl": 9.240466930456432,
+      "thumbNeighborBoneScreen": {
+        "samples": 252,
+        "hits": 0
+      },
+      "solids": [
+        {
+          "id": "left.MCP.index.metacarpal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2522,
+          "triangles": 5040,
+          "volumeMl": 0.20810761319274987,
+          "reference": {
+            "targetThicknessMm": 0.73,
+            "meanEmittedThicknessMm": 0.6938762886598049,
+            "maxEmittedThicknessMm": 0.73,
+            "minEmittedThicknessMm": 0.3504,
+            "areaMm2": 262.04625449539236,
+            "constrainedVertices": 0,
+            "sourceVertices": 1261,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.07701763492510527
+          ]
+        },
+        {
+          "id": "left.MCP.index.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 3498,
+          "triangles": 6992,
+          "volumeMl": 0.16999082248752218,
+          "reference": {
+            "targetThicknessMm": 0.6,
+            "meanEmittedThicknessMm": 0.5639611061714224,
+            "maxEmittedThicknessMm": 0.6,
+            "minEmittedThicknessMm": 0.288,
+            "areaMm2": 258.8249910721326,
+            "constrainedVertices": 0,
+            "sourceVertices": 1749,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.03164766801016632
+          ]
+        },
+        {
+          "id": "left.PIP.index.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2802,
+          "triangles": 5600,
+          "volumeMl": 0.08339164186427332,
+          "reference": {
+            "targetThicknessMm": 0.43,
+            "meanEmittedThicknessMm": 0.4114863668807991,
+            "maxEmittedThicknessMm": 0.43,
+            "minEmittedThicknessMm": 0.2064,
+            "areaMm2": 176.18787749000555,
+            "constrainedVertices": 0,
+            "sourceVertices": 1401,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.02582244494713582
+          ]
+        },
+        {
+          "id": "left.PIP.index.middle.cartilage.1",
+          "kind": "articular",
+          "vertices": 2334,
+          "triangles": 4664,
+          "volumeMl": 0.055871447526564796,
+          "reference": {
+            "targetThicknessMm": 0.4,
+            "meanEmittedThicknessMm": 0.37041290657549464,
+            "maxEmittedThicknessMm": 0.4,
+            "minEmittedThicknessMm": 0.192,
+            "areaMm2": 125.7899017062052,
+            "constrainedVertices": 0,
+            "sourceVertices": 1167,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.014967762191872696
+          ]
+        },
+        {
+          "id": "left.MCP.middle.metacarpal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2370,
+          "triangles": 4736,
+          "volumeMl": 0.17232297009499054,
+          "reference": {
+            "targetThicknessMm": 0.67,
+            "meanEmittedThicknessMm": 0.633542953586489,
+            "maxEmittedThicknessMm": 0.67,
+            "minEmittedThicknessMm": 0.3216,
+            "areaMm2": 237.6582370373546,
+            "constrainedVertices": 0,
+            "sourceVertices": 1185,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.07614399392489588
+          ]
+        },
+        {
+          "id": "left.MCP.middle.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 3534,
+          "triangles": 7064,
+          "volumeMl": 0.18402205696721133,
+          "reference": {
+            "targetThicknessMm": 0.6,
+            "meanEmittedThicknessMm": 0.560091893639059,
+            "maxEmittedThicknessMm": 0.6,
+            "minEmittedThicknessMm": 0.288,
+            "areaMm2": 281.76614882459114,
+            "constrainedVertices": 0,
+            "sourceVertices": 1767,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.03569615265832396
+          ]
+        },
+        {
+          "id": "left.PIP.middle.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 3046,
+          "triangles": 6088,
+          "volumeMl": 0.09199293515246391,
+          "reference": {
+            "targetThicknessMm": 0.43,
+            "meanEmittedThicknessMm": 0.41120761654628607,
+            "maxEmittedThicknessMm": 0.43,
+            "minEmittedThicknessMm": 0.2064,
+            "areaMm2": 193.75176420181043,
+            "constrainedVertices": 0,
+            "sourceVertices": 1523,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.029191396892353554
+          ]
+        },
+        {
+          "id": "left.PIP.middle.middle.cartilage.1",
+          "kind": "articular",
+          "vertices": 2850,
+          "triangles": 5696,
+          "volumeMl": 0.07004745843436017,
+          "reference": {
+            "targetThicknessMm": 0.4,
+            "meanEmittedThicknessMm": 0.37635368421052007,
+            "maxEmittedThicknessMm": 0.4,
+            "minEmittedThicknessMm": 0.192,
+            "areaMm2": 158.94549941029726,
+            "constrainedVertices": 0,
+            "sourceVertices": 1425,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.019494164493243725
+          ]
+        },
+        {
+          "id": "left.MCP.ring.metacarpal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2264,
+          "triangles": 4524,
+          "volumeMl": 0.14276891865091357,
+          "reference": {
+            "targetThicknessMm": 0.64,
+            "meanEmittedThicknessMm": 0.6063378091872689,
+            "maxEmittedThicknessMm": 0.64,
+            "minEmittedThicknessMm": 0.3072,
+            "areaMm2": 204.6964458078321,
+            "constrainedVertices": 0,
+            "sourceVertices": 1132,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.06148259433481035
+          ]
+        },
+        {
+          "id": "left.MCP.ring.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 3182,
+          "triangles": 6360,
+          "volumeMl": 0.15182868478260267,
+          "reference": {
+            "targetThicknessMm": 0.6,
+            "meanEmittedThicknessMm": 0.5662680237219349,
+            "maxEmittedThicknessMm": 0.6,
+            "minEmittedThicknessMm": 0.288,
+            "areaMm2": 230.47711511655717,
+            "constrainedVertices": 0,
+            "sourceVertices": 1591,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.030592408945458838
+          ]
+        },
+        {
+          "id": "left.PIP.ring.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2478,
+          "triangles": 4952,
+          "volumeMl": 0.07906841216612089,
+          "reference": {
+            "targetThicknessMm": 0.43,
+            "meanEmittedThicknessMm": 0.41123131557708387,
+            "maxEmittedThicknessMm": 0.43,
+            "minEmittedThicknessMm": 0.2064,
+            "areaMm2": 166.62529643943944,
+            "constrainedVertices": 0,
+            "sourceVertices": 1239,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.027932394241707174
+          ]
+        },
+        {
+          "id": "left.PIP.ring.middle.cartilage.1",
+          "kind": "articular",
+          "vertices": 2390,
+          "triangles": 4776,
+          "volumeMl": 0.06048560128794127,
+          "reference": {
+            "targetThicknessMm": 0.4,
+            "meanEmittedThicknessMm": 0.37319497907949334,
+            "maxEmittedThicknessMm": 0.4,
+            "minEmittedThicknessMm": 0.192,
+            "areaMm2": 136.98207454591807,
+            "constrainedVertices": 0,
+            "sourceVertices": 1195,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.019069941063050936
+          ]
+        },
+        {
+          "id": "left.MCP.little.metacarpal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2650,
+          "triangles": 5296,
+          "volumeMl": 0.1551810422774805,
+          "reference": {
+            "targetThicknessMm": 0.67,
+            "meanEmittedThicknessMm": 0.6262199245282905,
+            "maxEmittedThicknessMm": 0.67,
+            "minEmittedThicknessMm": 0.3216,
+            "areaMm2": 206.6989308917275,
+            "constrainedVertices": 0,
+            "sourceVertices": 1325,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.03146847570909818
+          ]
+        },
+        {
+          "id": "left.MCP.little.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2586,
+          "triangles": 5168,
+          "volumeMl": 0.11827427526244857,
+          "reference": {
+            "targetThicknessMm": 0.6,
+            "meanEmittedThicknessMm": 0.5594581114259192,
+            "maxEmittedThicknessMm": 0.6,
+            "minEmittedThicknessMm": 0.288,
+            "areaMm2": 176.51340403171085,
+            "constrainedVertices": 0,
+            "sourceVertices": 1293,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.022937997395406046
+          ]
+        },
+        {
+          "id": "left.PIP.little.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 1562,
+          "triangles": 3120,
+          "volumeMl": 0.054197027745927925,
+          "reference": {
+            "targetThicknessMm": 0.43,
+            "meanEmittedThicknessMm": 0.4093864276568553,
+            "maxEmittedThicknessMm": 0.43,
+            "minEmittedThicknessMm": 0.2064,
+            "areaMm2": 112.33920119827316,
+            "constrainedVertices": 0,
+            "sourceVertices": 781,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.022123311114631877
+          ]
+        },
+        {
+          "id": "left.PIP.little.middle.cartilage.1",
+          "kind": "articular",
+          "vertices": 1598,
+          "triangles": 3192,
+          "volumeMl": 0.03949321300142697,
+          "reference": {
+            "targetThicknessMm": 0.4,
+            "meanEmittedThicknessMm": 0.3731864831038817,
+            "maxEmittedThicknessMm": 0.4,
+            "minEmittedThicknessMm": 0.192,
+            "areaMm2": 87.2155476285088,
+            "constrainedVertices": 0,
+            "sourceVertices": 799,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.013363359215604697
+          ]
+        },
+        {
+          "id": "left.CMC.thumb.trapezium.cartilage.1",
+          "kind": "articular",
+          "vertices": 2338,
+          "triangles": 4672,
+          "volumeMl": 0.12034940744831836,
+          "reference": {
+            "targetThicknessMm": 0.8,
+            "meanEmittedThicknessMm": 0.7174405474764666,
+            "maxEmittedThicknessMm": 0.8,
+            "minEmittedThicknessMm": 0.384,
+            "areaMm2": 146.76571871541088,
+            "constrainedVertices": 0,
+            "sourceVertices": 1169,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.012423311120679206
+          ]
+        },
+        {
+          "id": "left.CMC.thumb.metacarpal.cartilage.1",
+          "kind": "articular",
+          "vertices": 1376,
+          "triangles": 2748,
+          "volumeMl": 0.08428535246975806,
+          "reference": {
+            "targetThicknessMm": 0.7,
+            "meanEmittedThicknessMm": 0.6029079577340787,
+            "maxEmittedThicknessMm": 0.7,
+            "minEmittedThicknessMm": 0.33599999999999997,
+            "areaMm2": 118.49145978383504,
+            "constrainedVertices": 0,
+            "sourceVertices": 688,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.02802721945064483
+          ]
+        },
+        {
+          "id": "left.toe3.PIP.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2778,
+          "triangles": 5552,
+          "volumeMl": 0.029569098280350484,
+          "reference": {
+            "targetThicknessMm": 0.26,
+            "meanEmittedThicknessMm": 0.24946822074479413,
+            "maxEmittedThicknessMm": 0.26,
+            "minEmittedThicknessMm": 0.1248,
+            "areaMm2": 102.23907174866541,
+            "constrainedVertices": 0,
+            "sourceVertices": 1389,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.026524799123068602
+          ]
+        },
+        {
+          "id": "left.toe3.PIP.middle.cartilage.1",
+          "kind": "articular",
+          "vertices": 2070,
+          "triangles": 4136,
+          "volumeMl": 0.01668148192815172,
+          "reference": {
+            "targetThicknessMm": 0.28,
+            "meanEmittedThicknessMm": 0.25986109406193925,
+            "maxEmittedThicknessMm": 0.28,
+            "minEmittedThicknessMm": 0.13440000000000002,
+            "areaMm2": 53.10683002439079,
+            "constrainedVertices": 0,
+            "sourceVertices": 1035,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.0030843564383874252
+          ]
+        },
+        {
+          "id": "left.toe3.DIP.middle.cartilage.1",
+          "kind": "articular",
+          "vertices": 1538,
+          "triangles": 3072,
+          "volumeMl": 0.007954604487181672,
+          "reference": {
+            "targetThicknessMm": 0.2,
+            "meanEmittedThicknessMm": 0.1905331599479847,
+            "maxEmittedThicknessMm": 0.2,
+            "minEmittedThicknessMm": 0.096,
+            "areaMm2": 33.86288703261586,
+            "constrainedVertices": 0,
+            "sourceVertices": 769,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.0022077711154160286
+          ]
+        },
+        {
+          "id": "left.toe3.DIP.distal.cartilage.1",
+          "kind": "articular",
+          "vertices": 1778,
+          "triangles": 3552,
+          "volumeMl": 0.009356767541367352,
+          "reference": {
+            "targetThicknessMm": 0.2,
+            "meanEmittedThicknessMm": 0.1888863892013497,
+            "maxEmittedThicknessMm": 0.2,
+            "minEmittedThicknessMm": 0.096,
+            "areaMm2": 40.76994188355659,
+            "constrainedVertices": 0,
+            "sourceVertices": 889,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.0025582144826716115
+          ]
+        },
+        {
+          "id": "right.MCP.index.metacarpal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2762,
+          "triangles": 5520,
+          "volumeMl": 0.20810077459483936,
+          "reference": {
+            "targetThicknessMm": 0.73,
+            "meanEmittedThicknessMm": 0.6970152063722057,
+            "maxEmittedThicknessMm": 0.73,
+            "minEmittedThicknessMm": 0.3504,
+            "areaMm2": 262.04625451853724,
+            "constrainedVertices": 0,
+            "sourceVertices": 1381,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.07564856909756791
+          ]
+        },
+        {
+          "id": "right.MCP.index.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 3294,
+          "triangles": 6584,
+          "volumeMl": 0.17100701887587408,
+          "reference": {
+            "targetThicknessMm": 0.6,
+            "meanEmittedThicknessMm": 0.5721481327831317,
+            "maxEmittedThicknessMm": 0.6,
+            "minEmittedThicknessMm": 0.288,
+            "areaMm2": 259.15499878535394,
+            "constrainedVertices": 0,
+            "sourceVertices": 1647,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.03164830579448866
+          ]
+        },
+        {
+          "id": "right.PIP.index.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2946,
+          "triangles": 5888,
+          "volumeMl": 0.08384362928989984,
+          "reference": {
+            "targetThicknessMm": 0.43,
+            "meanEmittedThicknessMm": 0.4142128988458897,
+            "maxEmittedThicknessMm": 0.43,
+            "minEmittedThicknessMm": 0.2064,
+            "areaMm2": 176.18787750645623,
+            "constrainedVertices": 0,
+            "sourceVertices": 1473,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.026099236865669045
+          ]
+        },
+        {
+          "id": "right.PIP.index.middle.cartilage.1",
+          "kind": "articular",
+          "vertices": 2186,
+          "triangles": 4368,
+          "volumeMl": 0.056190497349139674,
+          "reference": {
+            "targetThicknessMm": 0.4,
+            "meanEmittedThicknessMm": 0.374118812418667,
+            "maxEmittedThicknessMm": 0.4,
+            "minEmittedThicknessMm": 0.192,
+            "areaMm2": 125.78991433231008,
+            "constrainedVertices": 0,
+            "sourceVertices": 1093,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.015187318903901516
+          ]
+        },
+        {
+          "id": "right.MCP.middle.metacarpal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2636,
+          "triangles": 5268,
+          "volumeMl": 0.172561330611019,
+          "reference": {
+            "targetThicknessMm": 0.67,
+            "meanEmittedThicknessMm": 0.6348427921092444,
+            "maxEmittedThicknessMm": 0.67,
+            "minEmittedThicknessMm": 0.3216,
+            "areaMm2": 238.31578998106488,
+            "constrainedVertices": 0,
+            "sourceVertices": 1318,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.07056088439753973
+          ]
+        },
+        {
+          "id": "right.MCP.middle.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 3382,
+          "triangles": 6760,
+          "volumeMl": 0.1842305126879783,
+          "reference": {
+            "targetThicknessMm": 0.6,
+            "meanEmittedThicknessMm": 0.5743503110941569,
+            "maxEmittedThicknessMm": 0.6,
+            "minEmittedThicknessMm": 0.288,
+            "areaMm2": 280.7369722532197,
+            "constrainedVertices": 0,
+            "sourceVertices": 1691,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.03587245182144761
+          ]
+        },
+        {
+          "id": "right.PIP.middle.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2994,
+          "triangles": 5984,
+          "volumeMl": 0.09181918730788728,
+          "reference": {
+            "targetThicknessMm": 0.43,
+            "meanEmittedThicknessMm": 0.41446599866399086,
+            "maxEmittedThicknessMm": 0.43,
+            "minEmittedThicknessMm": 0.2064,
+            "areaMm2": 193.75176423169415,
+            "constrainedVertices": 0,
+            "sourceVertices": 1497,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.029493467890718203
+          ]
+        },
+        {
+          "id": "right.PIP.middle.middle.cartilage.1",
+          "kind": "articular",
+          "vertices": 2614,
+          "triangles": 5224,
+          "volumeMl": 0.07099089337780229,
+          "reference": {
+            "targetThicknessMm": 0.4,
+            "meanEmittedThicknessMm": 0.37883397092577764,
+            "maxEmittedThicknessMm": 0.4,
+            "minEmittedThicknessMm": 0.192,
+            "areaMm2": 160.35433856737873,
+            "constrainedVertices": 0,
+            "sourceVertices": 1307,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.019535766510370384
+          ]
+        },
+        {
+          "id": "right.MCP.ring.metacarpal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2536,
+          "triangles": 5068,
+          "volumeMl": 0.14297083536221805,
+          "reference": {
+            "targetThicknessMm": 0.64,
+            "meanEmittedThicknessMm": 0.6081110410094532,
+            "maxEmittedThicknessMm": 0.64,
+            "minEmittedThicknessMm": 0.3072,
+            "areaMm2": 204.6476610556718,
+            "constrainedVertices": 0,
+            "sourceVertices": 1268,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.061519493187177914
+          ]
+        },
+        {
+          "id": "right.MCP.ring.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 3226,
+          "triangles": 6448,
+          "volumeMl": 0.15412648972354698,
+          "reference": {
+            "targetThicknessMm": 0.6,
+            "meanEmittedThicknessMm": 0.5736915224684437,
+            "maxEmittedThicknessMm": 0.6,
+            "minEmittedThicknessMm": 0.288,
+            "areaMm2": 232.7064392162721,
+            "constrainedVertices": 0,
+            "sourceVertices": 1613,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.030774960619516838
+          ]
+        },
+        {
+          "id": "right.PIP.ring.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2678,
+          "triangles": 5352,
+          "volumeMl": 0.07937041101979052,
+          "reference": {
+            "targetThicknessMm": 0.43,
+            "meanEmittedThicknessMm": 0.41396893203883645,
+            "maxEmittedThicknessMm": 0.43,
+            "minEmittedThicknessMm": 0.2064,
+            "areaMm2": 166.62529646091443,
+            "constrainedVertices": 0,
+            "sourceVertices": 1339,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.028101272929785703
+          ]
+        },
+        {
+          "id": "right.PIP.ring.middle.cartilage.1",
+          "kind": "articular",
+          "vertices": 2290,
+          "triangles": 4576,
+          "volumeMl": 0.06119615619840662,
+          "reference": {
+            "targetThicknessMm": 0.4,
+            "meanEmittedThicknessMm": 0.37674759825327064,
+            "maxEmittedThicknessMm": 0.4,
+            "minEmittedThicknessMm": 0.192,
+            "areaMm2": 137.99962097355086,
+            "constrainedVertices": 0,
+            "sourceVertices": 1145,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.01942267622793119
+          ]
+        },
+        {
+          "id": "right.MCP.little.metacarpal.cartilage.1",
+          "kind": "articular",
+          "vertices": 3058,
+          "triangles": 6112,
+          "volumeMl": 0.15640433441497004,
+          "reference": {
+            "targetThicknessMm": 0.67,
+            "meanEmittedThicknessMm": 0.6365043819489704,
+            "maxEmittedThicknessMm": 0.67,
+            "minEmittedThicknessMm": 0.3216,
+            "areaMm2": 206.96160181266086,
+            "constrainedVertices": 0,
+            "sourceVertices": 1529,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.031368887650843676
+          ]
+        },
+        {
+          "id": "right.MCP.little.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2410,
+          "triangles": 4816,
+          "volumeMl": 0.11906052407336985,
+          "reference": {
+            "targetThicknessMm": 0.6,
+            "meanEmittedThicknessMm": 0.560122272260343,
+            "maxEmittedThicknessMm": 0.6,
+            "minEmittedThicknessMm": 0.288,
+            "areaMm2": 176.9773705759476,
+            "constrainedVertices": 0,
+            "sourceVertices": 1205,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.023038131374590386
+          ]
+        },
+        {
+          "id": "right.PIP.little.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 1574,
+          "triangles": 3144,
+          "volumeMl": 0.05422628553630539,
+          "reference": {
+            "targetThicknessMm": 0.43,
+            "meanEmittedThicknessMm": 0.4095435832274511,
+            "maxEmittedThicknessMm": 0.43,
+            "minEmittedThicknessMm": 0.2064,
+            "areaMm2": 112.33920120666596,
+            "constrainedVertices": 0,
+            "sourceVertices": 787,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.022071795237232152
+          ]
+        },
+        {
+          "id": "right.PIP.little.middle.cartilage.1",
+          "kind": "articular",
+          "vertices": 1538,
+          "triangles": 3072,
+          "volumeMl": 0.039857499908460915,
+          "reference": {
+            "targetThicknessMm": 0.4,
+            "meanEmittedThicknessMm": 0.37619765929779186,
+            "maxEmittedThicknessMm": 0.4,
+            "minEmittedThicknessMm": 0.192,
+            "areaMm2": 87.2155476020281,
+            "constrainedVertices": 0,
+            "sourceVertices": 769,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.013398236737985965
+          ]
+        },
+        {
+          "id": "right.CMC.thumb.trapezium.cartilage.1",
+          "kind": "articular",
+          "vertices": 1914,
+          "triangles": 3824,
+          "volumeMl": 0.12068489307180351,
+          "reference": {
+            "targetThicknessMm": 0.8,
+            "meanEmittedThicknessMm": 0.7067586206896531,
+            "maxEmittedThicknessMm": 0.8,
+            "minEmittedThicknessMm": 0.384,
+            "areaMm2": 146.59497239857615,
+            "constrainedVertices": 0,
+            "sourceVertices": 957,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.008149376258315704
+          ]
+        },
+        {
+          "id": "right.CMC.thumb.metacarpal.cartilage.1",
+          "kind": "articular",
+          "vertices": 1400,
+          "triangles": 2796,
+          "volumeMl": 0.08514213737288809,
+          "reference": {
+            "targetThicknessMm": 0.7,
+            "meanEmittedThicknessMm": 0.6123723927443508,
+            "maxEmittedThicknessMm": 0.7,
+            "minEmittedThicknessMm": 0.33599999999999997,
+            "areaMm2": 119.21337408496089,
+            "constrainedVertices": 0,
+            "sourceVertices": 700,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.026793331187073353
+          ]
+        },
+        {
+          "id": "right.toe3.PIP.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2558,
+          "triangles": 5112,
+          "volumeMl": 0.029778144095365392,
+          "reference": {
+            "targetThicknessMm": 0.26,
+            "meanEmittedThicknessMm": 0.24475696529673197,
+            "maxEmittedThicknessMm": 0.26,
+            "minEmittedThicknessMm": 0.1248,
+            "areaMm2": 103.02909579343549,
+            "constrainedVertices": 0,
+            "sourceVertices": 1279,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.027788003702556744
+          ]
+        },
+        {
+          "id": "right.toe3.PIP.middle.cartilage.1",
+          "kind": "articular",
+          "vertices": 2026,
+          "triangles": 4048,
+          "volumeMl": 0.017038527580480065,
+          "reference": {
+            "targetThicknessMm": 0.28,
+            "meanEmittedThicknessMm": 0.26387940015212913,
+            "maxEmittedThicknessMm": 0.28,
+            "minEmittedThicknessMm": 0.13440000000000002,
+            "areaMm2": 53.65908877748475,
+            "constrainedVertices": 0,
+            "sourceVertices": 1013,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.003652810685677089
+          ]
+        },
+        {
+          "id": "right.toe3.DIP.middle.cartilage.1",
+          "kind": "articular",
+          "vertices": 1522,
+          "triangles": 3040,
+          "volumeMl": 0.007959908296960463,
+          "reference": {
+            "targetThicknessMm": 0.2,
+            "meanEmittedThicknessMm": 0.1918002628120897,
+            "maxEmittedThicknessMm": 0.2,
+            "minEmittedThicknessMm": 0.096,
+            "areaMm2": 33.65987705217055,
+            "constrainedVertices": 0,
+            "sourceVertices": 761,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.0022705901096883676
+          ]
+        },
+        {
+          "id": "right.toe3.DIP.distal.cartilage.1",
+          "kind": "articular",
+          "vertices": 1762,
+          "triangles": 3520,
+          "volumeMl": 0.009628210413586583,
+          "reference": {
+            "targetThicknessMm": 0.2,
+            "meanEmittedThicknessMm": 0.19291713961407428,
+            "maxEmittedThicknessMm": 0.2,
+            "minEmittedThicknessMm": 0.096,
+            "areaMm2": 41.14829042188618,
+            "constrainedVertices": 0,
+            "sourceVertices": 881,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.002539817119454229
+          ]
+        },
+        {
+          "id": "pubic.right.hyaline",
+          "kind": "articular",
+          "vertices": 514,
+          "triangles": 1024,
+          "volumeMl": 0.07667486186176337,
+          "reference": {
+            "targetThicknessMm": 0.3,
+            "actualCenterThicknessMm": 0.34758680262365793,
+            "meanEmittedThicknessMm": 0.3092826966227378,
+            "minEmittedThicknessMm": 0.2999999999999998,
+            "maxEmittedThicknessMm": 0.39648605533446935,
+            "sourceFacetProjectedAreaMm2": 272.77398688901803,
+            "actualVerticalMm": 25.819470532139007,
+            "actualGlobalAPMm": 19.687979462177182,
+            "actualFacetLongAxisMm": 31.63725442409489,
+            "actualFacetShortAxisMm": 11.607282746557285,
+            "actualProjectedAreaMm2": 251.16394207542237,
+            "sourceDiscCraniocaudalReferenceMm": 42.15,
+            "sourceDiscAPReferenceMm": 18.8,
+            "actualCenterJointGapMm": 4.311025293219426,
+            "sourceCentralJointGapTargetMm": 4.05,
+            "samplePoints": 257
+          },
+          "topology": [
+            1,
+            0,
+            0.17355090362189268
+          ]
+        },
+        {
+          "id": "pubic.disc",
+          "kind": "fibrocartilage",
+          "vertices": 514,
+          "triangles": 1024,
+          "volumeMl": 0.8164426735082743,
+          "reference": {
+            "targetThicknessMm": 3.45,
+            "actualCenterThicknessMm": 3.6158516879721105,
+            "meanEmittedThicknessMm": 3.248453329916893,
+            "minEmittedThicknessMm": 2.263386335239383,
+            "maxEmittedThicknessMm": 4.499999904632569,
+            "sourceFacetProjectedAreaMm2": 272.77398688901803,
+            "actualVerticalMm": 25.819470532139007,
+            "actualGlobalAPMm": 19.687979462177182,
+            "actualFacetLongAxisMm": 31.63725442409489,
+            "actualFacetShortAxisMm": 11.607282746557285,
+            "actualProjectedAreaMm2": 251.16394207542237,
+            "sourceDiscCraniocaudalReferenceMm": 42.15,
+            "sourceDiscAPReferenceMm": 18.8,
+            "actualCenterJointGapMm": 4.311025293219426,
+            "sourceCentralJointGapTargetMm": 4.05,
+            "samplePoints": 257
+          },
+          "topology": [
+            1,
+            0,
+            0.17355090362189268
+          ]
+        },
+        {
+          "id": "pubic.left.hyaline",
+          "kind": "articular",
+          "vertices": 514,
+          "triangles": 1024,
+          "volumeMl": 0.07667486186176338,
+          "reference": {
+            "targetThicknessMm": 0.3,
+            "actualCenterThicknessMm": 0.34758680262365793,
+            "meanEmittedThicknessMm": 0.3092826966227378,
+            "minEmittedThicknessMm": 0.2999999999999998,
+            "maxEmittedThicknessMm": 0.39648605533446935,
+            "sourceFacetProjectedAreaMm2": 272.77398688901803,
+            "actualVerticalMm": 25.819470532139007,
+            "actualGlobalAPMm": 19.687979462177182,
+            "actualFacetLongAxisMm": 31.63725442409489,
+            "actualFacetShortAxisMm": 11.607282746557285,
+            "actualProjectedAreaMm2": 251.16394207542237,
+            "sourceDiscCraniocaudalReferenceMm": 42.15,
+            "sourceDiscAPReferenceMm": 18.8,
+            "actualCenterJointGapMm": 4.311025293219426,
+            "sourceCentralJointGapTargetMm": 4.05,
+            "samplePoints": 257
+          },
+          "topology": [
+            1,
+            0,
+            0.17355090362189268
+          ]
+        },
+        {
+          "id": "left.SI.sacrum.cartilage.1",
+          "kind": "articular",
+          "vertices": 9070,
+          "triangles": 18144,
+          "volumeMl": 1.3906848835241807,
+          "reference": {
+            "targetThicknessMm": 1.81,
+            "meanEmittedThicknessMm": 1.4190334731454852,
+            "maxEmittedThicknessMm": 1.81,
+            "minEmittedThicknessMm": 0.5108799912806166,
+            "areaMm2": 946.7078545234225,
+            "constrainedVertices": 3167,
+            "sourceVertices": 4535,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.00010243942907606323
+          ]
+        },
+        {
+          "id": "left.SI.ilium.cartilage.1",
+          "kind": "articular",
+          "vertices": 4804,
+          "triangles": 9604,
+          "volumeMl": 0.6206635575884994,
+          "reference": {
+            "targetThicknessMm": 0.8,
+            "meanEmittedThicknessMm": 0.599894995338867,
+            "maxEmittedThicknessMm": 0.8,
+            "minEmittedThicknessMm": 0.23202747836068577,
+            "areaMm2": 964.7292960352408,
+            "constrainedVertices": 1794,
+            "sourceVertices": 2402,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.028860596122174863
+          ]
+        },
+        {
+          "id": "right.SI.sacrum.cartilage.1",
+          "kind": "articular",
+          "vertices": 7906,
+          "triangles": 15808,
+          "volumeMl": 1.4074723107657252,
+          "reference": {
+            "targetThicknessMm": 1.81,
+            "meanEmittedThicknessMm": 1.4085200957649369,
+            "maxEmittedThicknessMm": 1.81,
+            "minEmittedThicknessMm": 0.5432764941656998,
+            "areaMm2": 953.9016635615278,
+            "constrainedVertices": 2814,
+            "sourceVertices": 3953,
+            "rejectedBoundaryPatches": 8
+          },
+          "topology": [
+            1,
+            0,
+            6.898810998167542e-05
+          ]
+        },
+        {
+          "id": "right.SI.ilium.cartilage.1",
+          "kind": "articular",
+          "vertices": 4904,
+          "triangles": 9804,
+          "volumeMl": 0.6304247471335067,
+          "reference": {
+            "targetThicknessMm": 0.8,
+            "meanEmittedThicknessMm": 0.5989118627720514,
+            "maxEmittedThicknessMm": 0.8,
+            "minEmittedThicknessMm": 0.23696455524760332,
+            "areaMm2": 977.3029310520069,
+            "constrainedVertices": 1808,
+            "sourceVertices": 2452,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.0080435768704979
+          ]
+        }
+      ]
+    },
+    "female": {
+      "initialBroadRegionalScreen": {
+        "cartilageObjects": 53,
+        "samples": 21500,
+        "hits": [
+          {
+            "a": "sacrum",
+            "b": "right.SI.sacrum.cartilage.2",
+            "inside": [
+              0,
+              5
+            ],
+            "depthMm": 0.4156431174816487,
+            "named": true
+          },
+          {
+            "a": "sacrum",
+            "b": "left.SI.sacrum.cartilage.2",
+            "inside": [
+              0,
+              4
+            ],
+            "depthMm": 0.33241062271668104,
+            "named": true
+          }
+        ],
+        "invalid": []
+      },
+      "finalSIScreen": {
+        "cartilageObjects": 7,
+        "samples": 4381,
+        "hits": [],
+        "invalid": []
+      },
+      "finalNewBodies": 54,
+      "finalNewVolumeMl": 7.903828451953489,
+      "thumbNeighborBoneScreen": {
+        "samples": 266,
+        "hits": 0
+      },
+      "solids": [
+        {
+          "id": "left.MCP.index.metacarpal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2202,
+          "triangles": 4400,
+          "volumeMl": 0.14639001365835358,
+          "reference": {
+            "targetThicknessMm": 0.65,
+            "meanEmittedThicknessMm": 0.6193006357856371,
+            "maxEmittedThicknessMm": 0.65,
+            "minEmittedThicknessMm": 0.312,
+            "areaMm2": 206.78306661330865,
+            "constrainedVertices": 0,
+            "sourceVertices": 1101,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.0656041628208541
+          ]
+        },
+        {
+          "id": "left.MCP.index.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 3158,
+          "triangles": 6312,
+          "volumeMl": 0.1447835347483274,
+          "reference": {
+            "targetThicknessMm": 0.6,
+            "meanEmittedThicknessMm": 0.5644309756402521,
+            "maxEmittedThicknessMm": 0.6,
+            "minEmittedThicknessMm": 0.288,
+            "areaMm2": 219.2611167355708,
+            "constrainedVertices": 0,
+            "sourceVertices": 1579,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.026719059066362245
+          ]
+        },
+        {
+          "id": "left.PIP.index.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2338,
+          "triangles": 4672,
+          "volumeMl": 0.07082375438999476,
+          "reference": {
+            "targetThicknessMm": 0.43,
+            "meanEmittedThicknessMm": 0.410107442258346,
+            "maxEmittedThicknessMm": 0.43,
+            "minEmittedThicknessMm": 0.2064,
+            "areaMm2": 148.49748753667748,
+            "constrainedVertices": 0,
+            "sourceVertices": 1169,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.024300287255526735
+          ]
+        },
+        {
+          "id": "left.PIP.index.middle.cartilage.1",
+          "kind": "articular",
+          "vertices": 1990,
+          "triangles": 3976,
+          "volumeMl": 0.046648235291612515,
+          "reference": {
+            "targetThicknessMm": 0.4,
+            "meanEmittedThicknessMm": 0.3666571530372483,
+            "maxEmittedThicknessMm": 0.4,
+            "minEmittedThicknessMm": 0.192,
+            "areaMm2": 104.74520908690751,
+            "constrainedVertices": 0,
+            "sourceVertices": 995,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.014491089146197431
+          ]
+        },
+        {
+          "id": "left.MCP.middle.metacarpal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2266,
+          "triangles": 4528,
+          "volumeMl": 0.12040663520744904,
+          "reference": {
+            "targetThicknessMm": 0.54,
+            "meanEmittedThicknessMm": 0.5132288427313323,
+            "maxEmittedThicknessMm": 0.54,
+            "minEmittedThicknessMm": 0.2592,
+            "areaMm2": 206.45623957425522,
+            "constrainedVertices": 0,
+            "sourceVertices": 1133,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.06546342218446059
+          ]
+        },
+        {
+          "id": "left.MCP.middle.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 3162,
+          "triangles": 6320,
+          "volumeMl": 0.15304979886496353,
+          "reference": {
+            "targetThicknessMm": 0.6,
+            "meanEmittedThicknessMm": 0.5644781783681313,
+            "maxEmittedThicknessMm": 0.6,
+            "minEmittedThicknessMm": 0.288,
+            "areaMm2": 232.71967176295877,
+            "constrainedVertices": 0,
+            "sourceVertices": 1581,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.030410081626667737
+          ]
+        },
+        {
+          "id": "left.PIP.middle.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2454,
+          "triangles": 4904,
+          "volumeMl": 0.07679648429207056,
+          "reference": {
+            "targetThicknessMm": 0.43,
+            "meanEmittedThicknessMm": 0.4095898940505353,
+            "maxEmittedThicknessMm": 0.43,
+            "minEmittedThicknessMm": 0.2064,
+            "areaMm2": 162.04143899266597,
+            "constrainedVertices": 0,
+            "sourceVertices": 1227,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.027940526546454913
+          ]
+        },
+        {
+          "id": "left.PIP.middle.middle.cartilage.1",
+          "kind": "articular",
+          "vertices": 2326,
+          "triangles": 4648,
+          "volumeMl": 0.05890150928853344,
+          "reference": {
+            "targetThicknessMm": 0.4,
+            "meanEmittedThicknessMm": 0.37281513327600624,
+            "maxEmittedThicknessMm": 0.4,
+            "minEmittedThicknessMm": 0.192,
+            "areaMm2": 133.27917377241747,
+            "constrainedVertices": 0,
+            "sourceVertices": 1163,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.018732974292289557
+          ]
+        },
+        {
+          "id": "left.MCP.ring.metacarpal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2580,
+          "triangles": 5156,
+          "volumeMl": 0.11728740573794766,
+          "reference": {
+            "targetThicknessMm": 0.53,
+            "meanEmittedThicknessMm": 0.493996554744043,
+            "maxEmittedThicknessMm": 0.53,
+            "minEmittedThicknessMm": 0.2544,
+            "areaMm2": 200.5115555797598,
+            "constrainedVertices": 0,
+            "sourceVertices": 1290,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.02616985353165676
+          ]
+        },
+        {
+          "id": "left.MCP.ring.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2722,
+          "triangles": 5440,
+          "volumeMl": 0.12880870277868878,
+          "reference": {
+            "targetThicknessMm": 0.6,
+            "meanEmittedThicknessMm": 0.5642380602498249,
+            "maxEmittedThicknessMm": 0.6,
+            "minEmittedThicknessMm": 0.288,
+            "areaMm2": 194.47665821304847,
+            "constrainedVertices": 0,
+            "sourceVertices": 1361,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.027156185948250724
+          ]
+        },
+        {
+          "id": "left.PIP.ring.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2154,
+          "triangles": 4304,
+          "volumeMl": 0.06551706710178713,
+          "reference": {
+            "targetThicknessMm": 0.43,
+            "meanEmittedThicknessMm": 0.4075777158774428,
+            "maxEmittedThicknessMm": 0.43,
+            "minEmittedThicknessMm": 0.2064,
+            "areaMm2": 137.54234949517382,
+            "constrainedVertices": 0,
+            "sourceVertices": 1077,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.025246969153713657
+          ]
+        },
+        {
+          "id": "left.PIP.ring.middle.cartilage.1",
+          "kind": "articular",
+          "vertices": 2006,
+          "triangles": 4008,
+          "volumeMl": 0.051736926555918536,
+          "reference": {
+            "targetThicknessMm": 0.4,
+            "meanEmittedThicknessMm": 0.372626121635093,
+            "maxEmittedThicknessMm": 0.4,
+            "minEmittedThicknessMm": 0.192,
+            "areaMm2": 116.18373431989346,
+            "constrainedVertices": 0,
+            "sourceVertices": 1003,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.016271882280868462
+          ]
+        },
+        {
+          "id": "left.MCP.little.metacarpal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2602,
+          "triangles": 5200,
+          "volumeMl": 0.13361342301938883,
+          "reference": {
+            "targetThicknessMm": 0.59,
+            "meanEmittedThicknessMm": 0.5711338139161125,
+            "maxEmittedThicknessMm": 0.59,
+            "minEmittedThicknessMm": 0.28319999999999995,
+            "areaMm2": 204.06260771556506,
+            "constrainedVertices": 0,
+            "sourceVertices": 1301,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.03371204024296836
+          ]
+        },
+        {
+          "id": "left.MCP.little.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2178,
+          "triangles": 4352,
+          "volumeMl": 0.10331749917964843,
+          "reference": {
+            "targetThicknessMm": 0.6,
+            "meanEmittedThicknessMm": 0.5581707988980782,
+            "maxEmittedThicknessMm": 0.6,
+            "minEmittedThicknessMm": 0.288,
+            "areaMm2": 154.33363164055433,
+            "constrainedVertices": 0,
+            "sourceVertices": 1089,
+            "rejectedBoundaryPatches": 2
+          },
+          "topology": [
+            1,
+            0,
+            0.02205679262750765
+          ]
+        },
+        {
+          "id": "left.PIP.little.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 1342,
+          "triangles": 2680,
+          "volumeMl": 0.04604743172694406,
+          "reference": {
+            "targetThicknessMm": 0.43,
+            "meanEmittedThicknessMm": 0.40734008941878275,
+            "maxEmittedThicknessMm": 0.43,
+            "minEmittedThicknessMm": 0.2064,
+            "areaMm2": 94.77015222189853,
+            "constrainedVertices": 0,
+            "sourceVertices": 671,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.0379083802807084
+          ]
+        },
+        {
+          "id": "left.PIP.little.middle.cartilage.1",
+          "kind": "articular",
+          "vertices": 1326,
+          "triangles": 2648,
+          "volumeMl": 0.03344889701646183,
+          "reference": {
+            "targetThicknessMm": 0.4,
+            "meanEmittedThicknessMm": 0.3636078431372575,
+            "maxEmittedThicknessMm": 0.4,
+            "minEmittedThicknessMm": 0.192,
+            "areaMm2": 74.31392468414236,
+            "constrainedVertices": 0,
+            "sourceVertices": 663,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.012005764368032157
+          ]
+        },
+        {
+          "id": "left.CMC.thumb.trapezium.cartilage.1",
+          "kind": "articular",
+          "vertices": 1980,
+          "triangles": 3956,
+          "volumeMl": 0.10317532320993818,
+          "reference": {
+            "targetThicknessMm": 0.8,
+            "meanEmittedThicknessMm": 0.7096565656565622,
+            "maxEmittedThicknessMm": 0.8,
+            "minEmittedThicknessMm": 0.384,
+            "areaMm2": 125.97742834264393,
+            "constrainedVertices": 0,
+            "sourceVertices": 990,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.006274714987481471
+          ]
+        },
+        {
+          "id": "left.CMC.thumb.metacarpal.cartilage.1",
+          "kind": "articular",
+          "vertices": 1476,
+          "triangles": 2948,
+          "volumeMl": 0.07437170792563133,
+          "reference": {
+            "targetThicknessMm": 0.7,
+            "meanEmittedThicknessMm": 0.5988816467272173,
+            "maxEmittedThicknessMm": 0.7,
+            "minEmittedThicknessMm": 0.33599999999999997,
+            "areaMm2": 105.7170180650103,
+            "constrainedVertices": 0,
+            "sourceVertices": 738,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.026686365444549647
+          ]
+        },
+        {
+          "id": "left.toe3.PIP.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 1842,
+          "triangles": 3680,
+          "volumeMl": 0.023219636788794924,
+          "reference": {
+            "targetThicknessMm": 0.26,
+            "meanEmittedThicknessMm": 0.24529095015650512,
+            "maxEmittedThicknessMm": 0.26,
+            "minEmittedThicknessMm": 0.1248,
+            "areaMm2": 79.94691508012343,
+            "constrainedVertices": 0,
+            "sourceVertices": 921,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.02241288405880281
+          ]
+        },
+        {
+          "id": "left.toe3.PIP.middle.cartilage.1",
+          "kind": "articular",
+          "vertices": 1450,
+          "triangles": 2896,
+          "volumeMl": 0.012628685692599942,
+          "reference": {
+            "targetThicknessMm": 0.28,
+            "meanEmittedThicknessMm": 0.26189384735469673,
+            "maxEmittedThicknessMm": 0.28,
+            "minEmittedThicknessMm": 0.13440000000000002,
+            "areaMm2": 40.10350980751875,
+            "constrainedVertices": 0,
+            "sourceVertices": 725,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.0028704759200985468
+          ]
+        },
+        {
+          "id": "left.toe3.DIP.middle.cartilage.1",
+          "kind": "articular",
+          "vertices": 1390,
+          "triangles": 2776,
+          "volumeMl": 0.006200032104159931,
+          "reference": {
+            "targetThicknessMm": 0.2,
+            "meanEmittedThicknessMm": 0.18952517985611667,
+            "maxEmittedThicknessMm": 0.2,
+            "minEmittedThicknessMm": 0.096,
+            "areaMm2": 26.118142718686197,
+            "constrainedVertices": 0,
+            "sourceVertices": 695,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.003180219411548672
+          ]
+        },
+        {
+          "id": "left.toe3.DIP.distal.cartilage.1",
+          "kind": "articular",
+          "vertices": 1414,
+          "triangles": 2824,
+          "volumeMl": 0.007095627619863772,
+          "reference": {
+            "targetThicknessMm": 0.2,
+            "meanEmittedThicknessMm": 0.18631966053748386,
+            "maxEmittedThicknessMm": 0.2,
+            "minEmittedThicknessMm": 0.096,
+            "areaMm2": 30.80292964520437,
+            "constrainedVertices": 0,
+            "sourceVertices": 707,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.0025095036986769745
+          ]
+        },
+        {
+          "id": "right.MCP.index.metacarpal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2602,
+          "triangles": 5200,
+          "volumeMl": 0.14786478703375358,
+          "reference": {
+            "targetThicknessMm": 0.65,
+            "meanEmittedThicknessMm": 0.6162259800153589,
+            "maxEmittedThicknessMm": 0.65,
+            "minEmittedThicknessMm": 0.312,
+            "areaMm2": 209.0928467426314,
+            "constrainedVertices": 0,
+            "sourceVertices": 1301,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.06558655530365776
+          ]
+        },
+        {
+          "id": "right.MCP.index.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2850,
+          "triangles": 5696,
+          "volumeMl": 0.1471791799313976,
+          "reference": {
+            "targetThicknessMm": 0.6,
+            "meanEmittedThicknessMm": 0.5693449196743544,
+            "maxEmittedThicknessMm": 0.6,
+            "minEmittedThicknessMm": 0.288,
+            "areaMm2": 221.77713288519433,
+            "constrainedVertices": 0,
+            "sourceVertices": 1425,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.026998074705921266
+          ]
+        },
+        {
+          "id": "right.PIP.index.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2338,
+          "triangles": 4672,
+          "volumeMl": 0.07109475791758971,
+          "reference": {
+            "targetThicknessMm": 0.43,
+            "meanEmittedThicknessMm": 0.41163763900770445,
+            "maxEmittedThicknessMm": 0.43,
+            "minEmittedThicknessMm": 0.2064,
+            "areaMm2": 148.49748753936512,
+            "constrainedVertices": 0,
+            "sourceVertices": 1169,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.02448533559591744
+          ]
+        },
+        {
+          "id": "right.PIP.index.middle.cartilage.1",
+          "kind": "articular",
+          "vertices": 1870,
+          "triangles": 3736,
+          "volumeMl": 0.04695309467270211,
+          "reference": {
+            "targetThicknessMm": 0.4,
+            "meanEmittedThicknessMm": 0.3717474516278743,
+            "maxEmittedThicknessMm": 0.4,
+            "minEmittedThicknessMm": 0.192,
+            "areaMm2": 104.62913962631323,
+            "constrainedVertices": 0,
+            "sourceVertices": 935,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.014619144031421527
+          ]
+        },
+        {
+          "id": "right.MCP.middle.metacarpal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2538,
+          "triangles": 5072,
+          "volumeMl": 0.12102028945080637,
+          "reference": {
+            "targetThicknessMm": 0.54,
+            "meanEmittedThicknessMm": 0.5121149557246611,
+            "maxEmittedThicknessMm": 0.54,
+            "minEmittedThicknessMm": 0.2592,
+            "areaMm2": 207.4855681302463,
+            "constrainedVertices": 0,
+            "sourceVertices": 1269,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.06544210370038635
+          ]
+        },
+        {
+          "id": "right.MCP.middle.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 3242,
+          "triangles": 6480,
+          "volumeMl": 0.15565560330686679,
+          "reference": {
+            "targetThicknessMm": 0.6,
+            "meanEmittedThicknessMm": 0.5730536705737304,
+            "maxEmittedThicknessMm": 0.6,
+            "minEmittedThicknessMm": 0.288,
+            "areaMm2": 235.48593325689964,
+            "constrainedVertices": 0,
+            "sourceVertices": 1621,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.030606514385470338
+          ]
+        },
+        {
+          "id": "right.PIP.middle.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2646,
+          "triangles": 5288,
+          "volumeMl": 0.07711678485919984,
+          "reference": {
+            "targetThicknessMm": 0.43,
+            "meanEmittedThicknessMm": 0.41242297808012324,
+            "maxEmittedThicknessMm": 0.43,
+            "minEmittedThicknessMm": 0.2064,
+            "areaMm2": 162.04143901214846,
+            "constrainedVertices": 0,
+            "sourceVertices": 1323,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.028078261455539082
+          ]
+        },
+        {
+          "id": "right.PIP.middle.middle.cartilage.1",
+          "kind": "articular",
+          "vertices": 2246,
+          "triangles": 4488,
+          "volumeMl": 0.05961905159416553,
+          "reference": {
+            "targetThicknessMm": 0.4,
+            "meanEmittedThicknessMm": 0.3766625111308952,
+            "maxEmittedThicknessMm": 0.4,
+            "minEmittedThicknessMm": 0.192,
+            "areaMm2": 134.2824395805658,
+            "constrainedVertices": 0,
+            "sourceVertices": 1123,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.01910484304406978
+          ]
+        },
+        {
+          "id": "right.MCP.ring.metacarpal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2992,
+          "triangles": 5980,
+          "volumeMl": 0.11838712579555723,
+          "reference": {
+            "targetThicknessMm": 0.53,
+            "meanEmittedThicknessMm": 0.5025466280881081,
+            "maxEmittedThicknessMm": 0.53,
+            "minEmittedThicknessMm": 0.2544,
+            "areaMm2": 200.92485901438857,
+            "constrainedVertices": 0,
+            "sourceVertices": 1496,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.026106748076617312
+          ]
+        },
+        {
+          "id": "right.MCP.ring.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2546,
+          "triangles": 5088,
+          "volumeMl": 0.1301973979415482,
+          "reference": {
+            "targetThicknessMm": 0.6,
+            "meanEmittedThicknessMm": 0.5676480754124195,
+            "maxEmittedThicknessMm": 0.6,
+            "minEmittedThicknessMm": 0.288,
+            "areaMm2": 195.94260993314234,
+            "constrainedVertices": 0,
+            "sourceVertices": 1273,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.029154125063043834
+          ]
+        },
+        {
+          "id": "right.PIP.ring.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2218,
+          "triangles": 4432,
+          "volumeMl": 0.06569531618998313,
+          "reference": {
+            "targetThicknessMm": 0.43,
+            "meanEmittedThicknessMm": 0.4090311992786349,
+            "maxEmittedThicknessMm": 0.43,
+            "minEmittedThicknessMm": 0.2064,
+            "areaMm2": 137.5423494883634,
+            "constrainedVertices": 0,
+            "sourceVertices": 1109,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.02534209695875344
+          ]
+        },
+        {
+          "id": "right.PIP.ring.middle.cartilage.1",
+          "kind": "articular",
+          "vertices": 1962,
+          "triangles": 3920,
+          "volumeMl": 0.05219003828313307,
+          "reference": {
+            "targetThicknessMm": 0.4,
+            "meanEmittedThicknessMm": 0.37540468909276076,
+            "maxEmittedThicknessMm": 0.4,
+            "minEmittedThicknessMm": 0.192,
+            "areaMm2": 116.78786067039321,
+            "constrainedVertices": 0,
+            "sourceVertices": 981,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.018382396824917588
+          ]
+        },
+        {
+          "id": "right.MCP.little.metacarpal.cartilage.1",
+          "kind": "articular",
+          "vertices": 3074,
+          "triangles": 6144,
+          "volumeMl": 0.13376738663930815,
+          "reference": {
+            "targetThicknessMm": 0.59,
+            "meanEmittedThicknessMm": 0.5740306388450682,
+            "maxEmittedThicknessMm": 0.59,
+            "minEmittedThicknessMm": 0.28319999999999995,
+            "areaMm2": 204.0626077828396,
+            "constrainedVertices": 0,
+            "sourceVertices": 1537,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.047799702310571325
+          ]
+        },
+        {
+          "id": "right.MCP.little.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 2170,
+          "triangles": 4336,
+          "volumeMl": 0.10481760409566902,
+          "reference": {
+            "targetThicknessMm": 0.6,
+            "meanEmittedThicknessMm": 0.5652055299539235,
+            "maxEmittedThicknessMm": 0.6,
+            "minEmittedThicknessMm": 0.288,
+            "areaMm2": 155.4749395861213,
+            "constrainedVertices": 0,
+            "sourceVertices": 1085,
+            "rejectedBoundaryPatches": 2
+          },
+          "topology": [
+            1,
+            0,
+            0.022438940475566313
+          ]
+        },
+        {
+          "id": "right.PIP.little.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 1378,
+          "triangles": 2752,
+          "volumeMl": 0.04606451835491741,
+          "reference": {
+            "targetThicknessMm": 0.43,
+            "meanEmittedThicknessMm": 0.40793207547170296,
+            "maxEmittedThicknessMm": 0.43,
+            "minEmittedThicknessMm": 0.2064,
+            "areaMm2": 94.77015223724891,
+            "constrainedVertices": 0,
+            "sourceVertices": 689,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.037903936525204435
+          ]
+        },
+        {
+          "id": "right.PIP.little.middle.cartilage.1",
+          "kind": "articular",
+          "vertices": 1298,
+          "triangles": 2592,
+          "volumeMl": 0.034011523363585684,
+          "reference": {
+            "targetThicknessMm": 0.4,
+            "meanEmittedThicknessMm": 0.3679506933744249,
+            "maxEmittedThicknessMm": 0.4,
+            "minEmittedThicknessMm": 0.192,
+            "areaMm2": 74.88001824397725,
+            "constrainedVertices": 0,
+            "sourceVertices": 649,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.011989407382804183
+          ]
+        },
+        {
+          "id": "right.CMC.thumb.trapezium.cartilage.1",
+          "kind": "articular",
+          "vertices": 1820,
+          "triangles": 3636,
+          "volumeMl": 0.10382468982083534,
+          "reference": {
+            "targetThicknessMm": 0.8,
+            "meanEmittedThicknessMm": 0.7097142857142846,
+            "maxEmittedThicknessMm": 0.8,
+            "minEmittedThicknessMm": 0.384,
+            "areaMm2": 126.26530632275608,
+            "constrainedVertices": 0,
+            "sourceVertices": 910,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.0014087468837753242
+          ]
+        },
+        {
+          "id": "right.CMC.thumb.metacarpal.cartilage.1",
+          "kind": "articular",
+          "vertices": 1376,
+          "triangles": 2748,
+          "volumeMl": 0.07404871951817804,
+          "reference": {
+            "targetThicknessMm": 0.7,
+            "meanEmittedThicknessMm": 0.6021143245416961,
+            "maxEmittedThicknessMm": 0.7,
+            "minEmittedThicknessMm": 0.33599999999999997,
+            "areaMm2": 105.80762469117788,
+            "constrainedVertices": 0,
+            "sourceVertices": 688,
+            "rejectedBoundaryPatches": 1
+          },
+          "topology": [
+            1,
+            0,
+            0.02578025031697656
+          ]
+        },
+        {
+          "id": "right.toe3.PIP.proximal.cartilage.1",
+          "kind": "articular",
+          "vertices": 1962,
+          "triangles": 3920,
+          "volumeMl": 0.023519547793707466,
+          "reference": {
+            "targetThicknessMm": 0.26,
+            "meanEmittedThicknessMm": 0.23792147308271241,
+            "maxEmittedThicknessMm": 0.26,
+            "minEmittedThicknessMm": 0.1248,
+            "areaMm2": 81.03849139211998,
+            "constrainedVertices": 0,
+            "sourceVertices": 981,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.022348602144528495
+          ]
+        },
+        {
+          "id": "right.toe3.PIP.middle.cartilage.1",
+          "kind": "articular",
+          "vertices": 1450,
+          "triangles": 2896,
+          "volumeMl": 0.012832697192971677,
+          "reference": {
+            "targetThicknessMm": 0.28,
+            "meanEmittedThicknessMm": 0.26591039907883474,
+            "maxEmittedThicknessMm": 0.28,
+            "minEmittedThicknessMm": 0.13440000000000002,
+            "areaMm2": 40.39976773609561,
+            "constrainedVertices": 0,
+            "sourceVertices": 725,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.002849407327826953
+          ]
+        },
+        {
+          "id": "right.toe3.DIP.middle.cartilage.1",
+          "kind": "articular",
+          "vertices": 1382,
+          "triangles": 2760,
+          "volumeMl": 0.0062288712106624315,
+          "reference": {
+            "targetThicknessMm": 0.2,
+            "meanEmittedThicknessMm": 0.19096960926194076,
+            "maxEmittedThicknessMm": 0.2,
+            "minEmittedThicknessMm": 0.096,
+            "areaMm2": 26.033800799373186,
+            "constrainedVertices": 0,
+            "sourceVertices": 691,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.0040340852001540944
+          ]
+        },
+        {
+          "id": "right.toe3.DIP.distal.cartilage.1",
+          "kind": "articular",
+          "vertices": 1414,
+          "triangles": 2824,
+          "volumeMl": 0.007267892909877747,
+          "reference": {
+            "targetThicknessMm": 0.2,
+            "meanEmittedThicknessMm": 0.18999717114568757,
+            "maxEmittedThicknessMm": 0.2,
+            "minEmittedThicknessMm": 0.096,
+            "areaMm2": 31.14809671232052,
+            "constrainedVertices": 0,
+            "sourceVertices": 707,
+            "rejectedBoundaryPatches": 0
+          },
+          "topology": [
+            1,
+            0,
+            0.0030482318912365526
+          ]
+        },
+        {
+          "id": "pubic.right.hyaline",
+          "kind": "articular",
+          "vertices": 514,
+          "triangles": 1024,
+          "volumeMl": 0.0740890230783304,
+          "reference": {
+            "targetThicknessMm": 0.3,
+            "actualCenterThicknessMm": 0.3219146092943628,
+            "meanEmittedThicknessMm": 0.30544706460300897,
+            "minEmittedThicknessMm": 0.2999999999999998,
+            "maxEmittedThicknessMm": 0.41492664629290177,
+            "sourceFacetProjectedAreaMm2": 264.8371353273898,
+            "actualVerticalMm": 19.112313683848242,
+            "actualGlobalAPMm": 31.18465138576338,
+            "actualFacetLongAxisMm": 36.17185700502778,
+            "actualFacetShortAxisMm": 9.766027543552502,
+            "actualProjectedAreaMm2": 244.2539830090027,
+            "sourceDiscCraniocaudalReferenceMm": 36.85,
+            "sourceDiscAPReferenceMm": 15,
+            "actualCenterJointGapMm": 3.7013198382155053,
+            "sourceCentralJointGapTargetMm": 3.8000000000000003,
+            "samplePoints": 257
+          },
+          "topology": [
+            1,
+            0,
+            0.14629635730807142
+          ]
+        },
+        {
+          "id": "pubic.disc",
+          "kind": "fibrocartilage",
+          "vertices": 514,
+          "triangles": 1024,
+          "volumeMl": 0.6200083821636917,
+          "reference": {
+            "targetThicknessMm": 3.2,
+            "actualCenterThicknessMm": 3.0574906196267797,
+            "meanEmittedThicknessMm": 2.706324219658856,
+            "minEmittedThicknessMm": 2.1051822263505007,
+            "maxEmittedThicknessMm": 4.200000190734864,
+            "sourceFacetProjectedAreaMm2": 264.8371353273898,
+            "actualVerticalMm": 19.112313683848242,
+            "actualGlobalAPMm": 31.18465138576338,
+            "actualFacetLongAxisMm": 36.17185700502778,
+            "actualFacetShortAxisMm": 9.766027543552502,
+            "actualProjectedAreaMm2": 244.2539830090027,
+            "sourceDiscCraniocaudalReferenceMm": 36.85,
+            "sourceDiscAPReferenceMm": 15,
+            "actualCenterJointGapMm": 3.7013198382155053,
+            "sourceCentralJointGapTargetMm": 3.8000000000000003,
+            "samplePoints": 257
+          },
+          "topology": [
+            1,
+            0,
+            0.14629637203404774
+          ]
+        },
+        {
+          "id": "pubic.left.hyaline",
+          "kind": "articular",
+          "vertices": 514,
+          "triangles": 1024,
+          "volumeMl": 0.0740890230783304,
+          "reference": {
+            "targetThicknessMm": 0.3,
+            "actualCenterThicknessMm": 0.3219146092943628,
+            "meanEmittedThicknessMm": 0.30544706460300897,
+            "minEmittedThicknessMm": 0.2999999999999998,
+            "maxEmittedThicknessMm": 0.41492664629290177,
+            "sourceFacetProjectedAreaMm2": 264.8371353273898,
+            "actualVerticalMm": 19.112313683848242,
+            "actualGlobalAPMm": 31.18465138576338,
+            "actualFacetLongAxisMm": 36.17185700502778,
+            "actualFacetShortAxisMm": 9.766027543552502,
+            "actualProjectedAreaMm2": 244.2539830090027,
+            "sourceDiscCraniocaudalReferenceMm": 36.85,
+            "sourceDiscAPReferenceMm": 15,
+            "actualCenterJointGapMm": 3.7013198382155053,
+            "sourceCentralJointGapTargetMm": 3.8000000000000003,
+            "samplePoints": 257
+          },
+          "topology": [
+            1,
+            0,
+            0.14629635730807142
+          ]
+        },
+        {
+          "id": "left.SI.sacrum.cartilage.1",
+          "kind": "articular",
+          "vertices": 8000,
+          "triangles": 16000,
+          "volumeMl": 1.2050980126895328,
+          "reference": {
+            "targetThicknessMm": 1.81,
+            "meanEmittedThicknessMm": 1.351632156481993,
+            "maxEmittedThicknessMm": 1.81,
+            "minEmittedThicknessMm": 0.07,
+            "areaMm2": 833.7265617096265,
+            "constrainedVertices": 3305,
+            "sourceVertices": 4000,
+            "rejectedBoundaryPatches": 5
+          },
+          "topology": [
+            1,
+            0,
+            3.3792902527260844e-05
+          ]
+        },
+        {
+          "id": "left.SI.sacrum.cartilage.2",
+          "kind": "articular",
+          "vertices": 222,
+          "triangles": 440,
+          "volumeMl": 0.010367887183013397,
+          "reference": {
+            "targetThicknessMm": 1.81,
+            "meanEmittedThicknessMm": 1.0511045045045018,
+            "maxEmittedThicknessMm": 1.81,
+            "minEmittedThicknessMm": 0.8688,
+            "areaMm2": 16.075499457680852,
+            "constrainedVertices": 0,
+            "sourceVertices": 111,
+            "rejectedBoundaryPatches": 5
+          },
+          "topology": [
+            1,
+            0,
+            0.008353336606752913
+          ]
+        },
+        {
+          "id": "left.SI.sacrum.cartilage.3",
+          "kind": "articular",
+          "vertices": 196,
+          "triangles": 392,
+          "volumeMl": 0.009823078721835599,
+          "reference": {
+            "targetThicknessMm": 1.81,
+            "meanEmittedThicknessMm": 0.998455102040814,
+            "maxEmittedThicknessMm": 1.3394,
+            "minEmittedThicknessMm": 0.8688,
+            "areaMm2": 13.729429906982698,
+            "constrainedVertices": 0,
+            "sourceVertices": 98,
+            "rejectedBoundaryPatches": 5
+          },
+          "topology": [
+            1,
+            0,
+            0.00030644267570101714
+          ]
+        },
+        {
+          "id": "left.SI.ilium.cartilage.1",
+          "kind": "articular",
+          "vertices": 5826,
+          "triangles": 11652,
+          "volumeMl": 0.5854209204862585,
+          "reference": {
+            "targetThicknessMm": 0.8,
+            "meanEmittedThicknessMm": 0.5121520007579582,
+            "maxEmittedThicknessMm": 0.8,
+            "minEmittedThicknessMm": 0.07,
+            "areaMm2": 1032.467145733749,
+            "constrainedVertices": 2608,
+            "sourceVertices": 2913,
+            "rejectedBoundaryPatches": 2
+          },
+          "topology": [
+            1,
+            0,
+            0.00104533974372651
+          ]
+        },
+        {
+          "id": "right.SI.sacrum.cartilage.1",
+          "kind": "articular",
+          "vertices": 7204,
+          "triangles": 14404,
+          "volumeMl": 1.2246650687108458,
+          "reference": {
+            "targetThicknessMm": 1.81,
+            "meanEmittedThicknessMm": 1.3550480558736282,
+            "maxEmittedThicknessMm": 1.81,
+            "minEmittedThicknessMm": 0.07,
+            "areaMm2": 840.3734757630742,
+            "constrainedVertices": 2978,
+            "sourceVertices": 3602,
+            "rejectedBoundaryPatches": 8
+          },
+          "topology": [
+            1,
+            0,
+            6.777308808866877e-05
+          ]
+        },
+        {
+          "id": "right.SI.sacrum.cartilage.2",
+          "kind": "articular",
+          "vertices": 368,
+          "triangles": 736,
+          "volumeMl": 0.02671685427797963,
+          "reference": {
+            "targetThicknessMm": 1.81,
+            "meanEmittedThicknessMm": 1.1092152173913032,
+            "maxEmittedThicknessMm": 1.81,
+            "minEmittedThicknessMm": 0.8688,
+            "areaMm2": 34.32642917695923,
+            "constrainedVertices": 0,
+            "sourceVertices": 184,
+            "rejectedBoundaryPatches": 8
+          },
+          "topology": [
+            1,
+            0,
+            0.000662793321433718
+          ]
+        },
+        {
+          "id": "right.SI.ilium.cartilage.1",
+          "kind": "articular",
+          "vertices": 5854,
+          "triangles": 11712,
+          "volumeMl": 0.6099249914881766,
+          "reference": {
+            "targetThicknessMm": 0.8,
+            "meanEmittedThicknessMm": 0.523888785588832,
+            "maxEmittedThicknessMm": 0.8,
+            "minEmittedThicknessMm": 0.07,
+            "areaMm2": 1057.871905181857,
+            "constrainedVertices": 2554,
+            "sourceVertices": 2927,
+            "rejectedBoundaryPatches": 3
+          },
+          "topology": [
+            1,
+            0,
+            0.004008573501338828
+          ]
+        }
+      ]
+    }
+  }
+}

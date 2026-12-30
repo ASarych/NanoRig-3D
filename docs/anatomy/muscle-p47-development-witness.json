@@ -1,0 +1,675 @@
+{
+  "sameBonesAndComposition": true,
+  "profiles": [
+    {
+      "model": "normal-development",
+      "params": {
+        "adiposity": 0.4065834655831462,
+        "muscleMass": 1,
+        "statureMm": 1810,
+        "weightKg": 80.9
+      },
+      "bones": {
+        "left.femur": "c2939c694a5cca46dba0ceed47b732fa316078efe5c796c1a60668589e56a388",
+        "left.osCoxae": "48b420572b682e409403cb417043af79e0322edc7f43d3e292a2d7826dca5901"
+      },
+      "rectusFemoralAxisMm": 424.2624943005314,
+      "actualBellyAxialRangeMm": [
+        -18.891594164626486,
+        284.4448006616524
+      ],
+      "commonBaselineBellyAxialRangeMm": [
+        -18.891594164626486,
+        284.4448006616524
+      ],
+      "rectusFemoralWitness": {
+        "id": "left.muscle.rectus_femoris",
+        "targetMl": 333.2984868492248,
+        "actualMl": 332.82115124476445,
+        "origin": {
+          "bone": "left.osCoxae",
+          "point": [
+            103.93980407714844,
+            960.9693603515625,
+            26.28885269165039
+          ]
+        },
+        "insertion": {
+          "bone": "left.patella",
+          "point": [
+            84.72875213623047,
+            521.5950927734375,
+            55.89649200439453
+          ]
+        },
+        "reference": {
+          "compartmentStations": 41,
+          "compartmentAccepted": 13,
+          "compartmentRejected": 28,
+          "compartmentMaxShapeChangeMm": 12.601663727869765,
+          "compartmentMaxCenterShiftMm": 4.805402711016018,
+          "compartmentMaxAreaResidual": 2.1627544311009217e-08,
+          "compartmentFinalVolumeRelativeError": 0.0014321565302403139,
+          "patellarTendonLengthMm": 50.82763656901924,
+          "patellarTendonTargetLengthMm": 43.713730753182425,
+          "patellarTendonMidAPMm": 3.5,
+          "patellarTendonProxWidthMm": 32.549342327922275,
+          "patellarTendonDistWidthMm": 25.78165728944339
+        }
+      },
+      "quadWitness": [
+        {
+          "id": "left.muscle.rectus_femoris",
+          "targetMl": 333.2984868492248,
+          "actualMl": 332.82115124476445,
+          "origin": {
+            "bone": "left.osCoxae",
+            "point": [
+              103.93980407714844,
+              960.9693603515625,
+              26.28885269165039
+            ]
+          },
+          "insertion": {
+            "bone": "left.patella",
+            "point": [
+              84.72875213623047,
+              521.5950927734375,
+              55.89649200439453
+            ]
+          },
+          "reference": {
+            "compartmentStations": 41,
+            "compartmentAccepted": 13,
+            "compartmentRejected": 28,
+            "compartmentMaxShapeChangeMm": 12.601663727869765,
+            "compartmentMaxCenterShiftMm": 4.805402711016018,
+            "compartmentMaxAreaResidual": 2.1627544311009217e-08,
+            "compartmentFinalVolumeRelativeError": 0.0014321565302403139,
+            "patellarTendonLengthMm": 50.82763656901924,
+            "patellarTendonTargetLengthMm": 43.713730753182425,
+            "patellarTendonMidAPMm": 3.5,
+            "patellarTendonProxWidthMm": 32.549342327922275,
+            "patellarTendonDistWidthMm": 25.78165728944339
+          }
+        },
+        {
+          "id": "left.muscle.vastus_lateralis",
+          "targetMl": 874.069895612018,
+          "actualMl": 873.4770653223886,
+          "origin": {
+            "bone": "left.femur",
+            "point": [
+              98.80018615722656,
+              842.1220703125,
+              -1.4316411018371582
+            ]
+          },
+          "insertion": {
+            "bone": "left.patella",
+            "point": [
+              84.72875213623047,
+              521.5950927734375,
+              55.89649200439453
+            ]
+          },
+          "reference": {
+            "compartmentStations": 48,
+            "compartmentAccepted": 13,
+            "compartmentRejected": 35,
+            "compartmentMaxShapeChangeMm": 29.263583144070573,
+            "compartmentMaxCenterShiftMm": 3.00644627790015,
+            "compartmentMaxAreaResidual": 0.004642840832131512,
+            "compartmentFinalVolumeRelativeError": 0.0006782412855144138
+          }
+        },
+        {
+          "id": "left.muscle.vastus_intermedius",
+          "targetMl": 680.3356356849366,
+          "actualMl": 678.554239145541,
+          "origin": {
+            "bone": "left.femur",
+            "point": [
+              100.9144287109375,
+              842.2762451171875,
+              4.021475791931152
+            ]
+          },
+          "insertion": {
+            "bone": "left.patella",
+            "point": [
+              84.72875213623047,
+              521.5950927734375,
+              55.89649200439453
+            ]
+          },
+          "reference": {
+            "compartmentStations": 42,
+            "compartmentAccepted": 9,
+            "compartmentRejected": 33,
+            "compartmentMaxShapeChangeMm": 24.386213439338274,
+            "compartmentMaxCenterShiftMm": 1.9111387677403717,
+            "compartmentMaxAreaResidual": 1.93025462280616e-08,
+            "compartmentFinalVolumeRelativeError": 0.0026184083942657477
+          }
+        },
+        {
+          "id": "left.muscle.vastus_medialis",
+          "targetMl": 600.1719140857076,
+          "actualMl": 600.1717315751333,
+          "origin": {
+            "bone": "left.femur",
+            "point": [
+              98.07167053222656,
+              841.931396484375,
+              -7.47581672668457
+            ]
+          },
+          "insertion": {
+            "bone": "left.patella",
+            "point": [
+              84.72875213623047,
+              521.5950927734375,
+              55.89649200439453
+            ]
+          },
+          "reference": {
+            "compartmentStations": 37,
+            "compartmentAccepted": 9,
+            "compartmentRejected": 28,
+            "compartmentMaxShapeChangeMm": 0.8449998539193686,
+            "compartmentMaxCenterShiftMm": 2.9164224728645802,
+            "compartmentMaxAreaResidual": 2.0272205136784294e-08,
+            "compartmentFinalVolumeRelativeError": 3.0409715956469796e-07
+          }
+        }
+      ],
+      "sections": [
+        {
+          "bellyFraction": 0.05,
+          "boneFraction": -0.008779410090098735,
+          "areaMm2": 270.5756457666025,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.1,
+          "boneFraction": 0.026969259530860847,
+          "areaMm2": 608.8224182811158,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.15,
+          "boneFraction": 0.06271792915182045,
+          "areaMm2": 1092.5862118603236,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.2,
+          "boneFraction": 0.09846659877278002,
+          "areaMm2": 1426.6080990210928,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.25,
+          "boneFraction": 0.1342152683937396,
+          "areaMm2": 1621.302663350536,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.3,
+          "boneFraction": 0.16996393801469917,
+          "areaMm2": 1706.1052860337772,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.35,
+          "boneFraction": 0.2057126076356588,
+          "areaMm2": 1710.1307904658374,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.4,
+          "boneFraction": 0.24146127725661834,
+          "areaMm2": 1652.3220275754034,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.45,
+          "boneFraction": 0.27720994687757794,
+          "areaMm2": 1637.9658927249234,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.5,
+          "boneFraction": 0.31295861649853746,
+          "areaMm2": 1626.3776131858435,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.55,
+          "boneFraction": 0.3487072861194971,
+          "areaMm2": 1519.6285563316,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.6,
+          "boneFraction": 0.3844559557404567,
+          "areaMm2": 1403.9011174261395,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.65,
+          "boneFraction": 0.42020462536141634,
+          "areaMm2": 1280.6195903267346,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.7,
+          "boneFraction": 0.45595329498237586,
+          "areaMm2": 1140.724931088047,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.75,
+          "boneFraction": 0.4917019646033355,
+          "areaMm2": 989.5160991861316,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.8,
+          "boneFraction": 0.527450634224295,
+          "areaMm2": 821.1326785096611,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.85,
+          "boneFraction": 0.5631993038452546,
+          "areaMm2": 644.3870972362395,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.9,
+          "boneFraction": 0.5989479734662142,
+          "areaMm2": 450.8744929225553,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.95,
+          "boneFraction": 0.6346966430871738,
+          "areaMm2": 241.56082910660422,
+          "components": 1
+        }
+      ],
+      "peak": {
+        "bellyFraction": 0.35,
+        "boneFraction": 0.2057126076356588,
+        "areaMm2": 1710.1307904658374,
+        "components": 1
+      },
+      "proximalMidDistalMm2": [
+        1426.6080990210928,
+        1626.3776131858435,
+        821.1326785096611
+      ],
+      "taperRelativeToPeak": [
+        0.3560092723172789,
+        0.2636491287311058
+      ],
+      "fixedBoneSections": [
+        {
+          "boneFraction": 0.2,
+          "areaMm2": 1719.2054437268127,
+          "components": 1
+        },
+        {
+          "boneFraction": 0.5,
+          "areaMm2": 951.2602675698687,
+          "components": 1
+        },
+        {
+          "boneFraction": 0.8,
+          "areaMm2": 0.0,
+          "components": 0
+        }
+      ]
+    },
+    {
+      "model": "natural-development",
+      "params": {
+        "adiposity": 0.4065834655831462,
+        "muscleMass": 1,
+        "statureMm": 1810,
+        "weightKg": 80.9
+      },
+      "bones": {
+        "left.femur": "c2939c694a5cca46dba0ceed47b732fa316078efe5c796c1a60668589e56a388",
+        "left.osCoxae": "48b420572b682e409403cb417043af79e0322edc7f43d3e292a2d7826dca5901"
+      },
+      "rectusFemoralAxisMm": 424.2624943005314,
+      "actualBellyAxialRangeMm": [
+        -18.891593545472166,
+        284.44479734024657
+      ],
+      "commonBaselineBellyAxialRangeMm": [
+        -18.891594164626486,
+        284.4448006616524
+      ],
+      "rectusFemoralWitness": {
+        "id": "left.muscle.rectus_femoris",
+        "targetMl": 432.6958782319251,
+        "actualMl": 432.08281452486193,
+        "origin": {
+          "bone": "left.osCoxae",
+          "point": [
+            103.93980407714844,
+            960.9693603515625,
+            26.28885269165039
+          ]
+        },
+        "insertion": {
+          "bone": "left.patella",
+          "point": [
+            84.72875213623047,
+            521.5950927734375,
+            55.89649200439453
+          ]
+        },
+        "reference": {
+          "compartmentStations": 41,
+          "compartmentAccepted": 11,
+          "compartmentRejected": 30,
+          "compartmentMaxShapeChangeMm": 22.18295343399651,
+          "compartmentMaxCenterShiftMm": 6.285860431993311,
+          "compartmentMaxAreaResidual": 1.5936738262389838e-08,
+          "compartmentFinalVolumeRelativeError": 0.0014168466535162683,
+          "patellarTendonLengthMm": 50.82763656901924,
+          "patellarTendonTargetLengthMm": 43.713730753182425,
+          "patellarTendonMidAPMm": 3.5,
+          "patellarTendonProxWidthMm": 32.549342327922275,
+          "patellarTendonDistWidthMm": 25.78165728944339
+        }
+      },
+      "quadWitness": [
+        {
+          "id": "left.muscle.rectus_femoris",
+          "targetMl": 432.6958782319251,
+          "actualMl": 432.08281452486193,
+          "origin": {
+            "bone": "left.osCoxae",
+            "point": [
+              103.93980407714844,
+              960.9693603515625,
+              26.28885269165039
+            ]
+          },
+          "insertion": {
+            "bone": "left.patella",
+            "point": [
+              84.72875213623047,
+              521.5950927734375,
+              55.89649200439453
+            ]
+          },
+          "reference": {
+            "compartmentStations": 41,
+            "compartmentAccepted": 11,
+            "compartmentRejected": 30,
+            "compartmentMaxShapeChangeMm": 22.18295343399651,
+            "compartmentMaxCenterShiftMm": 6.285860431993311,
+            "compartmentMaxAreaResidual": 1.5936738262389838e-08,
+            "compartmentFinalVolumeRelativeError": 0.0014168466535162683,
+            "patellarTendonLengthMm": 50.82763656901924,
+            "patellarTendonTargetLengthMm": 43.713730753182425,
+            "patellarTendonMidAPMm": 3.5,
+            "patellarTendonProxWidthMm": 32.549342327922275,
+            "patellarTendonDistWidthMm": 25.78165728944339
+          }
+        },
+        {
+          "id": "left.muscle.vastus_lateralis",
+          "targetMl": 1134.7379482374295,
+          "actualMl": 1134.5899582394861,
+          "origin": {
+            "bone": "left.femur",
+            "point": [
+              98.80018615722656,
+              842.1220703125,
+              -1.4316411018371582
+            ]
+          },
+          "insertion": {
+            "bone": "left.patella",
+            "point": [
+              84.72875213623047,
+              521.5950927734375,
+              55.89649200439453
+            ]
+          },
+          "reference": {
+            "compartmentStations": 48,
+            "compartmentAccepted": 13,
+            "compartmentRejected": 35,
+            "compartmentMaxShapeChangeMm": 10.392573519414096,
+            "compartmentMaxCenterShiftMm": 3.5581568125270175,
+            "compartmentMaxAreaResidual": 0.0034505813770292493,
+            "compartmentFinalVolumeRelativeError": 0.00013041777458244752
+          }
+        },
+        {
+          "id": "left.muscle.vastus_intermedius",
+          "targetMl": 883.2276082559521,
+          "actualMl": 881.5725908060466,
+          "origin": {
+            "bone": "left.femur",
+            "point": [
+              100.9144287109375,
+              842.2762451171875,
+              4.021475791931152
+            ]
+          },
+          "insertion": {
+            "bone": "left.patella",
+            "point": [
+              84.72875213623047,
+              521.5950927734375,
+              55.89649200439453
+            ]
+          },
+          "reference": {
+            "compartmentStations": 42,
+            "compartmentAccepted": 11,
+            "compartmentRejected": 31,
+            "compartmentMaxShapeChangeMm": 20.603195077904644,
+            "compartmentMaxCenterShiftMm": 3.6533775190996014,
+            "compartmentMaxAreaResidual": 1.0458704458038426e-08,
+            "compartmentFinalVolumeRelativeError": 0.0018738289365450855
+          }
+        },
+        {
+          "id": "left.muscle.vastus_medialis",
+          "targetMl": 779.1571930325874,
+          "actualMl": 779.1563859100875,
+          "origin": {
+            "bone": "left.femur",
+            "point": [
+              98.07167053222656,
+              841.931396484375,
+              -7.47581672668457
+            ]
+          },
+          "insertion": {
+            "bone": "left.patella",
+            "point": [
+              84.72875213623047,
+              521.5950927734375,
+              55.89649200439453
+            ]
+          },
+          "reference": {
+            "compartmentStations": 37,
+            "compartmentAccepted": 10,
+            "compartmentRejected": 27,
+            "compartmentMaxShapeChangeMm": 2.1368017487544293,
+            "compartmentMaxCenterShiftMm": 7.61674952234089,
+            "compartmentMaxAreaResidual": 1.9995817890361423e-08,
+            "compartmentFinalVolumeRelativeError": 1.035891739387118e-06
+          }
+        }
+      ],
+      "sections": [
+        {
+          "bellyFraction": 0.05,
+          "boneFraction": -0.008779410090098735,
+          "areaMm2": 351.28600664374176,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.1,
+          "boneFraction": 0.026969259530860847,
+          "areaMm2": 790.3769752071685,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.15,
+          "boneFraction": 0.06271792915182045,
+          "areaMm2": 1415.0203492155606,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.2,
+          "boneFraction": 0.09846659877278002,
+          "areaMm2": 1861.3815084680534,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.25,
+          "boneFraction": 0.1342152683937396,
+          "areaMm2": 2114.870371363636,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.3,
+          "boneFraction": 0.16996393801469917,
+          "areaMm2": 2214.905606655724,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.35,
+          "boneFraction": 0.2057126076356588,
+          "areaMm2": 2220.131477082095,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.4,
+          "boneFraction": 0.24146127725661834,
+          "areaMm2": 2153.1643882472054,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.45,
+          "boneFraction": 0.27720994687757794,
+          "areaMm2": 2126.4456674783723,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.5,
+          "boneFraction": 0.31295861649853746,
+          "areaMm2": 2111.401273016132,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.55,
+          "boneFraction": 0.3487072861194971,
+          "areaMm2": 1972.8172356243626,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.6,
+          "boneFraction": 0.3844559557404567,
+          "areaMm2": 1822.5772690564427,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.65,
+          "boneFraction": 0.42020462536141634,
+          "areaMm2": 1662.5302497174043,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.7,
+          "boneFraction": 0.45595329498237586,
+          "areaMm2": 1480.9157501258483,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.75,
+          "boneFraction": 0.4917019646033355,
+          "areaMm2": 1284.6129824821005,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.8,
+          "boneFraction": 0.527450634224295,
+          "areaMm2": 1066.0135079588067,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.85,
+          "boneFraction": 0.5631993038452546,
+          "areaMm2": 836.5583834132992,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.9,
+          "boneFraction": 0.5989479734662142,
+          "areaMm2": 585.3356854172661,
+          "components": 1
+        },
+        {
+          "bellyFraction": 0.95,
+          "boneFraction": 0.6346966430871738,
+          "areaMm2": 313.5999389934057,
+          "components": 1
+        }
+      ],
+      "peak": {
+        "bellyFraction": 0.35,
+        "boneFraction": 0.2057126076356588,
+        "areaMm2": 2220.131477082095,
+        "components": 1
+      },
+      "proximalMidDistalMm2": [
+        1861.3815084680534,
+        2111.401273016132,
+        1066.0135079588067
+      ],
+      "taperRelativeToPeak": [
+        0.3560045805241931,
+        0.2636491088296127
+      ],
+      "fixedBoneSections": [
+        {
+          "boneFraction": 0.2,
+          "areaMm2": 2231.912247967495,
+          "components": 1
+        },
+        {
+          "boneFraction": 0.5,
+          "areaMm2": 1234.94826068385,
+          "components": 1
+        },
+        {
+          "boneFraction": 0.8,
+          "areaMm2": 0.0,
+          "components": 0
+        }
+      ]
+    }
+  ],
+  "commonBaselineBellyProximalMidDistalAreaRatios": [
+    1.3047602279457775,
+    1.2982232760079597,
+    1.2982232175847626
+  ],
+  "rectusVolumeRatio": 1.2982432543991116
+}

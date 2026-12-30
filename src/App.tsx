@@ -4,6 +4,7 @@ import {MeshPanel,type AuditReport,type BoneStandard,type MeshAPI,type MeshState
 import {AnatomyPanel} from './AnatomyPanel';
 import {
   DEFAULT_ANATOMY_PARAMS,
+  FEMALE_85_55_93_PARAMS,
   exportAnatomyGLB,
   type AnatomyParams,
   type AnatomyQAReport,
@@ -12,7 +13,10 @@ import {
   DEFAULT_HUMAN_APPEARANCE,
   SkinnedAnatomyHuman,
   type HumanAppearance,
+  type OuterBodyMetrics,
 } from './anatomyScene';
+import type { AnatomyComputeStage } from './anatomyPayload';
+import type { AnatomyWorkerRequest, AnatomyWorkerResponse } from './anatomyWorker';
 import {StudioSlider} from './StudioSlider';
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -360,9 +364,15 @@ export default function App() {
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [webglError, setWebglError] = useState<string | null>(null);
   const [glbError, setGlbError] = useState<string | null>(null);
-  const [anatomyParams, setAnatomyParams] = useState<AnatomyParams>(() => ({ ...DEFAULT_ANATOMY_PARAMS }));
+  const [anatomyParams, setAnatomyParams] = useState<AnatomyParams>(() => ({
+    ...DEFAULT_ANATOMY_PARAMS,
+    ...FEMALE_85_55_93_PARAMS,
+  }));
   const [humanAppearance, setHumanAppearance] = useState<HumanAppearance>(() => ({ ...DEFAULT_HUMAN_APPEARANCE }));
   const [anatomyQA, setAnatomyQA] = useState<AnatomyQAReport | null>(null);
+  const [anatomyMetrics, setAnatomyMetrics] = useState<OuterBodyMetrics | null>(null);
+  const [anatomyLoadingStage, setAnatomyLoadingStage] = useState<AnatomyComputeStage | null>(null);
+  const [anatomyBuildError, setAnatomyBuildError] = useState<string | null>(null);
   const glbInputRef = useRef<HTMLInputElement | null>(null);
   const anatomyRefineTimer = useRef<number | null>(null);
 
@@ -407,6 +417,8 @@ export default function App() {
     setAutoRotate: (v: boolean) => void;
     capturePng: () => void;
     rebuildAnatomy: (params: AnatomyParams, appearance?: HumanAppearance, step?: number) => AnatomyQAReport;
+    rebuildAnatomyAsync: (params: AnatomyParams, appearance?: HumanAppearance, step?: number) => void;
+    updateHumanAppearance: (appearance: HumanAppearance) => void;
     exportAnatomy: (layer?: 'skin' | 'bone') => ArrayBuffer;
   } | null>(null);
 
@@ -1055,11 +1067,27 @@ export default function App() {
       }
     };
 
+    let anatomyWorker: Worker | null = null;
+    let anatomyReqId = 0;
+    let anatomyWorkerBusy = false;
+
+    const terminateAnatomyWorker = () => {
+      if (anatomyWorker) {
+        anatomyWorker.terminate();
+        anatomyWorker = null;
+      }
+      anatomyWorkerBusy = false;
+    };
+
     const rebuildAnatomyInternal = (
       params: AnatomyParams,
       appearance: HumanAppearance = stateRef.current.humanAppearance,
-      step = 4.4
+      step = 3.2
     ): AnatomyQAReport => {
+      terminateAnatomyWorker();
+      anatomyReqId += 1;
+      setAnatomyLoadingStage(null);
+      setAnatomyBuildError(null);
       const res = anatomyObj.rebuild(params, appearance, {
         step,
         wireframe: stateRef.current.wireframe,
@@ -1067,8 +1095,67 @@ export default function App() {
       });
       anatomyBuilt = true;
       setAnatomyQA(res.qa);
+      setAnatomyMetrics(res.metrics);
       anatomyObj.update(simTime, stateRef.current.animId);
       return res.qa;
+    };
+
+    const rebuildAnatomyAsync = (
+      params: AnatomyParams,
+      appearance: HumanAppearance = stateRef.current.humanAppearance,
+      step = 3.2
+    ) => {
+      anatomyReqId += 1;
+      const reqId = anatomyReqId;
+      if (anatomyWorker && anatomyWorkerBusy) {
+        terminateAnatomyWorker();
+      }
+      if (!anatomyWorker) {
+        anatomyWorker = new Worker(new URL('./anatomyWorker.ts', import.meta.url), {
+          type: 'module',
+        });
+        anatomyWorker.onmessage = (event: MessageEvent<AnatomyWorkerResponse>) => {
+          if (disposed) return;
+          const msg = event.data;
+          if (msg.id !== anatomyReqId) return;
+          if (msg.type === 'stage') {
+            setAnatomyLoadingStage(msg.stage);
+            return;
+          }
+          anatomyWorkerBusy = false;
+          setAnatomyLoadingStage(null);
+          if (msg.type === 'error') {
+            setAnatomyBuildError(msg.message);
+            return;
+          }
+          const res = anatomyObj.applyComputedPayload(msg.payload, stateRef.current.humanAppearance, {
+            wireframe: stateRef.current.wireframe,
+            showSkeleton: stateRef.current.showSkeleton,
+          });
+          anatomyBuilt = true;
+          setAnatomyBuildError(null);
+          setAnatomyQA(res.qa);
+          setAnatomyMetrics(res.metrics);
+          anatomyObj.update(simTime, stateRef.current.animId);
+        };
+        anatomyWorker.onerror = (err) => {
+          if (disposed) return;
+          anatomyWorkerBusy = false;
+          setAnatomyLoadingStage(null);
+          setAnatomyBuildError(err.message || 'Ошибка фонового расчёта анатомии');
+        };
+      }
+      anatomyWorkerBusy = true;
+      setAnatomyBuildError(null);
+      setAnatomyLoadingStage('skeleton');
+      const req: AnatomyWorkerRequest = {
+        id: reqId,
+        params,
+        skinColor: appearance.skinColor,
+        headStep: step,
+        bodyStep: 5,
+      };
+      anatomyWorker.postMessage(req);
     };
 
     const rebuildSpecies = (sp: SpeciesId, cfg: AppearanceConfig) => {
@@ -1084,8 +1171,8 @@ export default function App() {
         scene.environmentIntensity = 0.65;
         keyLight.position.set(4.5, 5.2, 5.0);
         fillLight.position.set(-3.2, 2.0, 4.2);
-        if (!anatomyBuilt) {
-          rebuildAnatomyInternal(stateRef.current.anatomyParams, stateRef.current.humanAppearance, 4.4);
+        if (!anatomyBuilt && !anatomyWorkerBusy) {
+          rebuildAnatomyAsync(stateRef.current.anatomyParams, stateRef.current.humanAppearance, 3.2);
         }
         anatomyObj.group.visible = true;
         anatomyObj.setSkeletonVisible(stateRef.current.showSkeleton);
@@ -1133,11 +1220,12 @@ export default function App() {
     const glideCamera = (sp: SpeciesId, preset: CameraPreset) => {
       if (sp === 'human' && !model) {
         const latest = anatomyObj.getLatest();
-        const headY = (latest?.rig.profile.headOriginY ?? 1657) * 0.001;
-        const stature = (latest?.rig.profile.statureMm ?? 1755) * 0.001;
+        const headY = (latest?.rig.body.headOrigin[1] ?? 1657) * 0.001;
+        const headZ = (latest?.rig.body.headOrigin[2] ?? 0) * 0.001;
+        const stature = (latest?.rig.statureProxyMm ?? 1755) * 0.001;
         if (preset === 'face') {
-          camGoalTarget.set(0, headY - 0.02, 0.01);
-          camGoalPos.set(0.08, headY + 0.01, 0.56);
+          camGoalTarget.set(0, headY - 0.02, headZ+0.01);
+          camGoalPos.set(0.08, headY + 0.01, headZ+0.56);
         } else if (preset === 'torso') {
           camGoalTarget.set(0, stature * 0.68, 0);
           camGoalPos.set(0.45, stature * 0.72, 1.38);
@@ -1223,6 +1311,12 @@ export default function App() {
         link.click();
       },
       rebuildAnatomy: rebuildAnatomyInternal,
+      rebuildAnatomyAsync,
+      updateHumanAppearance: (appearance) => {
+        if (anatomyBuilt) {
+          anatomyObj.updateAppearance(appearance);
+        }
+      },
       exportAnatomy: (layer = 'skin') => {
         if (!anatomyBuilt) rebuildAnatomyInternal(stateRef.current.anatomyParams, stateRef.current.humanAppearance, 4.0);
         const latest = anatomyObj.getLatest();
@@ -1401,6 +1495,11 @@ export default function App() {
     tick();
 
     return () => {
+      if (anatomyRefineTimer.current !== null) {
+        window.clearTimeout(anatomyRefineTimer.current);
+        anatomyRefineTimer.current = null;
+      }
+      terminateAnatomyWorker();
       clearMesh();
       delete window.nanoRig;
       disposed = true;
@@ -1476,16 +1575,22 @@ export default function App() {
     setAnatomyParams(next);
     stateRef.current.anatomyParams = next;
     const isProfileSwitch = patch.sexProfile !== undefined;
-    engineRef.current?.rebuildAnatomy(next, stateRef.current.humanAppearance, isProfileSwitch ? 4.4 : 5.6);
-    if (isProfileSwitch) {
-      engineRef.current?.glideCamera('human', cameraPreset);
+    if (anatomyRefineTimer.current !== null) {
+      window.clearTimeout(anatomyRefineTimer.current);
+      anatomyRefineTimer.current = null;
     }
-    if (anatomyRefineTimer.current !== null) window.clearTimeout(anatomyRefineTimer.current);
-    if (!isProfileSwitch) {
+    if (isProfileSwitch) {
+      engineRef.current?.rebuildAnatomyAsync(next, stateRef.current.humanAppearance, 3.2);
+      engineRef.current?.glideCamera('human', cameraPreset);
+    } else {
       anatomyRefineTimer.current = window.setTimeout(() => {
         anatomyRefineTimer.current = null;
-        engineRef.current?.rebuildAnatomy(stateRef.current.anatomyParams, stateRef.current.humanAppearance, 4.4);
-      }, 180);
+        engineRef.current?.rebuildAnatomyAsync(
+          stateRef.current.anatomyParams,
+          stateRef.current.humanAppearance,
+          3.2
+        );
+      }, 350);
     }
   };
 
@@ -1493,14 +1598,21 @@ export default function App() {
     const next: HumanAppearance = { ...humanAppearance, ...patch };
     setHumanAppearance(next);
     stateRef.current.humanAppearance = next;
-    engineRef.current?.rebuildAnatomy(stateRef.current.anatomyParams, next, 4.4);
+    engineRef.current?.updateHumanAppearance(next);
   };
 
   const resetAnatomy = () => {
-    const next: AnatomyParams = { ...DEFAULT_ANATOMY_PARAMS, sexProfile: anatomyParams.sexProfile };
+    if (anatomyRefineTimer.current !== null) {
+      window.clearTimeout(anatomyRefineTimer.current);
+      anatomyRefineTimer.current = null;
+    }
+    const next: AnatomyParams =
+      anatomyParams.sexProfile === 'female'
+        ? { ...DEFAULT_ANATOMY_PARAMS, ...FEMALE_85_55_93_PARAMS }
+        : { ...DEFAULT_ANATOMY_PARAMS, sexProfile: 'male' };
     setAnatomyParams(next);
     stateRef.current.anatomyParams = next;
-    engineRef.current?.rebuildAnatomy(next, stateRef.current.humanAppearance, 4.4);
+    engineRef.current?.rebuildAnatomyAsync(next, stateRef.current.humanAppearance, 3.2);
   };
 
   const downloadAnatomyGLB = () => {
@@ -1752,7 +1864,7 @@ export default function App() {
               setShowSkeleton(next);
               engineRef.current?.setSkeletonVisible(next);
             }}
-            title="Показать скелет"
+            title="Показать линии скелета"
             aria-pressed={showSkeleton}
             className={`flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
               showSkeleton ? 'bg-amber-500/20 text-amber-300' : 'text-slate-300 hover:text-white hover:bg-white/8'
@@ -1807,6 +1919,37 @@ export default function App() {
         <main className="relative flex-1 min-w-0 h-full bg-[#0b0e14]">
           <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
 
+          {!meshState && isHumanoid && anatomyLoadingStage && (
+            <div className="pointer-events-none absolute bottom-5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2.5 rounded-lg border border-white/10 bg-[#11151e]/90 px-4 py-2 text-xs text-slate-200 shadow-lg backdrop-blur-sm">
+              <span className="h-3.5 w-3.5 rounded-full border-2 border-amber-400/30 border-t-amber-400 animate-spin" />
+              <span>
+                {anatomyLoadingStage === 'skeleton'
+                  ? 'Расчёт скелета по формулам...'
+                  : anatomyLoadingStage === 'tissue'
+                    ? 'Расчёт мягких тканей и мышц...'
+                    : anatomyLoadingStage === 'skin'
+                      ? 'Построение внешней поверхности кожи...'
+                      : 'Построение кожи головы...'}
+              </span>
+            </div>
+          )}
+
+          {!meshState && isHumanoid && anatomyBuildError && (
+            <div
+              role="alert"
+              className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-3 rounded-lg border border-red-400/30 bg-[#181218]/95 px-4 py-2 text-xs text-red-200 shadow-lg"
+            >
+              <span>{anatomyBuildError}</span>
+              <button
+                type="button"
+                onClick={() => setAnatomyBuildError(null)}
+                className="text-red-300 hover:text-white cursor-pointer"
+              >
+                ×
+              </button>
+            </div>
+          )}
+
           {webglError && (
             <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#0c0e13]/95 p-6 text-center">
               <div className="max-w-md rounded-xl border border-white/10 bg-[#141821] p-6">
@@ -1853,6 +1996,7 @@ export default function App() {
                 autoRotate={autoRotate}
                 mood={mood}
                 qa={anatomyQA}
+                metrics={anatomyMetrics}
                 onPatch={patchAnatomy}
                 onAppearanceChange={patchHumanAppearance}
                 onReset={resetAnatomy}

@@ -1,0 +1,663 @@
+{
+  "profile": "actual left direct female 900/600/900 only, exact production lower generator",
+  "topology": {
+    "left.muscle.vastus_lateralis": {
+      "vertices": 3704,
+      "triangles": 7404,
+      "components": 1,
+      "nonmanifoldEdges": 0
+    },
+    "left.muscle.vastus_intermedius": {
+      "vertices": 5688,
+      "triangles": 11372,
+      "components": 1,
+      "nonmanifoldEdges": 0
+    }
+  },
+  "muscles": [
+    {
+      "id": "left.muscle.gluteus_maximus",
+      "targetMl": 744.5927305557854,
+      "actualMl": 744.5927321352829,
+      "reference": {
+        "externalReferenceExpansionMm": 30.6219921875,
+        "maxActualLateralExtentMm": 160.96856689453125,
+        "sourceExternalHipHalfBreadthMm": 163.87413486859506,
+        "sourceThicknessFactor": 2.9885225430472278,
+        "sourceReconstructedVolumeMl": 248.69023134463023,
+        "sourceVolumeRatioThicknessLimit": 2.9940570103211765
+      }
+    },
+    {
+      "id": "left.muscle.gluteus_medius",
+      "targetMl": 276.77827382944224,
+      "actualMl": 276.7782731265713,
+      "reference": {
+        "externalReferenceExpansionMm": 10.677763061523438,
+        "maxActualLateralExtentMm": 157.96469116210938,
+        "sourceExternalHipHalfBreadthMm": 163.87413486859506,
+        "sourceThicknessFactor": 2.579056957809204,
+        "sourceReconstructedVolumeMl": 107.14956655982279,
+        "sourceVolumeRatioThicknessLimit": 2.583102132054952
+      }
+    },
+    {
+      "id": "left.muscle.gluteus_minimus",
+      "targetMl": 81.04927305557854,
+      "actualMl": 81.04927347650211
+    },
+    {
+      "id": "left.muscle.tensor_fasciae_latae",
+      "targetMl": 54.0583637301653,
+      "actualMl": 54.05836128458552
+    },
+    {
+      "id": "left.muscle.iliacus",
+      "targetMl": 134.42763678574383,
+      "actualMl": 134.42763636190395
+    },
+    {
+      "id": "left.muscle.psoas_major",
+      "targetMl": 182.68272797623973,
+      "actualMl": 182.68272761595935
+    },
+    {
+      "id": "left.muscle.rectus_femoris",
+      "targetMl": 148.29217057461778,
+      "actualMl": 147.8529863488635,
+      "reference": {
+        "compartmentStations": 35,
+        "compartmentAccepted": 16,
+        "compartmentRejected": 19,
+        "compartmentMaxShapeChangeMm": 16.583082556497136,
+        "compartmentMaxCenterShiftMm": 2.2204085212521485,
+        "compartmentMaxAreaResidual": 0.004481274152265846,
+        "compartmentFinalVolumeRelativeError": 0.0029616143863325783,
+        "compartmentStationTags": "[[-16.35,\"accepted\"],[-12,\"accepted\"],[-6.251,\"accepted\"],[0,\"accepted\"],[12,\"accepted\"],[24,\"accepted\"],[30.146,\"accepted\"],[36,\"accepted\"],[37.104,\"accepted\"],[43.196,\"accepted\"],[48,\"accepted\"],[53.769,\"accepted\"],[59.987,\"accepted\"],[60.315,\"source-shape-change\"],[72,\"source-shape-change\"],[78.359,\"source-shape-change\"],[84,\"source-shape-change\"],[85.346,\"area\"],[96,\"source-shape-change\"],[102.632,\"accepted\"],[108,\"accepted\"],[120,\"accepted\"],[132,\"source-shape-change\"],[144.334,\"source-shape-change\"],[145.726,\"neighbor-center\"],[156,\"source-shape-change\"],[168,\"source-shape-change\"],[180,\"source-shape-change\"],[192,\"area\"],[204,\"area\"],[205.457,\"area\"],[216,\"source-shape-change\"],[228,\"source-shape-change\"],[240,\"source-shape-change\"],[246.18,\"area\"]]",
+        "patellarTendonLengthMm": 41.44007663114264,
+        "patellarTendonTargetLengthMm": 35.972782894842375,
+        "patellarTendonMidAPMm": 2.9,
+        "patellarTendonProxWidthMm": 26.550770267314224,
+        "patellarTendonDistWidthMm": 21.030313083021166
+      }
+    },
+    {
+      "id": "left.muscle.vastus_lateralis",
+      "targetMl": 449.6649072277089,
+      "actualMl": 449.664902545852,
+      "reference": {
+        "sourceRows": 60,
+        "sourceActiveNodes": 1852,
+        "thicknessFactor": 0.8318606053281584,
+        "volumeRelativeError": 1.0411879691751835e-08,
+        "sourceModel": "UM actual femoral cortical-centric radial bands, dominant contiguous interval, actual VI/VL order",
+        "minNumericalCortexClearanceMm": 0.45,
+        "pairedSourceNodes": 1664,
+        "actualMaxRelativeBandShiftMm": 1.5903129073516808,
+        "minimumIntermuscularNumericalGapMm": 0.25
+      }
+    },
+    {
+      "id": "left.muscle.vastus_intermedius",
+      "targetMl": 398.9518426694915,
+      "actualMl": 398.95184007393703,
+      "reference": {
+        "sourceRows": 58,
+        "sourceActiveNodes": 2844,
+        "thicknessFactor": 1.0108237895743637,
+        "volumeRelativeError": 6.505934235789823e-09,
+        "sourceModel": "UM actual femoral cortical-centric radial bands, dominant contiguous interval, actual VI/VL order",
+        "minNumericalCortexClearanceMm": 0.45
+      }
+    },
+    {
+      "id": "left.muscle.vastus_medialis",
+      "targetMl": 297.18673826624917,
+      "actualMl": 297.02527266758807,
+      "reference": {
+        "compartmentStations": 32,
+        "compartmentAccepted": 6,
+        "compartmentRejected": 26,
+        "compartmentMaxShapeChangeMm": 8.787965562255112,
+        "compartmentMaxCenterShiftMm": 0.6496163690247813,
+        "compartmentMaxAreaResidual": 9.976198978023376e-09,
+        "compartmentFinalVolumeRelativeError": 0.0005433136068018207,
+        "compartmentStationTags": "[[78.359,\"source-shape-change\"],[84,\"source-shape-change\"],[85.346,\"area\"],[96,\"source-shape-change\"],[102.632,\"accepted\"],[108,\"accepted\"],[120,\"accepted\"],[132,\"source-shape-change\"],[144.334,\"source-shape-change\"],[145.726,\"neighbor-center\"],[156,\"source-shape-change\"],[168,\"source-shape-change\"],[180,\"source-shape-change\"],[192,\"area\"],[204,\"area\"],[205.457,\"area\"],[216,\"source-shape-change\"],[228,\"source-shape-change\"],[240,\"source-shape-change\"],[246.18,\"area\"],[252,\"area\"],[264,\"source-shape-change\"],[276,\"source-shape-change\"],[277.273,\"source-shape-change\"],[288,\"source-shape-change\"],[295.074,\"source-shape-change\"],[300,\"area\"],[310.044,\"source-shape-change\"],[312,\"source-shape-change\"],[313.991,\"accepted\"],[324,\"accepted\"],[330.915,\"accepted\"]]"
+      }
+    },
+    {
+      "id": "left.muscle.sartorius",
+      "targetMl": 90.30961720294815,
+      "actualMl": 90.29721844796123,
+      "reference": {
+        "compartmentStations": 51,
+        "compartmentAccepted": 23,
+        "compartmentRejected": 28,
+        "compartmentMaxShapeChangeMm": 3.985440161971809,
+        "compartmentMaxCenterShiftMm": 2.828280049753839,
+        "compartmentMaxAreaResidual": 1.972467844613135e-08,
+        "compartmentFinalVolumeRelativeError": 0.00013729163483278128,
+        "compartmentStationTags": "[[-25.332,\"accepted\"],[-24,\"accepted\"],[-16.35,\"accepted\"],[-12,\"accepted\"],[-6.251,\"accepted\"],[0,\"accepted\"],[12,\"accepted\"],[24,\"accepted\"],[30.146,\"accepted\"],[36,\"accepted\"],[37.104,\"accepted\"],[43.196,\"accepted\"],[48,\"accepted\"],[53.769,\"accepted\"],[59.987,\"accepted\"],[60.315,\"source-shape-change\"],[72,\"source-shape-change\"],[78.359,\"source-shape-change\"],[84,\"source-shape-change\"],[85.346,\"area\"],[96,\"source-shape-change\"],[102.632,\"accepted\"],[108,\"accepted\"],[120,\"accepted\"],[132,\"source-shape-change\"],[144.334,\"source-shape-change\"],[145.726,\"neighbor-center\"],[156,\"source-shape-change\"],[168,\"source-shape-change\"],[180,\"source-shape-change\"],[192,\"area\"],[204,\"area\"],[205.457,\"area\"],[216,\"source-shape-change\"],[228,\"source-shape-change\"],[240,\"source-shape-change\"],[246.18,\"area\"],[252,\"area\"],[264,\"source-shape-change\"],[276,\"source-shape-change\"],[277.273,\"source-shape-change\"],[288,\"source-shape-change\"],[295.074,\"source-shape-change\"],[300,\"area\"],[310.044,\"source-shape-change\"],[312,\"source-shape-change\"],[313.991,\"accepted\"],[324,\"accepted\"],[330.915,\"accepted\"],[336,\"accepted\"],[340.081,\"accepted\"]]"
+      }
+    },
+    {
+      "id": "left.muscle.adductor_magnus",
+      "targetMl": 390.0510901713519,
+      "actualMl": 389.8514497912741,
+      "reference": {
+        "compartmentStations": 30,
+        "compartmentAccepted": 7,
+        "compartmentRejected": 23,
+        "compartmentMaxShapeChangeMm": 17.437093969704133,
+        "compartmentMaxCenterShiftMm": 1.837605201527563,
+        "compartmentMaxAreaResidual": 9.600127359732369e-09,
+        "compartmentFinalVolumeRelativeError": 0.0005118313603228453,
+        "compartmentStationTags": "[[43.196,\"accepted\"],[48,\"accepted\"],[53.769,\"accepted\"],[59.987,\"accepted\"],[60.315,\"source-shape-change\"],[72,\"source-shape-change\"],[78.359,\"source-shape-change\"],[84,\"source-shape-change\"],[85.346,\"area\"],[96,\"source-shape-change\"],[102.632,\"accepted\"],[108,\"accepted\"],[120,\"accepted\"],[132,\"source-shape-change\"],[144.334,\"source-shape-change\"],[145.726,\"neighbor-center\"],[156,\"source-shape-change\"],[168,\"source-shape-change\"],[180,\"source-shape-change\"],[192,\"area\"],[204,\"area\"],[205.457,\"area\"],[216,\"source-shape-change\"],[228,\"source-shape-change\"],[240,\"source-shape-change\"],[246.18,\"area\"],[252,\"area\"],[264,\"source-shape-change\"],[276,\"source-shape-change\"],[277.273,\"source-shape-change\"]]"
+      }
+    },
+    {
+      "id": "left.muscle.adductor_longus",
+      "targetMl": 81.58870344593888,
+      "actualMl": 81.58870215991642,
+      "reference": {
+        "compartmentStations": 23,
+        "compartmentAccepted": 8,
+        "compartmentRejected": 15,
+        "compartmentMaxShapeChangeMm": 1.7051530143419313e-07,
+        "compartmentMaxCenterShiftMm": 2.6033203581511435,
+        "compartmentMaxAreaResidual": 2.1298208086051318e-08,
+        "compartmentFinalVolumeRelativeError": 1.576226116295487e-08,
+        "compartmentStationTags": "[[37.104,\"accepted\"],[43.196,\"accepted\"],[48,\"accepted\"],[53.769,\"accepted\"],[59.987,\"accepted\"],[60.315,\"source-shape-change\"],[72,\"source-shape-change\"],[78.359,\"source-shape-change\"],[84,\"source-shape-change\"],[85.346,\"area\"],[96,\"source-shape-change\"],[102.632,\"accepted\"],[108,\"accepted\"],[120,\"accepted\"],[132,\"source-shape-change\"],[144.334,\"source-shape-change\"],[145.726,\"neighbor-center\"],[156,\"source-shape-change\"],[168,\"source-shape-change\"],[180,\"source-shape-change\"],[192,\"area\"],[204,\"area\"],[205.457,\"area\"]]"
+      }
+    },
+    {
+      "id": "left.muscle.adductor_brevis",
+      "targetMl": 85.22187198626114,
+      "actualMl": 85.21756435481821,
+      "reference": {
+        "compartmentStations": 19,
+        "compartmentAccepted": 10,
+        "compartmentRejected": 9,
+        "compartmentMaxShapeChangeMm": 2.89706475862733,
+        "compartmentMaxCenterShiftMm": 2.713232216180881,
+        "compartmentMaxAreaResidual": 2.2520153297733714e-08,
+        "compartmentFinalVolumeRelativeError": 5.054607863608229e-05,
+        "compartmentStationTags": "[[30.146,\"accepted\"],[36,\"accepted\"],[37.104,\"accepted\"],[43.196,\"accepted\"],[48,\"accepted\"],[53.769,\"accepted\"],[59.987,\"accepted\"],[60.315,\"source-shape-change\"],[72,\"source-shape-change\"],[78.359,\"source-shape-change\"],[84,\"source-shape-change\"],[85.346,\"area\"],[96,\"source-shape-change\"],[102.632,\"accepted\"],[108,\"accepted\"],[120,\"accepted\"],[132,\"source-shape-change\"],[144.334,\"source-shape-change\"],[145.726,\"neighbor-center\"]]"
+      }
+    },
+    {
+      "id": "left.muscle.gracilis",
+      "targetMl": 50.00102832694346,
+      "actualMl": 49.995957238202756,
+      "reference": {
+        "compartmentStations": 32,
+        "compartmentAccepted": 4,
+        "compartmentRejected": 28,
+        "compartmentMaxShapeChangeMm": 8.405695658420159,
+        "compartmentMaxCenterShiftMm": 3.1921941401429637,
+        "compartmentMaxAreaResidual": 2.3254509429193604e-08,
+        "compartmentFinalVolumeRelativeError": 0.00010141968896215658,
+        "compartmentStationTags": "[[60.315,\"source-shape-change\"],[72,\"source-shape-change\"],[78.359,\"source-shape-change\"],[84,\"source-shape-change\"],[85.346,\"area\"],[96,\"source-shape-change\"],[102.632,\"accepted\"],[108,\"accepted\"],[120,\"accepted\"],[132,\"source-shape-change\"],[144.334,\"source-shape-change\"],[145.726,\"neighbor-center\"],[156,\"source-shape-change\"],[168,\"source-shape-change\"],[180,\"source-shape-change\"],[192,\"area\"],[204,\"area\"],[205.457,\"area\"],[216,\"source-shape-change\"],[228,\"source-shape-change\"],[240,\"source-shape-change\"],[246.18,\"area\"],[252,\"area\"],[264,\"source-shape-change\"],[276,\"source-shape-change\"],[277.273,\"source-shape-change\"],[288,\"source-shape-change\"],[295.074,\"source-shape-change\"],[300,\"area\"],[310.044,\"source-shape-change\"],[312,\"source-shape-change\"],[313.991,\"accepted\"]]"
+      }
+    },
+    {
+      "id": "left.muscle.pectineus",
+      "targetMl": 42.016727460330586,
+      "actualMl": 42.02225813260953,
+      "reference": {
+        "compartmentStations": 16,
+        "compartmentAccepted": 11,
+        "compartmentRejected": 5,
+        "compartmentMaxShapeChangeMm": 3.387396819613194,
+        "compartmentMaxCenterShiftMm": 2.162999295072978,
+        "compartmentMaxAreaResidual": 2.3026781148516307e-08,
+        "compartmentFinalVolumeRelativeError": 0.00013163024855189498,
+        "compartmentStationTags": "[[-6.251,\"accepted\"],[0,\"accepted\"],[12,\"accepted\"],[24,\"accepted\"],[30.146,\"accepted\"],[36,\"accepted\"],[37.104,\"accepted\"],[43.196,\"accepted\"],[48,\"accepted\"],[53.769,\"accepted\"],[59.987,\"accepted\"],[60.315,\"source-shape-change\"],[72,\"source-shape-change\"],[78.359,\"source-shape-change\"],[84,\"source-shape-change\"],[85.346,\"area\"]]"
+      }
+    },
+    {
+      "id": "left.muscle.biceps_femoris_long_head",
+      "targetMl": 119.31542294835091,
+      "actualMl": 119.30349356595607,
+      "reference": {
+        "compartmentStations": 31,
+        "compartmentAccepted": 4,
+        "compartmentRejected": 27,
+        "compartmentMaxShapeChangeMm": 4.023996855457003,
+        "compartmentMaxCenterShiftMm": 0.8853185247756178,
+        "compartmentMaxAreaResidual": 1.2723761266819622e-08,
+        "compartmentFinalVolumeRelativeError": 9.998189756244003e-05,
+        "compartmentStationTags": "[[59.987,\"accepted\"],[60.315,\"source-shape-change\"],[72,\"source-shape-change\"],[78.359,\"source-shape-change\"],[84,\"source-shape-change\"],[85.346,\"area\"],[96,\"source-shape-change\"],[102.632,\"accepted\"],[108,\"accepted\"],[120,\"accepted\"],[132,\"source-shape-change\"],[144.334,\"source-shape-change\"],[145.726,\"neighbor-center\"],[156,\"source-shape-change\"],[168,\"source-shape-change\"],[180,\"source-shape-change\"],[192,\"area\"],[204,\"area\"],[205.457,\"area\"],[216,\"source-shape-change\"],[228,\"source-shape-change\"],[240,\"source-shape-change\"],[246.18,\"area\"],[252,\"area\"],[264,\"source-shape-change\"],[276,\"source-shape-change\"],[277.273,\"source-shape-change\"],[288,\"source-shape-change\"],[295.074,\"source-shape-change\"],[300,\"area\"],[310.044,\"source-shape-change\"]]"
+      }
+    },
+    {
+      "id": "left.muscle.biceps_femoris_short_head",
+      "targetMl": 55.00800318453378,
+      "actualMl": 54.957512674303466,
+      "reference": {
+        "compartmentStations": 29,
+        "compartmentAccepted": 8,
+        "compartmentRejected": 21,
+        "compartmentMaxShapeChangeMm": 7.8886735790940365,
+        "compartmentMaxCenterShiftMm": 0.40105259981468155,
+        "compartmentMaxAreaResidual": 2.4156859512736162e-08,
+        "compartmentFinalVolumeRelativeError": 0.0009178757145743566,
+        "compartmentStationTags": "[[144.334,\"source-shape-change\"],[145.726,\"neighbor-center\"],[156,\"source-shape-change\"],[168,\"source-shape-change\"],[180,\"source-shape-change\"],[192,\"area\"],[204,\"area\"],[205.457,\"area\"],[216,\"source-shape-change\"],[228,\"source-shape-change\"],[240,\"source-shape-change\"],[246.18,\"area\"],[252,\"area\"],[264,\"source-shape-change\"],[276,\"source-shape-change\"],[277.273,\"source-shape-change\"],[288,\"source-shape-change\"],[295.074,\"source-shape-change\"],[300,\"area\"],[310.044,\"source-shape-change\"],[312,\"source-shape-change\"],[313.991,\"accepted\"],[324,\"accepted\"],[330.915,\"accepted\"],[336,\"accepted\"],[340.081,\"accepted\"],[340.708,\"accepted\"],[348,\"accepted\"],[357.978,\"accepted\"]]"
+      }
+    },
+    {
+      "id": "left.muscle.semimembranosus",
+      "targetMl": 156.6529654135385,
+      "actualMl": 156.63589182094273,
+      "reference": {
+        "compartmentStations": 31,
+        "compartmentAccepted": 9,
+        "compartmentRejected": 22,
+        "compartmentMaxShapeChangeMm": 2.872069475389708,
+        "compartmentMaxCenterShiftMm": 0.9664819392535675,
+        "compartmentMaxAreaResidual": 1.9851827626204965e-08,
+        "compartmentFinalVolumeRelativeError": 0.00010898990996244251,
+        "compartmentStationTags": "[[102.632,\"accepted\"],[108,\"accepted\"],[120,\"accepted\"],[132,\"source-shape-change\"],[144.334,\"source-shape-change\"],[145.726,\"neighbor-center\"],[156,\"source-shape-change\"],[168,\"source-shape-change\"],[180,\"source-shape-change\"],[192,\"area\"],[204,\"area\"],[205.457,\"area\"],[216,\"source-shape-change\"],[228,\"source-shape-change\"],[240,\"source-shape-change\"],[246.18,\"area\"],[252,\"area\"],[264,\"source-shape-change\"],[276,\"source-shape-change\"],[277.273,\"source-shape-change\"],[288,\"source-shape-change\"],[295.074,\"source-shape-change\"],[300,\"area\"],[310.044,\"source-shape-change\"],[312,\"source-shape-change\"],[313.991,\"accepted\"],[324,\"accepted\"],[330.915,\"accepted\"],[336,\"accepted\"],[340.081,\"accepted\"],[340.708,\"accepted\"]]"
+      }
+    },
+    {
+      "id": "left.muscle.semitendinosus",
+      "targetMl": 109.4861620250706,
+      "actualMl": 109.47578738769435,
+      "reference": {
+        "compartmentStations": 30,
+        "compartmentAccepted": 5,
+        "compartmentRejected": 25,
+        "compartmentMaxShapeChangeMm": 2.165993562419281,
+        "compartmentMaxCenterShiftMm": 1.7847260297985765,
+        "compartmentMaxAreaResidual": 1.3504966478450342e-08,
+        "compartmentFinalVolumeRelativeError": 9.475752172105611e-05,
+        "compartmentStationTags": "[[53.769,\"accepted\"],[59.987,\"accepted\"],[60.315,\"source-shape-change\"],[72,\"source-shape-change\"],[78.359,\"source-shape-change\"],[84,\"source-shape-change\"],[85.346,\"area\"],[96,\"source-shape-change\"],[102.632,\"accepted\"],[108,\"accepted\"],[120,\"accepted\"],[132,\"source-shape-change\"],[144.334,\"source-shape-change\"],[145.726,\"neighbor-center\"],[156,\"source-shape-change\"],[168,\"source-shape-change\"],[180,\"source-shape-change\"],[192,\"area\"],[204,\"area\"],[205.457,\"area\"],[216,\"source-shape-change\"],[228,\"source-shape-change\"],[240,\"source-shape-change\"],[246.18,\"area\"],[252,\"area\"],[264,\"source-shape-change\"],[276,\"source-shape-change\"],[277.273,\"source-shape-change\"],[288,\"source-shape-change\"],[295.074,\"source-shape-change\"]]"
+      }
+    },
+    {
+      "id": "left.muscle.gastrocnemius_medial_head",
+      "targetMl": 198.4336331280464,
+      "actualMl": 198.38712468050514,
+      "reference": {
+        "compartmentStations": 33,
+        "compartmentAccepted": 21,
+        "compartmentRejected": 12,
+        "compartmentMaxShapeChangeMm": 7.3402347914069495,
+        "compartmentMaxCenterShiftMm": 4.258135025400907,
+        "compartmentMaxAreaResidual": 1.4733988695780909e-08,
+        "compartmentFinalVolumeRelativeError": 0.0002343778461751933,
+        "compartmentStationTags": "[[-61.094,\"accepted\"],[-60,\"accepted\"],[-48,\"accepted\"],[-42.205,\"accepted\"],[-36,\"accepted\"],[-24,\"accepted\"],[-12,\"accepted\"],[0,\"accepted\"],[10.165,\"accepted\"],[12,\"accepted\"],[19.543,\"accepted\"],[24,\"accepted\"],[26.069,\"accepted\"],[30.01,\"accepted\"],[31.165,\"accepted\"],[32.4,\"accepted\"],[36,\"accepted\"],[48,\"neighbor-center\"],[60,\"neighbor-center\"],[72,\"source-shape-change\"],[84,\"area\"],[96,\"area\"],[100.087,\"area\"],[101.938,\"source-shape-change\"],[108,\"area\"],[120,\"source-shape-change\"],[124.883,\"area\"],[132,\"area\"],[144,\"source-shape-change\"],[156,\"accepted\"],[168.162,\"accepted\"],[180,\"accepted\"],[191.262,\"accepted\"]]",
+        "tendonRoute": "gastrocnemius branch sharing Achilles",
+        "routeLengthMm": 127.51388745886166,
+        "routeWidthMm": 6.65,
+        "routeDepthMm": 4.236973121503807,
+        "commonAchillesWidthMm": 13.3,
+        "commonAchilles20mmAP": 4.1,
+        "commonAchillesMidAP": 4.236973121503807,
+        "commonAchillesInsertionAP": 3.2252659739019585
+      }
+    },
+    {
+      "id": "left.muscle.gastrocnemius_lateral_head",
+      "targetMl": 114.5292798590761,
+      "actualMl": 114.52891797689423,
+      "reference": {
+        "compartmentStations": 28,
+        "compartmentAccepted": 16,
+        "compartmentRejected": 12,
+        "compartmentMaxShapeChangeMm": 2.082005675524943,
+        "compartmentMaxCenterShiftMm": 4.710412838562822,
+        "compartmentMaxAreaResidual": 2.8493533754669897e-08,
+        "compartmentFinalVolumeRelativeError": 3.1597350678147507e-06,
+        "compartmentStationTags": "[[-42.205,\"accepted\"],[-36,\"accepted\"],[-24,\"accepted\"],[-12,\"accepted\"],[0,\"accepted\"],[10.165,\"accepted\"],[12,\"accepted\"],[19.543,\"accepted\"],[24,\"accepted\"],[26.069,\"accepted\"],[30.01,\"accepted\"],[31.165,\"accepted\"],[32.4,\"accepted\"],[36,\"accepted\"],[48,\"neighbor-center\"],[60,\"neighbor-center\"],[72,\"source-shape-change\"],[84,\"area\"],[96,\"area\"],[100.087,\"area\"],[101.938,\"source-shape-change\"],[108,\"area\"],[120,\"source-shape-change\"],[124.883,\"area\"],[132,\"area\"],[144,\"source-shape-change\"],[156,\"accepted\"],[168.162,\"accepted\"]]",
+        "tendonRoute": "gastrocnemius branch sharing Achilles",
+        "routeLengthMm": 146.6551524251183,
+        "routeWidthMm": 6.65,
+        "routeDepthMm": 4.236973121503807,
+        "commonAchillesWidthMm": 13.3,
+        "commonAchilles20mmAP": 4.1,
+        "commonAchillesMidAP": 4.236973121503807,
+        "commonAchillesInsertionAP": 3.2252659739019585
+      }
+    },
+    {
+      "id": "left.muscle.soleus",
+      "targetMl": 366.05319650675045,
+      "actualMl": 365.93114080969315,
+      "reference": {
+        "compartmentStations": 34,
+        "compartmentAccepted": 21,
+        "compartmentRejected": 13,
+        "compartmentMaxShapeChangeMm": 17.5709166109744,
+        "compartmentMaxCenterShiftMm": 3.527961243946,
+        "compartmentMaxAreaResidual": 2.3123565728866424e-08,
+        "compartmentFinalVolumeRelativeError": 0.0003334370474621373,
+        "compartmentStationTags": "[[19.543,\"accepted\"],[24,\"accepted\"],[26.069,\"accepted\"],[30.01,\"accepted\"],[31.165,\"accepted\"],[32.4,\"accepted\"],[36,\"accepted\"],[48,\"neighbor-center\"],[60,\"neighbor-center\"],[72,\"source-shape-change\"],[84,\"area\"],[96,\"area\"],[100.087,\"area\"],[101.938,\"source-shape-change\"],[108,\"area\"],[120,\"source-shape-change\"],[124.883,\"area\"],[132,\"area\"],[144,\"source-shape-change\"],[156,\"accepted\"],[168.162,\"accepted\"],[180,\"accepted\"],[191.262,\"accepted\"],[204,\"accepted\"],[216,\"accepted\"],[228,\"area\"],[240,\"accepted\"],[252,\"accepted\"],[264,\"accepted\"],[276,\"accepted\"],[288,\"accepted\"],[300,\"accepted\"],[312,\"accepted\"],[313.071,\"accepted\"]]",
+        "tendonRoute": "single shared Achilles",
+        "routeLengthMm": 103.2516912630182,
+        "routeWidthMm": 13.3,
+        "routeDepthMm": 4.236973121503807,
+        "commonAchillesWidthMm": 13.3,
+        "commonAchilles20mmAP": 4.1,
+        "commonAchillesMidAP": 4.236973121503807,
+        "commonAchillesInsertionAP": 3.2252659739019585
+      }
+    },
+    {
+      "id": "left.muscle.tibialis_anterior",
+      "targetMl": 93.61343932079029,
+      "actualMl": 93.43037217479944,
+      "reference": {
+        "compartmentStations": 34,
+        "compartmentAccepted": 21,
+        "compartmentRejected": 13,
+        "compartmentMaxShapeChangeMm": 6.895792164208731,
+        "compartmentMaxCenterShiftMm": 1.8700472598429352,
+        "compartmentMaxAreaResidual": 0.00368052145146347,
+        "compartmentFinalVolumeRelativeError": 0.001955564791968789,
+        "compartmentStationTags": "[[31.165,\"accepted\"],[32.4,\"accepted\"],[36,\"accepted\"],[48,\"neighbor-center\"],[60,\"neighbor-center\"],[72,\"source-shape-change\"],[84,\"area\"],[96,\"area\"],[100.087,\"area\"],[101.938,\"source-shape-change\"],[108,\"area\"],[120,\"source-shape-change\"],[124.883,\"area\"],[132,\"area\"],[144,\"source-shape-change\"],[156,\"accepted\"],[168.162,\"accepted\"],[180,\"accepted\"],[191.262,\"accepted\"],[204,\"accepted\"],[216,\"accepted\"],[228,\"area\"],[240,\"accepted\"],[252,\"accepted\"],[264,\"accepted\"],[276,\"accepted\"],[288,\"accepted\"],[300,\"accepted\"],[312,\"accepted\"],[313.071,\"accepted\"],[324,\"accepted\"],[336.831,\"accepted\"],[341.229,\"accepted\"],[342.288,\"accepted\"]]",
+        "tendonRoute": "anterior tibiotalar / medial cuneiform",
+        "routeLengthMm": 68.13216448642255,
+        "routeWidthMm": 8.2,
+        "routeDepthMm": 2.5
+      }
+    },
+    {
+      "id": "left.muscle.tibialis_posterior",
+      "targetMl": 73.75784651255047,
+      "actualMl": 73.73166505720125,
+      "reference": {
+        "compartmentStations": 35,
+        "compartmentAccepted": 22,
+        "compartmentRejected": 13,
+        "compartmentMaxShapeChangeMm": 3.7451105543587246,
+        "compartmentMaxCenterShiftMm": 1.2168603226044707,
+        "compartmentMaxAreaResidual": 2.4281386457047915e-08,
+        "compartmentFinalVolumeRelativeError": 0.00035496501846432604,
+        "compartmentStationTags": "[[32.4,\"accepted\"],[36,\"accepted\"],[48,\"neighbor-center\"],[60,\"neighbor-center\"],[72,\"source-shape-change\"],[84,\"area\"],[96,\"area\"],[100.087,\"area\"],[101.938,\"source-shape-change\"],[108,\"area\"],[120,\"source-shape-change\"],[124.883,\"area\"],[132,\"area\"],[144,\"source-shape-change\"],[156,\"accepted\"],[168.162,\"accepted\"],[180,\"accepted\"],[191.262,\"accepted\"],[204,\"accepted\"],[216,\"accepted\"],[228,\"area\"],[240,\"accepted\"],[252,\"accepted\"],[264,\"accepted\"],[276,\"accepted\"],[288,\"accepted\"],[300,\"accepted\"],[312,\"accepted\"],[313.071,\"accepted\"],[324,\"accepted\"],[336.831,\"accepted\"],[341.229,\"accepted\"],[342.288,\"accepted\"],[347.433,\"accepted\"],[348.061,\"accepted\"]]",
+        "tendonRoute": "medial retromalleolar / navicular",
+        "routeLengthMm": 78.57789772733062,
+        "routeWidthMm": 8.4,
+        "routeDepthMm": 2.8
+      }
+    },
+    {
+      "id": "left.muscle.fibularis",
+      "targetMl": 96.48118934176536,
+      "actualMl": 96.45984904216401,
+      "reference": {
+        "compartmentStations": 34,
+        "compartmentAccepted": 21,
+        "compartmentRejected": 13,
+        "compartmentMaxShapeChangeMm": 3.654101237345478,
+        "compartmentMaxCenterShiftMm": 3.0207918003611978,
+        "compartmentMaxAreaResidual": 1.8466612017320472e-08,
+        "compartmentFinalVolumeRelativeError": 0.00022118611666110954,
+        "compartmentStationTags": "[[30.01,\"accepted\"],[31.165,\"accepted\"],[32.4,\"accepted\"],[36,\"accepted\"],[48,\"neighbor-center\"],[60,\"neighbor-center\"],[72,\"source-shape-change\"],[84,\"area\"],[96,\"area\"],[100.087,\"area\"],[101.938,\"source-shape-change\"],[108,\"area\"],[120,\"source-shape-change\"],[124.883,\"area\"],[132,\"area\"],[144,\"source-shape-change\"],[156,\"accepted\"],[168.162,\"accepted\"],[180,\"accepted\"],[191.262,\"accepted\"],[204,\"accepted\"],[216,\"accepted\"],[228,\"area\"],[240,\"accepted\"],[252,\"accepted\"],[264,\"accepted\"],[276,\"accepted\"],[288,\"accepted\"],[300,\"accepted\"],[312,\"accepted\"],[313.071,\"accepted\"],[324,\"accepted\"],[336.831,\"accepted\"],[341.229,\"accepted\"]]",
+        "tendonRoute": "lateral retromalleolar / cuboid tunnel / plantar medial cuneiform",
+        "routeLengthMm": 178.4355918833828,
+        "routeWidthMm": 6,
+        "routeDepthMm": 3
+      }
+    },
+    {
+      "id": "left.muscle.phalangeal_extensors",
+      "targetMl": 70.14985883694331,
+      "actualMl": 70.14939333735046,
+      "reference": {
+        "compartmentStations": 34,
+        "compartmentAccepted": 21,
+        "compartmentRejected": 13,
+        "compartmentMaxShapeChangeMm": 1.8030710691453402,
+        "compartmentMaxCenterShiftMm": 1.512474837348174,
+        "compartmentMaxAreaResidual": 1.729414045303912e-08,
+        "compartmentFinalVolumeRelativeError": 6.6357880196266095e-06,
+        "compartmentStationTags": "[[26.069,\"accepted\"],[30.01,\"accepted\"],[31.165,\"accepted\"],[32.4,\"accepted\"],[36,\"accepted\"],[48,\"neighbor-center\"],[60,\"neighbor-center\"],[72,\"source-shape-change\"],[84,\"area\"],[96,\"area\"],[100.087,\"area\"],[101.938,\"source-shape-change\"],[108,\"area\"],[120,\"source-shape-change\"],[124.883,\"area\"],[132,\"area\"],[144,\"source-shape-change\"],[156,\"accepted\"],[168.162,\"accepted\"],[180,\"accepted\"],[191.262,\"accepted\"],[204,\"accepted\"],[216,\"accepted\"],[228,\"area\"],[240,\"accepted\"],[252,\"accepted\"],[264,\"accepted\"],[276,\"accepted\"],[288,\"accepted\"],[300,\"accepted\"],[312,\"accepted\"],[313.071,\"accepted\"],[324,\"accepted\"],[336.831,\"accepted\"]]",
+        "tendonRoute": "anterior extensor / dorsal toe",
+        "routeLengthMm": 226.4407369786636,
+        "routeWidthMm": 4.7,
+        "routeDepthMm": 2.5
+      }
+    },
+    {
+      "id": "left.muscle.flexor_digitorum_longus",
+      "targetMl": 17.942084364993875,
+      "actualMl": 17.939016466758233,
+      "reference": {
+        "compartmentStations": 26,
+        "compartmentAccepted": 19,
+        "compartmentRejected": 7,
+        "compartmentMaxShapeChangeMm": 1.0601435701587505,
+        "compartmentMaxCenterShiftMm": 1.1217905585567338,
+        "compartmentMaxAreaResidual": 1.1822451073673079e-07,
+        "compartmentFinalVolumeRelativeError": 0.0001709889538602516,
+        "compartmentStationTags": "[[101.938,\"source-shape-change\"],[108,\"area\"],[120,\"source-shape-change\"],[124.883,\"area\"],[132,\"area\"],[144,\"source-shape-change\"],[156,\"accepted\"],[168.162,\"accepted\"],[180,\"accepted\"],[191.262,\"accepted\"],[204,\"accepted\"],[216,\"accepted\"],[228,\"area\"],[240,\"accepted\"],[252,\"accepted\"],[264,\"accepted\"],[276,\"accepted\"],[288,\"accepted\"],[300,\"accepted\"],[312,\"accepted\"],[313.071,\"accepted\"],[324,\"accepted\"],[336.831,\"accepted\"],[341.229,\"accepted\"],[342.288,\"accepted\"],[347.433,\"accepted\"]]",
+        "tendonRoute": "medial retromalleolar / plantar digit II",
+        "routeLengthMm": 247.22264637827115,
+        "routeWidthMm": 4.7,
+        "routeDepthMm": 3.8
+      }
+    },
+    {
+      "id": "left.muscle.flexor_hallucis_longus",
+      "targetMl": 51.62196383026346,
+      "actualMl": 51.615988785380495,
+      "reference": {
+        "compartmentStations": 25,
+        "compartmentAccepted": 21,
+        "compartmentRejected": 4,
+        "compartmentMaxShapeChangeMm": 1.6257879247731344,
+        "compartmentMaxCenterShiftMm": 2.9061214518599066,
+        "compartmentMaxAreaResidual": 1.4818029248075959e-08,
+        "compartmentFinalVolumeRelativeError": 0.00011574617545762056,
+        "compartmentStationTags": "[[124.883,\"area\"],[132,\"area\"],[144,\"source-shape-change\"],[156,\"accepted\"],[168.162,\"accepted\"],[180,\"accepted\"],[191.262,\"accepted\"],[204,\"accepted\"],[216,\"accepted\"],[228,\"area\"],[240,\"accepted\"],[252,\"accepted\"],[264,\"accepted\"],[276,\"accepted\"],[288,\"accepted\"],[300,\"accepted\"],[312,\"accepted\"],[313.071,\"accepted\"],[324,\"accepted\"],[336.831,\"accepted\"],[341.229,\"accepted\"],[342.288,\"accepted\"],[347.433,\"accepted\"],[348.061,\"accepted\"],[355.251,\"accepted\"]]",
+        "tendonRoute": "posteromedial flexor hallucis / plantar hallux",
+        "routeLengthMm": 255.75648751672367,
+        "routeWidthMm": 5.1,
+        "routeDepthMm": 3.8
+      }
+    },
+    {
+      "id": "left.muscle.popliteus",
+      "targetMl": 11.172009234233352,
+      "actualMl": 11.149729795784086,
+      "reference": {
+        "compartmentStations": 15,
+        "compartmentAccepted": 9,
+        "compartmentRejected": 6,
+        "compartmentMaxShapeChangeMm": 4.947939482560429,
+        "compartmentMaxCenterShiftMm": 1.373072130440071,
+        "compartmentMaxAreaResidual": 1.530171245267553e-08,
+        "compartmentFinalVolumeRelativeError": 0.0019942194803237445,
+        "compartmentStationTags": "[[10.165,\"accepted\"],[12,\"accepted\"],[19.543,\"accepted\"],[24,\"accepted\"],[26.069,\"accepted\"],[30.01,\"accepted\"],[31.165,\"accepted\"],[32.4,\"accepted\"],[36,\"accepted\"],[48,\"neighbor-center\"],[60,\"neighbor-center\"],[72,\"source-shape-change\"],[84,\"area\"],[96,\"area\"],[100.087,\"area\"]]"
+      }
+    }
+  ],
+  "maxVolumeRelativeError": 0.0029616143863325783,
+  "selectedPairContacts": {
+    "left.muscle.vastus_lateralis / left.muscle.vastus_intermedius": {
+      "tested": 160,
+      "penetratingGT0.1mm": 0,
+      "worstDepthMm": 0
+    },
+    "left.muscle.vastus_lateralis / left.femur": {
+      "tested": 160,
+      "penetratingGT0.1mm": 0,
+      "worstDepthMm": 0
+    },
+    "left.muscle.vastus_intermedius / left.femur": {
+      "tested": 160,
+      "penetratingGT0.1mm": 0,
+      "worstDepthMm": 0
+    }
+  },
+  "aggregateContacts": {
+    "sexProfile": "female",
+    "model": "candidate",
+    "result": {
+      "muscle-bone": {
+        "overlappingAABBPairs": 57,
+        "testedProbes": 7024,
+        "penetratingProbesGT0.1mm": 94,
+        "pairsWithHits": 14,
+        "worst": [
+          {
+            "a": "left.osCoxae",
+            "b": "left.muscle.psoas_major",
+            "penetratingProbes": 18,
+            "depthMm": 7.83919344316452
+          },
+          {
+            "a": "left.osCoxae",
+            "b": "left.muscle.iliacus",
+            "penetratingProbes": 30,
+            "depthMm": 7.243631396451404
+          },
+          {
+            "a": "left.femur",
+            "b": "left.muscle.iliacus",
+            "penetratingProbes": 10,
+            "depthMm": 4.665150491531472
+          },
+          {
+            "a": "left.fibula",
+            "b": "left.muscle.phalangeal_extensors",
+            "penetratingProbes": 1,
+            "depthMm": 3.3255349216227468
+          },
+          {
+            "a": "left.osCoxae",
+            "b": "left.muscle.pectineus",
+            "penetratingProbes": 3,
+            "depthMm": 3.0465816734725766
+          },
+          {
+            "a": "left.osCoxae",
+            "b": "left.muscle.adductor_magnus",
+            "penetratingProbes": 8,
+            "depthMm": 2.914343900989358
+          },
+          {
+            "a": "left.femur",
+            "b": "left.muscle.gluteus_minimus",
+            "penetratingProbes": 8,
+            "depthMm": 1.242185197773378
+          },
+          {
+            "a": "left.osCoxae",
+            "b": "left.muscle.gluteus_minimus",
+            "penetratingProbes": 3,
+            "depthMm": 0.8500898789020523
+          },
+          {
+            "a": "left.tibia",
+            "b": "left.muscle.tibialis_posterior",
+            "penetratingProbes": 4,
+            "depthMm": 0.6117528781057878
+          },
+          {
+            "a": "left.femur",
+            "b": "left.muscle.gastrocnemius_medial_head",
+            "penetratingProbes": 3,
+            "depthMm": 0.513157309425321
+          },
+          {
+            "a": "left.tibia",
+            "b": "left.muscle.gastrocnemius_medial_head",
+            "penetratingProbes": 3,
+            "depthMm": 0.48030787381769646
+          },
+          {
+            "a": "left.fibula",
+            "b": "left.muscle.fibularis",
+            "penetratingProbes": 1,
+            "depthMm": 0.22928600389682838
+          }
+        ]
+      },
+      "muscle-muscle": {
+        "overlappingAABBPairs": 148,
+        "testedProbes": 15696,
+        "penetratingProbesGT0.1mm": 1272,
+        "pairsWithHits": 49,
+        "worst": [
+          {
+            "a": "left.muscle.iliacus",
+            "b": "left.muscle.psoas_major",
+            "penetratingProbes": 63,
+            "depthMm": 13.9297120279383
+          },
+          {
+            "a": "left.muscle.gluteus_maximus",
+            "b": "left.muscle.vastus_lateralis",
+            "penetratingProbes": 34,
+            "depthMm": 11.122773502918855
+          },
+          {
+            "a": "left.muscle.vastus_intermedius",
+            "b": "left.muscle.biceps_femoris_short_head",
+            "penetratingProbes": 52,
+            "depthMm": 11.023677604236656
+          },
+          {
+            "a": "left.muscle.adductor_magnus",
+            "b": "left.muscle.gracilis",
+            "penetratingProbes": 41,
+            "depthMm": 10.911410747717394
+          },
+          {
+            "a": "left.muscle.semimembranosus",
+            "b": "left.muscle.gastrocnemius_medial_head",
+            "penetratingProbes": 78,
+            "depthMm": 10.425373070337875
+          },
+          {
+            "a": "left.muscle.rectus_femoris",
+            "b": "left.muscle.vastus_intermedius",
+            "penetratingProbes": 22,
+            "depthMm": 10.276306984329512
+          },
+          {
+            "a": "left.muscle.gluteus_maximus",
+            "b": "left.muscle.vastus_intermedius",
+            "penetratingProbes": 39,
+            "depthMm": 9.93554008400707
+          },
+          {
+            "a": "left.muscle.tensor_fasciae_latae",
+            "b": "left.muscle.vastus_lateralis",
+            "penetratingProbes": 58,
+            "depthMm": 9.742951643682362
+          },
+          {
+            "a": "left.muscle.vastus_lateralis",
+            "b": "left.muscle.biceps_femoris_short_head",
+            "penetratingProbes": 52,
+            "depthMm": 9.428063741493764
+          },
+          {
+            "a": "left.muscle.vastus_intermedius",
+            "b": "left.muscle.vastus_medialis",
+            "penetratingProbes": 19,
+            "depthMm": 8.68847102372138
+          },
+          {
+            "a": "left.muscle.adductor_magnus",
+            "b": "left.muscle.semitendinosus",
+            "penetratingProbes": 38,
+            "depthMm": 7.712755722845473
+          },
+          {
+            "a": "left.muscle.fibularis",
+            "b": "left.muscle.phalangeal_extensors",
+            "penetratingProbes": 27,
+            "depthMm": 7.5241292576663765
+          }
+        ]
+      }
+    }
+  },
+  "elapsedSolveSeconds": 112.754,
+  "elapsedContactSeconds": 30.095
+}
