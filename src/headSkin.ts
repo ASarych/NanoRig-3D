@@ -2,6 +2,7 @@
 // separately measured cutis/SAT, and licensed numeric atlas sections.
 import type {AnatomyRig,Vec3} from './anatomy.ts';
 import {HEAD_SKIN_SOURCE} from './headAnatomyFit.ts';
+import {faceRelief} from './faceSurface.ts';
 import {solveSkinRings,type RingConstraint,type SurfaceRingResult} from './skinSurfaceFit.ts';
 
 const N=64,TAU=2*Math.PI;
@@ -252,48 +253,142 @@ function solveHead(r:AnatomyRig,raw:HeadSupportSampler,bone:(x:number,y:number,z
  return {rows,sourceCorticalRays,actualCorticalRays,outerTopY:top+5,maxSupportResidualMm:Math.max(...result.map(q=>q.maxSupportResidualMm)),nominalSkinRangeMm:[Math.min(...allSkin),Math.max(...allSkin)]};
 }
 export function headSkinReference(r:AnatomyRig,raw:HeadSupportSampler,bone:(x:number,y:number,z:number)=>number,points:()=>Vec3[]){
- let v=cache.get(r);if(!v){v=solveHead(r,raw,bone,points());cache.set(r,v);}return v;
-}
-function monotone(a:number,b:number){return a*b<=0?0:2*a*b/(a+b);}
-function cubic(a:number,b:number,da:number,db:number,t:number){
- return (2*t**3-3*t*t+1)*a+(t**3-2*t*t+t)*da+(-2*t**3+3*t*t)*b+(t**3-t*t)*db;
-}
-function smoothAngle(arr:number[],theta:number){
- const u=((theta%TAU+TAU)%TAU)*N/TAU,i=Math.floor(u),j=(i+1)%N,t=u-i,a=arr[i],b=arr[j],d=b-a;
- return cubic(a,b,monotone(a-arr[(i+N-1)%N],d),monotone(d,arr[(j+1)%N]-b),t);
-}
-function membraneCoordinates(ref:HeadSkinReference,x:number,y:number,z:number){
- const q=ref.rows;let lo=0,hi=q.length-1;while(hi-lo>1){const i=(lo+hi)>>1;if(q[i].y<y)lo=i;else hi=i;}
- const a=q[lo],b=q[hi],dy=Math.max(.01,b.y-a.y),t=clamp((y-a.y)/dy,0,1),p=q[Math.max(0,lo-1)],n=q[Math.min(q.length-1,hi+1)],d=(b.z-a.z)/dy,
-  za=lo===0?d:monotone((a.z-p.z)/Math.max(.01,a.y-p.y),d),zb=hi===q.length-1?d:monotone(d,(n.z-b.z)/Math.max(.01,n.y-b.y)),
-  cz=cubic(a.z,b.z,dy*za,dy*zb,t),u=Math.hypot(x,z-cz),theta=Math.atan2(z-cz,x);
- const radial=(key:'skin'|'fat'|'inner')=>{
-  const A=smoothAngle(a[key],theta),B=smoothAngle(b[key],theta),d=(B-A)/dy,p=q[Math.max(0,lo-1)],n=q[Math.min(q.length-1,hi+1)],
-   da=lo===0?d:monotone((A-smoothAngle(p[key],theta))/Math.max(.01,a.y-p.y),d),db=hi===q.length-1?d:monotone(d,(smoothAngle(n[key],theta)-B)/Math.max(.01,n.y-b.y));
-  return cubic(A,B,dy*da,dy*db,t);
- };
- return {radial,u,cz,theta,axis:Math.max(q[0].y-y,y-q.at(-1)!.y)};
-}
-function exactGlobeRadialSupport(r:AnatomyRig,y:number,cz:number,theta:number,base:number){
- const o=r.orbit,c=r.profile.cranialScale,dy=y-o.y,R=o.radius+.85*c+(r.params.sexProfile==='male'?.85:.75)+mix(.68+.57,.74+.91,ss((dy+2)/4)),pad=4*c;
- if(Math.abs(dy)>=R+pad)return base;
- const rr=Math.max(0,R*R-dy*dy),section=Math.sqrt(rr),A=Math.cos(theta),B=Math.sin(theta),wy=ss((R+pad-Math.abs(dy))/pad);let out=base;
- for(const side of [-1,1]){
-  const ox=side*o.separation/2,oz=o.z-cz,t=ox*A+oz*B,p=Math.abs(ox*B-oz*A);
-  if(p>section+pad||t<=0)continue;
-  const q=t+Math.sqrt(Math.max(0,rr-p*p)),w=wy*ss((section+pad-p)/pad);
-  // All genuinely intersecting rays have exact full support. The
-  // continuous local transition outside the spherical tangent avoids
-  // a false crease or discontinuity in the brow/cheek membrane.
-  out=Math.max(out,base+Math.max(0,q-base)*w);
+ let v=cache.get(r);
+ if(!v){
+  const q=points();v=solveHead(r,raw,bone,q);
+  fitPads(v,r,q,bone);cache.set(r,v);
  }
- return out;
+ return v;
+}
+// Fit the support envelope in world coordinates. Ring centres drift near the
+// chin, so smoothing only the local radii creates transverse ledges.
+type Control={z:number;skin:number[];cutis:number[];sat:number[]};
+const contours=new WeakMap<HeadSkinReference,Control[]>();
+function controls(ref:HeadSkinReference) {
+ const hit=contours.get(ref);if(hit)return hit;
+ const rows=ref.rows,n=rows.length;
+ const at=(i:number)=>clamp(i,0,n-1);
+ const curve=rows.map((q,i)=>{
+  let z=0,w=0;
+  for(let k=-6;k<=6;k++){const a=gauss(k,3.6);z+=a*rows[at(i+k)].z;w+=a;}
+  return {z:z/w,skin:q.skin.slice(),cutis:q.skin.map((s,j)=>s-q.fat[j]),sat:q.fat.map((s,j)=>s-q.inner[j])};
+ });
+ const min=rows.map((q,i)=>q.support.map((x,j)=>x+q.normalSkin[j]+.36+(q.z-curve[i].z)*sin[j]));
+ for(let i=0;i<n;i++)for(let j=0;j<N;j++)curve[i].skin[j]+=(rows[i].z-curve[i].z)*sin[j];
+ // An obstacle-constrained low pass. Keep actual muscle and bone support,
+ // then reconstruct the small features in the individual's landmark frame.
+ for(let pass=0;pass<21;pass++){
+  const prev=curve.map(q=>q.skin.slice());
+  for(let i=1;i<n-1;i++)for(let j=0;j<N;j++){
+   const z=curve[i-1].z+curve[i+1].z-2*curve[i].z;
+   const v=.40*prev[i][j]+.24*(prev[i-1][j]+prev[i+1][j]+z*sin[j])+
+     .06*(prev[i][(j+1)%N]+prev[i][(j+N-1)%N]);
+   curve[i].skin[j]=Math.max(min[i][j],v);
+  }
+ }
+ // Diffuse the compensation for a hard support point around that point.
+ // This avoids reproducing a single sampled ray as a ridge in the skin.
+ for(let pass=0;pass<8;pass++){
+  const prev=curve.map(q=>q.skin.slice());
+  for(let i=1;i<n-1;i++)for(let j=0;j<N;j++){
+   const a=(j+N-1)%N,b=(j+1)%N;
+   const disp=curve[i-1].z+curve[i+1].z-2*curve[i].z;
+   curve[i].skin[j]=.36*prev[i][j]+.2*(prev[i-1][j]+prev[i+1][j]+disp*sin[j])+.12*(prev[i][a]+prev[i][b]);
+  }
+ }
+ const allowance=curve.map(()=>new Float64Array(N));
+ for(let i=0;i<n;i++)for(let j=0;j<N;j++){
+  const h=min[i][j]-curve[i].skin[j];if(h<=0)continue;
+  for(let k=-10;k<=10;k++)for(let t=-5;t<=5;t++){
+   const row=allowance[at(i+k)],slot=(j+t+N)%N;
+   row[slot]=Math.max(row[slot],h*gauss(k,5.8)*gauss(t,2.8));
+  }
+ }
+ for(let i=0;i<n;i++)for(let j=0;j<N;j++)curve[i].skin[j]+=allowance[i][j];
+ // At a round pole the squared section radius approaches zero linearly.
+ const k=n-10;
+ for(let i=k+1;i<n;i++){
+  const t=(i-k)/(n-1-k);
+  for(let j=0;j<N;j++)curve[i].skin[j]=mix(curve[i].skin[j],curve[k].skin[j]*Math.sqrt(1-t),ss(t*1.6));
+  curve[i].z=mix(curve[i].z,curve[k].z,ss(t*1.6));
+ }
+ contours.set(ref,curve);return curve;
+}
+
+// Tensor cubic B-splines avoid the flat spots of a slope limiter at each
+// reversal. Periodic angular neighbours keep the seam continuous.
+function spline(a:number,b:number,c:number,d:number,t:number) {
+ return (a+4*b+c+t*(3*(c-a)+t*(3*(a-2*b+c)+t*(3*(b-c)+d-a))))/6;
+}
+function around(v:number[],j:number,t:number) {
+ return spline(v[(j+N-1)%N],v[j],v[(j+1)%N],v[(j+2)%N],t);
+}
+// Fit only positive clearances of the actual generated tissue points.
+// The small displacement lattice is rebuilt per head and never serialized.
+const pads=new WeakMap<HeadSkinReference,Float32Array>();
+const cols=65,rowsY=69,pitch=3;
+function fitPads(ref:HeadSkinReference,r:AnatomyRig,points:Vec3[],bone:(x:number,y:number,z:number)=>number) {
+ const a=new Float32Array(cols*rowsY);
+ function support(x:number,y:number,z:number,room:number){
+  if(z<28*r.sz || y< -128*r.sy || y>36*r.sy)return;
+  const v=membrane(ref,x,y,z,r).skin+room*r.profile.cranialScale;
+  if(v<=0)return;
+  const u=x/pitch+32,b=y/pitch+48;
+  const width=Math.abs(x)<10?2.8:5.8;
+  for(let i=Math.max(0,Math.floor(u)-10);i<=Math.min(cols-1,u+10);i++){
+   const h=v*gauss(i-u,width);
+   for(let j=Math.max(0,Math.floor(b)-10);j<=Math.min(rowsY-1,b+10);j++){
+    const k=j*cols+i;
+    a[k]=Math.max(a[k],h*gauss(j-b,width*.91));
+   }
+  }
+ }
+ for(const [x,y,z] of points)support(x,y,z,1.38);
+ // A narrow orbital wall can sit between two of the 64 section rays.
+ const o=r.orbit;
+ for(const side of [-1,1])for(let y=o.y-22*r.sy;y<o.y+21*r.sy;y+=2.4){
+  for(let d=o.width*.34;d<o.width*.84;d+=2.2){
+   const x=side*(o.separation*.5+d);
+   for(let z=o.z+18;z>o.z-27;z-=2){
+    const v=bone(x,y,z);
+    if(v<=.45){support(x,y,z,2.65);break;}
+   }
+  }
+ }
+ pads.set(ref,a);
+}
+function tissuePad(ref:HeadSkinReference,x:number,y:number,z:number) {
+ const a=pads.get(ref);if(!a||z<12)return 0;
+ const u=x/pitch+32,v=y/pitch+48,i=Math.floor(u),j=Math.floor(v);
+ if(i<1||i>=cols-2||j<1||j>=rowsY-2)return 0;
+ const at=(k:number)=>spline(a[k-1],a[k],a[k+1],a[k+2],u-i);
+ const k=cols*j+i;
+ return spline(at(k-cols),at(k),at(k+cols),at(k+2*cols),v-j)*ss((z-12)/18);
+}
+
+function membrane(ref:HeadSkinReference,x:number,y:number,z:number,r?:AnatomyRig,layers=false) {
+ const v=controls(ref),n=v.length,first=ref.rows[0].y,last=ref.outerTopY;
+ const u=clamp((y-first)*(n-1)/(last-first),0,n-1),i=Math.min(n-2,Math.floor(u)),t=u-i;
+ const a=v[Math.max(0,i-1)],b=v[i],c=v[i+1],d=v[Math.min(n-1,i+2)];
+ const cz=spline(a.z,b.z,c.z,d.z,t),dz=z-cz,rad=Math.sqrt(x*x+dz*dz);
+ const theta=((Math.atan2(dz,x)+TAU)*N/TAU)%N,j=Math.floor(theta),s=theta-j;
+ const sample=(k:keyof Pick<Control,'skin'|'cutis'|'sat'>)=>
+  spline(around(a[k],j,s),around(b[k],j,s),around(c[k],j,s),around(d[k],j,s),t);
+ let base=rad-sample('skin');
+ if(i>=n-6){
+  const cap=around(v[n-6].skin,j,s),height=last-ref.rows[n-6].y;
+  const pole=(rad*rad/(cap*cap)-((last-y)/height))*height;
+  base=mix(base,pole,ss((u-n+6)/2));
+ }
+ base=Math.max(base,first-y);
+ const skin=r?faceRelief(r,x,y,z,base)-tissuePad(ref,x,y,z):base;
+ if(!layers)return {skin,fat:0,cutis:0};
+ const deep=skin+sample('cutis');
+ return {skin,fat:Math.max(deep,-deep-sample('sat'),first-y,y-last),cutis:Math.max(skin,-deep)};
 }
 export function headMembraneSkinField(ref:HeadSkinReference,x:number,y:number,z:number,r?:AnatomyRig){
- const q=membraneCoordinates(ref,x,y,z),base=q.radial('skin'),outer=r?exactGlobeRadialSupport(r,y,q.cz,q.theta,base):base;
- return Math.max(q.u-outer,q.axis);
+ return membrane(ref,x,y,z,r).skin;
 }
 export function headMembraneFields(ref:HeadSkinReference,x:number,y:number,z:number,r?:AnatomyRig){
- const {radial,u,axis,cz,theta}=membraneCoordinates(ref,x,y,z),o=radial('skin'),outer=r?exactGlobeRadialSupport(r,y,cz,theta,o):o,deep=radial('fat'),fascia=radial('inner');
- return {skin:Math.max(u-outer,axis),fat:Math.max(u-deep,fascia-u,axis),cutis:Math.max(u-outer,deep-u,axis)};
+ return membrane(ref,x,y,z,r,true);
 }

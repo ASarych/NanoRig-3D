@@ -164,11 +164,19 @@ test('lid margins meet without crossing and rest jaw opening is never applied tw
       let y=xyz[i*3+1];
       for(let t=i*4;t<i*4+4;t++){
         const j=b.skinIndex[t];
-        y+=b.skinWeight[t]*(motion[j].localMm[1]-b.joints[j].restMm[1]);
+        // Apply the inverse bind and the lid's hinge, as the GLB player does.
+        const rest=b.joints[j].restMm,[s,qy,qz,c]=motion[j].rotation;
+        near(qy,0);near(qz,0);
+        const dy=xyz[i*3+1]-rest[1],dz=xyz[i*3+2]-rest[2];
+        y+=b.skinWeight[t]*(motion[j].localMm[1]-rest[1]-2*s*(s*dy+c*dz));
       }
       return y;
     };
-    for(let i=0;i<xyz.length/3;i+=2) near(posedY(i),posedY(i+1),.0001);
+    for(let i=0;i<xyz.length/3;i+=2) {
+      const stop=o.y+orbitAperture(xyz[3*i]-o.separation/2,o,1,'male')[0];
+      near(posedY(i),posedY(i+1),.0001);
+      near(posedY(i),stop,.0001);
+    }
   }
   r.params.jawOpen=1;
   const rest=faceRest(r);

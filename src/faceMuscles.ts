@@ -27,13 +27,19 @@ export function faceMuscleReference(r:AnatomyRig,cortex?:Cortex){
  type RawRay=readonly [number,number|null,...number[]];
  type RawRow=readonly [number,number,readonly RawRay[]];
  const src=FACE_MUSCLE_SOURCE.targets as unknown as Record<Name,readonly RawRow[]>,muscles:Muscle[]=[];
+ // The axial registration already follows menton. Also register the
+ // depth of the mobile lower rows before testing cortical clearance.
+ const dy=m.pogonion[1]+28*r.sy,dz=m.pogonion[2]+8*r.sz,angle=r.jawAngleRad;
+ const travel=dz*(1-Math.cos(angle))+dy*Math.sin(angle);
  for(const name of SOURCE_EXPRESSION_MUSCLES){
+  const moving=name==='Mentalis'||name==='Orbicularis oris'||name==='Depressor anguli oris';
   let amin=Infinity,amax=-Infinity;
   const rows:Row[]=src[name].map(q=>{
    const yy=map(q[0],sy,y),z=-22*r.sz+(q[1]-V3.v3VaultAPCenter)*zScale,rays:(readonly number[]|null)[]=Array(N).fill(null),sourceCortex:(number|null)[]=Array(N).fill(null),near=new Int16Array(N).fill(-1);
    for(const t of q[2]){rays[t[0]]=t.slice(2) as number[];sourceCortex[t[0]]=t[1];amin=Math.min(amin,t[0]);amax=Math.max(amax,t[0]);}
    for(let j=0;j<N;j++)if(rays[j])near[j]=j;else for(let k=1;k<N;k++){if(j-k>=0&&rays[j-k]){near[j]=j-k;break;}if(j+k<N&&rays[j+k]){near[j]=j+k;break;}}
-   return {y:yy,z,xScale:clamp(xScale(q[0]),.65,1.4),rays,sourceCortex,near,shift:Array(N).fill(0)};
+   const align=moving?clamp((m.prosthion[1]+3*r.sy-yy)/Math.max(1,m.prosthion[1]-m.pogonion[1]),0,1):0;
+   return {y:yy,z:z+travel*align,xScale:clamp(xScale(q[0]),.65,1.4),rays,sourceCortex,near,shift:Array(N).fill(0)};
   });
   // Preserve each measured interval thickness. If the independently
   // regenerated skull differs from the donor, solve the least outward

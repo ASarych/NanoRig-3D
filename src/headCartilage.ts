@@ -62,31 +62,34 @@ function plateField(p:Plate,x:number,y:number,z:number){
  if(bound>9)return bound;
  return Math.max(bound,Math.abs(x-midAt(p,y,z))/gradient(p,y,z)-p.thickness(y,z)/2);
 }
-function earDomain(e:Ear,y:number,z:number){const q=(y-e.center[1])/e.ha,w=(z-e.center[2])/e.hw;return {q,w,r:Math.hypot(q,w)};}
+function earDomain(e:Ear,y:number,z:number){const q=(y-e.center[1])/e.ha,w=(z-e.center[2])/e.hw+.22*q;return {q,w,r:Math.hypot(q,w)};}
 function earCenterX(e:Ear,y:number,z:number){
- const {q,w,r}=earDomain(e,y,z),lift=clamp((.50-.58*w+.18*q),0,1);
- // Curved conchal sheet with a lifted outer helix. These dimensionless
- // curvature priors are not individual measured fold shapes.
- const rim=Math.exp(-sq((r-.84)/.16)),concha=Math.exp(-sq((q+.05)/.38)-sq((w+.10)/.44));
- return e.side*(e.rootX+e.projection*clamp(lift+.17*rim-.19*concha,0,1));
+ const {q,w,r}=earDomain(e,y,z),lift=.49-.45*w+.14*q;
+ // Helix, antihelix, concha and tragus share the cartilage frame.
+ const rim=Math.exp(-sq((r-.84)/.18)),concha=Math.exp(-sq((q+.12)/.33)-sq((w-.12)/.39));
+ const fold=Math.exp(-sq((r-.51)/.15)-sq((w+.29)/.48)),tragus=Math.exp(-sq((w-.49)/.20)-sq((q+.15)/.23));
+ return e.side*(e.rootX+e.projection*(lift+.18*rim-.16*concha+.13*fold+.13*tragus));
 }
 function earGradient(e:Ear,y:number,z:number){const h=.25;return Math.hypot(1,(earCenterX(e,y+h,z)-earCenterX(e,y-h,z))/(2*h),(earCenterX(e,y,z+h)-earCenterX(e,y,z-h))/(2*h));}
 function earField(e:Ear,x:number,y:number,z:number,outer:boolean){
- const {q,r}=earDomain(e,y,z),ap=earCenterX(e,y,z),bound=Math.max((r-1)*e.hw,(-1+e.lobeH/e.ha-q)*e.ha);
- // The separate lobe and root must be evaluated even below/outside
- // the cartilage sheet's natural boundary; never discard them with its
- // early-out gate.
- const far=bound>8||Math.abs(x-ap)>10;
- if(far&&!outer)return Math.max(bound,Math.abs(x-ap)-4);
- // 47 healthy auricles, ultrasound: cartilage .6, subcutis .6, cutis .8 mm.
- const d=far?Math.max(bound,Math.abs(x-ap)-4):Math.abs(x-ap)/earGradient(e,y,z)-(outer?1.7:.3);
- let s=Math.max(bound-(outer?1.4:0),d);
- if(outer){
-  const ly=e.center[1]-e.ha+e.lobeH*.5,lz=e.center[2]+e.hw*.10;
-  const lc:Vec3=[earCenterX(e,ly,lz),ly,lz];s=smin(s,ellipse(x,y,z,lc,[2.6,e.lobeH*.5,e.lobeW*.5]),2.2);
-  // Medial tragal/root fold joins the measured ear shell to the scalp.
-  const rc:Vec3=[e.side*(e.rootX-1),e.center[1]-1,e.center[2]+e.hw*.50];
-  s=smin(s,ellipse(x,y,z,rc,[5.2,e.ha*.53,e.hw*.24]),2.2);
+ const {q,w,r}=earDomain(e,y,z),ap=earCenterX(e,y,z),offset=e.side*(x-ap);
+ const lower=clamp((-q-.36)/.51,0,1);
+ // The cartilage ends above the lobe. Skin continues around the rim.
+ const bound=outer?(Math.hypot(q,w*(1+.24*lower))-1)*e.hw:
+    Math.max((r-1)*e.hw,(-1+e.lobeH/e.ha-q)*e.ha);
+ if(!outer){
+  if(bound>8||Math.abs(offset)>10)return Math.max(bound,Math.abs(offset)-4);
+  return Math.max(bound,Math.abs(offset)/earGradient(e,y,z)-.3);
+ }
+ // Grow the medial side into the scalp under the concha. The groove
+ // behind the helix gets shallower towards the lower attachment.
+ const u=clamp((w+.83-.20*q)/.89,0,1),join=u*u*(3-2*u);
+ const flank=Math.max(offset-2.28,-offset-2.58-join*Math.max(0,ap*e.side-e.rootX+7));
+ let s=-smin(1.4-bound,-flank*.78,1.8);
+ if(q<.36){
+  const ly=e.center[1]-e.ha+e.lobeH*.5,lz=e.center[2]+e.hw*.2;
+  const lc:Vec3=[earCenterX(e,ly,lz),ly,lz];
+  s=smin(s,ellipse(x,y,z,lc,[4.8,e.lobeH*.55,e.lobeW*.51]),3.65);
  }
  return s;
 }
@@ -125,7 +128,7 @@ export function buildHeadCartilage(r:AnatomyRig){
   const ny=35,nz=25,rows:Vec3[][]=[],thick:number[][]=[];
   const ymin=e.center[1]-e.ha+e.lobeH,ymax=e.center[1]+e.ha-.15;
   for(let i=0;i<ny;i++){const y=mix(ymin,ymax,i/(ny-1)),q=(y-e.center[1])/e.ha,w=e.hw*Math.sqrt(Math.max(.0001,1-q*q)),row:Vec3[]=[],t:number[]=[];
-   for(let j=0;j<nz;j++){const z=e.center[2]+w*(2*j/(nz-1)-1);row.push([earCenterX(e,y,z),y,z]);t.push(.6*earGradient(e,y,z));}
+   for(let j=0;j<nz;j++){const z=e.center[2]-.22*q*e.hw+w*(2*j/(nz-1)-1);row.push([earCenterX(e,y,z),y,z]);t.push(.6*earGradient(e,y,z));}
    rows.push(row);thick.push(t);}
   out.push({id:e.side===1?'auricle.left':'auricle.right',mesh:closedPanel(rows,thick)});
  }return out;

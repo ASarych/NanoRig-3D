@@ -1,4 +1,5 @@
-import {orbitAperture} from './faceRig.ts';
+import {faceOpenings,faceTint,oralRecess} from './faceSurface.ts';
+import {lipSection,orbitAperture} from './faceRig.ts';
 import {regionalMuscularity} from './bodyComposition.ts';
 import {solveBodyInverse,effectiveBodyParameters,inverseOsteometricTargets,refinePhysicalAxes,recordFinalSkeletalCalibration,type PhysicalAxes,type BodyInverseReceipt} from './bodyInverse.ts';
 import {faceMuscleField,faceMuscleSupportPoints} from './faceMuscles.ts';
@@ -269,6 +270,7 @@ export interface AnatomyQAReport {
   boundaryEdges: number;
   nonManifoldEdges: number;
   minGlobeClearanceMm: number;
+  eulerCharacteristic: number;
   bounds: { min: Vec3; max: Vec3 };
   warnings: string[];
 }
@@ -934,36 +936,19 @@ function evaluateHeadTissuesInternal(px: number, py: number, pz: number, rig: An
   if(rawOnly)return {bone,cranium,mandible,muscle,cartilage,fat,skin:1e4,nasal,earSkin};
   const reference=solveHeadSkinReference(rig),membrane=headMembraneFields(reference,px,py,pz,rig);
   const skin=evaluateHeadSurfaceLocal(px,py,pz,rig,membrane.skin,earSkin);
-  fat=Math.min(fat,membrane.fat);
+  // Keep the vestibule clear in the generated tissue layers as well.
+  // The measured pre-cut muscle sections still constrain the outer membrane.
+  muscle=Math.max(muscle,orbit.radius+1.52*cs-Math.hypot(odx,ody,odz),.9*cs-oralRecess(rig,px,py,pz));
+  fat=Math.max(Math.min(fat,membrane.fat),skin+.55*cs);
   return {bone,cranium,mandible,muscle,cartilage,fat,skin,nasal,earSkin};
 }
 /** Exterior surface only: the rest membrane is already computed from the
  * actual internal geometry. Fine sampling never repeats all muscle fields. */
 export function evaluateHeadSurfaceLocal(px:number,py:number,pz:number,rig:AnatomyRig,radial?:number,ear?:number){
- const {params,profile,sy,sz,orbit,midline,left}=rig,cs=profile.cranialScale;
+ const {profile,sy}=rig,cs=profile.cranialScale;
  const base=radial??headMembraneSkinField(solveHeadSkinReference(rig),px,py,pz,rig),
   earSkin=ear??headCartilageFields(px,py,pz,rig).earSkin;
- let skin=smin(base,earSkin,2.4*cs);
- const odx=Math.abs(px)-orbit.separation*.5,ody=py-orbit.y,odz=pz-orbit.z,dist=Math.hypot(odx,ody,odz);
- // The globe is now a direct lower support in the solved membrane.
- // No second detached lid shell is pasted over that surface.
- if(params.blink<.995){
-  const [hi,lo,a]=orbitAperture(odx,orbit,params.blink,params.sexProfile);
-  const aperture=Math.max(Math.abs(odx)-a,ody-hi,lo-ody,-(odz-1.2*cs));
-  skin=Math.max(skin,-aperture);
- }
- skin=Math.max(skin,orbit.radius+.85*cs-dist);
- const lipMidY=(midline.upperLip[1]+midline.lowerLip[1])/2,lipMidZ=(midline.upperLip[2]+midline.lowerLip[2])/2,
-  mouthHalfW=Math.abs(left.mouthCorner[0])*.92,fissureH=(1.5+8.5*params.jawOpen)*cs;
- const oralCut=sdEllipsoid(px,py,pz,0,lipMidY,lipMidZ+3*cs,mouthHalfW,fissureH,12*cs);
- skin=smax(skin,-oralCut,.9*cs);
- // Geometric vestibule prior anchored to the separate nasal plates.
- const nostrilX=rig.cranial.NLB*.25,nostrilY=midline.noseTip[1]-7*sy,nostrilZ=midline.noseTip[2]-8*sz;
- const nasalVestibule=sdEllipsoid(Math.abs(px),py,pz,nostrilX,nostrilY,nostrilZ,2*cs,4.8*sy,5.4*sz);
- if(nasalVestibule<2){
-  const cartilage=headCartilageFields(px,py,pz,rig).nasal,protectedVestibule=Math.max(nasalVestibule,.75-cartilage);
-  skin=smax(skin,-protectedVestibule,.45*cs);
- }
+ const skin=faceOpenings(rig,px,py,pz,smin(base,earSkin,3.6*cs),()=>headCartilageFields(px,py,pz,rig).nasal);
  return smax(skin,-148*sy-py,2.0*cs);
 }
 
@@ -1045,6 +1030,7 @@ export function defaultHeadGrid(rig: AnatomyRig, step = 4.5): GridSpec {
 export interface AnatomyVolume {
   rig: AnatomyRig;
   grid: GridSpec;
+  planes?: {x:number[];y:number[];z:number[];shift:number[];fade:number[];lift:number[];lid:number[]};
   nx: number;
   ny: number;
   nz: number;
@@ -1090,16 +1076,56 @@ export function sampleAnatomyVolume(rig: AnatomyRig, step = 4.5): AnatomyVolume 
   return { rig, grid, nx, ny, nz, fields };
 }
 
-export function sampleHeadSkinVolume(rig:AnatomyRig,step=2.5):AnatomyVolume{
- const grid=defaultHeadGrid(rig,step),nx=Math.round((grid.maxX-grid.minX)/step)+1,ny=Math.round((grid.maxY-grid.minY)/step)+1,nz=Math.round((grid.maxZ-grid.minZ)/step)+1,
+// Shared grid planes prevent T-junctions where fine openings meet the scalp.
+// Uniform public sampling stays available for callers working with voxel indices.
+function featureAxes(r:AnatomyRig,g:GridSpec){
+ const {orbit:o,midline:m}=r,c=r.profile.cranialScale;
+ const axis=(a:number,b:number,bands:number[][])=>{
+  const q=[a];
+  while(a<b-1e-6){
+   let d=g.step;
+   for(const [center,width,res] of bands)if(Math.abs(a-center)<width+g.step*.5)d=Math.min(d,res*c);
+   a=Math.min(a+d,b);q.push(a);
+  }
+  return q;
+ };
+ const half=o.separation*.5,spanEye=orbitAperture(0,o,r.params.blink,r.params.sexProfile)[2];
+ const right=axis(0,g.maxX,[[0,half+17,1.45],[r.left.earCenter[0],14,2.02],
+  [half-spanEye,1.5,1.04],[half+spanEye,1.5,1.04]]);
+ const lipY=(m.upperLip[1]+m.lowerLip[1])/2;
+ const y=axis(g.minY,g.maxY,[[o.y,10,.93],[m.noseTip[1]-3,10,1.05],[lipY,7.6,.91]]);
+ const z=axis(g.minZ,g.maxZ,[[r.left.earCenter[2],18,2.1],[o.z+9,8,.92],[m.noseTip[2],11,1.12],[(m.upperLip[2]+m.lowerLip[2])*.5,7,1.15]]);
+ // Bend a single grid row through the entire oral seam. A straight
+ // plane can cross the same narrow lip slit at several separate points.
+ const x=right.slice(1).reverse().map(x=>-x).concat(right);
+ const anchor=y.reduce((a,b)=>Math.abs(a-lipY)<Math.abs(b-lipY)?a:b);
+ const shift=x.map(a=>lipSection(r,a).line-anchor);
+ const span=Math.max(18*r.sy,...shift.map(a=>Math.abs(a)*3));
+ const fade=y.map(v=>{const t=Math.max(0,1-Math.abs(v-anchor)/span);return t*t*(3-2*t);});
+ const eyeY=y.reduce((a,b)=>Math.abs(a-o.y)<Math.abs(b-o.y)?a:b);
+ const lift=x.map(a=>{
+  const dx=Math.abs(a)-half;
+  const [hi,lo]=orbitAperture(dx,o,r.params.blink,r.params.sexProfile);
+  const w=Math.max(0,Math.min(1,(spanEye+9-Math.abs(dx))/9));
+  return (o.y+(hi+lo)*.5-eyeY)*w*w*(3-2*w);
+ });
+ const lid=y.map(v=>{const t=Math.max(0,1-Math.abs(v-eyeY)/(13*r.sy));return t*t*(3-2*t);});
+ return {x,y,z,shift,fade,lift,lid};
+}
+
+export function sampleHeadSkinVolume(rig:AnatomyRig,step=2.5,detail=false):AnatomyVolume{
+ const grid=defaultHeadGrid(rig,step),planes=detail?featureAxes(rig,grid):undefined;
+ const nx=planes?.x.length??Math.round((grid.maxX-grid.minX)/step)+1,
+  ny=planes?.y.length??Math.round((grid.maxY-grid.minY)/step)+1,
+  nz=planes?.z.length??Math.round((grid.maxZ-grid.minZ)/step)+1,
   skin=new Float32Array(nx*ny*nz),empty=new Float32Array(0),ref=solveHeadSkinReference(rig);
  let i=0;
  for(let x=0;x<nx;x++)for(let y=0;y<ny;y++)for(let z=0;z<nz;z++){
-  const px=grid.minX+x*step,py=grid.minY+y*step,pz=grid.minZ+z*step;
+  const px=planes?.x[x]??grid.minX+x*step,py=planes?planes.y[y]+planes.shift[x]*planes.fade[y]+planes.lift[x]*planes.lid[y]:grid.minY+y*step,pz=planes?.z[z]??grid.minZ+z*step;
   skin[i++]=evaluateHeadSurfaceLocal(px,py,pz,rig,headMembraneSkinField(ref,px,py,pz,rig));
  }
  sealInternalCavities(skin,nx,ny,nz);
- return {rig,grid,nx,ny,nz,fields:{skin,bone:empty,cranium:empty,mandible:empty,muscle:empty,cartilage:empty,fat:empty}};
+ return {rig,grid,planes,nx,ny,nz,fields:{skin,bone:empty,cranium:empty,mandible:empty,muscle:empty,cartilage:empty,fat:empty}};
 }
 
 /** Cranial and mandibular bone-only sampling uses a finer grid than skin,
@@ -1226,24 +1252,6 @@ function skinColorAt(
   let g = baseRgb[1];
   let b = baseRgb[2];
 
-  // Natural vermilion lip tint over orbicularis oris front zone (relative to skin tone)
-  const lipY = 0.5 * (rig.midline.upperLip[1] + rig.midline.lowerLip[1]);
-  const lipZ = 0.5 * (rig.midline.upperLip[2] + rig.midline.lowerLip[2]);
-  const mouthW = Math.abs(rig.left.mouthCorner[0]) * 1.02;
-  const lipW = Math.exp(
-    -((px / mouthW) ** 2) -
-      (((py - lipY) / (8.0 * rig.profile.cranialScale)) ** 2) -
-      (((pz - lipZ) / (11 * rig.profile.cranialScale)) ** 2)
-  );
-  if (lipW > 0.02 && pz > lipZ - 12) {
-    const k = Math.min(1, lipW * (female ? 0.62 : 0.42));
-    const lr = Math.min(1, r * 0.92 + 0.14);
-    const lg = g * 0.56;
-    const lb = b * 0.58;
-    r = r * (1 - k) + lr * k;
-    g = g * (1 - k) + lg * k;
-    b = b * (1 - k) + lb * k;
-  }
 
   // Subtle malar cheek warmth
   const cheekW = Math.exp(
@@ -1258,22 +1266,10 @@ function skinColorAt(
     b = Math.max(0, b * (1 - 0.08 * k));
   }
 
-  // Subtle brow shadow
-  const browW = Math.exp(
-    -(((Math.abs(px) - rig.orbit.separation * 0.5) / 17) ** 2) -
-      (((py - (rig.orbit.y + 15 * rig.sy)) / 5.0) ** 2) -
-      (((pz - (rig.orbit.z + 4)) / 13) ** 2)
-  );
-  if (browW > 0.05) {
-    const k = browW * 0.24;
-    r *= 1 - k * 0.42;
-    g *= 1 - k * 0.48;
-    b *= 1 - k * 0.52;
-  }
-
   out[0] = Math.max(0, Math.min(1, r));
   out[1] = Math.max(0, Math.min(1, g));
   out[2] = Math.max(0, Math.min(1, b));
+  faceTint(rig,px,py,pz,out);
 }
 
 const LAYER_BASE_COLOR: Record<Exclude<TissueLayer, 'skin'>, [number, number, number]> = {
@@ -1331,9 +1327,12 @@ export function extractAnatomyLayer(
     let t = Math.abs(denom) > 1e-8 ? -fa / denom : 0.5;
     t = Math.max(0.001, Math.min(0.999, t));
 
-    const x = grid.minX + (ixA + (ixB - ixA) * t) * step;
-    const y = grid.minY + (iyA + (iyB - iyA) * t) * step;
-    const z = grid.minZ + (izA + (izB - izA) * t) * step;
+    const p=volume.planes;
+    const x=p?p.x[ixA]+t*(p.x[ixB]-p.x[ixA]):grid.minX+(ixA+(ixB-ixA)*t)*step;
+    const ya=p?p.y[iyA]+p.shift[ixA]*p.fade[iyA]+p.lift[ixA]*p.lid[iyA]:grid.minY+iyA*step;
+    const yb=p?p.y[iyB]+p.shift[ixB]*p.fade[iyB]+p.lift[ixB]*p.lid[iyB]:grid.minY+iyB*step;
+    const y=ya+t*(yb-ya);
+    const z=p?p.z[izA]+t*(p.z[izB]-p.z[izA]):grid.minZ+(izA+(izB-izA)*t)*step;
 
     const vid = posList.length / 3;
     posList.push(x, y, z);
@@ -1451,7 +1450,7 @@ export function extractAnatomyLayer(
   // Compute smooth analytic SDF gradient normals + anatomical vertex colors
   const normals = new Float32Array(options.geometryOnly?0:vertexCount * 3);
   const colors = new Uint16Array(options.geometryOnly?0:vertexCount * 4);
-  const eps = Math.max(0.45, step * 0.16);
+  const eps = volume.planes ? .36 : Math.max(0.45, step * 0.16);
   const fieldAt=evaluateOverride??((x:number,y:number,z:number)=>evaluateTissuesLocal(x,y,z,rig)[layer]);
   const min: Vec3 = [Infinity, Infinity, Infinity];
   const max: Vec3 = [-Infinity, -Infinity, -Infinity];
@@ -1606,12 +1605,16 @@ export function validateAnatomyMesh(mesh: ExtractedMesh, rig: AnatomyRig): Anato
     if (d < minGlobeClearanceMm) minGlobeClearanceMm = d;
   }
 
+  // The blind oral/nasal recesses and lid pockets must not form handles.
+  const euler=n-edgeCounts.size+mesh.triangleCount;
+  if(components===1&&!boundaryEdges&&!nonManifoldEdges&&euler!==2)
+    warnings.push(`Сквозные отверстия кожи, характеристика Эйлера = ${euler}`);
   if (components !== 1) warnings.push(`Найдено компонент: ${components} (ожидалась 1)`);
   if (boundaryEdges > 0) warnings.push(`Открытых рёбер: ${boundaryEdges}`);
   if (nonManifoldEdges > 0) warnings.push(`Неманифолдных рёбер: ${nonManifoldEdges}`);
   if (minGlobeClearanceMm < 0.2) warnings.push(`Зазор глазного яблока мал: ${minGlobeClearanceMm.toFixed(2)} мм`);
 
-  const ok = components === 1 && boundaryEdges === 0 && nonManifoldEdges === 0 && minGlobeClearanceMm >= 0.2;
+  const ok = warnings.length === 0;
   return {
     ok,
     vertices: n,
@@ -1619,6 +1622,7 @@ export function validateAnatomyMesh(mesh: ExtractedMesh, rig: AnatomyRig): Anato
     components,
     boundaryEdges,
     nonManifoldEdges,
+    eulerCharacteristic:euler,
     minGlobeClearanceMm: Number(minGlobeClearanceMm.toFixed(3)),
     bounds: mesh.bounds,
     warnings,
@@ -1628,9 +1632,9 @@ export function validateAnatomyMesh(mesh: ExtractedMesh, rig: AnatomyRig): Anato
 /** Refine an undersampled shell, not its topology. Never delete detached geometry to pass QA. */
 export function buildAnatomyHeadSkin(rig:AnatomyRig,step=4.5,skinColorHex='#dfb89d'){
  const skinStep=Math.min(step,2.5);
- let surface=sampleHeadSkinVolume(rig,skinStep),skinMesh=extractAnatomyLayer(surface,'skin',skinColorHex,(x,y,z)=>evaluateHeadSurfaceLocal(x,y,z,rig)),qa=validateAnatomyMesh(skinMesh,rig);
+ let surface=sampleHeadSkinVolume(rig,skinStep,true),skinMesh=extractAnatomyLayer(surface,'skin',skinColorHex,(x,y,z)=>evaluateHeadSurfaceLocal(x,y,z,rig)),qa=validateAnatomyMesh(skinMesh,rig);
  if(!qa.ok&&skinStep>1.8){
-  surface=sampleHeadSkinVolume(rig,1.8);skinMesh=extractAnatomyLayer(surface,'skin',skinColorHex,(x,y,z)=>evaluateHeadSurfaceLocal(x,y,z,rig));qa=validateAnatomyMesh(skinMesh,rig);
+  surface=sampleHeadSkinVolume(rig,1.8,true);skinMesh=extractAnatomyLayer(surface,'skin',skinColorHex,(x,y,z)=>evaluateHeadSurfaceLocal(x,y,z,rig));qa=validateAnatomyMesh(skinMesh,rig);
  }
  return {skinMesh,qa};
 }
