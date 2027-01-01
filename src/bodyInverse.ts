@@ -23,7 +23,36 @@ export interface BodyInverseReceipt {
  spineAxialScale:number;pelvisSuperiorHeightMm?:number;bodyFatPercentPrior:number;fatFreeMassIndexPrior:number;compositionSEEPercent:number;composition?:BodyCompositionReceipt;compositionSource:string;shapePreferences?:Partial<Record<InverseKey,{control:number;conditionalMeanMm:number;conditionalSdMm:number;requestedMm:number}>>;automaticShapeAnchors?:Partial<Record<InverseKey,number>>;
 }
 const normalized=(value:number,lo:number,med:number,hi:number)=>clamp((value-med)/Math.max(.001,value<med?med-lo:hi-med),-1,1);
-export function solveBodyInverse(p:AnatomyParams):BodyInverseReceipt|undefined{
+// Draw only validated free coordinates. Age and BMI keep their explicit protocols.
+function sampleResiduals(seed: number, corr: readonly (readonly number[])[], selected: number[],
+  cov: number[][], valid: string) {
+  const free = INVERSE_KEYS.flatMap((k,i) =>
+    k !== 'bmi' && k !== 'ageYears' && !selected.includes(i) && valid[i] === '1' ? [i] : []);
+  const residuals = Array<number>(INVERSE_KEYS.length).fill(0);
+  const rows: number[][] = [], z: number[] = [];
+  function uniform() {
+    seed = (seed + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+    return (((t ^ (t >>> 14)) >>> 0) + .5) / 4294967296;
+  }
+  for (const [i, a] of free.entries()) {
+    const weights = solve(cov, selected.map(k => corr[a][k])), row: number[] = [];
+    // Cholesky of R_UU - R_UK * inv(R_KK) * R_KU. Some landmarks are linearly dependent.
+    for (let j = 0; j <= i; j++) {
+      const b = free[j];
+      let v = corr[a][b] - weights.reduce((sum, w, k) => sum + w * corr[b][selected[k]], 0);
+      for (let k = 0; k < j; k++) v -= row[k] * (j === i ? row[k] : rows[j][k]);
+      if (i === j && v < -1e-6) throw Error('Invalid conditional covariance at ' + INVERSE_KEYS[a]);
+      row.push(i === j ? (v < 1e-8 ? 0 : Math.sqrt(v)) : rows[j][j] ? v / rows[j][j] : 0);
+    }
+    rows.push(row);
+    z.push(Math.sqrt(-2 * Math.log(uniform())) * Math.cos(2 * Math.PI * uniform()));
+    residuals[a] = row.reduce((sum, v, k) => sum + v * z[k], 0);
+  }
+  return residuals;
+}
+export function solveBodyInverse(p:AnatomyParams, seed?: number):BodyInverseReceipt|undefined{
  const mask=inputs.reduce((s,k,i)=>s+(p[k]>0?1<<i:0),0);if(!mask)return;
  const protocol=solveSurfaceProtocol(p)!,sourceValue=(i:number)=>i===1&&p.waistCircumferenceMm>0?protocol.omphalionSeedMm:p[inputs[i]];
  const fit=INVERSE_FIT[p.sexProfile],baseSelected=inputs.flatMap((k,i)=>p[k]>0?[i]:[]),
@@ -51,9 +80,12 @@ export function solveBodyInverse(p:AnatomyParams):BodyInverseReceipt|undefined{
   cov=selected.map(i=>selected.map(j=>corr[i][j])),z=selected.map(i=>(read(i)-mean[i])/sd[i]),w=solve(cov,z),
   requested={} as Partial<Record<InverseKey,number>>,sourceInputs={} as Partial<Record<InverseKey,number>>,predicted={} as Record<InverseKey,number>,conditionalSD={} as Record<InverseKey,number>,outsideMarginal:InverseKey[]=[],clippedPredictions:InverseKey[]=[];
  for(const i of selected){const key=INVERSE_KEYS[i],v=shapeValues.get(i)??anchored.get(i)??p[inputs[i]],sv=read(i);if(!anchored.has(i))requested[key]=v;sourceInputs[key]=sv;const q=i===1?naturalWaistHistoricalRange(p.sexProfile):[quant[i][0],quant[i][6]];if(v<q[0]||v>q[1]||sv<quant[i][0]||sv>quant[i][6])outsideMarginal.push(key);}
+ const noise = seed === undefined ? undefined : sampleResiduals(seed, corr, selected, cov, valid);
  for(let i=0;i<INVERSE_KEYS.length;i++){
   const key=INVERSE_KEYS[i],isInput=selected.includes(i),use=valid[i]==='1',d=selected.map(j=>corr[i][j]);
-  const raw=isInput?read(i):mean[i]+(use?sd[i]*d.reduce((s,v,j)=>s+v*w[j],0):0),value=isInput?raw:clamp(raw,quant[i][1],quant[i][5]);
+  const center = mean[i] + (use ? sd[i] * d.reduce((s,v,j) => s + v*w[j], 0) : 0);
+  const raw = isInput ? read(i) : center + sd[i] * (noise?.[i] ?? 0);
+  const value = isInput ? raw : clamp(raw,quant[i][1],quant[i][5]);
   predicted[key]=value;if(!isInput&&Math.abs(value-raw)>.001)clippedPredictions.push(key);
   const v=use?1-solve(cov,d).reduce((s,q,j)=>s+q*d[j],0):1;conditionalSD[key]=isInput?0:sd[i]*Math.sqrt(Math.max(0,v));
  }

@@ -34,9 +34,10 @@ function solid(rings:Vec3[][],endShell?:(fraction:number,j:number)=>Vec3,endCent
 export function routeLatissimusTendon(surface:HumeralSurface,footprint:ShoulderFootprint,start:Vec3,bellyPoints:Vec3[],obstacles:RadialObstacle[],axialScale:number,widthScale:number){
  const h=footprint.local,polarPoint=(y:number,theta:number,r:number):Vec3=>{const c=surface.center(y);return surface.world([c[0]+r*Math.cos(theta),y,c[2]+r*Math.sin(theta)]);};
  // Actual world meshes registered into a cylindrical humeral chart.
+ const fast=surface.fast||obstacles.some(o=>o.mesh.queryIndexed);
  const localObstacles=obstacles.map(o=>{
   const p=new Float32Array(o.mesh.positions.length);for(let i=0;i<p.length;i+=3){const q=surface.local([o.mesh.positions[i],o.mesh.positions[i+1],o.mesh.positions[i+2]]),c=surface.center(q[1]);p.set([q[0]-c[0],q[1],q[2]-c[2]],i);}
-  return {...o,mesh:{positions:p,indices:o.mesh.indices}};
+  return {...o,mesh:{positions:p,indices:o.mesh.indices,queryIndexed:fast||undefined}};
  });
  const bins=corticalBins(localObstacles),sections=new Map<number,ReturnType<typeof cortexSectionsAt>>(),at=(y:number)=>{
   // A half-millimetre chart cache is a numerical acceleration prior;

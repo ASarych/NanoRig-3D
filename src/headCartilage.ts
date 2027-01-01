@@ -30,7 +30,7 @@ export function headCartilageReference(r:AnatomyRig){
  const pz=[165.03,208.456],qz=[zBase,tip];
  const scaleW=r.cranial.NLB/27.79*(1+.06*r.params.nose);
  const plate=(id:string,s:Source,side:0|1|-1):Plate=>{
-  const rows:Row[]=s.rows.map(q=>[piecewise(q[0],py,qy),piecewise(q[1],pz,qz),piecewise(q[2],pz,qz),q[3].map(x=>side?x*scaleW:0)]);
+  const rows:Row[]=s.rows.map((q): Row => [piecewise(q[0],py,qy),piecewise(q[1],pz,qz),piecewise(q[2],pz,qz),q[3].map(x=>side?x*scaleW:0)]);
   const y0=rows[0][0],y1=rows.at(-1)![0];
   const thickness=(y:number,z:number)=>{
    if(!side){const t=clamp((y-y0)/(y1-y0),0,1),a=piecewise(t,[0,.2,.4,1],[2.61,.855,1.125,1.38]);return a;}

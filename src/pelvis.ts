@@ -213,9 +213,9 @@ export function sampleSacrumField(rig:AnatomyRig,step=1.05){
   return {volume,evaluate,localEvaluate:evaluateLocal,world:env.world};
 }
 const sacrumMeshCache=new WeakMap<AnatomyRig,{positions:Float32Array;indices:Uint32Array;evaluate:Field}>();
-export function sacrumMesh(rig:AnatomyRig,step=1.05){
+export function sacrumMesh(rig:AnatomyRig,step=1.05,geometryOnly=false){
   if(step===1.05){const cached=sacrumMeshCache.get(rig);if(cached)return cached;}
-  const s=sampleSacrumField(rig,step),m=extractAnatomyLayer(s.volume,'bone','#ffffff',s.localEvaluate),positions=m.positions.slice();
+  const s=sampleSacrumField(rig,step),m=extractAnatomyLayer(s.volume,'bone','#ffffff',s.localEvaluate,{geometryOnly}),positions=m.positions.slice();
   for(let i=0;i<positions.length;i+=3)positions.set(s.world([positions[i],positions[i+1],positions[i+2]]),i);
   const mesh={positions,indices:m.indices,evaluate:s.evaluate};if(step===1.05)sacrumMeshCache.set(rig,mesh);return mesh;
 }

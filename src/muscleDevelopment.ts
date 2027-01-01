@@ -30,18 +30,18 @@ export function developmentMultiplier(sex:'male'|'female',level:number,name:stri
 // use the measured conditional normal-volume residual, not an invented
 // universal hypertrophy ratio.
 export type RegionalMuscleGroup='gluteal'|'shoulders'|'arms'|'chest'|'back'|'thighs'|'calves'|'abdomen';
-export type RegionalMuscleControls={glutealDevelopment:number;shoulderDevelopment:number;armDevelopment:number;chestDevelopment:number;backDevelopment:number;thighDevelopment:number;calfDevelopment:number;abdominalDevelopment:number;muscleDevelopment:number};
+export type RegionalMuscleControls={glutealDevelopment:number;shoulderDevelopment:number;armDevelopment:number;chestDevelopment:number;backDevelopment:number;thighDevelopment:number;calfDevelopment:number;abdominalDevelopment:number;muscleDevelopment:number;bicepsDevelopment?:number;tricepsDevelopment?:number};
 const localKey:Record<RegionalMuscleGroup,keyof RegionalMuscleControls>={gluteal:'glutealDevelopment',shoulders:'shoulderDevelopment',arms:'armDevelopment',chest:'chestDevelopment',back:'backDevelopment',thighs:'thighDevelopment',calves:'calfDevelopment',abdomen:'abdominalDevelopment'};
 const gluteNames=['Gluteus maximus','Gluteus medius','Gluteus minimus'] as const;
 export function regionalMuscleGroup(name:string):RegionalMuscleGroup|undefined{
  if(gluteNames.some(v=>v===name))return 'gluteal';
- if(/Deltoid|Supraspinatus|Infraspinatus|Teres|Subscapularis/i.test(name))return 'shoulders';
+ if(/Deltoid|Supraspinatus|Infraspinatus|^Teres |Subscapularis/i.test(name))return 'shoulders';
  if(/Gastrocnemius|Soleus|Tibialis|Fibularis|Peroneus|Popliteus|Flexor hallucis|Extensor hallucis|Flexor digitorum longus|Phalangeal extensors/i.test(name))return 'calves';
- if(/Biceps brachii|Triceps brachii|Brachialis|Brachioradialis|Pronator|Supinator|Carpi|Digitorum|Pollicis|Palmaris|Anconeus/i.test(name))return 'arms';
+ if(/Biceps brachii|Triceps brachii|Brachialis|Brachioradialis|Pronator|Supinator|Carpi|Digitorum|Pollicis|Palmaris|Anconeus|Digit extensors|Deep forearm extensors/i.test(name))return 'arms';
  if(/Pectoralis|Serratus anterior/i.test(name))return 'chest';
  if(/Latissimus|Erector|Multifidus|Trapezius|Rhomboid|Levator scapulae/i.test(name))return 'back';
  if(/Rectus abdominis|Oblique|Transversus abdominis|Quadratus lumborum|Psoas|Iliacus/i.test(name))return 'abdomen';
- if(/Rectus femoris|Vastus|Adductor|Gracilis|Biceps femoris|Semimembranosus|Semitendinosus|Sartorius|Tensor fasciae latae|Piriformis|Obturator|Gemellus|Quadratus femoris/i.test(name))return 'thighs';
+ if(/Rectus femoris|Vastus|Adductor|Gracilis|Biceps femoris|Semimembranosus|Semitendinosus|Sartorius|Tensor fasciae latae|Piriformis|Obturator|Gemellus|Gemelli|Pectineus|Quadratus femoris/i.test(name))return 'thighs';
  return undefined;
 }
 // Belzunce 2022, 20 healthy women Table 2, cm3 / Boer LBM kg.
@@ -63,7 +63,9 @@ export interface RegionalVolumeReceipt {region?:RegionalMuscleGroup;control:numb
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
 export function regionalVolumeTarget(args:{sex:'male'|'female';params:RegionalMuscleControls;name:string;baseMl:number;conditionalSDMl:number;minimumMl:number;normalResidual:number;skeletonFactor:number;massKg:number;statureMm:number;massIsPrior:boolean}):RegionalVolumeReceipt{
  const {sex,params,name,baseMl,conditionalSDMl,minimumMl,normalResidual,skeletonFactor,massKg,statureMm,massIsPrior}=args,
-  region=regionalMuscleGroup(name),local=region?params[localKey[region]]??0:0,group=groups[name];
+  region=regionalMuscleGroup(name), group=groups[name],
+  single=group==='biceps'?params.bicepsDevelopment:group==='triceps'?params.tricepsDevelopment:0,
+  local=clamp((region?params[localKey[region]]??0:0)+(single??0),-1,1);
  const hip=FEMALE_HIP_VOLUME_REFERENCE[name as keyof typeof FEMALE_HIP_VOLUME_REFERENCE];
  if(sex==='female'&&hip){
   const lbm=Math.max(1,.252*massKg+.473*(statureMm/10)-48.3),scale=Math.max(.01,skeletonFactor),lower=hip.healthy[0]*lbm*scale,healthyUpper=hip.healthy[2]*lbm*scale,

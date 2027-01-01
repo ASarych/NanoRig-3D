@@ -1,0 +1,338 @@
+{
+  "I17Rejected": {
+    "model": "actual I17 left P61-equivalent implicit back, saved detailed reference",
+    "phaseTimings": {
+      "left.back.sourceRegistration": 9011.561412999996,
+      "left.back.approxVolumeRelax": 965.6182199999967,
+      "left.back.domain0": 37187.827853999996,
+      "left.back.virtualFields0": 21058.61872,
+      "left.back.correctedVolumeRelax": 464.2010500000033,
+      "left.back.domain1": 2376.453303000002,
+      "left.back.virtualFields1": 5276.2443550000025
+    },
+    "domain": [
+      {
+        "id": "left.muscle.multifidus",
+        "exact": false,
+        "actual": {
+          "axialRows": 322,
+          "angularRays": 262,
+          "sourceRows": 99,
+          "sourceRays": 193,
+          "actualCortexRays": 41568,
+          "newCortexEvaluations": 0,
+          "reusedCortexEvaluations": 41568,
+          "partClippedRays": [
+            3970
+          ],
+          "partRemovedQuadratureMl": [
+            4.283289390681346
+          ],
+          "maxAxialStepMm": 2.2,
+          "maxAngularStepTargetMm": 1.45,
+          "maxAngularStepRealizedMm": 1.4421139445132551
+        }
+      },
+      {
+        "id": "left.muscle.erector_spinae",
+        "exact": false,
+        "actual": {
+          "axialRows": 322,
+          "angularRays": 262,
+          "sourceRows": 99,
+          "sourceRays": 193,
+          "actualCortexRays": 41568,
+          "newCortexEvaluations": 0,
+          "reusedCortexEvaluations": 41568,
+          "partClippedRays": [
+            1823,
+            537,
+            864,
+            429
+          ],
+          "partRemovedQuadratureMl": [
+            2.774530228044406,
+            0.9537930369814737,
+            1.5457865223776617,
+            0.553561365839463
+          ],
+          "maxAxialStepMm": 2.2,
+          "maxAngularStepTargetMm": 1.45,
+          "maxAngularStepRealizedMm": 1.4421139445132551
+        }
+      }
+    ],
+    "scalarStats": [
+      {
+        "id": "left.muscle.multifidus",
+        "denseScalarNodes": 2618420,
+        "denseScalarBytes": 10473680,
+        "transientSignBytes": 682344,
+        "exactScalarEvaluations": 534576,
+        "signCandidateEvaluations": 340402,
+        "boundaryScalarEvaluations": 194174,
+        "boundaryScalarReads": 819048,
+        "negativeNodes": 226082,
+        "checkedCells": 279998,
+        "activeCells": 102381,
+        "denseCells": 2547592,
+        "cacheHits": 0,
+        "cacheMisses": 32,
+        "builtPackets": 16,
+        "residentRows": 6,
+        "residentTriangles": 11044,
+        "peakRows": 8,
+        "peakTriangles": 11960,
+        "maximumCachedRows": 8,
+        "maximumCachedTriangles": 12000
+      },
+      {
+        "id": "left.muscle.erector_spinae",
+        "denseScalarNodes": 6878232,
+        "denseScalarBytes": 27512928,
+        "transientSignBytes": 1536380,
+        "exactScalarEvaluations": 861640,
+        "signCandidateEvaluations": 576755,
+        "boundaryScalarEvaluations": 284885,
+        "boundaryScalarReads": 1201344,
+        "negativeNodes": 381436,
+        "checkedCells": 467919,
+        "activeCells": 150168,
+        "denseCells": 6710604,
+        "cacheHits": 0,
+        "cacheMisses": 96,
+        "builtPackets": 48,
+        "residentRows": 32,
+        "residentTriangles": 27494,
+        "peakRows": 32,
+        "peakTriangles": 33514,
+        "maximumCachedRows": 32,
+        "maximumCachedTriangles": 48000
+      }
+    ],
+    "volume": [
+      {
+        "id": "left.muscle.multifidus",
+        "baselineMl": 159.83721139114223,
+        "actualMl": 159.8372113911516,
+        "volumeDeltaMl": 9.379164112033322e-12,
+        "baselineTriangles": 644504,
+        "virtualTriangles": 644504,
+        "materializedTriangles": 0,
+        "typedStoredBytes": 4143137,
+        "savedMeshBufferBytes": 11599680,
+        "lumbarReference": 84.17667289310134,
+        "lumbarActual": 84.17667289310143
+      },
+      {
+        "id": "left.muscle.erector_spinae",
+        "baselineMl": 368.4495248644467,
+        "actualMl": 368.44952486446044,
+        "volumeDeltaMl": 1.375610736431554e-11,
+        "baselineTriangles": 895480,
+        "virtualTriangles": 895480,
+        "materializedTriangles": 0,
+        "typedStoredBytes": 6232808,
+        "savedMeshBufferBytes": 16118232,
+        "lumbarReference": 192.32318988901514,
+        "lumbarActual": 192.32318988901517
+      }
+    ],
+    "selectedPlanes": 16,
+    "radialRays": 1024,
+    "ringMaxDeltaMm": 0,
+    "ringMeanDeltaMm": 0,
+    "intervalMismatch": 0,
+    "intervalCount": 232,
+    "maxEndpointDeltaMm": 3.339550858072471e-13,
+    "timingsMs": {
+      "implicitBuildMs": 76390.81062599999,
+      "detailedRingMs": 2283.254250999991,
+      "implicitRingMs": 501.7222780000011,
+      "detailedBinMs": 5512.4238329999935,
+      "implicitBinMs": 0.14884000000893138,
+      "detailedSectionMs": 191.9257559999969,
+      "implicitSectionMs": 1191.4411229999969
+    },
+    "limitations": "No detailed regeneration, therefore build-time A/B not measured. Saved P54 triangles and P61 actual volumes; same anatomical inputs and original lattice. No full exterior generated."
+  },
+  "I18Rejected": {
+    "baselineSource": "f296f3c3502994590ec50027c077dfdbbc1c4aa5",
+    "rows": [
+      {
+        "id": "torso",
+        "rings": 69,
+        "rays": 4416,
+        "bending": {
+          "oldMs": 1241.8042100000002,
+          "newMs": 885.8935099999999,
+          "count": 4423,
+          "maxMm": 0,
+          "bitMismatch": 0,
+          "equal": true
+        },
+        "posterior": {
+          "oldMs": 968.9194539999999,
+          "newMs": 1140.738390999999,
+          "count": 4437,
+          "maxMm": 0,
+          "bitMismatch": 0,
+          "equal": true,
+          "activeNodes": 5770,
+          "iterations": 114
+        }
+      },
+      {
+        "id": "left.leg",
+        "rings": 77,
+        "rays": 4928,
+        "bending": {
+          "oldMs": 1102.356887,
+          "newMs": 1353.201169,
+          "count": 4935,
+          "maxMm": 0,
+          "bitMismatch": 0,
+          "equal": true
+        }
+      }
+    ],
+    "note": "Existing P61 torso and female leg rings/actual soft tissue arrays; bending has controlled deterministic perturbation. Exact prior source, no new anatomy or tesselation."
+  },
+  "I19Accepted": {
+    "model": "actual I19 left P61-equivalent implicit back, saved detailed reference",
+    "phaseTimings": {
+      "left.back.sourceRegistration": 3706.7925200000027,
+      "left.back.approxVolumeRelax": 759.0914810000031,
+      "left.back.domain0": 10036.189317000004,
+      "left.back.virtualFields0": 5454.508178999997,
+      "left.back.correctedVolumeRelax": 152.30216999999539,
+      "left.back.domain1": 1707.8536849999946,
+      "left.back.virtualFields1": 6302.990552000003
+    },
+    "domain": [
+      {
+        "id": "left.muscle.multifidus",
+        "exact": false,
+        "actual": {
+          "axialRows": 322,
+          "angularRays": 262,
+          "sourceRows": 99,
+          "sourceRays": 193,
+          "actualCortexRays": 41568,
+          "newCortexEvaluations": 0,
+          "reusedCortexEvaluations": 41568,
+          "partClippedRays": [
+            3970
+          ],
+          "partRemovedQuadratureMl": [
+            4.283289390681346
+          ],
+          "maxAxialStepMm": 2.2,
+          "maxAngularStepTargetMm": 1.45,
+          "maxAngularStepRealizedMm": 1.4421139445132551
+        }
+      },
+      {
+        "id": "left.muscle.erector_spinae",
+        "exact": false,
+        "actual": {
+          "axialRows": 322,
+          "angularRays": 262,
+          "sourceRows": 99,
+          "sourceRays": 193,
+          "actualCortexRays": 41568,
+          "newCortexEvaluations": 0,
+          "reusedCortexEvaluations": 41568,
+          "partClippedRays": [
+            1823,
+            537,
+            864,
+            429
+          ],
+          "partRemovedQuadratureMl": [
+            2.774530228044406,
+            0.9537930369814737,
+            1.5457865223776617,
+            0.553561365839463
+          ],
+          "maxAxialStepMm": 2.2,
+          "maxAngularStepTargetMm": 1.45,
+          "maxAngularStepRealizedMm": 1.4421139445132551
+        }
+      }
+    ],
+    "rowStats": [
+      {
+        "id": "left.muscle.multifidus",
+        "cacheHits": 0,
+        "cacheMisses": 32,
+        "builtPackets": 16,
+        "residentRows": 6,
+        "residentTriangles": 11044,
+        "peakRows": 8,
+        "peakTriangles": 11960,
+        "maximumCachedRows": 8,
+        "maximumCachedTriangles": 12000,
+        "localLookupBytes": 528640
+      },
+      {
+        "id": "left.muscle.erector_spinae",
+        "cacheHits": 0,
+        "cacheMisses": 96,
+        "builtPackets": 48,
+        "residentRows": 32,
+        "residentTriangles": 27494,
+        "peakRows": 32,
+        "peakTriangles": 33514,
+        "maximumCachedRows": 32,
+        "maximumCachedTriangles": 48000,
+        "localLookupBytes": 1968576
+      }
+    ],
+    "volume": [
+      {
+        "id": "left.muscle.multifidus",
+        "baselineMl": 159.83721139114223,
+        "actualMl": 159.8372113911516,
+        "volumeDeltaMl": 9.379164112033322e-12,
+        "baselineTriangles": 644504,
+        "virtualTriangles": 644504,
+        "materializedTriangles": 0,
+        "typedStoredBytes": 4143137,
+        "savedMeshBufferBytes": 11599680,
+        "lumbarReference": 84.17667289310134,
+        "lumbarActual": 84.17667289310143
+      },
+      {
+        "id": "left.muscle.erector_spinae",
+        "baselineMl": 368.4495248644467,
+        "actualMl": 368.44952486446044,
+        "volumeDeltaMl": 1.375610736431554e-11,
+        "baselineTriangles": 895480,
+        "virtualTriangles": 895480,
+        "materializedTriangles": 0,
+        "typedStoredBytes": 6232808,
+        "savedMeshBufferBytes": 16118232,
+        "lumbarReference": 192.32318988901514,
+        "lumbarActual": 192.32318988901517
+      }
+    ],
+    "selectedPlanes": 16,
+    "radialRays": 1024,
+    "ringMaxDeltaMm": 0,
+    "ringMeanDeltaMm": 0,
+    "intervalMismatch": 0,
+    "intervalCount": 232,
+    "maxEndpointDeltaMm": 3.339550858072471e-13,
+    "timingsMs": {
+      "implicitBuildMs": 28160.80977,
+      "detailedRingMs": 4999.369930000001,
+      "implicitRingMs": 2686.0687559999933,
+      "detailedBinMs": 2973.9144700000033,
+      "implicitBinMs": 0.19549899999401532,
+      "detailedSectionMs": 453.0360240000009,
+      "implicitSectionMs": 1801.1563909999968
+    },
+    "limitations": "No detailed regeneration, therefore build-time A/B not measured. Saved P54 triangles and P61 actual volumes; same anatomical inputs and original lattice. No full exterior generated."
+  }
+}

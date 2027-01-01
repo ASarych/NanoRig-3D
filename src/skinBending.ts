@@ -16,7 +16,7 @@ const norm=(x:Vec3)=>Math.hypot(...x);
  * The second-difference baseline is the independently solved exterior
  * target, preserving real source concavities and landmark features.
  * K99/01 are geometric priors, not tissue-material parameters. */
-export function projectSkinBending(values:number[][],reference:number[][],upper:number[][],frames:SkinMembraneFrame[],region:BendingRegion,physicalLower?:number[][]):BendingReceipt {
+export function projectSkinBending(values:number[][],reference:number[][],upper:number[][],frames:SkinMembraneFrame[],region:BendingRegion,physicalLower?:number[][],fast=false):BendingReceipt {
  const m=values.length,N=values[0].length,prior=region==='femaleLeg'?FEMALE_LEG_REFERENCE.curvature.angular:SKIN_CURVATURE.angular[region],axial=region==='femaleLeg'?FEMALE_LEG_REFERENCE.curvature.axial:SKIN_CURVATURE.femaleAxial,
   dir=frames.flatMap(f=>Array.from({length:N},(_,j)=>move(move([0,0,0],f.u,Math.cos(2*Math.PI*j/N)),f.v,Math.sin(2*Math.PI*j/N))));
  const original=values.flat(),ref=reference.flat(),hi=upper.flat(),floorArray=physicalLower?.flat()??original,
@@ -56,13 +56,17 @@ export function projectSkinBending(values:number[][],reference:number[][],upper:
  // Pure numerical penalty weight; not a material stiffness. Finite
  // soft violation is reported if anatomical upper/lower bounds prevent
  // reaching a source curvature shape constraint exactly.
- const penalty=36;
+ const penalty=36,valuesScratch=fast?new Float64Array(Math.max(0,...link.map(row=>row.length))):undefined;
  for(let pass=0;pass<100;pass++){
   let change=0;iterations=pass+1;
   for(let h=0;h<x.length;h++){
-   const k=pass%2?h:x.length-1-h,old=x[k],floor=floorValues[k],cap=Math.max(floor,hi[k]),terms=link[k].map(({c,coef})=>({c,coef,q:value(c)}));
+   const k=pass%2?h:x.length-1-h,old=x[k],floor=floorValues[k],cap=Math.max(floor,hi[k]),row=link[k];
    if(cap-floor<1e-5)continue;
-   const derivative=(v:number)=>{let g=v-fidelity[k];for(const t of terms){const q=t.q+t.coef*(v-old),d=q>t.c.max?q-t.c.max:q<t.c.min?q-t.c.min:0;g+=penalty*t.coef*d;}return g;};
+   const terms=valuesScratch?undefined:row.map(({c,coef})=>({c,coef,q:value(c)}));
+   if(valuesScratch)for(let i=0;i<row.length;i++)valuesScratch[i]=value(row[i].c);
+   const derivative=(v:number)=>{let g=v-fidelity[k];
+    if(valuesScratch)for(let i=0;i<row.length;i++){const t=row[i],q=valuesScratch[i]+t.coef*(v-old),d=q>t.c.max?q-t.c.max:q<t.c.min?q-t.c.min:0;g+=penalty*t.coef*d;}
+    else for(const t of terms!){const q=t.q+t.coef*(v-old),d=q>t.c.max?q-t.c.max:q<t.c.min?q-t.c.min:0;g+=penalty*t.coef*d;}return g;};
    if(Math.abs(derivative(old))<1e-5)continue;
    let v=floor;
    if(derivative(floor)<-1e-6){

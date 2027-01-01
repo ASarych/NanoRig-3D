@@ -30,6 +30,17 @@ export function localSAT(sex:'male'|'female',k:LayerSite,q:number){
   case 'foot':return segment('foot',q);
  }
 }
+
+// For hands and feet the final three subjects have less SAT than the group mean.
+// Keep the original reference and use ordered site values for the direction of a manual edit.
+const distalRange = (k: 'hand' | 'foot') => {
+ const x = [...SAT_SEGMENTS[k]].sort((a,b) => a-b);
+ return [mean(x.slice(0,3)) / mean(x), mean(x.slice(-3)) / mean(x)];
+};
+const distal = {hand: distalRange('hand'), foot: distalRange('foot')};
+export function distalFatScale(k: 'hand' | 'foot', delta: number) {
+ return mix(1, distal[k][delta < 0 ? 0 : 1], Math.abs(delta));
+}
 // Wang et al. 2022 Table 3: separate epidermal/dermal means, numerical
 // micrometres (table headers mislabel mm; 100–3000 µm values and HFUS
 // figure scale distinguish layers). Skin total is their sum /1000.

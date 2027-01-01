@@ -1,7 +1,13 @@
+import {createFaceScene} from './faceScene.ts';
+import {poseFace} from './faceRig.ts';
+import {exportFaceGLB} from './faceGLB.ts';
+import type {AnatomyRecipe} from './anatomyRecipe.ts';
 import {buildHeadCartilage} from './headCartilage.ts';
-import {buildBodySoftTissue,type TissueMesh} from './bodySoftTissue.ts';
+import type {TissueMesh} from './bodySoftTissue.ts';
+import {buildAnatomyModel} from './anatomyBuild.ts';
+import {DEFAULT_ANATOMY_MODE, type AnatomyMode} from './anatomyRecipe.ts';
 import {bodyColorMask} from './bodyGarment.ts';
-import {buildBodyEnvelope,buildUnifiedBodyEnvelope,bodyBindingWeights,type EnvelopeRegion} from './bodyEnvelope.ts';
+import {bodyBindingWeights,type EnvelopeRegion} from './bodyEnvelope.ts';
 import {patellaMesh,hyoidMesh} from './kneeHyoid.ts';
 import {footBoneMesh,type FootSpec} from './foot.ts';
 import {handBoneMesh,handWorld,type HandSpec} from './hand.ts';
@@ -22,16 +28,15 @@ import { hemipelvisMesh, sacrumMesh } from './pelvis';
 import { coccyxGeometry } from './coccyx';
 import {
   extractAnatomyLayer,
-  buildAnatomyHead,
   buildAnatomyHeadBones,
-  solveAnatomyRig,
-  type AnatomyParams,
+  type AnatomyInput,
   type AnatomyQAReport,
   type AnatomyRig,
   type ExtractedMesh,
   type Vec3,
 } from './anatomy';
 
+import type {anatomyReceipt} from './anatomyAgent.ts';
 export type AnatomyTissueView = 'skin' | 'bone' | 'muscle' | 'fat' | 'cartilage';
 
 export interface HumanAppearance {
@@ -48,7 +53,7 @@ export interface AnatomyBuildResult {
   rig: AnatomyRig;
   qa: AnatomyQAReport;
   skinMesh: ExtractedMesh;
-  boneMesh: ExtractedMesh;
+  boneMesh: ExtractedMesh | null;
 }
 
 function createIrisTexture(eyeHex: string): THREE.CanvasTexture {
@@ -420,6 +425,7 @@ function buildFootToes(spec:FootSpec,ankle:Vec3,mat:THREE.Material,disposables:{
 export class SkinnedAnatomyHuman {
   readonly group = new THREE.Group();
   private bones: Record<string, THREE.Bone> = {};
+  private face: ReturnType<typeof createFaceScene> | null = null;
   private boneList: THREE.Bone[] = [];
   private skeletonHelper: THREE.SkeletonHelper | null = null;
   private skinObjects: THREE.Object3D[]=[];
@@ -427,6 +433,7 @@ export class SkinnedAnatomyHuman {
   private muscleObjects: THREE.Object3D[]=[];
   private fatObjects: THREE.Object3D[]=[];
   private cartilageObjects: THREE.Object3D[]=[];
+  private mode: AnatomyMode = DEFAULT_ANATOMY_MODE;
   private tissueView:AnatomyTissueView='skin';
   private pelvicPreviewBuilt=false;
   private spinePreviewBuilt=false;
@@ -434,26 +441,32 @@ export class SkinnedAnatomyHuman {
   private lastSkin: ExtractedMesh | null = null;
   private lastBone: ExtractedMesh | null = null;
   private lastRig: AnatomyRig | null = null;
+  private receipt: ReturnType<typeof anatomyReceipt> | null = null;
   private lastQA: AnatomyQAReport | null = null;
   private restRootY = 0.92;
   private wireframe = false;
   private showSkeleton = false;
 
   rebuild(
-    params: Partial<AnatomyParams>,
+    params: AnatomyInput,
     appearance: HumanAppearance = DEFAULT_HUMAN_APPEARANCE,
-    opts: { step?: number; wireframe?: boolean; showSkeleton?: boolean; tissueView?:AnatomyTissueView } = {}
+    opts: { mode?: AnatomyMode; step?: number; wireframe?: boolean; showSkeleton?: boolean; tissueView?:AnatomyTissueView } = {}
   ): AnatomyBuildResult {
     const step = opts.step ?? 4.5;
     if (opts.wireframe !== undefined) this.wireframe = opts.wireframe;
     if (opts.showSkeleton !== undefined) this.showSkeleton = opts.showSkeleton;
     if(opts.tissueView!==undefined)this.tissueView=opts.tissueView;else if(opts.showSkeleton!==undefined)this.tissueView=opts.showSkeleton?'bone':'skin';
 
+    const model = buildAnatomyModel(params, {mode: opts.mode, step, skinColor: appearance.skinColor});
+    const {rig, soft, envelope, unified, head: {skinMesh, qa}} = model;
+    const skull = model.mode === 'detailed' ? buildAnatomyHeadBones(rig) : null;
+    const boneMesh = skull?.boneMesh ?? null;
     this.clear();
-
-    const rig = solveAnatomyRig(params),soft=buildBodySoftTissue(rig);
-    const { volume, skinMesh, qa } = buildAnatomyHead(rig, step, appearance.skinColor);
-    const {cranium,mandible,boneMesh}=buildAnatomyHeadBones(rig);
+    this.mode = model.mode;
+    if (this.mode === 'implicit-outer') {
+      this.tissueView = 'skin';
+      this.showSkeleton = false;
+    }
 
     this.lastRig = rig;
     this.lastSkin = skinMesh;
@@ -571,13 +584,10 @@ export class SkinnedAnatomyHuman {
     // 3–5. Source-conditioned muscle/fat/skin geometry in the same
     // existing animation hierarchy. All emitted neutral meshes are
     // also available to the independent CPU witness.
-    const envelope=buildBodyEnvelope(rig,soft),unified=buildUnifiedBodyEnvelope(rig,envelope);
-    const muscleMat=new THREE.MeshStandardMaterial({color:'#9a4635',roughness:.76,wireframe:this.wireframe});
-    const tendonMat=new THREE.MeshStandardMaterial({color:'#e2d3b5',roughness:.70,wireframe:this.wireframe});
-    const fatMat=new THREE.MeshStandardMaterial({color:'#d9aa50',roughness:.78,wireframe:this.wireframe});
-    const cartilageMat=new THREE.MeshStandardMaterial({color:'#82bac9',roughness:.69,wireframe:this.wireframe});
-    const visceraMat=new THREE.MeshStandardMaterial({color:'#925d52',roughness:.88,wireframe:this.wireframe});this.disposables.push(visceraMat);
-    this.disposables.push(muscleMat,tendonMat,fatMat,cartilageMat);
+    this.receipt = model.anatomy;
+    const face = createFaceScene(bones.head,rig,skinMesh.positions,model.face);
+    this.face = face;
+    this.disposables.push(face);
     const addTissue=(id:string,mesh:TissueMesh,material:THREE.Material|THREE.Material[],region:EnvelopeRegion,side:'left'|'right'|undefined,objects:THREE.Object3D[],unifiedWeights=false,regions?:Uint8Array,mask?:Uint8Array)=>{
       const geo=new THREE.BufferGeometry(),positions=mesh.positions.map(v=>v*.001);
       const n=positions.length/3,si=new Uint16Array(n*4),sw=new Float32Array(n*4);
@@ -594,42 +604,59 @@ export class SkinnedAnatomyHuman {
       this.group.add(m);m.bind(skeleton);objects.push(m);this.disposables.push(geo);
     };
     const garmentMat=new THREE.MeshStandardMaterial({color:0x385268,roughness:.83,wireframe:this.wireframe});this.disposables.push(garmentMat);
-    addTissue('body.skin',unified.skin,[bodySkinMat,garmentMat],'torso',undefined,this.skinObjects,true,unified.skinRegions,bodyColorMask(rig,envelope,unified));
-    addTissue('body.fat.outer',unified.fat,fatMat,'torso',undefined,this.fatObjects,true);
-    for(const p of envelope.parts)for(const [i,m] of (p.mammaryMeshes??[]).entries())addTissue('mammary.support.'+i,m,fatMat,'torso',undefined,this.fatObjects,true);
-    for(const m of soft.cartilageMeshes){
-      const region:EnvelopeRegion=(m.kind==='articular'||m.kind==='meniscus')?(m.id.includes('.SI.')||m.id.startsWith('pubic.')?'torso':m.id.includes('.MCP.')||m.id.includes('.PIP.')&&!m.id.includes('.toe')||m.id.includes('.CMC.')?'hand':m.id.includes('.toe')?'foot':m.id.includes('.hip.')||m.id.includes('.knee.')||m.id.includes('.patellofemoral.')?'thigh':m.id.includes('.ankle.')?'calf':m.id.includes('.wrist.')?'forearm':'upperArm'):'torso';
-      addTissue(m.id,m,cartilageMat,region,m.kind==='articular'||m.kind==='meniscus'?m.side:undefined,this.cartilageObjects);
-    }
-    addTissue(soft.viscera.id,soft.viscera,visceraMat,'torso',undefined,this.muscleObjects);
-    for(const m of soft.wallMuscles)addTissue(m.id,m,muscleMat,'torso',undefined,this.muscleObjects);
-    for(const m of soft.fasciaMeshes)addTissue(m.id,m,tendonMat,'torso',undefined,this.muscleObjects);
-    for(const m of soft.handIntrinsic)addTissue(m.id,m,muscleMat,'hand',m.side,this.muscleObjects);
-    for(const m of soft.muscles){
-      addTissue(m.id,m,muscleMat,m.region,m.side,this.muscleObjects);
-      for(let i=0;i<m.tendonMeshes.length;i++)addTissue(m.id+'.tendon'+i,m.tendonMeshes[i],tendonMat,m.region,m.side,this.muscleObjects);
-    }
-    // Independent craniofacial tissues: muscle/adipose fields and
-    // explicit sub-voxel nasal and auricular cartilage plates.
-    for(const [layer,material,objects] of [['muscle',muscleMat,this.muscleObjects],['fat',fatMat,this.fatObjects]] as const){
-      const m=extractAnatomyLayer(volume,layer,appearance.skinColor),geo=buildHeadGeometry(m),obj=new THREE.Mesh(geo,material);
-      obj.name='head.'+layer;obj.castShadow=obj.receiveShadow=true;bones.head.add(obj);objects.push(obj);this.disposables.push(geo);
-    }
-    for(const p of buildHeadCartilage(rig)){
-      const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(p.mesh.positions.map(x=>x*.001),3));
-      geo.setIndex(new THREE.BufferAttribute(p.mesh.indices,1));geo.computeVertexNormals();
-      const obj=new THREE.Mesh(geo,cartilageMat);obj.name='head.'+p.id;obj.castShadow=obj.receiveShadow=true;
-      bones.head.add(obj);this.cartilageObjects.push(obj);this.disposables.push(geo);
+    const mask = model.mode === 'implicit-outer' ? model.mask : bodyColorMask(rig,envelope,unified);
+    addTissue('body.skin',unified.skin,[bodySkinMat,garmentMat],'torso',undefined,this.skinObjects,true,unified.skinRegions,mask);
+    if (model.mode === 'detailed') {
+      const {volume} = model.head;
+      const muscleMat=new THREE.MeshStandardMaterial({color:'#9a4635',roughness:.76,wireframe:this.wireframe});
+      const tendonMat=new THREE.MeshStandardMaterial({color:'#e2d3b5',roughness:.70,wireframe:this.wireframe});
+      const fatMat=new THREE.MeshStandardMaterial({color:'#d9aa50',roughness:.78,wireframe:this.wireframe});
+      const cartilageMat=new THREE.MeshStandardMaterial({color:'#82bac9',roughness:.69,wireframe:this.wireframe});
+      const visceraMat=new THREE.MeshStandardMaterial({color:'#925d52',roughness:.88,wireframe:this.wireframe});this.disposables.push(visceraMat);
+      this.disposables.push(muscleMat,tendonMat,fatMat,cartilageMat);
+      addTissue('body.fat.outer',unified.fat,fatMat,'torso',undefined,this.fatObjects,true);
+      for(const p of envelope.parts)for(const [i,m] of (p.mammaryMeshes??[]).entries())addTissue('mammary.support.'+i,m,fatMat,'torso',undefined,this.fatObjects,true);
+      for(const m of soft.cartilageMeshes){
+        const region:EnvelopeRegion=(m.kind==='articular'||m.kind==='meniscus')?(m.id.includes('.SI.')||m.id.startsWith('pubic.')?'torso':m.id.includes('.MCP.')||m.id.includes('.PIP.')&&!m.id.includes('.toe')||m.id.includes('.CMC.')?'hand':m.id.includes('.toe')?'foot':m.id.includes('.hip.')||m.id.includes('.knee.')||m.id.includes('.patellofemoral.')?'thigh':m.id.includes('.ankle.')?'calf':m.id.includes('.wrist.')?'forearm':'upperArm'):'torso';
+        addTissue(m.id,m,cartilageMat,region,m.kind==='articular'||m.kind==='meniscus'?m.side:undefined,this.cartilageObjects);
+      }
+      addTissue(soft.viscera.id,soft.viscera,visceraMat,'torso',undefined,this.muscleObjects);
+      for(const m of soft.wallMuscles)addTissue(m.id,m,muscleMat,'torso',undefined,this.muscleObjects);
+      for(const m of soft.fasciaMeshes)addTissue(m.id,m,tendonMat,'torso',undefined,this.muscleObjects);
+      for(const m of soft.handIntrinsic)addTissue(m.id,m,muscleMat,'hand',m.side,this.muscleObjects);
+      for(const m of soft.muscles){
+        addTissue(m.id,m,muscleMat,m.region,m.side,this.muscleObjects);
+        for(let i=0;i<m.tendonMeshes.length;i++)addTissue(m.id+'.tendon'+i,m.tendonMeshes[i],tendonMat,m.region,m.side,this.muscleObjects);
+      }
+      // Independent craniofacial tissues: muscle/adipose fields and
+      // explicit sub-voxel nasal and auricular cartilage plates.
+      for(const [layer,material,objects] of [['muscle',muscleMat,this.muscleObjects],['fat',fatMat,this.fatObjects]] as const){
+        const m=extractAnatomyLayer(volume,layer,appearance.skinColor),geo=buildHeadGeometry(m),obj=face.add(geo,material,'layer',m.positions);
+        obj.name='head.'+layer;obj.castShadow=obj.receiveShadow=true;objects.push(obj);this.disposables.push(geo);
+      }
+      for(const p of buildHeadCartilage(rig)){
+        const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(p.mesh.positions.map(x=>x*.001),3));
+        geo.setIndex(new THREE.BufferAttribute(p.mesh.indices,1));geo.computeVertexNormals();
+        const obj=face.add(geo,cartilageMat,'layer',p.mesh.positions);obj.name='head.'+p.id;obj.castShadow=obj.receiveShadow=true;
+        this.cartilageObjects.push(obj);this.disposables.push(geo);
+      }
     }
 
-    // 6. Bone-First Craniofacial Head IN SKIN + Separate Glossy Eyeballs mounted on `head` bone
+    // Head skin and tongue share the facial skeleton. Globes follow their own pivots.
     const headGeo = buildHeadGeometry(skinMesh);
     this.disposables.push(headGeo);
-    const headMeshObj = new THREE.Mesh(headGeo, headSkinMat);
+    const headMeshObj = face.add(headGeo,headSkinMat,'head');
+    headMeshObj.name = 'head.skin';
     headMeshObj.castShadow = true;
     headMeshObj.receiveShadow = true;
-    bones.head.add(headMeshObj);
-    this.skinObjects.push(headMeshObj);
+    const tongueGeo = new THREE.BufferGeometry();
+    tongueGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(model.face.tongue.positions.length),3));
+    tongueGeo.setIndex(new THREE.BufferAttribute(model.face.tongue.indices,1));
+    const tongueMat = new THREE.MeshStandardMaterial({color:'#b45b61',roughness:.58,wireframe:this.wireframe});
+    const tongue = face.add(tongueGeo,tongueMat,'tongue');
+    tongue.name = 'head.tongue';
+    this.disposables.push(tongueGeo,tongueMat);
+    this.skinObjects.push(headMeshObj,tongue);
 
     const irisTex = createIrisTexture(appearance.eyeColor);
     const eyeMat = new THREE.MeshPhysicalMaterial({
@@ -646,76 +673,77 @@ export class SkinnedAnatomyHuman {
 
     for (const side of [-1, 1] as const) {
       const eye = new THREE.Mesh(eyeGeo, eyeMat);
-      eye.position.set(
-        side * rig.orbit.separation * 0.5 * 0.001,
-        rig.orbit.y * 0.001,
-        rig.orbit.z * 0.001
-      );
-      bones.head.add(eye);
+      eye.name = 'eye.' + side;
+      face.getBone(side===1?'eyeLeft':'eyeRight').add(eye);
       this.skinObjects.push(eye);
     }
 
-    // Inspect actual generated bone surfaces in the same animated hierarchy.
-    // Unmodelled skeletal regions remain helper lines, not forged anatomy.
-    const boneMat=new THREE.MeshStandardMaterial({color:'#d8c8a0',roughness:.75});
-    const headMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.75});
-    this.disposables.push(boneMat,headMat);
-    for(const [id,m] of [['cranium',cranium],['mandible',mandible]] as const){
-      const geo=buildHeadGeometry(m),obj=new THREE.Mesh(geo,headMat);
-      obj.name=id;this.disposables.push(geo);
-      bones.head.add(obj);this.boneObjects.push(obj);
-    }
-    const bindName={femur:'thigh',tibia:'calf',humerus:'upperArm',radius:'forearm',ulna:'forearm',fibula:'calf'} as const;
-    for(const spec of [...rig.longBones,...rig.pairedBones]){
-      const source=longBoneMesh(spec);
-      const binding=bindName[spec.name]+(spec.id.startsWith('left.')?'L':'R');
-      const origin=worldPos[binding];
-      const positions=source.positions.map((v,i)=>v*.001-origin[i%3]);
-      const geo=new THREE.BufferGeometry();
-      geo.setAttribute('position',new THREE.BufferAttribute(positions,3));
-      geo.setIndex(new THREE.BufferAttribute(source.indices,1));geo.computeVertexNormals();
-      const obj=new THREE.Mesh(geo,boneMat);
-      obj.name=spec.id;obj.castShadow=true;
-      bones[binding].add(obj);this.boneObjects.push(obj);this.disposables.push(geo);
-    }
+    if (skull) {
+      const {cranium, mandible} = skull;
+      // Inspect actual generated bone surfaces in the same animated hierarchy.
+      // Unmodelled skeletal regions remain helper lines, not forged anatomy.
+      const boneMat=new THREE.MeshStandardMaterial({color:'#d8c8a0',roughness:.75});
+      const headMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.75});
+      this.disposables.push(boneMat,headMat);
+      for(const [id,m] of [['cranium',cranium],['mandible',mandible]] as const){
+        const geo=buildHeadGeometry(m),obj=new THREE.Mesh(geo,headMat);
+        obj.name=id;this.disposables.push(geo);
+        if (id==='mandible') face.attachJaw(obj);
+        else bones.head.add(obj);
+        this.boneObjects.push(obj);
+      }
+      const bindName={femur:'thigh',tibia:'calf',humerus:'upperArm',radius:'forearm',ulna:'forearm',fibula:'calf'} as const;
+      for(const spec of [...rig.longBones,...rig.pairedBones]){
+        const source=longBoneMesh(spec);
+        const binding=bindName[spec.name]+(spec.id.startsWith('left.')?'L':'R');
+        const origin=worldPos[binding];
+        const positions=source.positions.map((v,i)=>v*.001-origin[i%3]);
+        const geo=new THREE.BufferGeometry();
+        geo.setAttribute('position',new THREE.BufferAttribute(positions,3));
+        geo.setIndex(new THREE.BufferAttribute(source.indices,1));geo.computeVertexNormals();
+        const obj=new THREE.Mesh(geo,boneMat);
+        obj.name=spec.id;obj.castShadow=true;
+        bones[binding].add(obj);this.boneObjects.push(obj);this.disposables.push(geo);
+      }
 
-    for(const side of ['left','right'] as const){
-      const spec=rig.patellae[side],binding=side==='left'?'thighL':'thighR',base=worldPos[binding],source=patellaMesh(spec);
-      const geo=new THREE.BufferGeometry();
-      geo.setAttribute('position',new THREE.BufferAttribute(source.positions.map((v,i)=>v*.001-base[i%3]),3));
-      geo.setIndex(new THREE.BufferAttribute(source.indices,1));geo.computeVertexNormals();
-      const obj=new THREE.Mesh(geo,boneMat);obj.name=spec.id;obj.castShadow=true;
-      bones[binding].add(obj);this.boneObjects.push(obj);this.disposables.push(geo);
-    }
-    const hyoidSrc=hyoidMesh(rig.hyoid),hyoidGeo=new THREE.BufferGeometry();
-    hyoidGeo.setAttribute('position',new THREE.BufferAttribute(hyoidSrc.positions.map((v,i)=>v*.001-worldPos.neck[i%3]),3));
-    hyoidGeo.setIndex(new THREE.BufferAttribute(hyoidSrc.indices,1));hyoidGeo.computeVertexNormals();
-    const hyoidObj=new THREE.Mesh(hyoidGeo,boneMat);hyoidObj.name='hyoid';hyoidObj.castShadow=true;
-    bones.neck.add(hyoidObj);this.boneObjects.push(hyoidObj);this.disposables.push(hyoidGeo);
-    for(const side of ['left','right'] as const){
-      const binding=side==='left'?'handL':'handR',base=worldPos[binding];
-      for(const spec of rig.hands[side].bones){
-        const source=handBoneMesh(spec),geo=new THREE.BufferGeometry();
+      for(const side of ['left','right'] as const){
+        const spec=rig.patellae[side],binding=side==='left'?'thighL':'thighR',base=worldPos[binding],source=patellaMesh(spec);
+        const geo=new THREE.BufferGeometry();
         geo.setAttribute('position',new THREE.BufferAttribute(source.positions.map((v,i)=>v*.001-base[i%3]),3));
         geo.setIndex(new THREE.BufferAttribute(source.indices,1));geo.computeVertexNormals();
         const obj=new THREE.Mesh(geo,boneMat);obj.name=spec.id;obj.castShadow=true;
         bones[binding].add(obj);this.boneObjects.push(obj);this.disposables.push(geo);
       }
-    }
-    for(const side of ['left','right'] as const){
-      const binding=side==='left'?'footL':'footR',base=worldPos[binding];
-      for(const spec of rig.feet[side].bones){
-        const source=footBoneMesh(spec),geo=new THREE.BufferGeometry();
-        geo.setAttribute('position',new THREE.BufferAttribute(source.positions.map((v,i)=>v*.001-base[i%3]),3));
-        geo.setIndex(new THREE.BufferAttribute(source.indices,1));geo.computeVertexNormals();
-        const obj=new THREE.Mesh(geo,boneMat);obj.name=spec.id;obj.castShadow=true;
-        bones[binding].add(obj);this.boneObjects.push(obj);this.disposables.push(geo);
+      const hyoidSrc=hyoidMesh(rig.hyoid),hyoidGeo=new THREE.BufferGeometry();
+      hyoidGeo.setAttribute('position',new THREE.BufferAttribute(hyoidSrc.positions.map((v,i)=>v*.001-worldPos.neck[i%3]),3));
+      hyoidGeo.setIndex(new THREE.BufferAttribute(hyoidSrc.indices,1));hyoidGeo.computeVertexNormals();
+      const hyoidObj=new THREE.Mesh(hyoidGeo,boneMat);hyoidObj.name='hyoid';hyoidObj.castShadow=true;
+      bones.neck.add(hyoidObj);this.boneObjects.push(hyoidObj);this.disposables.push(hyoidGeo);
+      for(const side of ['left','right'] as const){
+        const binding=side==='left'?'handL':'handR',base=worldPos[binding];
+        for(const spec of rig.hands[side].bones){
+          const source=handBoneMesh(spec),geo=new THREE.BufferGeometry();
+          geo.setAttribute('position',new THREE.BufferAttribute(source.positions.map((v,i)=>v*.001-base[i%3]),3));
+          geo.setIndex(new THREE.BufferAttribute(source.indices,1));geo.computeVertexNormals();
+          const obj=new THREE.Mesh(geo,boneMat);obj.name=spec.id;obj.castShadow=true;
+          bones[binding].add(obj);this.boneObjects.push(obj);this.disposables.push(geo);
+        }
       }
+      for(const side of ['left','right'] as const){
+        const binding=side==='left'?'footL':'footR',base=worldPos[binding];
+        for(const spec of rig.feet[side].bones){
+          const source=footBoneMesh(spec),geo=new THREE.BufferGeometry();
+          geo.setAttribute('position',new THREE.BufferAttribute(source.positions.map((v,i)=>v*.001-base[i%3]),3));
+          geo.setIndex(new THREE.BufferAttribute(source.indices,1));geo.computeVertexNormals();
+          const obj=new THREE.Mesh(geo,boneMat);obj.name=spec.id;obj.castShadow=true;
+          bones[binding].add(obj);this.boneObjects.push(obj);this.disposables.push(geo);
+        }
+      }
+      // Optional SkeletonHelper (off by default — controlled by top bar 'Скелет' toggle)
+      this.skeletonHelper = new THREE.SkeletonHelper(bones.root);
+      this.skeletonHelper.visible = this.showSkeleton;
+      this.group.add(this.skeletonHelper);
     }
-    // Optional SkeletonHelper (off by default — controlled by top bar 'Скелет' toggle)
-    this.skeletonHelper = new THREE.SkeletonHelper(bones.root);
-    this.skeletonHelper.visible = this.showSkeleton;
-    this.group.add(this.skeletonHelper);
     this.setTissueView(this.tissueView);
 
     return { rig, qa, skinMesh, boneMesh };
@@ -901,6 +929,7 @@ export class SkinnedAnatomyHuman {
   setSkeletonVisible(v: boolean): void {this.setTissueView(v?'bone':'skin');}
 
   setTissueView(view:AnatomyTissueView):void{
+    if (this.mode === 'implicit-outer') view = 'skin';
     this.tissueView=view;this.showSkeleton=view==='bone';
     if(view==='bone'||view==='muscle'||view==='cartilage'){this.ensurePelvisPreview();this.ensureSpinePreview();}
     if(this.skeletonHelper)this.skeletonHelper.visible=view==='bone';
@@ -924,8 +953,24 @@ export class SkinnedAnatomyHuman {
     });
   }
 
-  getLatest(): { rig: AnatomyRig; qa: AnatomyQAReport; skin: ExtractedMesh; bone: ExtractedMesh } | null {
-    if (!this.lastRig || !this.lastQA || !this.lastSkin || !this.lastBone) return null;
+  applyFace(recipe:AnatomyRecipe) {
+    this.face?.apply(recipe);
+    if (this.receipt) this.receipt.state=recipe;
+  }
+  readFace(weights=false) {
+    if (!this.face || !this.lastRig) return null;
+    const {joints,meshId,skinIndex,skinWeight}=this.face.binding();
+    return {joints,meshId,pose:poseFace(this.lastRig,joints,this.lastRig.recipe?.face),
+      vertices:skinIndex.length/4,...(weights?{skinIndex,skinWeight}:{})};
+  }
+  exportFace() {
+    if (!this.face || !this.lastRig || !this.lastSkin) throw Error('Build a face first');
+    return exportFaceGLB(this.lastRig,this.lastSkin,this.face.binding());
+  }
+  getReceipt() { return this.receipt; }
+
+  getLatest(): { rig: AnatomyRig; qa: AnatomyQAReport; skin: ExtractedMesh; bone: ExtractedMesh | null } | null {
+    if (!this.lastRig || !this.lastQA || !this.lastSkin) return null;
     return { rig: this.lastRig, qa: this.lastQA, skin: this.lastSkin, bone: this.lastBone };
   }
 
@@ -933,6 +978,7 @@ export class SkinnedAnatomyHuman {
     this.group.clear();
     this.bones = {};
     this.boneList = [];
+    this.face = null;
     this.skinObjects=[];this.boneObjects=[];this.muscleObjects=[];this.fatObjects=[];this.cartilageObjects=[];this.pelvicPreviewBuilt=false;this.spinePreviewBuilt=false;
     if (this.skeletonHelper) {
       this.skeletonHelper.dispose();

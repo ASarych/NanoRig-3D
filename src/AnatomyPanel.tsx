@@ -4,15 +4,25 @@ import {
   DEFAULT_ANATOMY_PARAMS,
   FEMALE_90_60_90_PARAMS,
   SEX_PROFILES,
-  solveAnatomyRig,
+  type AnatomyRig,
   type AnatomyMorphKey,
   type AnatomyParams,
   type AnatomyQAReport,
   type SexProfile,
 } from './anatomy';
-import { cranialTargets } from './cranial';
+import {commandForReference, describeAnatomy, type AnatomyCommand, type AnatomyMode, type AnatomyRecipe} from './anatomyRecipe';
+const schema = describeAnatomy();
+const localLabels = {
+  glutealDevelopment: 'Ягодичные мышцы', shoulderDevelopment: 'Плечевой пояс', armDevelopment: 'Руки',
+  bicepsDevelopment: 'Бицепс', tricepsDevelopment: 'Трицепс', chestDevelopment: 'Грудные мышцы',
+  backDevelopment: 'Спина', abdominalDevelopment: 'Брюшные мышцы', thighDevelopment: 'Бёдра',
+  calfDevelopment: 'Голени', glutealAdiposity: 'Жир ягодиц и таза', armAdiposity: 'Жир рук',
+  chestAdiposity: 'Жир груди', abdominalAdiposity: 'Жир живота', backAdiposity: 'Жир спины',
+  thighAdiposity: 'Жир бёдер', calfAdiposity: 'Жир голеней',
+};
 import { mammaryTargets } from './skinSurfaceFit';
 import { type HumanAppearance } from './anatomyScene';
+import {FaceControls} from './FaceControls';
 import { StudioSlider } from './StudioSlider';
 
 type HumanTab = 'body' | 'skull' | 'face' | 'scene';
@@ -51,6 +61,11 @@ const HUMAN_ANIMS = [
 
 export interface AnatomyPanelProps {
   params: AnatomyParams;
+  recipe: AnatomyRecipe;
+  mode: AnatomyMode;
+  rig: AnatomyRig;
+  error: string;
+  onCommand: (command: AnatomyCommand) => void;
   appearance: HumanAppearance;
   animId: string;
   speed: number;
@@ -65,12 +80,12 @@ export interface AnatomyPanelProps {
   onAutoRotateChange: (v: boolean) => void;
   onMoodChange: (m: 'forge' | 'studio' | 'sunset' | 'moon') => void;
   onFocusFace: (focus: boolean) => void;
-  onExportGLB: () => void;
+  onExportGLB: (layer?:'skin'|'face') => void;
   onOpenInMeshEditor: () => void;
 }
 
 export function AnatomyPanel({
-  params,
+  params, recipe, mode, rig: bodyRig, error, onCommand,
   appearance,
   animId,
   speed,
@@ -90,8 +105,8 @@ export function AnatomyPanel({
 }: AnatomyPanelProps) {
   const [tab, setTab] = useState<HumanTab>('body');
   const profile = SEX_PROFILES[params.sexProfile];
-  const cranial = cranialTargets(params.sexProfile, params);
-  const bodyRig=solveAnatomyRig(params);
+  const cranial = bodyRig.cranial;
+  const frozen = recipe.locks.includes('skeleton');
   const m=bodyRig.postcranial,mammary=mammaryTargets(bodyRig),female=params.sexProfile==='female';
   const areola=params.areolaDiameterMm||(female?40:24.7),nipple=params.nippleDiameterMm||(female?13:5),projection=params.nippleProjectionMm||(female?9:1.8);
   const hip=bodyRig.body.left.hip,knee=bodyRig.body.left.knee;
@@ -108,7 +123,7 @@ export function AnatomyPanel({
   };
 
   return (
-    <div className="flex flex-col h-full min-h-0">
+    <div className="flex flex-col h-full min-h-0 overflow-y-auto studio-scroll">
       {/* Header: Male / Female Skeleton Archetype */}
       <div className="px-4 py-3 border-b border-white/8 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
@@ -128,7 +143,8 @@ export function AnatomyPanel({
             <button
               key={sex}
               type="button"
-              onClick={() => onPatch(params.chestCircumferenceMm||params.waistCircumferenceMm||params.hipCircumferenceMm||params.bodyStatureMm||params.bodyWeightKg||params.bodyAgeYears?{...DEFAULT_ANATOMY_PARAMS,sexProfile:sex}:{sexProfile:sex})}
+              disabled={frozen}
+              onClick={() => { if (params.sexProfile !== sex) onCommand({reference: {sexProfile: sex}}); }}
               className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                 params.sexProfile === sex
                   ? 'bg-amber-500 text-[#0c0e12] font-semibold'
@@ -141,13 +157,59 @@ export function AnatomyPanel({
         </div>
 
         <button type="button" className="w-full px-2 py-1.5 rounded-md text-xs border border-amber-400/40 text-amber-200"
-          onClick={()=>onPatch({...DEFAULT_ANATOMY_PARAMS,...FEMALE_90_60_90_PARAMS})}>Женский профиль · 90 / 60 / 90 см</button>
-        <div className="text-[10px] text-slate-400">Связанные параметры: наружные обхваты и выбранные исходные характеристики автоматически определяют допустимые положения, кости и ткани. 0 означает автоматическую оценку.</div>
-        <div className="grid grid-cols-3 gap-1.5 mt-1">
-          {([['chestCircumferenceMm','Грудь, мм',500,1500],['waistCircumferenceMm','Талия, мм',500,1500],['hipCircumferenceMm','Бёдра, мм',500,1500],['bodyStatureMm','Рост, мм',1350,2000],['bodyWeightKg','Масса, кг',35,180],['bodyAgeYears','Возраст, лет',18,83]] as const).map(([key,label,min,max])=><label key={key} className="text-[10px] text-slate-400">
-            {label}<input key={params[key]} type="number" defaultValue={params[key]} className="block w-full rounded bg-white/5 border border-white/10 px-1 py-1 text-slate-100" onBlur={e=>{const v=Number(e.currentTarget.value);if(Number.isFinite(v)&&(v===0||v>=min&&v<=max))onPatch({[key]:v});else e.currentTarget.value=String(params[key]);}} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();}}/>
-          </label>)}
+          disabled={frozen}
+          onClick={() => onCommand({reference: FEMALE_90_60_90_PARAMS})}>Женский профиль · 90 / 60 / 90 см</button>
+        <div role="group" aria-label="Режим построения" className="grid grid-cols-2 gap-1.5 rounded-lg bg-white/5 p-1">
+          {schema.modes.map(value => (
+            <button type="button" key={value} aria-pressed={mode === value}
+              onClick={() => { if (mode !== value) onCommand({mode:value}); }}
+              className={'rounded-md px-2 py-1.5 text-xs ' + (mode === value
+                ? 'bg-amber-500 text-[#0c0e12] font-semibold' : 'text-slate-300 hover:bg-white/5')}>
+              {value === 'detailed' ? 'Подробный' : 'Внешняя оболочка'}
+            </button>
+          ))}
         </div>
+        <div className="text-[11px] text-slate-400">
+          {mode === 'detailed' ? 'Доступны слои тканей и костей.' : 'I19 строит поверхность. Внутренние слои скрыты.'}
+          {' '}Смена режима перестраивает модель с теми же параметрами.
+        </div>
+        <div className="flex flex-wrap gap-3 text-xs text-slate-200">
+          <label><input type="checkbox" checked={recipe.linked}
+            onChange={e => onCommand({linked: e.currentTarget.checked})}/> Связь</label>
+          <label><input type="checkbox" checked={frozen}
+            onChange={e => onCommand({locks: e.currentTarget.checked
+              ? [...recipe.locks, 'skeleton'] : recipe.locks.filter(k => k !== 'skeleton')})}/> Закрепить скелет</label>
+        </div>
+        <div className="text-[11px] text-slate-400">
+          {recipe.linked ? 'Связаны пропорции костей' : 'Изменяется выбранный параметр или группа'}
+          {recipe.linked && recipe.links.map(l =>
+            <div key={l.from+l.to}>{localLabels[l.from]} → {localLabels[l.to]} × {l.gain}</div>)}
+        </div>
+        {error && <div role="alert" className="text-xs text-amber-300">{error}</div>}
+        <div className="text-[11px] text-slate-400">
+          Обхваты задают цели поверхности. Рост, масса и возраст задают новый эталон. Ноль включает автооценку.
+        </div>
+        <div className="grid grid-cols-3 gap-1.5 mt-1">
+          {([['chestCircumferenceMm','Грудь, мм'],['waistCircumferenceMm','Талия, мм'],
+             ['hipCircumferenceMm','Бёдра, мм'],['bodyStatureMm','Рост, мм'],
+             ['bodyWeightKg','Масса, кг'],['bodyAgeYears','Возраст, лет']] as const).map(([key,label]) => (
+            <label key={key} className="text-[10px] text-slate-400">{label}
+              <input key={params[key]} type="number" defaultValue={params[key]} step="any"
+                disabled={frozen && (schema.referenceOnly as readonly string[]).includes(key)}
+                className="block w-full rounded bg-white/5 border border-white/10 px-1 py-1 text-slate-100"
+                onBlur={e => {
+                  const v = Number(e.currentTarget.value);
+                  e.currentTarget.value = String(params[key]);
+                  if (v !== params[key]) onPatch({[key]: v});
+                }}
+                onKeyDown={e => {if (e.key === 'Enter') e.currentTarget.blur();}}/>
+            </label>
+          ))}
+        </div>
+        <button type="button" disabled={frozen} className="text-xs text-amber-200 disabled:opacity-40"
+          onClick={() => onCommand(commandForReference(recipe,params))}>
+          Пересчитать эталон по этим меркам
+        </button>
         {bodyRig.bodyInverse&&<div className="text-[10px] text-slate-400 space-y-1">
           <div>Оценка источника: {bodyRig.bodyInverse.predicted.stature.toFixed(0)} мм / {bodyRig.bodyInverse.predicted.weightkg.toFixed(1)} кг; рост собранной модели: {bodyRig.statureProxyMm.toFixed(0)} мм.</div>
           {bodyRig.bodyInverse.extrapolated&&<div className="text-amber-300">Комбинация вне надёжного диапазона ANSUR; анатомическая оценка и фактические обхваты могут отличаться от цели.</div>}
@@ -220,7 +282,7 @@ export function AnatomyPanel({
       </div>
 
       {/* Scrollable Inspector Body */}
-      <div className="flex-1 overflow-y-auto studio-scroll px-4 py-4 space-y-4">
+        <div className="flex-none px-4 py-4 space-y-4">
         {tab === 'body' && (
           <>
             {/* Skin Tone */}
@@ -287,6 +349,7 @@ export function AnatomyPanel({
               <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                 Размеры костей (мм)
               </div>
+              <fieldset disabled={frozen} className="space-y-1 disabled:opacity-50">
               {([
                 ['femurLength', `Бедренная FBL · ${m.FBL.toFixed(0)}`],
                 ['humerusLength', `Плечевая HML · ${m.HML.toFixed(0)}`],
@@ -303,6 +366,7 @@ export function AnatomyPanel({
                 <StudioSlider key={key} label={label} value={params[key]} min={-1} max={1} step={0.02}
                   defaultValue={0} onChange={(value)=>onPatch({[key]:value})}/>
               ))}
+              </fieldset>
               <div className="text-[10px] text-slate-400">
                 *Наклон оси модели, не Q-угол. Режим скелета показывает кости и оставшиеся оси. Рост для модели рёбер: {Math.round(bodyRig.ribDemographics.heightM*100)} см {bodyRig.ribDemographics.heightM!==bodyRig.ribDemographics.unclampedHeightM?'(граница данных)':''}.
               </div>
@@ -327,9 +391,12 @@ export function AnatomyPanel({
                   min={0} max={1} step={0.02} defaultValue={0} onChange={(v)=>onPatch({muscleDevelopment:v})}/>
                 <div className="text-[10px] text-slate-400">Развитие измеренных групп мышц при текущем скелете; кожа пересчитывается по тканям. При фиксированных массе, жире и обхватах возможен физический конфликт.</div>
               </>}
-              {([['glutealDevelopment','Ягодичные мышцы'],['shoulderDevelopment','Плечевой пояс'],['armDevelopment','Руки'],['chestDevelopment','Грудные мышцы'],['backDevelopment','Спина'],['abdominalDevelopment','Брюшные мышцы'],['thighDevelopment','Бёдра'],['calfDevelopment','Голени'],['glutealAdiposity','Жир ягодиц / тазобедренной области']] as const).map(([key,label])=>
-                <StudioSlider key={key} label={label} value={params[key]} min={-1} max={1} step={0.02} defaultValue={0} onChange={(v)=>onPatch({[key]:v})}/>)}
-              <div className="text-[10px] text-slate-400">Независимые региональные координаты. Женские ягодицы: измеренные MRI-границы; другие группы без спортивной когорты — измеренный нормальный остаток. Объём ограничен анатомической упаковкой, а жир и скелет остаются самостоятельными.</div>
+              {[...schema.links.muscle, ...schema.links.fat].map(key =>
+                <StudioSlider key={key} label={localLabels[key]} value={params[key]} min={-1} max={1}
+                  step={0.02} defaultValue={0} onChange={v => onPatch({[key]: v})}/>)}
+              <div className="text-[10px] text-slate-400">
+                Общий регулятор меняет всю группу. Локальный задаёт поправку для каждой стороны.
+              </div>
               <StudioSlider
                 label="Подкожный жир"
                 value={params.adiposity}
@@ -409,7 +476,7 @@ export function AnatomyPanel({
 
             <div className="pt-3 border-t border-white/8 space-y-1">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                Мимика (веки и ВНЧС)
+                Форма в покое · веки и челюсть
               </div>
               <StudioSlider
                 label="Закрытие век"
@@ -430,6 +497,7 @@ export function AnatomyPanel({
                 onChange={(v) => onPatch({ jawOpen: v })}
               />
             </div>
+            <FaceControls recipe={recipe} onCommand={onCommand}/>
           </div>
         )}
 
@@ -518,11 +586,15 @@ export function AnatomyPanel({
       <div className="px-4 py-3 border-t border-white/8 space-y-2 bg-[#0e1219]">
         <button
           type="button"
-          onClick={onExportGLB}
+          onClick={() => onExportGLB('face')}
           className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#0c0e12] font-semibold py-2 px-3 text-xs transition-colors cursor-pointer"
         >
           <Download className="w-3.5 h-3.5" />
-          <span>Скачать голову (GLB)</span>
+          <span>Голова с мимикой и костями (GLB)</span>
+        </button>
+        <button type="button" onClick={() => onExportGLB('skin')}
+          className="w-full rounded-lg bg-white/6 hover:bg-white/12 py-1.5 text-xs text-slate-200">
+          Кожа в покое (GLB)
         </button>
         <button
           type="button"

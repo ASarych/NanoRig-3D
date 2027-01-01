@@ -87,7 +87,7 @@ export function longBoneDimensions(m: PostcranialMeasurements,profile:SexProfile
   };
   for(const bone of ['femur','humerus','tibia'] as const){
     const d=result[bone];
-    d.shaftProfile=SHAFT_PROFILES[bone][profile].map(([ml,ap],i)=>({
+    d.shaftProfile=SHAFT_PROFILES[bone][profile].map(([ml,ap],i): ShaftSection => ({
       fraction:(20+15*i)/100,diameters:[ml*d.midshaftDiameters[0],ap*d.midshaftDiameters[1]]
     }));
   }

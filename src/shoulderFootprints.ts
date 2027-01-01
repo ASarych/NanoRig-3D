@@ -1,3 +1,4 @@
+import {angularBin,forAngularBins} from './angularSupport.ts';
 // Independent actual humeral tendon-footprint centers, registered to
 // the generated cortical geometry, not a common generic insertion.
 import type {Vec3} from './anatomy.ts';
@@ -22,10 +23,17 @@ export class HumeralSurface {
  readonly localPositions:Float32Array;readonly triangles:Uint32Array;
  readonly sectionCache=new Map<number,Segment[]>();readonly grooveAngle:number;
  readonly spec:LongBoneSpec;readonly mesh:TissueMesh;
+ readonly fast:boolean;readonly axialIndex?:Map<number,Uint32Array>;
+ private readonly angularCache=new WeakMap<Segment[],{queries:number;bins?:Segment[][]}>();
  constructor(spec:LongBoneSpec,mesh:TissueMesh,side:Side){
-  this.spec=spec;this.mesh=mesh;
+  this.spec=spec;this.mesh=mesh;this.fast=!!mesh.queryIndexed;
   this.sign=side==='left'?1:-1;this.f=boneFrame(spec);this.t=spec.humeralHead!;this.L=spec.lengthMm;this.localPositions=new Float32Array(mesh.positions.length);this.triangles=mesh.indices;
   for(let i=0;i<mesh.positions.length;i+=3)this.localPositions.set(this.local([mesh.positions[i],mesh.positions[i+1],mesh.positions[i+2]]),i);
+  if(this.fast){const bins=new Map<number,number[]>(),p=this.localPositions,ix=this.triangles;
+   for(let i=0;i<ix.length;i+=3){const a=p[ix[i]*3+1],b=p[ix[i+1]*3+1],c=p[ix[i+2]*3+1];
+    for(let j=Math.floor(Math.min(a,b,c)/4);j<=Math.floor(Math.max(a,b,c)/4);j++){const q=bins.get(j)??[];q.push(i);bins.set(j,q);}}
+   this.axialIndex=new Map([...bins].map(([k,v])=>[k,Uint32Array.from(v)]));
+  }
   const dims=spec.shaftProfile?.[0].diameters??spec.midshaftDiameters,cut=.2*this.L-spec.proximalOffset-1,w:{floor:Vec3;rim:Vec3}[]=[];
   humeralHeadField(this.t,this.L,cut,dims,w);const a=w[0].rim,c=this.center(a[1]);this.grooveAngle=Math.atan2(a[2]-c[2],a[0]-c[0]);
  }
@@ -34,16 +42,25 @@ export class HumeralSurface {
  vectorWorld(p:Vec3):Vec3{return move(move(move([0,0,0],this.f.ml,this.sign*p[0]),this.f.axis,p[1]),this.f.ap,p[2]);}
  center(y:number):Vec3{return humeralShaftCenter(this.t,this.L,y);}
  section(y:number){
-  const old=this.sectionCache.get(y);if(old)return old;
+  const old=this.sectionCache.get(y);if(old){if(this.fast){this.sectionCache.delete(y);this.sectionCache.set(y,old);}return old;}
   const p=this.localPositions,ix=this.triangles,out:Segment[]=[],c=this.center(y);
-  for(let i=0;i<ix.length;i+=3){const ids=[ix[i]*3,ix[i+1]*3,ix[i+2]*3],h:number[][]=[];
+  const face=(i:number)=>{const ids=[ix[i]*3,ix[i+1]*3,ix[i+2]*3],h:number[][]=[];
    for(let j=0;j<3;j++){const a=ids[j],b=ids[(j+1)%3],d=p[a+1]-y,e=p[b+1]-y;if((d<0)===(e<0)||d===e)continue;const t=d/(d-e);h.push([p[a]+(p[b]-p[a])*t-c[0],p[a+2]+(p[b+2]-p[a+2])*t-c[2]]);}
    if(h.length===2)out.push([h[0][0],h[0][1],h[1][0],h[1][1]]);
-  }this.sectionCache.set(y,out);return out;
+  };
+  if(this.axialIndex){for(const i of this.axialIndex.get(Math.floor(y/4))??[])face(i);}
+  else for(let i=0;i<ix.length;i+=3)face(i);
+  this.sectionCache.set(y,out);if(this.fast&&this.sectionCache.size>512)this.sectionCache.delete(this.sectionCache.keys().next().value!);return out;
  }
  radius(y:number,theta:number){
-  const x=Math.cos(theta),z=Math.sin(theta);let r=0;
-  for(const [a,b,c,d]of this.section(y)){const u=c-a,v=d-b,det=x*v-z*u;if(Math.abs(det)<1e-9)continue;const q=(a*v-b*u)/det,t=(a*z-b*x)/det;if(q>r&&t>=-1e-6&&t<=1+1e-6)r=q;}
+  const x=Math.cos(theta),z=Math.sin(theta),section=this.section(y);let r=0,segs=section;
+  if(this.fast){let q=this.angularCache.get(section);if(!q){q={queries:0};this.angularCache.set(section,q);}
+   if(++q.queries>=2){
+    if(!q.bins){q.bins=Array.from({length:64},()=>[] as Segment[]);for(const s of section)forAngularBins(s[0],s[1],s[2],s[3],64,1e-6,j=>q!.bins![j].push(s));}
+    segs=q.bins[angularBin(x,z,64)];
+   }
+  }
+  for(const [a,b,c,d]of segs){const u=c-a,v=d-b,det=x*v-z*u;if(Math.abs(det)<1e-9)continue;const q=(a*v-b*u)/det,t=(a*z-b*x)/det;if(q>r&&t>=-1e-6&&t<=1+1e-6)r=q;}
   return r;
  }
  localPoint(y:number,theta:number):Vec3{const c=this.center(y),r=this.radius(y,theta);return [c[0]+r*Math.cos(theta),y,c[2]+r*Math.sin(theta)];}

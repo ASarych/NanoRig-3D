@@ -13,7 +13,7 @@ import {convexTape} from './bodyGirthFit.ts';
 import {femaleTrunkCoverage} from './femaleTrunkCoverage.ts';
 import {posteriorBackCoverage} from './backCoverage.ts';
 import {mammaryRootDimensions} from './mammaryGeometry.ts';
-import {regionalAdiposity} from './bodyComposition.ts';
+import {siteFatMm} from './bodyComposition.ts';
 import {pubicFrontRay} from './pelvicFront.ts';
 import type {BendingRegion,BendingReceipt} from './skinBending.ts';
 type Side='left'|'right';
@@ -32,14 +32,17 @@ const profile=(x:readonly number[],angle:number)=>{
 };
 const ellipse=(a:number,b:number,t:number)=>1/Math.sqrt((Math.cos(t)/Math.max(1,a))**2+(Math.sin(t)/Math.max(1,b))**2);
 function circumference(x:number[]){let s=0;for(let i=0;i<x.length;i++){const a=2*Math.PI*i/x.length,b=2*Math.PI*(i+1)/x.length;s+=Math.hypot(x[i]*Math.cos(a)-x[(i+1)%x.length]*Math.cos(b),x[i]*Math.sin(a)-x[(i+1)%x.length]*Math.sin(b));}return s;}
-export function sagittalProfile(r:AnatomyRig,y:number){
+export function prepareSagittalProfile(r:AnatomyRig){
  const src=SKIN_SHAPE.longitudinal,rows=src.rows,names=['L5','L4','L3','L2','L1','T12','T11','T10','T9','T8','T7','T6','T5','T4','T3','T2','T1','C7','C6','C5','C4','C3'];
  const anchors: [number,number,number][]=src.anchors.map((a,i)=>{const b=i===0?r.body.pelvis:r.vertebrae.find(q=>q.id===names[i-1])!.center;return [b[1],a[1],b[2]];});
+ return (y:number)=>{
  let sy=anchors[0][1]+y-anchors[0][0],z=anchors[0][2];
  for(let i=1;i<anchors.length;i++){const a=anchors[i-1],b=anchors[i];if(y>a[0]&&y<=b[0]){const t=(y-a[0])/(b[0]-a[0]);sy=mix(a[1],b[1],t);z=mix(a[2],b[2],t);break;}if(y>b[0]){sy=b[1]+y-b[0];z=b[2];}}
  for(let i=1;i<rows.length;i++)if(sy<=rows[i][0]){const t=clamp((sy-rows[i-1][0])/(rows[i][0]-rows[i-1][0]),0,1);return {depth:mix(rows[i-1][1],rows[i][1],t),offset:mix(rows[i-1][2],rows[i][2],t),skeletalZ:z};}
  const a=rows.at(-1)!;return {depth:a[1],offset:a[2],skeletalZ:z};
+ };
 }
+export function sagittalProfile(r:AnatomyRig,y:number){return prepareSagittalProfile(r)(y);}
 // Distinguish the living natural indentation from the measured ANSUR-II
 // navel-level omphalion; both are physical independent stations.
 export function naturalWaistLandmarkY(r:AnatomyRig){
@@ -70,13 +73,16 @@ export function underbustDimensions(r:AnatomyRig,breadth:number,baseDepth:number
   q=Array.from({length:64},(_,i)=>{const a=2*Math.PI*i/64;return ellipse(breadth/2,baseDepth/2,a)*femaleShapeAt(y,a);}),k=target/convexTape(q);
  return {breadth:breadth*k,depth:baseDepth*k,targetMm:target};
 }
-export function externalTorsoDepthAt(r:AnatomyRig,e:Record<string,number>,y:number){
+export function prepareExternalTorsoDepthAt(r:AnatomyRig,e:Record<string,number>){
  const a=navelLandmark(r).y,b=naturalWaistLandmarkY(r),c=r.body.thoraxLow[1],o=e.waistdepth,n=e.naturalWaistDepth??o;
  const m=r.bodyInverse?mammaryTargets(r):undefined,base=e.chestdepth-(m?.projectionMm??0),under=m?underbustDimensions(r,e.chestbreadth,base):undefined,underY=m?Math.max(b+8,m.y-m.rootLowerRadiusMm):c;
+ return (y:number)=>{
  if(y<=a)return o;if(y<=b)return mix(o,n,smooth((y-a)/Math.max(1,b-a)));
  if(y<=underY)return mix(n,under?.depth??base,smooth((y-b)/Math.max(1,underY-b)));
  return mix(under?.depth??base,base,smooth((y-underY)/Math.max(1,(m?.y??c)-underY)));
+ };
 }
+export function externalTorsoDepthAt(r:AnatomyRig,e:Record<string,number>,y:number){return prepareExternalTorsoDepthAt(r,e)(y);}
 /** The atlas supplies dimensionless lateral continuity through the
  * pelvis-to-thigh junction. Source absolute male breadth and anterior
  * groin shape are not transferred to the adult female. Actual local
@@ -157,7 +163,7 @@ export function limbCenterOffset(r:AnatomyRig,s:SkinStation,id:string,side:Side)
 function layerValues(r:AnatomyRig,s:SkinStation,id:string,side:Side|undefined,angle:number,q:number):[number,number,number]{
  const sex=r.params.sexProfile,f=(Math.sin(angle)+1)/2;
  type Value=[number,number,number];
- const v=(k:LayerSite):Value=>[localSAT(sex,k,regionalAdiposity(r,k)),localSAT(sex,k,0),localSkin(sex,k)];
+ const v=(k:LayerSite):Value=>[siteFatMm(r,k),localSAT(sex,k,0),localSkin(sex,k)];
  const blend=(a:Value,b:Value,t:number):Value=>a.map((x,i)=>mix(x,b[i],t)) as Value;
  if(id==='torso'){
   const y=s.p[1],b=r.body;
@@ -278,7 +284,7 @@ export function glutealFatSite(r:AnatomyRig,y:number,x:number,angle:number){
  const l=surfaceLandmarks(r,p.hipbreadth),siteY=l.crotchY+30,siteX=Math.abs(r.body.left.trochanter[0]+(-r.body.right.trochanter[0]))/4,
   rho=((y-siteY)/40)**2+((Math.abs(x)-siteX)/45)**2;
  if(rho>=1)return;
- const raw=Math.max(.12,-56.997+.1*age+3.86*bmi),neutral=localSAT('female','buttock',0),actual=localSAT('female','buttock',regionalAdiposity(r,'buttock')),
+ const raw=Math.max(.12,-56.997+.1*age+3.86*bmi),neutral=localSAT('female','buttock',0),actual=siteFatMm(r,'buttock'),
   weight=(1-rho)**2*smooth(-Math.sin(angle));
  return {siteY,siteX,age,bmi,meanSATMm:raw,controlledSATMm:raw*actual/Math.max(.12,neutral),weight};
 }
@@ -292,12 +298,14 @@ export function ringConstraint(r:AnatomyRig,s:SkinStation,id:string,side:Side|un
  // dimensionless shape. Torso breadth and depth are independent direct
  // anthropometric controls, so do not normalize its whole perimeter.
  if(limb&&!s.radialShape||(torso&&s.p[1]>=r.body.neckBase[1]+7)){const g=circumference(Array.from({length:N},(_,j)=>ellipse(s.a,s.b,2*Math.PI*j/N))),h=circumference(basis);for(let j=0;j<N;j++)basis[j]*=g/Math.max(1,h);}
+ const navel=torso?navelLandmark(r):undefined,coverageProfile=torso&&r.params.sexProfile==='female'&&r.bodyInverse?{
+  m:mammaryTargets(r)!,waist:naturalWaistLandmarkY(r),navel:navel!.y,hip:buttockTapeLandmarkY(r,r.bodyInverse.predicted.hipbreadth)}:undefined;
  let navelTarget=0;
  for(let j=0;j<N;j++){
   const a=2*Math.PI*j/N,[satAt,neutralAt,thickness]=layerValues(r,s,id,side,a,q),f=s.fatScale??1;
   let nominal=satAt*f,minSAT=Math.max(.12,nominal*.30);let neutral=neutralAt*f;
-  if(torso&&r.params.sexProfile==='female'&&r.bodyInverse){
-   const m=mammaryTargets(r)!,coverage=femaleTrunkCoverage(s.p[1],a,m.y-m.rootLowerRadiusMm,naturalWaistLandmarkY(r),navelLandmark(r).y,buttockTapeLandmarkY(r,r.bodyInverse.predicted.hipbreadth),m.y);
+  if(coverageProfile){
+   const {m,waist,navel,hip}=coverageProfile,coverage=femaleTrunkCoverage(s.p[1],a,m.y-m.rootLowerRadiusMm,waist,navel,hip,m.y);
    if(coverage){const sourceMean=Math.max(.12,coverage.meanTotalMm-thickness),sourceLow=Math.max(.12,coverage.meanTotalMm-coverage.sdTotalMm-thickness);
     nominal=mix(nominal,Math.max(nominal,sourceMean),coverage.weight);minSAT=mix(minSAT,Math.max(minSAT,sourceLow),coverage.weight);}
   }
@@ -318,7 +326,7 @@ export function ringConstraint(r:AnatomyRig,s:SkinStation,id:string,side:Side|un
    // section ray. A Cartesian projection is not a radial displacement.
    const breast=featureRaw?.[j]??0,mammary=breast>0?Math.max(0,breast+thickness+minSAT-ref):0;
    if(mammary>0)ref+=mammary;
-   const n=navelLandmark(r),rho=(x/(n.width/2))**2+((s.p[1]-n.y)/(n.height/2))**2;
+   const n=navel!,rho=(x/(n.width/2))**2+((s.p[1]-n.y)/(n.height/2))**2;
    if(rho<1){const depth=Math.min(n.targetDepth,Math.max(0,nominal*.73))*(1-rho)**2*sin;ref-=depth;feature-=depth;navelTarget=Math.max(navelTarget,depth);}
   }
   let pelvicFrontUpper=Infinity,pelvicFrontLower=0;
@@ -356,8 +364,11 @@ export interface SurfaceRingResult {skin:number[];fat:number[];inner:number[];fa
  * regularizers act on deviations from the analytical/anatomical target,
  * not its intended anatomical contours. These dimensionless numerical
  * weights are not claimed as measured Young's moduli or Cutometer values. */
-export function solveSkinRings(c:RingConstraint[],positions:Vec3[],N:number,options:{referencePasses?:number}={}):SurfaceRingResult[]{
- const n=c.length,step=(i:number,j:number)=>norm(difference(positions[i],positions[j]));
+export function solveSkinRings(c:RingConstraint[],positions:Vec3[],N:number,options:{referencePasses?:number;fast?:boolean}={}):SurfaceRingResult[]{
+ const n=c.length,stepCache=options.fast?new Map<number,number>():undefined,step=(i:number,j:number)=>{
+  const key=i*n+j,old=stepCache?.get(key);if(old!==undefined)return old;
+  const v=norm(difference(positions[i],positions[j]));stepCache?.set(key,v);return v;
+ };
  // Remove staircase in the external reference itself with a constrained
  // low-curvature fit. Navel only is a deliberately narrow landmark;
  // preserve it rather than smoothing the measured local depression.
@@ -388,14 +399,26 @@ export function solveSkinRings(c:RingConstraint[],positions:Vec3[],N:number,opti
  // geometric tension length scale, so individual rib or muscle
  // contours do not print through the skin. Curvature and tension
  // are numerical regularization, not clinical material stiffness.
+ // Invariant stencil coefficients, evaluated once with the exact
+ // original expressions. Iteration count, row order and updates stay.
+ const stencil=options.fast?new Float64Array(n*N*6):undefined;
+ if(stencil)for(let i=0;i<n;i++)for(let j=0;j<N;j++){
+  const a=Math.max(3,2*Math.PI*base[i][j]/N),length=clamp(base[i][j]*.48,14,65)*(c[i].tensionScale??1),wa=clamp((length/a)**2,.45,24)*(c[i].angularTension?.[j]??1),wb=.65*wa,
+    ip=Math.max(0,i-1),inext=Math.min(n-1,i+1),wp=i===0?0:clamp((length/Math.max(1,step(i,ip)))**2,.35,24),wn=i===n-1?0:clamp((length/Math.max(1,step(i,inext)))**2,.35,24),wy=i>1&&i<n-2?.32*Math.min(wp,wn):0;
+  stencil.set([wa,wb,wp,wn,wy,1+2*wa+wp+wn+6*wb+6*wy],(i*N+j)*6);
+ }
  for(let pass=0;pass<170;pass++){
   const old=d.map(x=>x.slice());let delta=0;
   for(let i=0;i<n;i++)for(let j=0;j<N;j++){
    const l=(j+N-1)%N,k=(j+1)%N,ll=(j+N-2)%N,kk=(j+2)%N;
-   const a=Math.max(3,2*Math.PI*base[i][j]/N),length=clamp(base[i][j]*.48,14,65)*(c[i].tensionScale??1),wa=clamp((length/a)**2,.45,24)*(c[i].angularTension?.[j]??1),wb=.65*wa;
-   const ip=Math.max(0,i-1),inext=Math.min(n-1,i+1),ipp=Math.max(0,i-2),inn=Math.min(n-1,i+2),wp=i===0?0:clamp((length/Math.max(1,step(i,ip)))**2,.35,24),wn=i===n-1?0:clamp((length/Math.max(1,step(i,inext)))**2,.35,24);
-   const wy=i>1&&i<n-2?.32*Math.min(wp,wn):0;
-   const cur=old[i][j],value=(wa*(old[i][l]+old[i][k])+wp*old[ip][j]+wn*old[inext][j]+wb*(4*(old[i][l]+old[i][k])-old[i][ll]-old[i][kk])+wy*(4*(old[ip][j]+old[inext][j])-old[ipp][j]-old[inn][j]))/(1+2*wa+wp+wn+6*wb+6*wy);
+   const ip=Math.max(0,i-1),inext=Math.min(n-1,i+1),ipp=Math.max(0,i-2),inn=Math.min(n-1,i+2);
+   let wa:number,wb:number,wp:number,wn:number,wy:number,den:number;
+   if(stencil){const o=(i*N+j)*6;wa=stencil[o];wb=stencil[o+1];wp=stencil[o+2];wn=stencil[o+3];wy=stencil[o+4];den=stencil[o+5];}
+   else{const a=Math.max(3,2*Math.PI*base[i][j]/N),length=clamp(base[i][j]*.48,14,65)*(c[i].tensionScale??1);
+    wa=clamp((length/a)**2,.45,24)*(c[i].angularTension?.[j]??1);wb=.65*wa;
+    wp=i===0?0:clamp((length/Math.max(1,step(i,ip)))**2,.35,24);wn=i===n-1?0:clamp((length/Math.max(1,step(i,inext)))**2,.35,24);
+    wy=i>1&&i<n-2?.32*Math.min(wp,wn):0;den=1+2*wa+wp+wn+6*wb+6*wy;}
+   const cur=old[i][j],value=(wa*(old[i][l]+old[i][k])+wp*old[ip][j]+wn*old[inext][j]+wb*(4*(old[i][l]+old[i][k])-old[i][ll]-old[i][kk])+wy*(4*(old[ip][j]+old[inext][j])-old[ipp][j]-old[inn][j]))/den;
    const q=Math.min(ceiling[i][j]-base[i][j],Math.max(lower[i][j],cur*.66+value*.34));delta=Math.max(delta,Math.abs(q-cur));d[i][j]=q;
   }
   if(delta<.003)break;

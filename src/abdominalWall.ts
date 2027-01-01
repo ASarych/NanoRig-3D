@@ -1,3 +1,4 @@
+import {angularBin,forAngularBins} from './angularSupport.ts';
 // Source-conditioned abdominal wall: three independently generated,
 // non-overlapping radial sheets in a common anatomical coordinate frame.
 import type {AnatomyRig,Vec3} from './anatomy.ts';
@@ -6,8 +7,9 @@ import type {WallMuscle} from './bodyWall.ts';
 import type {VisceralVolume} from './visceralCavity.ts';
 import {ABDOMINAL_WALL_FIT as FIT} from './abdominalWallFit.ts';
 import {regionalMuscularity} from './bodyComposition.ts';
-import {sagittalProfile,axillaLandmark,externalTorsoDepthAt,naturalWaistLandmarkY} from './skinSurfaceFit.ts';
+import {prepareSagittalProfile,prepareExternalTorsoDepthAt,sagittalProfile,axillaLandmark,externalTorsoDepthAt,naturalWaistLandmarkY} from './skinSurfaceFit.ts';
 import {superiorIliacCrestY} from './bodyInverse.ts';
+import {implicitSection,indexedTissueSurface} from './implicitSurface.ts';
 import {dot,cross,difference} from './postcranial.ts';
 
 type Side='left'|'right';
@@ -52,12 +54,13 @@ export type RadialObstacle={mesh:TissueMesh;kind:ObstacleKind;id?:string};
 export function corticalBins(meshes:RadialObstacle[]){
  return meshes.map(({mesh:m,kind,id})=>{
   const bins=new Map<number,Tri[]>();
+  if(m.implicit||m.queryIndexed&&m.indices.length)return {bins,kind,id,implicit:m.implicit??indexedTissueSurface(m)};
   for(let i=0;i<m.indices.length;i+=3){
    const v=[pt(m,m.indices[i]),pt(m,m.indices[i+1]),pt(m,m.indices[i+2])] as [Vec3,Vec3,Vec3],lo=Math.min(...v.map(q=>q[1])),hi=Math.max(...v.map(q=>q[1]));
    if(hi-lo<1e-8)continue;const t={v,lo,hi};
    for(let k=Math.floor(lo/BIN);k<=Math.floor(hi/BIN);k++){const q=bins.get(k)??[];q.push(t);bins.set(k,q);}
   }
-  return {bins,kind,id};
+  return {bins,kind,id,implicit:undefined};
  });
 }
 export type RadialInterval=[number,number,ObstacleKind,string?];
@@ -66,8 +69,17 @@ export type RadialSection={kind:ObstacleKind;id?:string;segments:[number,number,
 /** The exact original triangle-plane intersection can be reused for
  * every ray through the same physical plane and center. No ray,
  * triangle or obstacle is approximated or omitted. */
-export function cortexSectionsAt(bins:ReturnType<typeof corticalBins>,y:number,z:number,withNormals=false):RadialSection[]{
- return bins.map(({bins:bin,kind,id})=>{
+const compiledSections=new WeakMap<ReturnType<typeof corticalBins>,Map<string,RadialSection[]>>();
+const fastSections=new WeakSet<RadialSection[]>();
+export function cortexSectionsAt(bins:ReturnType<typeof corticalBins>,y:number,z:number,withNormals=false,memoize=true):RadialSection[]{
+ // Exact same solved physical plane and coordinate origin. Memoize the
+ // result, not the anatomy; no rounding or shared-profile cache.
+ const fast=memoize&&bins.some(q=>q.implicit),key=y+'|'+z+'|'+withNormals;
+ let cache=fast?compiledSections.get(bins):undefined;
+ if(fast&&!cache){cache=new Map();compiledSections.set(bins,cache);}
+ const prior=cache?.get(key);if(prior){cache!.delete(key);cache!.set(key,prior);return prior;}
+ const result=bins.map(({bins:bin,kind,id,implicit})=>{
+  if(implicit)return {segments:implicitSection(implicit,y,z,withNormals),kind,id};
   const segments:RadialSection['segments']=[];
   for(const {v,lo,hi} of bin.get(Math.floor(y/BIN))??[]){
    if(y<lo||y>hi)continue;const h:Vec3[]=[];
@@ -80,12 +92,26 @@ export function cortexSectionsAt(bins:ReturnType<typeof corticalBins>,y:number,z
   }
   return {segments,kind,id};
  });
+ if(cache){cache.set(key,result);fastSections.add(result);if(cache.size>32)cache.delete(cache.keys().next().value!);}
+ return result;
+}
+const ANGULAR_BINS=64,typeAngles=new WeakMap<RadialSection[],{queries:number;bins?:RadialSection['segments'][][]}>();
+function candidates(sections:RadialSection[],x:number,z:number):RadialSection['segments'][]|undefined{
+ if(!fastSections.has(sections)||!Number.isFinite(x+z)||Math.hypot(x,z)<1e-12)return undefined;
+ let q=typeAngles.get(sections);if(!q){q={queries:0};typeAngles.set(sections,q);}
+ if(++q.queries<2)return undefined;
+ if(!q.bins)q.bins=sections.map(({segments})=>{
+  const bins=Array.from({length:ANGULAR_BINS},()=>[] as RadialSection['segments']);
+  for(const s of segments)forAngularBins(s[0],s[1],s[2],s[3],ANGULAR_BINS,0,j=>bins[j].push(s));
+  return bins;
+ });
+ const j=angularBin(x,z,ANGULAR_BINS);return q.bins.map(b=>b[j]);
 }
 export function cortexFromSections(sections:RadialSection[],xDir:number,zDir:number):Interval[]{
- const intervals:Interval[]=[];
- for(const {segments,kind,id} of sections){
-  const hits:number[]=[];
-  for(const [x,z,bx,bz]of segments){
+ const intervals:Interval[]=[],maybe=candidates(sections,xDir,zDir);
+ for(let i=0;i<sections.length;i++){
+  const {segments,kind,id}=sections[i],hits:number[]=[];
+  for(const [x,z,bx,bz]of maybe?.[i]??segments){
    const dx=bx-x,dz=bz-z,det=xDir*dz-zDir*dx;
    if(Math.abs(det)<1e-10)continue;
    const rr=(x*dz-z*dx)/det,w=(x*zDir-z*xDir)/det;
@@ -101,10 +127,10 @@ export function cortexFromSections(sections:RadialSection[],xDir:number,zDir:num
 // clearance is a numerical geometric proxy; near a grazing hit the
 // capped conversion avoids an arbitrarily huge radial barrier.
 export function cortexProtectedIntervals(sections:RadialSection[],xDir:number,zDir:number):[number,number][]{
- const intervals:[number,number][]=[];
- for(const {segments,kind}of sections){
-  const hits:{r:number;pad:number}[]=[],reserve=kind==='bone'?.32:.22;
-  for(const [x,z,bx,bz,nx,,nz]of segments){
+ const intervals:[number,number][]=[],maybe=candidates(sections,xDir,zDir);
+ for(let i=0;i<sections.length;i++){
+  const {segments,kind}=sections[i],hits:{r:number;pad:number}[]=[],reserve=kind==='bone'?.32:.22;
+  for(const [x,z,bx,bz,nx,,nz]of maybe?.[i]??segments){
    const dx=bx-x,dz=bz-z,det=xDir*dz-zDir*dx;if(Math.abs(det)<1e-10)continue;
    const rr=(x*dz-z*dx)/det,w=(x*zDir-z*xDir)/det;if(rr<0||w<0||w>1)continue;
    const cosine=nx!==undefined&&nz!==undefined?Math.abs(nx*xDir+nz*zDir):Math.abs(det)/Math.max(1e-9,Math.hypot(dx,dz));
@@ -256,9 +282,10 @@ export function buildAbdominalLayers(r:AnatomyRig,side:Side,bones:Map<string,Tis
   nearObstacles:RadialObstacle[]=neighbors.map(m=>({mesh:m,kind:m.name==='Quadratus lumborum'?'deep':m.name==='Rectus abdominis'?'rectus':['Latissimus dorsi','Pectoralis major'].includes(m.name)?'overlying':'adjacent'}));
  const cortical=corticalBins([...boneObstacles,...nearObstacles,...(viscera?[{mesh:viscera,kind:'viscera' as const}]:[])]);
  const low=Math.min(...LAYERS.map(k=>sources[k][0][0])),high=Math.max(...LAYERS.map(k=>sources[k].at(-1)![0])),H=Math.ceil((high-low)/7)+1,ys=Array.from({length:H},(_,i)=>mix(low,high,i/(H-1)));
+ const sagittal=prepareSagittalProfile(r),torsoDepth=prepareExternalTorsoDepthAt(r,ext);
  const grid:Cell[][]=ys.map(sy=>Array.from({length:N+1},(_,j)=>{
   const a=-Math.PI/2+j*DEG,lat=Math.cos(a)**2*(1-smooth((sy-ref.sourceIliacCrestY)/(ref.sourceBodyAnchors[3][1]-ref.sourceIliacCrestY))),y=mix(piece(sy,medial),piece(sy,lateral),lat),
-   blend=smooth((sy-ref.sourceIliacCrestY)/(ref.sourceBodyAnchors[4][1]-ref.sourceIliacCrestY)),w=waistWeight(y),x=Math.cos(a)*mix(mix(px,rx,blend),waistScaleX,w),z=Math.sin(a)*mix(mix(pz,rz,blend),waistScaleZ,w),metric=Math.hypot(x,z),dx=sign*x/metric,dz=z/metric,q=sagittalProfile(r,y),depth=externalTorsoDepthAt(r,ext,y),cz=q.skeletalZ+q.offset*depth;
+   blend=smooth((sy-ref.sourceIliacCrestY)/(ref.sourceBodyAnchors[4][1]-ref.sourceIliacCrestY)),w=waistWeight(y),x=Math.cos(a)*mix(mix(px,rx,blend),waistScaleX,w),z=Math.sin(a)*mix(mix(pz,rz,blend),waistScaleZ,w),metric=Math.hypot(x,z),dx=sign*x/metric,dz=z/metric,q=sagittal(y),depth=torsoDepth(y),cz=q.skeletalZ+q.offset*depth;
   return {y,z:cz,dx,dz,metric,sourceY:sy,sourceAngle:a,cortex:cortexAt(cortical,y,cz,dx,dz)};
  }));
  // A thin rib can pass between neighboring angular/axial rays.
@@ -288,7 +315,9 @@ export function buildAbdominalLayers(r:AnatomyRig,side:Side,bones:Map<string,Tis
   }));
   const mesh=shell(nodes);return {nodes,mesh,ml:Math.abs(volume(mesh)),local:measuredNormal(nodes,site)};
  };
- const thicknessTarget=(name:Layer)=>localThickness(r,side,name)+localThicknessSD(r,side,name)*regionalMuscularity(r,'trunk');
+ const wallControl = regionalMuscularity(r,'trunk') + (r.params.abdominalDevelopment ?? 0);
+ const thicknessTarget = (name: Layer) =>
+   Math.max(.12, localThickness(r, side, name) + localThicknessSD(r, side, name) * wallControl);
  const measuredDepth=(name:Layer,previous:(Node|undefined)[][][])=>{
   const target=thicknessTarget(name),source=build(name,previous,1);if(!source.local.withinSite)return source;let lo=.025,hi=2;
   while(build(name,previous,hi).local.normal<target&&hi<8)hi*=2;

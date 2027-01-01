@@ -9,7 +9,9 @@
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
-    "test": "node --test tests/rig.test.mjs tests/mesh.test.mjs tests/anatomy.test.ts && node --import tsx --test tests/portrait.test.ts"
+    "anatomy": "node tools/anatomy/recipe.mjs",
+    "test:anatomy-agent": "node --test --test-concurrency=1 tests/anatomy-recipe.test.mjs tests/anatomy-recipe-cli.test.mjs tests/anatomy-modes.test.mjs tests/anatomy-agent.test.ts",
+    "test": "node --test tests/anatomy-recipe.test.mjs tests/anatomy-recipe-cli.test.mjs tests/anatomy-modes.test.mjs tests/rig.test.mjs tests/mesh.test.mjs tests/anatomy.test.ts && node --import tsx --test tests/portrait.test.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
