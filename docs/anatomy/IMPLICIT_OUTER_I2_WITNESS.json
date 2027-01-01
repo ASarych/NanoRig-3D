@@ -1,0 +1,313 @@
+{
+  "sameParams": true,
+  "missingVisibleObjects": [],
+  "visible": {
+    "head.skin": {
+      "vertices": [
+        99334,
+        99334
+      ],
+      "triangles": [
+        198756,
+        198756
+      ],
+      "positionSha256": [
+        "d896d6cf1cb7495036cddb06533538d79ceeb82831f94fa6c1488f3258bff01e",
+        "d896d6cf1cb7495036cddb06533538d79ceeb82831f94fa6c1488f3258bff01e"
+      ],
+      "indexSha256": [
+        "27614509bbcd1006d55b683872c9ff038f3e51a04ba784a7d9e41c2e896d97c8",
+        "27614509bbcd1006d55b683872c9ff038f3e51a04ba784a7d9e41c2e896d97c8"
+      ],
+      "exactPositionFloat32": true,
+      "exactIndices": true,
+      "matchedVertexDelta": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      }
+    },
+    "body.skin": {
+      "vertices": [
+        475927,
+        475927
+      ],
+      "triangles": [
+        951862,
+        951862
+      ],
+      "positionSha256": [
+        "883bbc887ecc059b74bca6311c7f12474469d5387067f7e564b5fe9871c223e6",
+        "883bbc887ecc059b74bca6311c7f12474469d5387067f7e564b5fe9871c223e6"
+      ],
+      "indexSha256": [
+        "95b247d435311637f20c776b1f9bb2f6442e035a2e8fc7fd0f66e37dd218b13a",
+        "95b247d435311637f20c776b1f9bb2f6442e035a2e8fc7fd0f66e37dd218b13a"
+      ],
+      "exactPositionFloat32": true,
+      "exactIndices": true,
+      "matchedVertexDelta": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      },
+      "colorMaskEqual": true
+    },
+    "eye.-1": {
+      "vertices": [
+        456,
+        456
+      ],
+      "triangles": [
+        864,
+        864
+      ],
+      "positionSha256": [
+        "4c3db84a2e4bd2a55c9e350b90e5b389d1a9e01c29d4aea7732eea2cadbaa1ad",
+        "4c3db84a2e4bd2a55c9e350b90e5b389d1a9e01c29d4aea7732eea2cadbaa1ad"
+      ],
+      "indexSha256": [
+        "4159f1ee1e664f13540b4a36fd053fc506803e2759a50c4afb6d0e6d1b573361",
+        "4159f1ee1e664f13540b4a36fd053fc506803e2759a50c4afb6d0e6d1b573361"
+      ],
+      "exactPositionFloat32": true,
+      "exactIndices": true,
+      "matchedVertexDelta": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      }
+    },
+    "iris.-1": {
+      "vertices": [
+        33,
+        33
+      ],
+      "triangles": [
+        32,
+        32
+      ],
+      "positionSha256": [
+        "5d191c10c5b939463724e7f81f50b94db8eb49d5babef7d1579abb53aae507f4",
+        "5d191c10c5b939463724e7f81f50b94db8eb49d5babef7d1579abb53aae507f4"
+      ],
+      "indexSha256": [
+        "96831a1dc4a14c0ede8f5b3f45f726b6433306e06238b84c00f47ecf329973bc",
+        "96831a1dc4a14c0ede8f5b3f45f726b6433306e06238b84c00f47ecf329973bc"
+      ],
+      "exactPositionFloat32": true,
+      "exactIndices": true,
+      "matchedVertexDelta": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      }
+    },
+    "eye.1": {
+      "vertices": [
+        456,
+        456
+      ],
+      "triangles": [
+        864,
+        864
+      ],
+      "positionSha256": [
+        "a0a1d31638369adb8d7a7e22577bc2e378bf65c79d8d99f7d6ee141a834116a8",
+        "a0a1d31638369adb8d7a7e22577bc2e378bf65c79d8d99f7d6ee141a834116a8"
+      ],
+      "indexSha256": [
+        "4159f1ee1e664f13540b4a36fd053fc506803e2759a50c4afb6d0e6d1b573361",
+        "4159f1ee1e664f13540b4a36fd053fc506803e2759a50c4afb6d0e6d1b573361"
+      ],
+      "exactPositionFloat32": true,
+      "exactIndices": true,
+      "matchedVertexDelta": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      }
+    },
+    "iris.1": {
+      "vertices": [
+        33,
+        33
+      ],
+      "triangles": [
+        32,
+        32
+      ],
+      "positionSha256": [
+        "30b087e399b97705de6d7f522e74198c3b067f90de8398207b4ad36a18c4a348",
+        "30b087e399b97705de6d7f522e74198c3b067f90de8398207b4ad36a18c4a348"
+      ],
+      "indexSha256": [
+        "96831a1dc4a14c0ede8f5b3f45f726b6433306e06238b84c00f47ecf329973bc",
+        "96831a1dc4a14c0ede8f5b3f45f726b6433306e06238b84c00f47ecf329973bc"
+      ],
+      "exactPositionFloat32": true,
+      "exactIndices": true,
+      "matchedVertexDelta": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      }
+    }
+  },
+  "rings": {
+    "torso": {
+      "rows": 69,
+      "centerDelta": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      },
+      "radial": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      },
+      "support": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      }
+    },
+    "left.arm": {
+      "rows": 40,
+      "centerDelta": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      },
+      "radial": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      },
+      "support": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      }
+    },
+    "left.leg": {
+      "rows": 77,
+      "centerDelta": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      },
+      "radial": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      },
+      "support": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      }
+    },
+    "left.foot": {
+      "rows": 43,
+      "centerDelta": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      },
+      "radial": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      },
+      "support": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      }
+    },
+    "pelvic.chart": {
+      "rows": 27,
+      "centerDelta": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      },
+      "radial": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      },
+      "support": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      }
+    }
+  },
+  "timing": {
+    "mode": "implicit-outer-stage2",
+    "rigMs": 33355.269262,
+    "softMs": 459090.224281,
+    "envelopeMs": 225737.16747900005,
+    "unifiedMs": 120153.3451589999,
+    "headAndMaskMs": 24011.616165000014,
+    "totalMs": 862348.563136,
+    "implicit": [
+      {
+        "id": "left.muscle.multifidus",
+        "trianglesAvoided": 644504,
+        "typedFieldBytes": 4040756,
+        "volumeMl": 159.8372113911516
+      },
+      {
+        "id": "left.muscle.erector_spinae",
+        "trianglesAvoided": 895480,
+        "typedFieldBytes": 6082640,
+        "volumeMl": 368.44952486446044
+      },
+      {
+        "id": "right.muscle.multifidus",
+        "trianglesAvoided": 654072,
+        "typedFieldBytes": 4098644,
+        "volumeMl": 159.04198624395755
+      },
+      {
+        "id": "right.muscle.erector_spinae",
+        "trianglesAvoided": 898452,
+        "typedFieldBytes": 6100100,
+        "volumeMl": 370.03400141774836
+      }
+    ],
+    "remainingMaterializedInternal": {
+      "boneMeshes": 178,
+      "boneTriangles": 1754772,
+      "muscles": 124,
+      "muscleTriangles": 255644,
+      "cartilage": 158,
+      "cartilageTriangles": 558856
+    },
+    "outerTriangleCount": 951862,
+    "headTriangleCount": 198756
+  },
+  "note": "If buffers differ, sampled distances use true nearest triangle from a conservatively bounded centroid search, not nearest vertices. Exact Float32 positions and indices establish identical geometry in the exported format.",
+  "baselineWorkflowMs": 784235,
+  "fastWorkflowMs": 871391,
+  "generationHead": "37bcf4b3a5138a39deafd7602f30ed772b84349a",
+  "baselineHead": "d1ac22367f0e8572a704ae18ed67f05c37c83625",
+  "actualTapeMm": {
+    "actualBust": 930.0242326964035,
+    "actualNaturalWaist": 743.1134577200689,
+    "actualRegisteredNaturalWaist": 743.1326075280763,
+    "actualHipMaximum": 920.6429512264665
+  },
+  "actualTapeDifferenceMm": {
+    "actualBust": 0,
+    "actualNaturalWaist": 0,
+    "actualRegisteredNaturalWaist": 0,
+    "actualHipMaximum": 0
+  },
+  "baselineExportScope": "P61 skin-only + back-witness diagnostics and two fascia objects; internally built fat mesh",
+  "peakRss": "unavailable, isolated PID namespace and no GNU time"
+}

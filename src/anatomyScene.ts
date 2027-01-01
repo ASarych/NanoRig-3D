@@ -1,30 +1,36 @@
 // Topological anatomical Human (Three.js):
 // - Driven directly by solveAnatomyRig -> buildBodySoftTissue ->
 //   buildBodyEnvelope(..., { skinOnly: true }) ->
-//   buildUnifiedBodyEnvelope(..., { skinOnly: true }) + buildAnatomyHeadSkinOnly.
+//   buildUnifiedBodyEnvelope(..., { outerOnly: true, skinOnly: true, fair: true })
+//   + buildAnatomyHeadSkin + 67-bone P61 Face Rig (createFaceScene).
 // - Outer-surface triangles ONLY are mounted in Three.js (internal skeleton,
-//   viscera, fascia, muscle, and fat volumes remain pure mathematical fields
-//   with zero internal scene meshes).
-// - Supports both synchronous rebuild() and non-blocking applyComputedPayload()
-//   fed from the Web Worker, plus instant appearance updates.
+//   viscera, fascia, muscle, and fat volumes remain pure mathematical fields).
+// - Supports synchronous rebuild(), non-blocking applyComputedPayload() from
+//   the Web Worker, 0ms live applyFace() expression updates, and face GLB export.
 
 import * as THREE from 'three';
 import {
   buildAnatomyHeadBones,
-  type AnatomyParams,
+  type AnatomyInput,
   type AnatomyQAReport,
   type AnatomyRig,
   type ExtractedMesh,
   type Vec3,
 } from './anatomy';
+import type { AnatomyRecipe } from './anatomyRecipe';
+import { createFaceScene } from './faceScene';
+import { exportFaceGLB } from './faceGLB';
+import { poseFace } from './faceRig';
 import {
   ANATOMY_BONE_NAMES,
   computeAnatomyPayload,
+  createAnatomyStageCache,
+  type AnatomyReceipt,
   type ComputedAnatomyPayload,
   type OuterBodyMetrics,
 } from './anatomyPayload';
 
-export type { ComputedAnatomyPayload, OuterBodyMetrics };
+export type { AnatomyReceipt, ComputedAnatomyPayload, OuterBodyMetrics };
 
 export type AnatomyTissueView = 'skin' | 'bone' | 'muscle' | 'fat' | 'cartilage';
 
@@ -43,6 +49,7 @@ export interface AnatomyBuildResult {
   qa: AnatomyQAReport;
   skinMesh: ExtractedMesh;
   metrics: OuterBodyMetrics;
+  receipt: AnatomyReceipt;
 }
 
 function createIrisTexture(eyeHex: string): THREE.CanvasTexture {
@@ -172,6 +179,8 @@ export class SkinnedAnatomyHuman {
   private boneList: THREE.Bone[] = [];
   private skeletonHelper: THREE.SkeletonHelper | null = null;
   private disposables: { dispose(): void }[] = [];
+  private face: ReturnType<typeof createFaceScene> | null = null;
+  private receipt: AnatomyReceipt | null = null;
   private lastSkin: ExtractedMesh | null = null;
   private lastBone: ExtractedMesh | null = null;
   private lastRig: AnatomyRig | null = null;
@@ -186,8 +195,10 @@ export class SkinnedAnatomyHuman {
   private wireframe = false;
   private showSkeleton = false;
 
+  private syncCache = createAnatomyStageCache();
+
   rebuild(
-    params: Partial<AnatomyParams>,
+    input: AnatomyInput,
     appearance: HumanAppearance = DEFAULT_HUMAN_APPEARANCE,
     opts: {
       step?: number;
@@ -197,9 +208,16 @@ export class SkinnedAnatomyHuman {
       tissueView?: AnatomyTissueView;
     } = {}
   ): AnatomyBuildResult {
-    const headStep = opts.step ?? 3.2;
+    const headStep = opts.step ?? 2.5;
     const bodyStep = opts.bodyStep ?? 5;
-    const payload = computeAnatomyPayload(params, appearance.skinColor, headStep, bodyStep);
+    const payload = computeAnatomyPayload(
+      input,
+      appearance.skinColor,
+      headStep,
+      bodyStep,
+      undefined,
+      this.syncCache
+    );
     return this.applyComputedPayload(payload, appearance, opts);
   }
 
@@ -213,13 +231,14 @@ export class SkinnedAnatomyHuman {
 
     this.clear();
 
-    const { rig, qa, headSkinMesh: skinMesh, metrics } = payload;
+    const { rig, qa, headSkinMesh: skinMesh, metrics, receipt } = payload;
 
     this.lastRig = rig;
     this.lastSkin = skinMesh;
     this.lastBone = null;
     this.lastQA = qa;
     this.lastMetrics = metrics;
+    this.receipt = receipt;
     this.lastBodyRegions = payload.bodyRegions;
     this.lastHeadSkinColor = appearance.skinColor;
 
@@ -330,8 +349,16 @@ export class SkinnedAnatomyHuman {
       metalness: 0.0,
       wireframe: this.wireframe,
     });
+    const tongueMat = new THREE.MeshPhysicalMaterial({
+      color: '#a84f58',
+      roughness: 0.34,
+      metalness: 0.0,
+      clearcoat: 0.35,
+      clearcoatRoughness: 0.25,
+      wireframe: this.wireframe,
+    });
     this.headSkinMat = headSkinMat;
-    this.disposables.push(headSkinMat, bodySkinMat, modestyMat);
+    this.disposables.push(headSkinMat, bodySkinMat, modestyMat, tongueMat);
 
     // Single unified outer-skin SkinnedMesh (ZERO internal bone/muscle/fat meshes!)
     const bodyGeo = buildUnifiedBodyGeometry(payload, appearance.skinColor);
@@ -344,14 +371,27 @@ export class SkinnedAnatomyHuman {
     bodySkinnedMesh.bind(skeleton);
     this.group.add(bodySkinnedMesh);
 
-    // Outer-surface-only craniofacial head skin + glossy eyeballs mounted on `head` bone
+    // 67-bone facial rig mounted under `bones.head` with skinned head.skin, tongue, and eyes
+    const face = createFaceScene(bones.head, rig, skinMesh.positions, payload.faceBinding);
+    this.face = face;
+    this.disposables.push(face);
+
     const headGeo = buildHeadGeometry(skinMesh);
     this.disposables.push(headGeo);
-    const headMeshObj = new THREE.Mesh(headGeo, headSkinMat);
+    const headMeshObj = face.add(headGeo, headSkinMat, 'head');
     headMeshObj.name = 'head.skin';
     headMeshObj.castShadow = true;
     headMeshObj.receiveShadow = true;
-    bones.head.add(headMeshObj);
+
+    const tongueGeo = new THREE.BufferGeometry();
+    tongueGeo.setAttribute(
+      'position',
+      new THREE.BufferAttribute(new Float32Array(payload.faceBinding.tongue.positions.length), 3)
+    );
+    tongueGeo.setIndex(new THREE.BufferAttribute(payload.faceBinding.tongue.indices.slice(), 1));
+    this.disposables.push(tongueGeo);
+    const tongueObj = face.add(tongueGeo, tongueMat, 'tongue');
+    tongueObj.name = 'head.tongue';
 
     const irisTex = createIrisTexture(appearance.eyeColor);
     const eyeMat = new THREE.MeshPhysicalMaterial({
@@ -367,22 +407,55 @@ export class SkinnedAnatomyHuman {
     eyeGeo.rotateY(-Math.PI * 0.5);
     this.disposables.push(irisTex, eyeMat, eyeGeo);
 
-    for (const side of [-1, 1] as const) {
+    for (const [side, boneName] of [
+      [-1, 'eyeRight'],
+      [1, 'eyeLeft'],
+    ] as const) {
       const eye = new THREE.Mesh(eyeGeo, eyeMat);
       eye.name = side < 0 ? 'eye.right' : 'eye.left';
-      eye.position.set(
-        side * rig.orbit.separation * 0.5 * 0.001,
-        rig.orbit.y * 0.001,
-        rig.orbit.z * 0.001
-      );
-      bones.head.add(eye);
+      face.getBone(boneName).add(eye);
     }
 
     this.skeletonHelper = new THREE.SkeletonHelper(bones.root);
     this.skeletonHelper.visible = this.showSkeleton;
     this.group.add(this.skeletonHelper);
 
-    return { rig, qa, skinMesh, metrics };
+    return { rig, qa, skinMesh, metrics, receipt };
+  }
+
+  applyFace(recipe: AnatomyRecipe): void {
+    this.face?.apply(recipe);
+    if (this.receipt) {
+      this.receipt = { ...this.receipt, state: recipe };
+    }
+  }
+
+  readFace(weights = false) {
+    if (!this.face || !this.lastRig || !this.lastSkin) return null;
+    const binding = this.face.binding();
+    return {
+      joints: binding.joints,
+      meshId: binding.meshId,
+      pose: poseFace(this.lastRig, binding.joints, this.lastRig.recipe?.face),
+      vertices: this.lastSkin.vertexCount,
+      ...(weights
+        ? {
+            skinIndex: Array.from(binding.skinIndex),
+            skinWeight: Array.from(binding.skinWeight),
+          }
+        : {}),
+    };
+  }
+
+  exportFace(): ArrayBuffer {
+    if (!this.face || !this.lastRig || !this.lastSkin) {
+      throw Error('Anatomy face rig not built');
+    }
+    return exportFaceGLB(this.lastRig, this.lastSkin, this.face.binding());
+  }
+
+  getReceipt(): AnatomyReceipt | null {
+    return this.receipt;
   }
 
   updateAppearance(appearance: HumanAppearance): void {
@@ -427,35 +500,50 @@ export class SkinnedAnatomyHuman {
     if (animId === 'idle') {
       const br = Math.sin(t * 1.85);
       b.root.position.y = this.restRootY + br * 0.005;
-      b.root.rotation.y = -0.08;
-      b.chest.rotation.y = 0.06;
+      b.root.rotation.y = -0.07;
+      b.spine1.rotation.y = 0.02;
+      b.spine2.rotation.y = 0.02;
+      b.chest.rotation.y = 0.03;
       b.chest.rotation.x = br * 0.015;
-      b.head.rotation.y = 0.03 + Math.sin(t * 0.65) * 0.08;
+      b.neck.rotation.y = 0.015;
+      b.head.rotation.y = 0.02 + Math.sin(t * 0.65) * 0.08;
       b.head.rotation.z = Math.sin(t * 0.45) * 0.018;
-      b.upperArmL.rotation.z = (female ? 0.055 : 0.07) + br * 0.012;
-      b.upperArmR.rotation.z = -(female ? 0.055 : 0.07) - br * 0.012;
+      b.shoulderL.rotation.z = br * 0.014;
+      b.shoulderR.rotation.z = -br * 0.014;
+      b.upperArmL.rotation.z = (female ? 0.05 : 0.065) + br * 0.008;
+      b.upperArmR.rotation.z = -(female ? 0.05 : 0.065) - br * 0.008;
       b.forearmL.rotation.x = -0.12;
       b.forearmR.rotation.x = -0.15;
     } else if (animId === 'walk') {
       const s = t * 4.6;
       const stride = Math.sin(s);
       const lift = Math.cos(s);
-      const swayAmp = female ? 0.085 : 0.045;
+      const swayAmp = female ? 0.075 : 0.042;
       b.root.position.y = this.restRootY + Math.abs(Math.cos(s)) * 0.018 - 0.01;
       b.root.rotation.z = stride * swayAmp;
-      b.root.rotation.y = -stride * 0.09;
-      b.chest.rotation.y = stride * 0.11;
-      b.head.rotation.y = -stride * 0.04;
-      b.thighL.rotation.x = stride * 0.42;
-      b.thighR.rotation.x = -stride * 0.42;
-      b.calfL.rotation.x = Math.max(0, -lift * 0.58 + 0.14);
-      b.calfR.rotation.x = Math.max(0, lift * 0.58 + 0.14);
+      b.root.rotation.y = -stride * 0.085;
+      b.spine1.rotation.z = -stride * swayAmp * 0.45;
+      b.spine1.rotation.y = stride * 0.035;
+      b.spine2.rotation.z = -stride * swayAmp * 0.35;
+      b.spine2.rotation.y = stride * 0.04;
+      b.chest.rotation.y = stride * 0.045;
+      b.neck.rotation.y = -stride * 0.02;
+      b.head.rotation.y = -stride * 0.025;
+      b.thighL.rotation.x = stride * 0.40;
+      b.thighR.rotation.x = -stride * 0.40;
+      b.calfL.rotation.x = Math.max(0, -lift * 0.56 + 0.14);
+      b.calfR.rotation.x = Math.max(0, lift * 0.56 + 0.14);
       b.footL.rotation.x = -stride * 0.16;
       b.footR.rotation.x = stride * 0.16;
-      b.upperArmL.rotation.x = -stride * 0.34;
-      b.upperArmR.rotation.x = stride * 0.34;
-      b.upperArmL.rotation.z = 0.06;
-      b.upperArmR.rotation.z = -0.06;
+      // Distribute shoulder swing between clavicle and glenohumeral joint to prevent axillary pinching.
+      b.shoulderL.rotation.y = stride * 0.06;
+      b.shoulderR.rotation.y = stride * 0.06;
+      b.shoulderL.rotation.z = 0.015;
+      b.shoulderR.rotation.z = -0.015;
+      b.upperArmL.rotation.x = -stride * 0.30;
+      b.upperArmR.rotation.x = stride * 0.30;
+      b.upperArmL.rotation.z = 0.055;
+      b.upperArmR.rotation.z = -0.055;
       b.forearmL.rotation.x = -0.22 - Math.max(0, -stride) * 0.22;
       b.forearmR.rotation.x = -0.22 - Math.max(0, stride) * 0.22;
     } else if (animId === 'run') {
@@ -463,32 +551,46 @@ export class SkinnedAnatomyHuman {
       const stride = Math.sin(s);
       const lift = Math.cos(s);
       b.root.position.y = this.restRootY - 0.03 + Math.abs(Math.cos(s)) * 0.045;
-      b.spine1.rotation.x = 0.16;
-      b.root.rotation.y = -stride * 0.14;
-      b.chest.rotation.y = stride * 0.2;
-      b.thighL.rotation.x = stride * 0.72 - 0.1;
-      b.thighR.rotation.x = -stride * 0.72 - 0.1;
-      b.calfL.rotation.x = Math.max(0.08, -lift * 0.95 + 0.32);
-      b.calfR.rotation.x = Math.max(0.08, lift * 0.95 + 0.32);
-      b.upperArmL.rotation.x = -stride * 0.68;
-      b.upperArmR.rotation.x = stride * 0.68;
-      b.forearmL.rotation.x = -1.1;
-      b.forearmR.rotation.x = -1.1;
+      b.spine1.rotation.x = 0.08;
+      b.spine2.rotation.x = 0.07;
+      b.root.rotation.y = -stride * 0.13;
+      b.spine1.rotation.y = stride * 0.06;
+      b.spine2.rotation.y = stride * 0.07;
+      b.chest.rotation.y = stride * 0.08;
+      b.thighL.rotation.x = stride * 0.68 - 0.1;
+      b.thighR.rotation.x = -stride * 0.68 - 0.1;
+      b.calfL.rotation.x = Math.max(0.08, -lift * 0.92 + 0.32);
+      b.calfR.rotation.x = Math.max(0.08, lift * 0.92 + 0.32);
+      b.shoulderL.rotation.y = stride * 0.11;
+      b.shoulderR.rotation.y = stride * 0.11;
+      b.shoulderL.rotation.z = 0.03;
+      b.shoulderR.rotation.z = -0.03;
+      b.upperArmL.rotation.x = -stride * 0.58;
+      b.upperArmR.rotation.x = stride * 0.58;
+      b.upperArmL.rotation.z = 0.06;
+      b.upperArmR.rotation.z = -0.06;
+      b.forearmL.rotation.x = -1.08;
+      b.forearmR.rotation.x = -1.08;
     } else if (animId === 'combat') {
       const br = Math.sin(t * 3.6);
-      b.root.position.y = this.restRootY - 0.075 + br * 0.014;
-      b.root.rotation.y = -0.42;
-      b.spine1.rotation.x = 0.14;
-      b.chest.rotation.y = 0.26;
-      b.head.rotation.y = 0.2;
-      b.thighL.rotation.x = -0.38;
-      b.calfL.rotation.x = 0.58;
+      b.root.position.y = this.restRootY - 0.072 + br * 0.014;
+      b.root.rotation.y = -0.38;
+      b.spine1.rotation.set(0.07, 0.09, 0);
+      b.spine2.rotation.set(0.06, 0.09, 0);
+      b.chest.rotation.y = 0.10;
+      b.neck.rotation.y = 0.08;
+      b.head.rotation.y = 0.14;
+      b.thighL.rotation.x = -0.36;
+      b.calfL.rotation.x = 0.56;
       b.thighR.rotation.x = 0.22;
       b.calfR.rotation.x = 0.32;
-      b.upperArmL.rotation.set(-0.72 + br * 0.04, 0.18, 0.32);
-      b.forearmL.rotation.x = -1.2;
-      b.upperArmR.rotation.set(-0.52 - br * 0.04, -0.26, -0.4);
-      b.forearmR.rotation.x = -1.32;
+      // Scapular/clavicular elevation & protraction follow-through for high guard pose.
+      b.shoulderL.rotation.set(-0.08, 0.12, 0.09 + br * 0.015);
+      b.shoulderR.rotation.set(-0.06, -0.14, -0.11 - br * 0.015);
+      b.upperArmL.rotation.set(-0.62 + br * 0.04, 0.14, 0.24);
+      b.forearmL.rotation.x = -1.16;
+      b.upperArmR.rotation.set(-0.46 - br * 0.04, -0.18, -0.30);
+      b.forearmR.rotation.x = -1.26;
     }
   }
 
@@ -522,6 +624,7 @@ export class SkinnedAnatomyHuman {
     skin: ExtractedMesh;
     bone: ExtractedMesh;
     metrics: OuterBodyMetrics;
+    receipt: AnatomyReceipt | null;
   } | null {
     if (!this.lastRig || !this.lastQA || !this.lastSkin || !this.lastMetrics) return null;
     const rig = this.lastRig;
@@ -531,6 +634,7 @@ export class SkinnedAnatomyHuman {
       qa: this.lastQA,
       skin: this.lastSkin,
       metrics: this.lastMetrics,
+      receipt: this.receipt,
       get bone(): ExtractedMesh {
         if (!self.lastBone) {
           self.lastBone = buildAnatomyHeadBones(rig).boneMesh;
@@ -544,6 +648,8 @@ export class SkinnedAnatomyHuman {
     this.group.clear();
     this.bones = {};
     this.boneList = [];
+    this.face = null;
+    this.receipt = null;
     this.bodyGeo = null;
     this.headSkinMat = null;
     this.eyeMat = null;

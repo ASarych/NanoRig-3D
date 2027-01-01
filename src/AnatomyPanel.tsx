@@ -2,13 +2,21 @@ import React, { useMemo, useState } from 'react';
 import { ArrowUpRight, Download, RotateCcw, RotateCw } from 'lucide-react';
 import {
   DEFAULT_ANATOMY_PARAMS,
-  FEMALE_85_55_93_PARAMS,
+  FEMALE_90_60_90_PARAMS,
   solveAnatomyRig,
   type AnatomyMorphKey,
   type AnatomyParams,
   type AnatomyQAReport,
   type SexProfile,
 } from './anatomy';
+import {
+  commandForPatch,
+  commandForReference,
+  readRecipe,
+  type AnatomyCommand,
+  type AnatomyRecipe,
+} from './anatomyRecipe';
+import { FaceControls } from './FaceControls';
 import { cranialTargets } from './cranial';
 import { mammaryTargets } from './skinSurfaceFit';
 import { type HumanAppearance, type OuterBodyMetrics } from './anatomyScene';
@@ -41,6 +49,29 @@ const FACE_CONTROLS: { key: AnatomyMorphKey; label: string }[] = [
   { key: 'cheek', label: 'Скулы' },
 ];
 
+const LOCAL_MUSCLE_CONTROLS: { key: AnatomyMorphKey; label: string }[] = [
+  { key: 'glutealDevelopment', label: 'Ягодичные мышцы' },
+  { key: 'shoulderDevelopment', label: 'Плечевой пояс' },
+  { key: 'armDevelopment', label: 'Руки (общий)' },
+  { key: 'bicepsDevelopment', label: 'Бицепс' },
+  { key: 'tricepsDevelopment', label: 'Трицепс' },
+  { key: 'chestDevelopment', label: 'Грудные мышцы' },
+  { key: 'backDevelopment', label: 'Спина' },
+  { key: 'abdominalDevelopment', label: 'Брюшные мышцы' },
+  { key: 'thighDevelopment', label: 'Бёдра' },
+  { key: 'calfDevelopment', label: 'Голени' },
+];
+
+const LOCAL_FAT_CONTROLS: { key: AnatomyMorphKey; label: string }[] = [
+  { key: 'armAdiposity', label: 'Жир рук' },
+  { key: 'chestAdiposity', label: 'Жир груди' },
+  { key: 'abdominalAdiposity', label: 'Жир живота' },
+  { key: 'backAdiposity', label: 'Жир спины' },
+  { key: 'glutealAdiposity', label: 'Жир ягодиц / бёдер' },
+  { key: 'thighAdiposity', label: 'Жир бедра' },
+  { key: 'calfAdiposity', label: 'Жир голеней' },
+];
+
 const HUMAN_ANIMS = [
   { id: 'idle', label: 'Стойка' },
   { id: 'walk', label: 'Шаг' },
@@ -49,7 +80,7 @@ const HUMAN_ANIMS = [
 ] as const;
 
 export interface AnatomyPanelProps {
-  params: AnatomyParams;
+  recipe: AnatomyRecipe;
   appearance: HumanAppearance;
   animId: string;
   speed: number;
@@ -57,7 +88,7 @@ export interface AnatomyPanelProps {
   mood: 'forge' | 'studio' | 'sunset' | 'moon';
   qa: AnatomyQAReport | null;
   metrics: OuterBodyMetrics | null;
-  onPatch: (patch: Partial<AnatomyParams>) => void;
+  onCommand: (cmd: AnatomyCommand) => void;
   onAppearanceChange: (patch: Partial<HumanAppearance>) => void;
   onReset: () => void;
   onAnimChange: (id: string) => void;
@@ -65,12 +96,12 @@ export interface AnatomyPanelProps {
   onAutoRotateChange: (v: boolean) => void;
   onMoodChange: (m: 'forge' | 'studio' | 'sunset' | 'moon') => void;
   onFocusFace: (focus: boolean) => void;
-  onExportGLB: () => void;
+  onExportGLB: (layer?: 'face' | 'skin') => void;
   onOpenInMeshEditor: () => void;
 }
 
 export function AnatomyPanel({
-  params,
+  recipe,
   appearance,
   animId,
   speed,
@@ -78,7 +109,7 @@ export function AnatomyPanel({
   mood,
   qa,
   metrics,
-  onPatch,
+  onCommand,
   onAppearanceChange,
   onReset,
   onAnimChange,
@@ -90,14 +121,22 @@ export function AnatomyPanel({
   onOpenInMeshEditor,
 }: AnatomyPanelProps) {
   const [tab, setTab] = useState<HumanTab>('body');
+  const params = useMemo(() => readRecipe(recipe).params, [recipe]);
   const cranial = useMemo(() => cranialTargets(params.sexProfile, params), [params]);
-  const bodyRig = useMemo(() => solveAnatomyRig(params), [params]);
+  const bodyRig = useMemo(() => solveAnatomyRig(recipe), [recipe]);
   const m = bodyRig.postcranial;
   const mammary = mammaryTargets(bodyRig);
   const female = params.sexProfile === 'female';
-  const areola = params.areolaDiameterMm || (female ? 38 : 24.7);
-  const nipple = params.nippleDiameterMm || (female ? 11 : 5);
-  const projection = params.nippleProjectionMm || (female ? 4.5 : 1.8);
+  const areola = params.areolaDiameterMm || (female ? 40 : 24.7);
+  const nipple = params.nippleDiameterMm || (female ? 13 : 5);
+  const projection = params.nippleProjectionMm || (female ? 9 : 1.8);
+
+  const patch = (p: Partial<AnatomyParams>) => {
+    onCommand(commandForPatch(recipe, p));
+  };
+  const setReference = (ref: Partial<AnatomyParams>) => {
+    onCommand(commandForReference(recipe, ref));
+  };
 
   const selectTab = (next: HumanTab) => {
     setTab(next);
@@ -129,11 +168,7 @@ export function AnatomyPanel({
               key={sex}
               type="button"
               onClick={() =>
-                onPatch(
-                  sex === 'female'
-                    ? { ...DEFAULT_ANATOMY_PARAMS, ...FEMALE_85_55_93_PARAMS }
-                    : { ...DEFAULT_ANATOMY_PARAMS, sexProfile: 'male' }
-                )
+                setReference(sex === 'female' ? FEMALE_90_60_90_PARAMS : { sexProfile: 'male' })
               }
               className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                 params.sexProfile === sex
@@ -150,18 +185,23 @@ export function AnatomyPanel({
           <button
             type="button"
             className="px-2 py-1.5 rounded-md text-xs border border-amber-400/40 text-amber-200 hover:bg-amber-500/15 transition-colors cursor-pointer"
-            onClick={() => onPatch({ ...DEFAULT_ANATOMY_PARAMS, ...FEMALE_85_55_93_PARAMS })}
+            onClick={() => setReference(FEMALE_90_60_90_PARAMS)}
           >
-            85 / 55 / 93 см
+            90 / 60 / 90 см
           </button>
           <button
             type="button"
             className="px-2 py-1.5 rounded-md text-xs border border-white/15 text-slate-200 hover:bg-white/10 transition-colors cursor-pointer"
             onClick={() =>
-              onPatch({ ...DEFAULT_ANATOMY_PARAMS, ...FEMALE_85_55_93_PARAMS, hipCircumferenceMm: 950 })
+              setReference({
+                ...FEMALE_90_60_90_PARAMS,
+                chestCircumferenceMm: 880,
+                waistCircumferenceMm: 620,
+                hipCircumferenceMm: 940,
+              })
             }
           >
-            85 / 55 / 95 см
+            88 / 62 / 94 см
           </button>
         </div>
 
@@ -169,8 +209,8 @@ export function AnatomyPanel({
           {(
             [
               ['chestCircumferenceMm', 'Грудь, мм', 500, 1500],
-              ['waistCircumferenceMm', 'Талия, мм', 450, 1500],
-              ['hipCircumferenceMm', 'Бёдра, мм', 550, 1500],
+              ['waistCircumferenceMm', 'Талия, мм', 500, 1500],
+              ['hipCircumferenceMm', 'Бёдра, мм', 500, 1500],
               ['bodyStatureMm', 'Рост, мм', 1350, 2000],
               ['bodyWeightKg', 'Масса, кг', 35, 180],
               ['bodyAgeYears', 'Возраст, лет', 18, 83],
@@ -185,7 +225,7 @@ export function AnatomyPanel({
                 className="block w-full rounded bg-white/5 border border-white/10 px-1.5 py-1 text-slate-100 mt-0.5"
                 onBlur={(e) => {
                   const v = Number(e.currentTarget.value);
-                  if (Number.isFinite(v) && (v === 0 || (v >= min && v <= max))) onPatch({ [key]: v });
+                  if (Number.isFinite(v) && (v === 0 || (v >= min && v <= max))) patch({ [key]: v });
                   else e.currentTarget.value = String(params[key]);
                 }}
                 onKeyDown={(e) => {
@@ -317,34 +357,65 @@ export function AnatomyPanel({
             </div>
 
             <div className="space-y-1 pt-3 border-t border-white/8">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                Размеры костей (мм)
+              <div className="flex items-center justify-between">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  Размеры костей (мм)
+                </div>
+                <label className="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={recipe.linked}
+                    onChange={(e) => onCommand({ state: recipe, linked: e.currentTarget.checked })}
+                  />
+                  <span>Связанно</span>
+                </label>
               </div>
-              {([
-                ['femurLength', `Бедренная FBL · ${m.FBL.toFixed(0)}`],
-                ['humerusLength', `Плечевая HML · ${m.HML.toFixed(0)}`],
-                ['shoulderBreadthControl', 'Ширина плеч: уже / шире'],
-                ['hipBreadthControl', 'Ширина бёдер при том же обхвате'],
-                ['pelvicBreadth', `Таз BIB · ${m.BIB.toFixed(0)}`],
-                ['acetabularVersion', `Впадина: антеверсия APP · ${bodyRig.pelvisAnatomy.acetabulum.app.anteversionDeg.toFixed(1)}°`],
-                ['acetabularInclination', `Впадина: наклон APP · ${bodyRig.pelvisAnatomy.acetabulum.app.inclinationDeg.toFixed(1)}°`],
-                ['spineReference','Позвоночник: между средними групп'],
-                ['ribAge', `Рёбра: возраст · ${bodyRig.ribDemographics.ageYears.toFixed(0)} лет`],
-                ['costalArchAttachment', 'Нижние рёберные хрящи: свободные / соединённые'],
-                ['ribWeight', `Рёбра: масса · ${bodyRig.ribDemographics.weightKg.toFixed(1)} кг`],
-              ] as const).map(([key,label])=>(
-                <StudioSlider key={key} label={label} value={params[key]} min={-1} max={1} step={0.02}
-                  defaultValue={0} onChange={(value)=>onPatch({[key]:value})}/>
+              {(
+                [
+                  ['femurLength', `Бедренная FBL · ${m.FBL.toFixed(0)}`],
+                  ['humerusLength', `Плечевая HML · ${m.HML.toFixed(0)}`],
+                  ['shoulderBreadthControl', 'Ширина плеч: уже / шире'],
+                  ['hipBreadthControl', 'Ширина бёдер при том же обхвате'],
+                  ['pelvicBreadth', `Таз BIB · ${m.BIB.toFixed(0)}`],
+                  [
+                    'acetabularVersion',
+                    `Впадина: антеверсия APP · ${bodyRig.pelvisAnatomy.acetabulum.app.anteversionDeg.toFixed(1)}°`,
+                  ],
+                  [
+                    'acetabularInclination',
+                    `Впадина: наклон APP · ${bodyRig.pelvisAnatomy.acetabulum.app.inclinationDeg.toFixed(1)}°`,
+                  ],
+                  ['spineReference', 'Позвоночник: между средними групп'],
+                  ['ribAge', `Рёбра: возраст · ${bodyRig.ribDemographics.ageYears.toFixed(0)} лет`],
+                  ['costalArchAttachment', 'Нижние рёберные хрящи: свободные / соединённые'],
+                  ['ribWeight', `Рёбра: масса · ${bodyRig.ribDemographics.weightKg.toFixed(1)} кг`],
+                ] as const
+              ).map(([key, label]) => (
+                <StudioSlider
+                  key={key}
+                  label={label}
+                  value={params[key]}
+                  min={-1}
+                  max={1}
+                  step={0.02}
+                  defaultValue={0}
+                  onChange={(value) => patch({ [key]: value })}
+                />
               ))}
               <div className="text-[10px] text-slate-400">
-                *Наклон оси модели, не Q-угол. Режим скелета показывает кости и оставшиеся оси. Рост для модели рёбер: {Math.round(bodyRig.ribDemographics.heightM*100)} см {bodyRig.ribDemographics.heightM!==bodyRig.ribDemographics.unclampedHeightM?'(граница данных)':''}.
+                *Наклон оси модели, не Q-угол. Рост для модели рёбер:{' '}
+                {Math.round(bodyRig.ribDemographics.heightM * 100)} см{' '}
+                {bodyRig.ribDemographics.heightM !== bodyRig.ribDemographics.unclampedHeightM
+                  ? '(граница данных)'
+                  : ''}
+                .
               </div>
             </div>
 
             {/* Soft-Tissue Controls Driving the Skin Over Skeleton */}
             <div className="space-y-1 pt-3 border-t border-white/8">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                Ткани поверх скелета
+                Мышцы поверх скелета
               </div>
               <StudioSlider
                 label="Мышечная масса"
@@ -353,25 +424,64 @@ export function AnatomyPanel({
                 max={1}
                 step={0.02}
                 defaultValue={0}
-                onChange={(v) => onPatch({ muscleMass: v })}
+                onChange={(v) => patch({ muscleMass: v })}
               />
-              {params.sexProfile==='male'&&<>
-                <StudioSlider label="Развитость мышц (natural M, MRI)" value={params.muscleDevelopment}
-                  min={0} max={1} step={0.02} defaultValue={0} onChange={(v)=>onPatch({muscleDevelopment:v})}/>
-                <div className="text-[10px] text-slate-400">Развитие измеренных групп мышц при текущем скелете; кожа пересчитывается по тканям. При фиксированных массе, жире и обхватах возможен физический конфликт.</div>
-              </>}
-              {([['glutealDevelopment','Ягодичные мышцы'],['shoulderDevelopment','Плечевой пояс'],['armDevelopment','Руки'],['chestDevelopment','Грудные мышцы'],['backDevelopment','Спина'],['abdominalDevelopment','Брюшные мышцы'],['thighDevelopment','Бёдра'],['calfDevelopment','Голени'],['glutealAdiposity','Жир ягодиц / тазобедренной области']] as const).map(([key,label])=>
-                <StudioSlider key={key} label={label} value={params[key]} min={-1} max={1} step={0.02} defaultValue={0} onChange={(v)=>onPatch({[key]:v})}/>)}
-              <div className="text-[10px] text-slate-400">Независимые региональные координаты. Женские ягодицы: измеренные MRI-границы; другие группы без спортивной когорты — измеренный нормальный остаток. Объём ограничен анатомической упаковкой, а жир и скелет остаются самостоятельными.</div>
+              {params.sexProfile === 'male' && (
+                <>
+                  <StudioSlider
+                    label="Развитость мышц (natural M, MRI)"
+                    value={params.muscleDevelopment}
+                    min={0}
+                    max={1}
+                    step={0.02}
+                    defaultValue={0}
+                    onChange={(v) => patch({ muscleDevelopment: v })}
+                  />
+                  <div className="text-[10px] text-slate-400">
+                    Развитие измеренных групп мышц при текущем скелете; кожа пересчитывается по
+                    тканям.
+                  </div>
+                </>
+              )}
+              {LOCAL_MUSCLE_CONTROLS.map(({ key, label }) => (
+                <StudioSlider
+                  key={key}
+                  label={label}
+                  value={params[key]}
+                  min={-1}
+                  max={1}
+                  step={0.02}
+                  defaultValue={0}
+                  onChange={(v) => patch({ [key]: v })}
+                />
+              ))}
+            </div>
+
+            <div className="space-y-1 pt-3 border-t border-white/8">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                Подкожный жир и возраст
+              </div>
               <StudioSlider
-                label="Подкожный жир"
+                label="Подкожный жир (общий)"
                 value={params.adiposity}
                 min={-1}
                 max={1}
                 step={0.02}
                 defaultValue={0}
-                onChange={(v) => onPatch({ adiposity: v })}
+                onChange={(v) => patch({ adiposity: v })}
               />
+              {LOCAL_FAT_CONTROLS.map(({ key, label }) => (
+                <StudioSlider
+                  key={key}
+                  label={label}
+                  value={params[key]}
+                  min={-1}
+                  max={1}
+                  step={0.02}
+                  defaultValue={0}
+                  onChange={(v) => patch({ [key]: v })}
+                />
+              ))}
               <StudioSlider
                 label="Возраст"
                 value={params.age}
@@ -379,20 +489,82 @@ export function AnatomyPanel({
                 max={1}
                 step={0.02}
                 defaultValue={0}
-                onChange={(v) => onPatch({ age: v })}
+                onChange={(v) => patch({ age: v })}
               />
             </div>
+
             <div className="space-y-1 pt-3 border-t border-white/8">
               <div className="flex justify-between items-center text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                 Геометрия груди · мм / мл
-                <button className="text-[10px] normal-case text-amber-300" onClick={()=>onPatch({breastVolumeMl:0,breastProjectionMm:0,areolaDiameterMm:0,nippleDiameterMm:0,nippleProjectionMm:0})}>Авто</button>
+                <button
+                  type="button"
+                  className="text-[10px] normal-case text-amber-300 cursor-pointer"
+                  onClick={() =>
+                    patch({
+                      breastVolumeMl: 0,
+                      breastProjectionMm: 0,
+                      areolaDiameterMm: 0,
+                      nippleDiameterMm: 0,
+                      nippleProjectionMm: 0,
+                    })
+                  }
+                >
+                  Авто
+                </button>
               </div>
-              {female&&mammary&&<StudioSlider label={`Объём одной груди · ${mammary.volumeMl.toFixed(0)} мл`} value={mammary.volumeMl} min={148} max={500} step={1} defaultValue={325.36} onChange={v=>onPatch({breastVolumeMl:v})}/>}
-              {female&&mammary&&<StudioSlider label={`Проекция груди · ${mammary.projectionMm.toFixed(1)} мм`} value={mammary.projectionMm} min={20} max={60} step={.5} defaultValue={35} onChange={v=>onPatch({breastProjectionMm:v})}/>}
-              <StudioSlider label={`Ареола · ${areola.toFixed(1)} мм`} value={areola} min={Math.max(10,nipple+1)} max={60} step={.5} defaultValue={female?40:24.7} onChange={v=>onPatch({areolaDiameterMm:v})}/>
-              <StudioSlider label={`Сосок: диаметр · ${nipple.toFixed(1)} мм`} value={nipple} min={2} max={Math.min(20,areola-1)} step={.5} defaultValue={female?13:5} onChange={v=>onPatch({nippleDiameterMm:v})}/>
-              <StudioSlider label={`Сосок: высота · ${projection.toFixed(1)} мм`} value={projection} min={.1} max={20} step={.1} defaultValue={female?9:1.8} onChange={v=>onPatch({nippleProjectionMm:v})}/>
-              <div className="text-[10px] text-slate-400">Непосредственные размеры локальной анатомии, не текстура. Авто — измеренный взрослый референс. Границы управления не клинические нормы.</div>
+              {female && mammary && (
+                <StudioSlider
+                  label={`Объём одной груди · ${mammary.volumeMl.toFixed(0)} мл`}
+                  value={mammary.volumeMl}
+                  min={148}
+                  max={500}
+                  step={1}
+                  defaultValue={325.36}
+                  onChange={(v) => patch({ breastVolumeMl: v })}
+                />
+              )}
+              {female && mammary && (
+                <StudioSlider
+                  label={`Проекция груди · ${mammary.projectionMm.toFixed(1)} мм`}
+                  value={mammary.projectionMm}
+                  min={20}
+                  max={60}
+                  step={0.5}
+                  defaultValue={35}
+                  onChange={(v) => patch({ breastProjectionMm: v })}
+                />
+              )}
+              <StudioSlider
+                label={`Ареола · ${areola.toFixed(1)} мм`}
+                value={areola}
+                min={Math.max(10, nipple + 1)}
+                max={60}
+                step={0.5}
+                defaultValue={female ? 40 : 24.7}
+                onChange={(v) => patch({ areolaDiameterMm: v })}
+              />
+              <StudioSlider
+                label={`Сосок: диаметр · ${nipple.toFixed(1)} мм`}
+                value={nipple}
+                min={2}
+                max={Math.min(20, areola - 1)}
+                step={0.5}
+                defaultValue={female ? 13 : 5}
+                onChange={(v) => patch({ nippleDiameterMm: v })}
+              />
+              <StudioSlider
+                label={`Сосок: высота · ${projection.toFixed(1)} мм`}
+                value={projection}
+                min={0.1}
+                max={20}
+                step={0.1}
+                defaultValue={female ? 9 : 1.8}
+                onChange={(v) => patch({ nippleProjectionMm: v })}
+              />
+              <div className="text-[10px] text-slate-400">
+                Непосредственные размеры локальной анатомии, не текстура. Авто — измеренный взрослый
+                референс.
+              </div>
             </div>
           </>
         )}
@@ -403,7 +575,8 @@ export function AnatomyPanel({
               Геометрия черепа
             </div>
             <div className="text-[10px] text-slate-400 mb-1">
-              Целевые обмеры костей, мм: ширина {cranial.XCB.toFixed(1)} · высота BBH {cranial.BBH.toFixed(1)} · длина {cranial.GOL.toFixed(1)}
+              Целевые обмеры костей, мм: ширина {cranial.XCB.toFixed(1)} · высота BBH{' '}
+              {cranial.BBH.toFixed(1)} · длина {cranial.GOL.toFixed(1)}
             </div>
             {SKULL_CONTROLS.map(({ key, label }) => (
               <StudioSlider
@@ -414,7 +587,7 @@ export function AnatomyPanel({
                 max={1}
                 step={0.02}
                 defaultValue={DEFAULT_ANATOMY_PARAMS[key]}
-                onChange={(v) => onPatch({ [key]: v })}
+                onChange={(v) => patch({ [key]: v })}
               />
             ))}
           </div>
@@ -435,34 +608,15 @@ export function AnatomyPanel({
                   max={1}
                   step={0.02}
                   defaultValue={DEFAULT_ANATOMY_PARAMS[key]}
-                  onChange={(v) => onPatch({ [key]: v })}
+                  onChange={(v) => patch({ [key]: v })}
                 />
               ))}
             </div>
 
-            <div className="pt-3 border-t border-white/8 space-y-1">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                Мимика (веки и ВНЧС)
-              </div>
-              <StudioSlider
-                label="Закрытие век"
-                value={params.blink}
-                min={0}
-                max={1}
-                step={0.02}
-                defaultValue={0}
-                onChange={(v) => onPatch({ blink: v })}
-              />
-              <StudioSlider
-                label="Открытие челюсти"
-                value={params.jawOpen}
-                min={0}
-                max={1}
-                step={0.02}
-                defaultValue={0}
-                onChange={(v) => onPatch({ jawOpen: v })}
-              />
-            </div>
+            <FaceControls
+              recipe={recipe}
+              onCommand={(cmd) => onCommand({ state: recipe, ...cmd })}
+            />
           </div>
         )}
 
@@ -539,7 +693,8 @@ export function AnatomyPanel({
 
             {qa && (
               <div className="pt-3 border-t border-white/8 text-[11px] font-mono-num text-slate-400">
-                Голова: {qa.vertices.toLocaleString('ru-RU')} верш. · {qa.triangles.toLocaleString('ru-RU')} трис. · зазор глаза{' '}
+                Голова: {qa.vertices.toLocaleString('ru-RU')} верш. ·{' '}
+                {qa.triangles.toLocaleString('ru-RU')} трис. · зазор глаза{' '}
                 {qa.minGlobeClearanceMm.toFixed(2)} мм
               </div>
             )}
@@ -551,20 +706,30 @@ export function AnatomyPanel({
       <div className="px-4 py-3 border-t border-white/8 space-y-2 bg-[#0e1219]">
         <button
           type="button"
-          onClick={onExportGLB}
+          onClick={() => onExportGLB('face')}
           className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#0c0e12] font-semibold py-2 px-3 text-xs transition-colors cursor-pointer"
         >
           <Download className="w-3.5 h-3.5" />
-          <span>Скачать голову (GLB)</span>
+          <span>Голова с мимикой и костями (GLB)</span>
         </button>
-        <button
-          type="button"
-          onClick={onOpenInMeshEditor}
-          className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-white/6 hover:bg-white/12 py-1.5 px-2.5 text-xs text-slate-200 transition-colors cursor-pointer"
-        >
-          <ArrowUpRight className="w-3.5 h-3.5" />
-          <span>Открыть в редакторе GLB</span>
-        </button>
+        <div className="grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            onClick={() => onExportGLB('skin')}
+            className="flex items-center justify-center gap-1 rounded-lg bg-white/6 hover:bg-white/12 py-1.5 px-2 text-xs text-slate-200 transition-colors cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Кожа в покое</span>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenInMeshEditor}
+            className="flex items-center justify-center gap-1 rounded-lg bg-white/6 hover:bg-white/12 py-1.5 px-2 text-xs text-slate-200 transition-colors cursor-pointer"
+          >
+            <ArrowUpRight className="w-3.5 h-3.5" />
+            <span>Редактор GLB</span>
+          </button>
+        </div>
       </div>
     </div>
   );

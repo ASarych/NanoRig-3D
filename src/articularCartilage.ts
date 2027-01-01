@@ -31,7 +31,39 @@ function closestTriangle(q:Vec3,a:Vec3,b:Vec3,c:Vec3):Vec3{
  if(va<=0&&d4-d3>=0&&d5-d6>=0)return move(b,sub(c,b),(d4-d3)/((d4-d3)+(d5-d6)));
  const inv=1/(va+vb+vc||1);return add(a,add(mul(ab,vb*inv),mul(ac,vc*inv)));
 }
+// Same exact closest-point branches and operation order, without
+// ephemeral point/vector allocation for every visited triangle.
+const dot3=(ax:number,ay:number,az:number,bx:number,by:number,bz:number)=>(0+ax*bx)+ay*by+az*bz;
+function closestTriangleFast(q:Vec3,a:Vec3,b:Vec3,c:Vec3):Vec3{
+ const abx=b[0]-a[0],aby=b[1]-a[1],abz=b[2]-a[2],acx=c[0]-a[0],acy=c[1]-a[1],acz=c[2]-a[2],
+  apx=q[0]-a[0],apy=q[1]-a[1],apz=q[2]-a[2],d1=dot3(abx,aby,abz,apx,apy,apz),d2v=dot3(acx,acy,acz,apx,apy,apz);
+ if(d1<=0&&d2v<=0)return a;
+ const bpx=q[0]-b[0],bpy=q[1]-b[1],bpz=q[2]-b[2],d3=dot3(abx,aby,abz,bpx,bpy,bpz),d4=dot3(acx,acy,acz,bpx,bpy,bpz);
+ if(d3>=0&&d4<=d3)return b;
+ const vc=d1*d4-d3*d2v;
+ if(vc<=0&&d1>=0&&d3<=0){const t=d1/(d1-d3);return [a[0]+abx*t,a[1]+aby*t,a[2]+abz*t];}
+ const cpx=q[0]-c[0],cpy=q[1]-c[1],cpz=q[2]-c[2],d5=dot3(abx,aby,abz,cpx,cpy,cpz),d6=dot3(acx,acy,acz,cpx,cpy,cpz);
+ if(d6>=0&&d5<=d6)return c;
+ const vb=d5*d2v-d1*d6;
+ if(vb<=0&&d2v>=0&&d6<=0){const t=d2v/(d2v-d6);return [a[0]+acx*t,a[1]+acy*t,a[2]+acz*t];}
+ const va=d3*d6-d5*d4;
+ if(va<=0&&d4-d3>=0&&d5-d6>=0){const t=(d4-d3)/((d4-d3)+(d5-d6));return [b[0]+(c[0]-b[0])*t,b[1]+(c[1]-b[1])*t,b[2]+(c[2]-b[2])*t];}
+ const inv=1/(va+vb+vc||1),v=vb*inv,w=vc*inv;
+ return [a[0]+((0+abx*v)+(0+acx*w)*1)*1,a[1]+((0+aby*v)+(0+acy*w)*1)*1,a[2]+((0+abz*v)+(0+acz*w)*1)*1];
+}
 interface Tri {a:Vec3;b:Vec3;c:Vec3;lo:Vec3;hi:Vec3;center:Vec3}
+// Exact Möller-Trumbore arithmetic used by the original ray and
+// parity queries. The two tolerances remain independently defined.
+function intersection(o:Vec3,d:Vec3,t:Tri,strict:boolean):number|undefined{
+ const ex=t.b[0]-t.a[0],ey=t.b[1]-t.a[1],ez=t.b[2]-t.a[2],gx=t.c[0]-t.a[0],gy=t.c[1]-t.a[1],gz=t.c[2]-t.a[2],
+  hx=d[1]*gz-d[2]*gy,hy=d[2]*gx-d[0]*gz,hz=d[0]*gy-d[1]*gx,det=dot3(ex,ey,ez,hx,hy,hz);
+ if(Math.abs(det)<1e-10)return;
+ const vx=o[0]-t.a[0],vy=o[1]-t.a[1],vz=o[2]-t.a[2],u=dot3(vx,vy,vz,hx,hy,hz)/det,lo=strict?0:-1e-7,hi=strict?1:1.0000001;
+ if(u<lo||u>hi)return;
+ const wx=vy*ez-vz*ey,wy=vz*ex-vx*ez,wz=vx*ey-vy*ex,b=dot3(d[0],d[1],d[2],wx,wy,wz)/det;
+ if(b<lo||u+b>hi)return;
+ return dot3(gx,gy,gz,wx,wy,wz)/det;
+}
 interface Bvh {lo:Vec3;hi:Vec3;left?:Bvh;right?:Bvh;tris?:Tri[]}
 function bounds(ts:Tri[]){
  const lo:Vec3=[Infinity,Infinity,Infinity],hi:Vec3=[-Infinity,-Infinity,-Infinity];
@@ -44,13 +76,18 @@ function makeBvh(ts:Tri[]):Bvh{
  const n=ts.length>>1;return {...b,left:makeBvh(ts.slice(0,n)),right:makeBvh(ts.slice(n))};
 }
 function boxDist(q:Vec3,n:Bvh){let d=0;for(let j=0;j<3;j++){const x=Math.max(0,n.lo[j]-q[j],q[j]-n.hi[j]);d+=x*x;}return d;}
+type SurfaceHit={distance:number;point:Vec3;normal:Vec3};
 class SurfaceIndex{
- tree:Bvh;
- constructor(m:TissueMesh,center:Vec3,radius:number){
-  const ts:Tri[]=[];
+ tree:Bvh;fast:boolean;
+ constructor(m:TissueMesh,center:Vec3,radius:number,fast=false){
+  this.fast=fast;
+  const ts:Tri[]=[],near=fast&&Number.isFinite(radius)?new Uint8Array(m.positions.length/3):undefined;
+  if(near)for(let i=0;i<near.length;i++)near[i]=dist(p(m,i),center)<=radius?1:0;
   for(let i=0;i<m.indices.length;i+=3){
-   const a=p(m,m.indices[i]),b=p(m,m.indices[i+1]),c=p(m,m.indices[i+2]);
-   if(Math.min(dist(a,center),dist(b,center),dist(c,center))>radius)continue;
+   const ai=m.indices[i],bi=m.indices[i+1],ci=m.indices[i+2];
+   if(near&&!(near[ai]||near[bi]||near[ci]))continue;
+   const a=p(m,ai),b=p(m,bi),c=p(m,ci);
+   if(!fast&&Math.min(dist(a,center),dist(b,center),dist(c,center))>radius)continue;
    const lo=a.map((v,j)=>Math.min(v,b[j],c[j])) as Vec3,hi=a.map((v,j)=>Math.max(v,b[j],c[j])) as Vec3;
    ts.push({a,b,c,lo,hi,center:mul(add(add(a,b),c),1/3)});
   }
@@ -60,13 +97,14 @@ class SurfaceIndex{
   let best=maxDistance*maxDistance,point:Vec3|undefined;
   const walk=(n:Bvh)=>{
    if(boxDist(q,n)>best)return;
-   if(n.tris){for(const t of n.tris){const hit=closestTriangle(q,t.a,t.b,t.c),d=d2(q,hit);if(d<best){best=d;point=hit;}}return;}
+   if(n.tris){for(const t of n.tris){const hit=this.fast?closestTriangleFast(q,t.a,t.b,t.c):closestTriangle(q,t.a,t.b,t.c),d=this.fast?dot3(q[0]-hit[0],q[1]-hit[1],q[2]-hit[2],q[0]-hit[0],q[1]-hit[1],q[2]-hit[2]):d2(q,hit);if(d<best){best=d;point=hit;}}return;}
    const l=n.left!,r=n.right!;
    if(boxDist(q,l)<boxDist(q,r)){walk(l);walk(r);}else{walk(r);walk(l);}
   };
   walk(this.tree);return point?{point,distance:Math.sqrt(best)}:undefined;
  }
- ray(o:Vec3,d:Vec3,maxDistance:number,preferred?:number){
+ ray(o:Vec3,d:Vec3,maxDistance:number,preferred?:number):SurfaceHit|undefined{
+  if(this.fast){const q=this.rayBoth(o,d,maxDistance,preferred,preferred===undefined);return preferred===undefined?q.first:q.preferred;}
   let best=Infinity,hit:{distance:number;point:Vec3;normal:Vec3}|undefined;
   const walk=(n:Bvh)=>{
    let lo=0,hi=maxDistance;
@@ -86,6 +124,32 @@ class SurfaceIndex{
   };
   walk(this.tree);return hit;
  }
+ // The lunate shell previously walked the same cortical BVH twice.
+ // Traverse in the original left/right order and keep separate strict
+ // improvement scores, so equal-distance tie choices do not change.
+ rayBoth(o:Vec3,d:Vec3,maxDistance:number,preferred?:number,wantFirst=true):{first:SurfaceHit|undefined;preferred:SurfaceHit|undefined}{
+  if(!this.fast)return {first:wantFirst?this.ray(o,d,maxDistance):undefined,preferred:preferred===undefined?undefined:this.ray(o,d,maxDistance,preferred)};
+  let first:SurfaceHit|undefined,closest:SurfaceHit|undefined,firstScore=Infinity,preferredScore=Infinity;
+  const walk=(n:Bvh)=>{
+   let lo=0,hi=maxDistance;
+   for(let k=0;k<3;k++){
+    if(Math.abs(d[k])<1e-9){if(o[k]<n.lo[k]||o[k]>n.hi[k])return;}
+    else{const a=(n.lo[k]-o[k])/d[k],b=(n.hi[k]-o[k])/d[k];lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b));}
+   }
+   if(hi<lo)return;
+   // Keep the identical original AABB traversal; the ray barycentric
+   // tolerance can admit a hit slightly outside a true triangle box,
+   // so do not introduce an additional score-distance prune.
+   if(n.tris){for(const t of n.tris){
+    const distance=intersection(o,d,t,false);if(distance===undefined||distance<=1e-7||distance>maxDistance)continue;
+    const fs=wantFirst&&distance<firstScore,score=preferred===undefined?Infinity:Math.abs(distance-preferred),ps=preferred!==undefined&&score<preferredScore;
+    if(!fs&&!ps)continue;
+    const hit={distance,point:move(o,d,distance),normal:unit(cross(sub(t.b,t.a),sub(t.c,t.a)))};
+    if(fs){firstScore=distance;first=hit;}if(ps){preferredScore=score;closest=hit;}
+   }}else{walk(n.left!);walk(n.right!);}
+  };
+  walk(this.tree);return {first,preferred:closest};
+ }
  contains(q:Vec3){
   // Full-mesh odd ray parity, independent from the patch's interpolated
   // normals. Slight obliquity avoids collinear grid triangles.
@@ -96,6 +160,7 @@ class SurfaceIndex{
    for(let k=0;k<3;k++){lo=Math.max(lo,(n.lo[k]-q[k])/direction[k]);hi=Math.min(hi,(n.hi[k]-q[k])/direction[k]);}
    if(hi<lo)return;
    if(n.tris){for(const t of n.tris){
+    if(this.fast){const distance=intersection(q,direction,t,true);if(distance!==undefined&&distance>1e-6)count++;continue;}
     const e=sub(t.b,t.a),g=sub(t.c,t.a),h=cross(direction,g),det=dot(e,h);if(Math.abs(det)<1e-10)continue;
     const v=sub(q,t.a),u=dot(v,h)/det;if(u<0||u>1)continue;
     const w=cross(v,e),b=dot(direction,w)/det;if(b<0||u+b>1)continue;
@@ -105,6 +170,18 @@ class SurfaceIndex{
   };
   walk(this.tree);return count%2===1;
  }
+}
+// Scope the cache to one articular build. Full SI safety surfaces
+// can be shared across left/right; keep only a handful of local BVHs,
+// and release all of them when cartilage construction returns.
+type SurfaceCache={full:WeakMap<TissueMesh,SurfaceIndex>;local:{mesh:TissueMesh;key:string;index:SurfaceIndex}[]};
+function actualSurfaceIndex(m:TissueMesh,center:Vec3,radius:number,cache?:SurfaceCache){
+ if(!m.queryIndexed)return new SurfaceIndex(m,center,radius);
+ if(!cache)return new SurfaceIndex(m,center,radius,true);
+ if(!Number.isFinite(radius)){let q=cache.full.get(m);if(!q){q=new SurfaceIndex(m,center,radius,true);cache.full.set(m,q);}return q;}
+ const key=center.join('|')+'|'+radius,i=cache.local.findIndex(q=>q.mesh===m&&q.key===key);
+ if(i>=0){const [q]=cache.local.splice(i,1);cache.local.push(q);return q.index;}
+ const index=new SurfaceIndex(m,center,radius,true);cache.local.push({mesh:m,key,index});if(cache.local.length>12)cache.local.shift();return index;
 }
 function signedVol(m:TissueMesh){
  let v=0;const o=p(m,0);
@@ -121,15 +198,16 @@ function normals(m:TissueMesh){
 }
 function nAt(n:Float64Array,i:number):Vec3{return unit([n[i*3],n[i*3+1],n[i*3+2]]);}
 function refineJoint(m:TissueMesh,center:Vec3,radius:number,step=3):TissueMesh{
+ const fast=!!m.queryIndexed;
  let vertices=Array.from(m.positions),f=Array.from(m.indices);
  const q=(i:number):Vec3=>[vertices[i*3],vertices[i*3+1],vertices[i*3+2]];
  for(let pass=0;pass<4;pass++){
-  const map=new Map<number,number>(),next:number[]=[],n=vertices.length/3;
+  const map=new Map<number,number>(),next:number[]=[],n=vertices.length/3;let accepted=0;
   const midpoint=(a:number,b:number)=>{
    const key=Math.min(a,b)*n+Math.max(a,b),old=map.get(key);if(old!==undefined)return old;
    const x=q(a),y=q(b),m=mul(add(x,y),.5);
-   if(dist(x,y)<=step||Math.min(dist(x,center),dist(y,center),dist(m,center))>radius+step)return -1;
-   const j=vertices.length/3;vertices.push(...m);map.set(key,j);return j;
+   if(dist(x,y)<=step||Math.min(dist(x,center),dist(y,center),dist(m,center))>radius+step){if(fast)map.set(key,-1);return -1;}
+   const j=vertices.length/3;vertices.push(...m);map.set(key,j);accepted++;return j;
   };
   for(let i=0;i<f.length;i+=3){
    const v=[f[i],f[i+1],f[i+2]],md=[midpoint(v[0],v[1]),midpoint(v[1],v[2]),midpoint(v[2],v[0])],count=md.filter(x=>x>=0).length;
@@ -140,7 +218,7 @@ function refineJoint(m:TissueMesh,center:Vec3,radius:number,step=3):TissueMesh{
    if(count===1)next.push(a,ab,c,ab,b,c);
    else next.push(b,bc,ab,a,ab,c,ab,bc,c);
   }
-  f=next;if(!map.size)break;
+  f=next;if(!accepted)break;
  }
  return {positions:new Float32Array(vertices),indices:new Uint32Array(f)};
 }
@@ -191,8 +269,8 @@ function componentShell(m:TissueMesh,n:Float64Array,tri:number[][],thick:Float64
  return {id:s.id+'.'+part,kind:'articular',side:s.side,...mesh,boneIds:[s.bone,...s.opponents.map(o=>o.id)],source:s.source,centerline:[s.center],volumeMl:Math.abs(v),
   reference:{targetThicknessMm:s.target,meanEmittedThicknessMm:tt.reduce((a,b)=>a+b,0)/tt.length,maxEmittedThicknessMm:Math.max(...tt),minEmittedThicknessMm:Math.min(...tt),areaMm2:area,constrainedVertices:verts.filter(j=>thick[j]<(s.targetAt?.(p(m,j))??s.target)-.06).length,sourceVertices:verts.length,rejectedBoundaryPatches:rejected}};
 }
-function generatePatch(m:TissueMesh,op:{target:number;index:SurfaceIndex}[],s:PatchSpec):CartilageSolid[]{
- const own=s.ownClearance?new SurfaceIndex(m,s.center,Infinity):undefined;
+function generatePatch(m:TissueMesh,op:{target:number;index:SurfaceIndex}[],s:PatchSpec,cache?:SurfaceCache):CartilageSolid[]{
+ const own=s.ownClearance?actualSurfaceIndex(m,s.center,Infinity,cache):undefined;
  m=refineJoint(m,s.center,s.radius,s.resolution??3);
  const n=normals(m),thick=new Float64Array(m.positions.length/3),valid=new Uint8Array(thick.length);
  for(let i=0;i<thick.length;i++){
@@ -245,9 +323,9 @@ function generatePatch(m:TissueMesh,op:{target:number;index:SurfaceIndex}[],s:Pa
 /** One connected oriented lunate shell, sampled from actual emitted
  * cup triangles. The base and top use identical physical rays, so
  * independent generic patches cannot overlap each other. */
-function buildLunateCartilage(r:AnatomyRig,pelvis:TissueMesh,femur:TissueMesh,s:PatchSpec):CartilageSolid {
+function buildLunateCartilage(r:AnatomyRig,pelvis:TissueMesh,femur:TissueMesh,s:PatchSpec,cache?:SurfaceCache):CartilageSolid {
  const q=r.pelvisAnatomy.acetabulum,d=lunateDomain(q,r.params.sexProfile),hip=r.body[s.side].hip,sign=s.side==='left'?1:-1,
-  origin:Vec3=[0,r.body.pelvis[1],r.body.left.hip[2]],localHip=r.pelvisAnatomy.hip,pIndex=new SurfaceIndex(pelvis,hip,65),fIndex=new SurfaceIndex(femur,hip,65),
+  origin:Vec3=[0,r.body.pelvis[1],r.body.left.hip[2]],localHip=r.pelvisAnatomy.hip,pIndex=actualSurfaceIndex(pelvis,hip,65,cache),fIndex=actualSurfaceIndex(femur,hip,65,cache),
   world=(p:Vec3)=>add(origin,[sign*p[0],p[1],p[2]]),A=88.5,half=d.notchDegrees/2;
  // Numerical sub-degree margin from the sharp actual rim. The
  // source depth becomes zero at each horn; omit zero-area rows.
@@ -262,10 +340,10 @@ function buildLunateCartilage(r:AnatomyRig,pelvis:TissueMesh,femur:TissueMesh,s:
    u=dot(tangent,q.u),v=dot(tangent,q.v),R=1/Math.hypot(u/q.radiusAP,v/q.radiusSI),inner=90-d.depth(angle);
   for(let j=0;j<=M;j++){
    const fraction=j/M,alpha=(inner+(A-inner)*fraction)*Math.PI/180,rr=Math.sin(alpha)*R,point=acetabularCapPoint(q,u*rr,v*rr),
-    dir=unit(sub(world(point),hip)),expected=dist(point,localHip),bone=pIndex.ray(hip,dir,80,expected),fem=fIndex.ray(hip,dir,80);
+    dir=unit(sub(world(point),hip)),expected=dist(point,localHip),pair=pIndex.rayBoth(hip,dir,80,expected),bone=pair.preferred,fem=fIndex.ray(hip,dir,80);
    if(!bone||!fem||Math.abs(bone.distance-expected)>.85)throw new Error(s.id+' actual oriented cartilage base ray missing');
    maxRayResidual=Math.max(maxRayResidual,Math.abs(bone.distance-expected));
-   const first=pIndex.ray(hip,dir,80);
+   const first=pair.first;
    if(first){const difference=bone.distance-first.distance;maxFirstCortexDifference=Math.max(maxFirstCortexDifference,difference);if(difference>.10)occludedRays++;}
    const gap=bone.distance-fem.distance;minGap=Math.min(minGap,gap);
    const cosine=Math.max(.70,Math.abs(dot(bone.normal,dir))),
@@ -365,15 +443,16 @@ function jointSpecs(r:AnatomyRig,s:Side):PatchSpec[]{
   opts('wrist',lunate,[opp(radius,.7)],wrist,26,6,.75,srcWrist),
  ];
 }
-export function buildArticularCartilage(r:AnatomyRig,bones:Map<string,TissueMesh>,only?:(id:string)=>boolean):CartilageSolid[]{
- const out:CartilageSolid[]=[];
+export function buildArticularCartilage(r:AnatomyRig,bones:Map<string,TissueMesh>,only?:(id:string)=>boolean,timings?:Record<string,number>):CartilageSolid[]{
+ const out:CartilageSolid[]=[],cache:SurfaceCache={full:new WeakMap(),local:[]};
  for(const s of ['left','right'] as const)for(const spec of [...jointSpecs(r,s),...smallJointSpecs(r,s)]){
-  if(only&&!only(spec.id))continue;const m=bones.get(spec.bone);if(!m)continue;
+  if(only&&!only(spec.id))continue;const m=bones.get(spec.bone);if(!m)continue;let t=performance.now();
   if(spec.id.includes('.hip.osCoxae.cartilage')){
-   const opposing=bones.get(spec.opponents[0].id);if(opposing)out.push(buildLunateCartilage(r,m,opposing,spec));continue;
+   const opposing=bones.get(spec.opponents[0].id);if(opposing)out.push(buildLunateCartilage(r,m,opposing,spec,cache));if(timings)timings['cartilage.patch.'+spec.id]=performance.now()-t;continue;
   }
-  const op=spec.opponents.flatMap(o=>{const m=bones.get(o.id);return m?[{target:o.target,index:new SurfaceIndex(m,spec.center,spec.radius+spec.gap+6)}]:[];});
-  if(op.length)out.push(...generatePatch(m,op,spec));
+  const op=spec.opponents.flatMap(o=>{const m=bones.get(o.id);return m?[{target:o.target,index:actualSurfaceIndex(m,spec.center,spec.radius+spec.gap+6,cache)}]:[];});
+  if(timings){timings['cartilage.index.'+spec.id]=performance.now()-t;t=performance.now();}
+  if(op.length)out.push(...generatePatch(m,op,spec,cache));if(timings)timings['cartilage.patch.'+spec.id]=performance.now()-t;
  }
  return out;
 }

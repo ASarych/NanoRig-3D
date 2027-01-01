@@ -24,7 +24,7 @@ export function lumbarFit(r:AnatomyRig,totals:Record<LumbarGroup,number>){
    local=r.params.backDevelopment,hasCohort=!female&&name==='Erector spinae',dev=hasCohort?developmentMultiplier(sex,clamp(r.params.muscleDevelopment+local,0,1),name).factor:1,regionalQ=hasCohort?q:clamp(q+local,-2,2),goal=medianMl*Math.exp(regionalQ*a.sigma)*dev;
   groups[name]={medianMl,goalMl:Math.min(totals[name]-.001,goal),low95Ml:medianMl*Math.exp(-1.96*a.sigma),high95Ml:medianMl*Math.exp(1.96*a.sigma),r2:a.r2,residualControl:regionalQ,developmentFactor:dev,goalExceedsWhole:goal>=totals[name]};
  }
- return {lo,hi,ageYears:age,weightKg:mass,weightIsCohortPrior:!(p?.weightkg||r.params.bodyWeightKg>0),ageOutsideStudy:age<18||age>70,groups,
+ return {lo,hi,ageYears:age,weightKg:mass,weightIsCohortPrior:!r.params.bodyWeightKg,ageOutsideStudy:age<18||age>70,groups,
   // Smooth over one local vertebral span at both regional boundaries,
   // not a discontinuous multiplier at a named vertebral level.
   weight:(y:number)=>smooth((y-lo+padLo)/(2*padLo))*smooth((hi-y+padHi)/(2*padHi))};
@@ -50,6 +50,7 @@ function clip(points:Vec3[],y:number,above:boolean){
 }
 const flux=(a:Vec3,b:Vec3,c:Vec3)=>(a[0]+b[0]+c[0])*((b[1]-a[1])*(c[2]-a[2])-(b[2]-a[2])*(c[1]-a[1]))/6;
 export function actualSlabVolume(m:TissueMesh,lo:number,hi:number){
+ if(m.implicit)return m.implicit.slabVolume(lo,hi);
  let v=0;const p=m.positions,ix=m.indices,pt=(k:number):Vec3=>[p[k],p[k+1],p[k+2]];
  for(let i=0;i<ix.length;i+=3){
   const a=ix[i]*3,b=ix[i+1]*3,c=ix[i+2]*3,ys=[p[a+1],p[b+1],p[c+1]],min=Math.min(...ys),max=Math.max(...ys);

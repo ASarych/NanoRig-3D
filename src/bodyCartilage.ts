@@ -405,7 +405,13 @@ function menisci(r:AnatomyRig,bones:Map<string,TissueMesh>,articular:CartilageSo
  }return out;
 }
 const cache=new WeakMap<AnatomyRig,CartilageSolid[]>();
-export function buildBodyCartilage(r:AnatomyRig,bones?:Map<string,TissueMesh>):CartilageSolid[]{
- const old=cache.get(r);if(old&&bones)return old;
- const art=bones?buildArticularCartilage(r,bones):[],out=[...costal(r),...discs(r),...airway(r),...art,...(bones?buildPubicCartilage(r,bones):[]),...(bones?menisci(r,bones,art):[])];if(bones)cache.set(r,out);return out;
+const supportCache=new WeakMap<AnatomyRig,CartilageSolid[]>();
+export function buildBodyCartilage(r:AnatomyRig,bones?:Map<string,TissueMesh>,timings?:Record<string,number>,supportOnly=false):CartilageSolid[]{
+ const mapCache=supportOnly?supportCache:cache;
+ const old=mapCache.get(r);if(old&&bones)return old;
+ let t=performance.now();const mark=(k:string)=>{if(timings){timings['cartilage.'+k]=performance.now()-t;t=performance.now();}};
+ const art=!supportOnly&&bones?buildArticularCartilage(r,bones,undefined,timings):[];mark('articular');
+ const c=costal(r);mark('costal');const d=discs(r);mark('discs');const a=airway(r);mark('airway');
+ const pub=bones?buildPubicCartilage(r,bones):[];mark('pubic');const men=!supportOnly&&bones?menisci(r,bones,art):[];mark('menisci');
+ const out=[...c,...d,...a,...art,...pub,...men];if(bones)mapCache.set(r,out);return out;
 }

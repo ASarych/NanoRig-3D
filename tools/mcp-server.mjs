@@ -4,10 +4,13 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {allKnobs,cleanMesh} from '../src/mesh.ts';
 import {auditRig,allMotions,bindBody,boneStandards,builds,library,motionClip,rigGLB} from '../src/rig.mjs';
+import {anatomyTool} from '../src/anatomyRecipe.ts';
+import {runAgent} from './anatomy/agent.mjs';
 
 const PROTOCOL_VERSIONS=['2025-06-18','2025-03-26','2024-11-05'];
 
 const TOOLS=[
+  anatomyTool,
   {
     name:'inspect_glb',
     description:'Inspect a static GLB character mesh: vertex/triangle counts, bounds, topology quality, UV and embedded PBR texture flags.',
@@ -150,6 +153,7 @@ function runRigAndEdit(args){
 }
 
 function callTool(name,args={}){
+  if(name===anatomyTool.name) return runAgent(args);
   if(name==='inspect_glb'){
     const mesh=loadMesh(args.inputPath);
     return {inputPath:args.inputPath,info:mesh.info};
@@ -228,7 +232,7 @@ function handleMessage(req){
     if(method==='tools/list')return reply({tools:TOOLS});
     if(method==='tools/call'){
       const toolName=params?.name;
-      const toolArgs=params?.arguments??{};
+      const toolArgs=params?.arguments===undefined?{}:params.arguments;
       try{
         const result=callTool(toolName,toolArgs);
         return reply({

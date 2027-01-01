@@ -13,7 +13,7 @@ const lerp=(a:number,b:number,t:number)=>a+(b-a)*t;
 const norm=(x:Vec3)=>Math.hypot(...x);
 const add=(a:Vec3,b:Vec3)=>move(a,b,1);
 const mul=(a:Vec3,t:number)=>move([0,0,0],a,t);
-export function solveAbsoluteSkinMembrane(constraints:RingConstraint[],frames:SkinMembraneFrame[],initial:SurfaceRingResult[],options:{direct?:boolean}={}):SurfaceRingResult[]{
+export function solveAbsoluteSkinMembrane(constraints:RingConstraint[],frames:SkinMembraneFrame[],initial:SurfaceRingResult[],options:{direct?:boolean;fast?:boolean}={}):SurfaceRingResult[]{
  const count=frames.length,N=constraints[0].target.length;if(count<3)return initial;
  const radial=frames.map(f=>Array.from({length:N},(_,j)=>{const a=2*Math.PI*j/N;return add(mul(f.u,Math.cos(a)),mul(f.v,Math.sin(a)));}));
  const feat=constraints.map(q=>q.anatomicalFeature??Array(N).fill(0)),
@@ -22,24 +22,50 @@ export function solveAbsoluteSkinMembrane(constraints:RingConstraint[],frames:Sk
   hi=constraints.map((q,i)=>q.lower.map((v,j)=>Math.max(v,q.upper?.[j]??Infinity)-feat[i][j])),
   radii=initial.map((q,i)=>q.skin.map((r,j)=>clamp(r-feat[i][j],lo[i][j],hi[i][j])));
  const at=(values:number[][],i:number,j:number)=>move(frames[i].p,radial[i][j],values[i][j]);
- const spacing=(a:number,b:number)=>{const d=difference(frames[a].p,frames[b].p);return Math.max(.5,(Math.abs(dot(d,frames[a].axis))+Math.abs(dot(d,frames[b].axis)))/2);};
+ const spacingCache=options.fast?new Map<number,number>():undefined;
+ const spacing=(a:number,b:number)=>{const key=a*count+b,old=spacingCache?.get(key);if(old!==undefined)return old;const d=difference(frames[a].p,frames[b].p),v=Math.max(.5,(Math.abs(dot(d,frames[a].axis))+Math.abs(dot(d,frames[b].axis)))/2);spacingCache?.set(key,v);return v;};
  // A numerical physical length-scale from current radius and independent
  // tissue depths. This is NOT an inferred Young's modulus. It keeps
  // smoothing approximately independent of arbitrary ring density.
+ // Unchanged physical weights throughout all relaxation passes of
+ // this candidate. Recompute per girth candidate, never reuse a
+ // coefficient from different anatomical target constraints.
+ const prepared=options.fast?Array.from({length:count},(_,i)=>{
+  if(i===0||i===count-1)return undefined;
+  const a=spacing(i,i-1),b=spacing(i+1,i),t=a/(a+b),q=constraints[i],w=new Float64Array(N*3);
+  for(let j=0;j<N;j++){
+   const L=clamp(Math.sqrt(Math.max(1,target[i][j])*(q.nominalSAT[j]+q.skinNormal[j])),12,62)*(q.tensionScale??1),
+    axialWeight=clamp((L/Math.sqrt(a*b))**2,.7,32),angularStep=Math.max(2,2*Math.PI*target[i][j]/N),
+    angularWeight=.16*clamp((L/angularStep)**2,.4,18)*(q.angularTension?.[j]??1);
+   w.set([axialWeight,angularWeight,1+axialWeight+angularWeight],j*3);
+  }
+  return {a,b,t,w};
+ }):undefined;
  const relax=(passes:number)=>{for(let pass=0;pass<passes;pass++){
   let delta=0;
   for(const parity of [pass%2,1-pass%2])for(let i=1;i<count-1;i++){
    if(i%2!==parity)continue;
-   const a=spacing(i,i-1),b=spacing(i+1,i),t=a/(a+b),f=frames[i],q=constraints[i];
+   const row=prepared?.[i],a=row?.a??spacing(i,i-1),b=row?.b??spacing(i+1,i),t=row?.t??a/(a+b),f=frames[i],q=constraints[i];
    for(let j=0;j<N;j++){
-    const d=radial[i][j],prev=at(radii,i-1,j),next=at(radii,i+1,j),
-     world=add(mul(prev,1-t),mul(next,t)),axial=dot(difference(world,f.p),d),
-     around=(radii[i][(j+N-1)%N]+radii[i][(j+1)%N])/2,
-     L=clamp(Math.sqrt(Math.max(1,target[i][j])*(q.nominalSAT[j]+q.skinNormal[j])),12,62)*(q.tensionScale??1),
-     axialWeight=clamp((L/Math.sqrt(a*b))**2,.7,32),
-     angularStep=Math.max(2,2*Math.PI*target[i][j]/N),
-     angularWeight=.16*clamp((L/angularStep)**2,.4,18)*(q.angularTension?.[j]??1),
-     old=radii[i][j],want=(target[i][j]+axialWeight*axial+angularWeight*around)/(1+axialWeight+angularWeight),
+    const d=radial[i][j];let axial:number,axialWeight:number,angularWeight:number,den:number;
+    if(row){
+     // Expand the exact previous move/mul/add/difference/dot
+     // operation sequence in scalar form; no coordinate transform,
+     // reassociation or approximation.
+     const p=frames[i-1].p,n=frames[i+1].p,pd=radial[i-1][j],nd=radial[i+1][j],pr=radii[i-1][j],nr=radii[i+1][j];
+     axial=0;for(let k=0;k<3;k++){
+      const prev=p[k]+pd[k]*pr,next=n[k]+nd[k]*nr,world=(0+prev*(1-t))+(0+next*t)*1;
+      axial+=(world-f.p[k])*d[k];
+     }
+     const k=j*3;axialWeight=row.w[k];angularWeight=row.w[k+1];den=row.w[k+2];
+    }else{
+     const prev=at(radii,i-1,j),next=at(radii,i+1,j),world=add(mul(prev,1-t),mul(next,t));axial=dot(difference(world,f.p),d);
+     const L=clamp(Math.sqrt(Math.max(1,target[i][j])*(q.nominalSAT[j]+q.skinNormal[j])),12,62)*(q.tensionScale??1),
+      angularStep=Math.max(2,2*Math.PI*target[i][j]/N);
+     axialWeight=clamp((L/Math.sqrt(a*b))**2,.7,32);angularWeight=.16*clamp((L/angularStep)**2,.4,18)*(q.angularTension?.[j]??1);den=1+axialWeight+angularWeight;
+    }
+    const around=(radii[i][(j+N-1)%N]+radii[i][(j+1)%N])/2,old=radii[i][j],
+     want=(target[i][j]+axialWeight*axial+angularWeight*around)/den,
      value=clamp(lerp(old,want,.65),lo[i][j],hi[i][j]);
     radii[i][j]=value;delta=Math.max(delta,Math.abs(old-value));
    }
@@ -131,7 +157,7 @@ export function solveAbsoluteSkinMembrane(constraints:RingConstraint[],frames:Sk
   for(let i=0;i<count;i++)for(let j=0;j<N;j++)skin[i][j]=Math.max(skin[i][j],physicalFloor[i][j]+feat[i][j]);
   if(region){
    const v=skin.map((q,i)=>q.map((r,j)=>r-feat[i][j])),ceiling=hi.map((q,i)=>q.map((z,j)=>Math.max(z,physicalFloor[i][j]))),
-    receipt=projectSkinBending(v,reference,ceiling,frames,region,physicalFloor);
+    receipt=projectSkinBending(v,reference,ceiling,frames,region,physicalFloor,options.fast);
    for(let i=0;i<count;i++)for(let j=0;j<N;j++)skin[i][j]=v[i][j]+feat[i][j];
    bendingReceipt={...receipt,projectedConstraints:(bendingReceipt?.projectedConstraints??0)+receipt.projectedConstraints,
     iterations:(bendingReceipt?.iterations??0)+receipt.iterations};
@@ -144,42 +170,8 @@ export function solveAbsoluteSkinMembrane(constraints:RingConstraint[],frames:Sk
  // every direct-girth candidate, never post-edits the unified mesh.
  if(region==='femaleTorso'&&constraints[0].posteriorBandRange&&constraints[0].posteriorWaistRange){
   const range=constraints[0].posteriorBandRange,waist=constraints[0].posteriorWaistRange;
-  const result=solvePosteriorSkinBand(frames,constraints,skin,undefined,range&&waist?{range,waist}:undefined);posteriorBandReceipt=result.receipt;
+  const result=solvePosteriorSkinBand(frames,constraints,skin,undefined,range&&waist?{range,waist,fast:options.fast}:undefined);posteriorBandReceipt=result.receipt;
   for(let i=0;i<count;i++)for(let j=0;j<N;j++)skin[i][j]=result.skin[i][j];
- }
- // Propagate any remaining post-bending normal-thickness raise smoothly into
- // neighboring rays/rings before final layer emission so isolated single-ray
- // cosine tilts never create sharp pointy protrusions on the outer skin.
- const finalFloor=constraints.map((q,i)=>q.support.map((s,j)=>{
-  const c=cosine(i,j),cutis=q.skinNormal[j]/c,minimum=(q.minimumSAT?.[j]??Math.max(.12,q.nominalSAT[j]*.30))/c;
-  return Math.max(q.lower[j],s+.07+minimum+cutis);
- }));
- const bump=skin.map((row,i)=>row.map((v,j)=>Math.max(0,finalFloor[i][j]-v)));
- if(bump.some(row=>row.some(x=>x>0.05))){
-  for(let pass=0;pass<2;pass++){
-   for(let j=0;j<N;j++){
-    for(let i=1;i<count;i++)bump[i][j]=Math.max(bump[i][j],bump[i-1][j]-Math.max(constraints[i].slopeLimit??.27,constraints[i-1].slopeLimit??.27)*spacing(i,i-1));
-    for(let i=count-2;i>=0;i--)bump[i][j]=Math.max(bump[i][j],bump[i+1][j]-Math.max(constraints[i].slopeLimit??.27,constraints[i+1].slopeLimit??.27)*spacing(i,i+1));
-   }
-   for(let i=1;i<count-1;i++)for(let j=0;j<N;j++){
-    const a=(j+N-1)%N,b=(j+1)%N,L=Math.max(2,2*Math.PI*skin[i][j]/N),m=Math.max(.35,constraints[i].slopeLimit??.27);
-    bump[i][j]=Math.max(bump[i][j],Math.max(bump[i][a],bump[i][b])-L*m);
-   }
-  }
-  for(let i=0;i<count;i++)for(let j=0;j<N;j++){
-   const cap=Math.max(finalFloor[i][j],hi[i][j]+feat[i][j]);
-   skin[i][j]=Math.min(cap,skin[i][j]+bump[i][j]);
-  }
-  // Gentle 2-pass relaxation strictly above finalFloor to blend the raised patch smoothly.
-  for(let pass=0;pass<2;pass++){
-   const prev=skin.map(row=>row.slice());
-   for(let i=1;i<count-1;i++)for(let j=0;j<N;j++){
-    if(bump[i][j]<0.02&&bump[i-1][j]<0.02&&bump[i+1][j]<0.02)continue;
-    const avg=.5*prev[i][j]+.125*(prev[i-1][j]+prev[i+1][j]+prev[i][(j+N-1)%N]+prev[i][(j+1)%N]);
-    const cap=Math.max(finalFloor[i][j],hi[i][j]+feat[i][j]);
-    skin[i][j]=clamp(avg,finalFloor[i][j],cap);
-   }
-  }
  }
  return constraints.map((q,i)=>{
   const fat:number[]=[],inner:number[]=[],st:number[]=[],sat:number[]=[];let residual=0;

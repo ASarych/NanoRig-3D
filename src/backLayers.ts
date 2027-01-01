@@ -6,7 +6,8 @@ import type {TissueMesh,MuscleGeometry,MuscleAttachment} from './bodySoftTissue.
 import type {CartilageSolid} from './bodyCartilage.ts';
 import {corticalBins,cortexAt,cortexSectionsAt,cortexFromSections,shell,type RadialObstacle,type RadialSheetCell,type RadialSheetNode} from './abdominalWall.ts';
 import {BACK_MUSCLE_SOURCE as SRC} from './backMuscleSource.ts';
-import {multiIntervalBackMesh,type BackRadialFrame,type BackRadialIntervals} from './backRadialMesh.ts';
+import {multiIntervalBackMesh,multiIntervalBackImplicit,type BackRadialFrame,type BackRadialIntervals} from './backRadialMesh.ts';
+import {combinedImplicit,emptyMesh} from './implicitSurface.ts';
 import {UPPER_MUSCLE_PROFILES} from './upperMuscleProfiles.ts';
 import {lumbarFit,linearSlabVolume,actualSlabVolume,type LumbarGroup} from './backLumbarFit.ts';
 import {refineBackCorticalDomain,type CorticalDomainReceipt,type CorticalDomainCache} from './backCorticalDomain.ts';
@@ -28,6 +29,7 @@ function currentSacrum(m:TissueMesh,b:Bounds,fraction:number){
  return {y,z};
 }
 function exactVolume(m:TissueMesh){
+ if(m.implicit)return m.implicit.signedVolumeMl;
  if(!m.positions.length)return 0;const o=m.positions.slice(0,3);let s=0;
  for(let i=0;i<m.indices.length;i+=3){
   const a=m.indices[i]*3,b=m.indices[i+1]*3,c=m.indices[i+2]*3,p=[m.positions[a]-o[0],m.positions[a+1]-o[1],m.positions[a+2]-o[2]],q=[m.positions[b]-o[0],m.positions[b+1]-o[1],m.positions[b+2]-o[2]],r=[m.positions[c]-o[0],m.positions[c+1]-o[1],m.positions[c+2]-o[2]];
@@ -36,12 +38,14 @@ function exactVolume(m:TissueMesh){
  return s/6000;
 }
 function join(meshes:TissueMesh[]):TissueMesh{
+ if(meshes.every(m=>m.implicit||!m.positions.length)){const parts=meshes.filter(m=>m.implicit);return parts.length?{...emptyMesh(),implicit:combinedImplicit(parts)}:emptyMesh();}
  const p=new Float32Array(meshes.reduce((n,m)=>n+m.positions.length,0)),i=new Uint32Array(meshes.reduce((n,m)=>n+m.indices.length,0));let po=0,io=0;
  for(const m of meshes){const flip=exactVolume(m)<0;p.set(m.positions,po);for(let j=0;j<m.indices.length;j+=3){i[io+j]=m.indices[j]+po/3;i[io+j+1]=m.indices[j+(flip?2:1)]+po/3;i[io+j+2]=m.indices[j+(flip?1:2)]+po/3;}po+=m.positions.length;io+=m.indices.length;}
  return {positions:p,indices:i};
 }
 export function buildBackLayers(r:AnatomyRig,side:Side,bones:Map<string,TissueMesh>,cartilage:CartilageSolid[],otherDeep:MuscleGeometry[],targets:Record<BackGroup,Target>,
- origins:Record<BackGroup,MuscleAttachment>,insertions:Record<BackGroup,MuscleAttachment>):MuscleGeometry[]{
+ origins:Record<BackGroup,MuscleAttachment>,insertions:Record<BackGroup,MuscleAttachment>,implicitBack=false,timings?:Record<string,number>):MuscleGeometry[]{
+ let phase=performance.now();const mark=(key:string)=>{if(timings){timings[side+'.back.'+key]=performance.now()-phase;phase=performance.now();}};
  const sign=side==='left'?1:-1,source=SRC,groups=['Multifidus','Erector spinae','Rhomboid','Levator scapulae'] as const;
  const bounds=new Map<string,Bounds>();
  for(const [id,m]of bones)if(/^[CTL]\d+$/.test(id)||id==='sacrum'||id===side+'.rib6'||id===side+'.scapula')bounds.set(id,bbox(m));
@@ -115,10 +119,12 @@ export function buildBackLayers(r:AnatomyRig,side:Side,bones:Map<string,TissueMe
  const nameOf=(i:number)=>source.parts[i].group as BackGroup;
  type Placement={part:number;inner:number;outer:number;sourceLo:number;sourceHi:number;prior:number;capLimited:boolean;anchored:boolean};
  type Grid=Placement[][][];
+ const rowWeight=implicitBack?frames.map(row=>lumbar.weight(row[0].y)):undefined;
  const angleWeights=frames.map(row=>row.map((f,j)=>{const a=Math.atan2(f.dz,sign*f.dx),b=Math.atan2(row[Math.max(0,j-1)].dz,sign*row[Math.max(0,j-1)].dx),c=Math.atan2(row[Math.min(row.length-1,j+1)].dz,sign*row[Math.min(row.length-1,j+1)].dx);return (Math.abs(a-b)+Math.abs(c-a))*.5;}));
  function placed(factors:number[]){
   const grid:Grid=[],area=source.parts.map(()=>Array(frames.length).fill(0) as number[]);
   for(let i=0;i<frames.length;i++){const rr:Placement[][]=[];grid.push(rr);
+   const scaleRow=rowWeight?source.parts.map((p,k)=>{const g=p.group,t=g==='Multifidus'||g==='Erector spinae'?tilt[g]:0;return clamp(factors[k]*Math.exp(t*rowWeight[i]),.015,18);}):undefined;
    for(let j=0;j<frames[i].length;j++){const f=frames[i][j],out:Placement[]=[];rr.push(out);let last:Placement|undefined,lastSource:Input|undefined;
     for(const q of f.input){
      let inner=q.supportSeed;
@@ -129,7 +135,7 @@ export function buildBackLayers(r:AnatomyRig,side:Side,bones:Map<string,TissueMe
      for(const [a,b,k]of f.cortex)if(a<=inner+clearance(k)&&b>=inner-clearance(k))inner=Math.max(inner,b+clearance(k));
      let cap=Infinity;
      for(const [a,,k]of f.cortex)if(a>inner+clearance(k))cap=Math.min(cap,a-clearance(k));
-     const g=nameOf(q.part),t=g==='Multifidus'||g==='Erector spinae'?tilt[g]:0,scale=clamp(factors[q.part]*Math.exp(t*lumbar.weight(f.y)),.015,18),nominal=q.nominal*scale,th=Math.max(.012,Math.min(nominal,cap-inner)),outer=inner+th,v={part:q.part,inner,outer,sourceLo:q.lo,sourceHi:q.hi,prior:q.prior,capLimited:th+1e-6<nominal,anchored:q.anchored};
+     const g=nameOf(q.part),t=g==='Multifidus'||g==='Erector spinae'?tilt[g]:0,scale=scaleRow?.[q.part]??clamp(factors[q.part]*Math.exp(t*lumbar.weight(f.y)),.015,18),nominal=q.nominal*scale,th=Math.max(.012,Math.min(nominal,cap-inner)),outer=inner+th,v={part:q.part,inner,outer,sourceLo:q.lo,sourceHi:q.hi,prior:q.prior,capLimited:th+1e-6<nominal,anchored:q.anchored};
      out.push(v);last=v;lastSource=q;
      area[q.part][i]+=.5*angleWeights[i][j]*(outer*outer-inner*inner);
     }
@@ -138,6 +144,7 @@ export function buildBackLayers(r:AnatomyRig,side:Side,bones:Map<string,TissueMe
   const approx=area.map(a=>a.slice(1).reduce((n,v,i)=>n+(a[i]+v)*.5*(frames[i+1][0].y-frames[i][0].y),0)/1000);
   return {grid,approx,lumbarApprox:area.map(a=>linearSlabVolume(ys,a,lumbar.lo,lumbar.hi))};
  }
+ mark('sourceRegistration');
  const factors=source.parts.map(()=>1),adjust=partTargets.slice();let estimate=placed(factors);
  const relax=(count:number)=>{
   for(let k=0;k<count;k++){
@@ -152,15 +159,15 @@ export function buildBackLayers(r:AnatomyRig,side:Side,bones:Map<string,TissueMe
    estimate=placed(factors);
   }
  };
- relax(30);
- let domainReceipt:CorticalDomainReceipt|undefined,domainCache:CorticalDomainCache|undefined;
- function meshes(grid:Grid){
+ relax(30);mark('approxVolumeRelax');
+ let domainReceipt:CorticalDomainReceipt|undefined,domainCache:CorticalDomainCache|undefined,meshPass=0;
+ function meshes(grid:Grid):TissueMesh[]{
   // Both MF and all ES constituents share an actual hard cortical
   // domain between original source sections and angular rays.
   // Source mesh volume correction below operates on this emitted field.
-  const domain=refineBackCorticalDomain(frames,grid,bins,source.parts.length,domainCache);domainReceipt=domain.receipt;domainCache=domain.cache;
-  return source.parts.map((p,index)=>{
-   if(p.group==='Multifidus'||p.group==='Erector spinae')return multiIntervalBackMesh(domain.frames,domain.rays[index],sign,.9,domain.masks[index]);
+  const domain=refineBackCorticalDomain(frames,grid,bins,source.parts.length,domainCache,implicitBack);domainReceipt=domain.receipt;domainCache=domain.cache;mark('domain'+meshPass);
+  const result=source.parts.map((p,index)=>{
+   if(p.group==='Multifidus'||p.group==='Erector spinae')return implicitBack?multiIntervalBackImplicit(domain.frames,domain.rays[index],sign,.9,domain.masks[index],[lumbar.lo,lumbar.hi]):multiIntervalBackMesh(domain.frames,domain.rays[index],sign,.9,domain.masks[index]);
    const nodes:(RadialSheetNode|undefined)[][]=grid.map((row,i)=>row.map((v,j)=>{
     const q=v.find(x=>x.part===index);if(!q)return;const f=frames[i][j],cell:RadialSheetCell={y:f.y,z:f.z,dx:f.dx,dz:f.dz,metric:f.metric,sourceY:source.rows[i].sourceY,sourceAngle:f.angle,cortex:f.cortex};
     return {inner:q.inner,thickness:q.outer-q.inner,prior:q.prior,cell};
@@ -168,7 +175,7 @@ export function buildBackLayers(r:AnatomyRig,side:Side,bones:Map<string,TissueMe
    // Keep source side distinction at the spinous midline.
    for(let i=0;i<m.positions.length;i+=3)m.positions[i]=sign*Math.max(.12,sign*m.positions[i]);
    return m;
-  });
+  });mark('virtualFields'+meshPass);meshPass++;return result;
  }
  let actual=meshes(estimate.grid),volumes=actual.map(m=>Math.abs(exactVolume(m)));
  const actualRegional=()=>Object.fromEntries(regional.map(name=>[name,regionalParts[name].reduce((n,i)=>n+actualSlabVolume(actual[i],lumbar.lo,lumbar.hi),0)])) as Record<LumbarGroup,number>;
@@ -178,7 +185,7 @@ export function buildBackLayers(r:AnatomyRig,side:Side,bones:Map<string,TissueMe
  if(volumes.some((v,i)=>Math.abs(v/partTargets[i]-1)>.02)||regional.some(name=>Math.abs(regionalVolumes[name]/lumbar.groups[name].goalMl-1)>.025)){
   for(let i=0;i<adjust.length;i++)adjust[i]*=partTargets[i]/Math.max(.001,volumes[i]);
   for(const name of regional)regionalGoal[name]*=lumbar.groups[name].goalMl/Math.max(.001,regionalVolumes[name]);
-  relax(24);actual=meshes(estimate.grid);volumes=actual.map(m=>Math.abs(exactVolume(m)));regionalVolumes=actualRegional();
+  relax(24);mark('correctedVolumeRelax');actual=meshes(estimate.grid);volumes=actual.map(m=>Math.abs(exactVolume(m)));regionalVolumes=actualRegional();
  }
  return groups.map(name=>{
   const parts=source.parts.map((q,i)=>q.group===name?i:-1).filter(i=>i>=0),m=join(parts.map(i=>actual[i])),target=targets[name],actualMl=Math.abs(exactVolume(m)),centerline:Vec3[]=[];
@@ -191,7 +198,7 @@ export function buildBackLayers(r:AnatomyRig,side:Side,bones:Map<string,TissueMe
    }
    if(total>1e-9)centerline.push([x/total,frames[i][0].y,z/total]);
   }
-  const details=parts.map(i=>({part:source.parts[i].part,sourceId:source.parts[i].sourceID,sourceMl:source.parts[i].sourceVolumeMl,targetMl:partTargets[i],actualMl:volumes[i],sourceRows:source.parts[i].acceptedRows,multi:source.parts[i].multi,factor:factors[i],vertices:actual[i].positions.length/3,triangles:actual[i].indices.length/3}));
+  const details=parts.map(i=>({part:source.parts[i].part,sourceId:source.parts[i].sourceID,sourceMl:source.parts[i].sourceVolumeMl,targetMl:partTargets[i],actualMl:volumes[i],sourceRows:source.parts[i].acceptedRows,multi:source.parts[i].multi,factor:factors[i],vertices:actual[i].positions.length/3,triangles:actual[i].implicit?.virtualTriangles??actual[i].indices.length/3,implicitBytes:actual[i].implicit?.storedBytes??0}));
   return {id:side+'.muscle.'+name.toLowerCase().replace(/[^a-z0-9]+/g,'_'),name,side,region:name==='Levator scapulae'?'shoulder':'torso',...m,volumeTargetMl:target.volume,actualVolumeMl:actualMl,volumeModel:target.model+' + primary spine-registered measured multi-interval back layers',sourceR2:target.r2,bellyLengthMm:centerline.slice(1).reduce((n,p,i)=>n+Math.hypot(...p.map((v,j)=>v-centerline[i][j])),0),origin:origins[name],insertion:insertions[name],centerline,tendonMeshes:[],maxBellyShiftMm:shift,reference:{sourceParts:JSON.stringify(details),...(name==='Multifidus'||name==='Erector spinae'?{lumbarMRI:JSON.stringify({actualMl:regionalVolumes[name],goal:lumbar.groups[name],lo:lumbar.lo,hi:lumbar.hi,ageYears:lumbar.ageYears,weightKg:lumbar.weightKg,weightIsCohortPrior:lumbar.weightIsCohortPrior,ageOutsideStudy:lumbar.ageOutsideStudy,tilt:tilt[name]})}:{}),...(domainReceipt&&(name==='Multifidus'||name==='Erector spinae')?{continuousCorticalDomain:JSON.stringify({...domainReceipt,partClippedRays:parts.map(i=>domainReceipt!.partClippedRays[i]),partRemovedQuadratureMl:parts.map(i=>domainReceipt!.partRemovedQuadratureMl[i])})}:{}),sourceCortexDisplacementMaxSmoothingMm:Math.max(0,...inputNodes.filter(v=>parts.includes(v.q.part)).map(v=>Math.abs(v.q.originalSeed-v.q.supportSeed))),sourceModel:'BodyParts3D v3 direct cortical registrations, no atlas mesh transfer',sourceLayerNodes:nodes,actualNamedCortexObserved:anchored,cappedNodes:caps,volumeRelativeError:Math.abs(actualMl/target.volume-1),attachmentModel:'broad actual source/cortical sheet, no fictitious isolated tendon'}};
  });
 }

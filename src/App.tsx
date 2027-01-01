@@ -3,15 +3,28 @@ import {cleanMesh} from './mesh';
 import {MeshPanel,type AuditReport,type BoneStandard,type MeshAPI,type MeshState,type Mode} from './MeshPanel';
 import {AnatomyPanel} from './AnatomyPanel';
 import {
-  DEFAULT_ANATOMY_PARAMS,
-  FEMALE_85_55_93_PARAMS,
+  FEMALE_90_60_90_PARAMS,
   exportAnatomyGLB,
   type AnatomyParams,
   type AnatomyQAReport,
 } from './anatomy';
 import {
+  commandForPatch,
+  commandForReference,
+  editAnatomy,
+  readRecipe,
+  runAnatomy,
+  sameAnatomy,
+  type AnatomyCommand,
+  type AnatomyRecipe,
+  type AnatomyRequest,
+} from './anatomyRecipe';
+import { inspectAnatomy } from './anatomyAgent';
+import { inspectFace } from './anatomyFace';
+import {
   DEFAULT_HUMAN_APPEARANCE,
   SkinnedAnatomyHuman,
+  type AnatomyReceipt,
   type HumanAppearance,
   type OuterBodyMetrics,
 } from './anatomyScene';
@@ -99,9 +112,25 @@ declare global {
     nanoRig?: {
       mesh: MeshAPI;
       anatomy: {
-        read: () => { params: AnatomyParams; appearance: HumanAppearance; qa: AnatomyQAReport | null };
-        apply: (patch: Partial<AnatomyParams>, opts?: { appearance?: Partial<HumanAppearance>; step?: number }) => AnatomyQAReport;
-        exportGLB: (layer?: 'skin' | 'bone') => ArrayBuffer;
+        read: () => {
+          state: AnatomyRecipe;
+          params: AnatomyParams;
+          appearance: HumanAppearance;
+          qa: AnatomyQAReport | null;
+          metrics: OuterBodyMetrics | null;
+          receipt: AnatomyReceipt | null;
+        };
+        run: (request: AnatomyRequest) => ReturnType<typeof runAnatomy>;
+        edit: (
+          command: AnatomyCommand,
+          opts?: { appearance?: Partial<HumanAppearance>; step?: number }
+        ) => ReturnType<typeof editAnatomy> & { qa: AnatomyQAReport | null };
+        apply: (
+          patch: Partial<AnatomyParams>,
+          opts?: { appearance?: Partial<HumanAppearance>; step?: number }
+        ) => AnatomyQAReport;
+        face: (weights?: boolean) => ReturnType<SkinnedAnatomyHuman['readFace']>;
+        exportGLB: (layer?: 'skin' | 'bone' | 'face') => ArrayBuffer;
       };
       apply: (look: Look) => Record<string, number>;
       read: () => Look;
@@ -364,10 +393,9 @@ export default function App() {
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [webglError, setWebglError] = useState<string | null>(null);
   const [glbError, setGlbError] = useState<string | null>(null);
-  const [anatomyParams, setAnatomyParams] = useState<AnatomyParams>(() => ({
-    ...DEFAULT_ANATOMY_PARAMS,
-    ...FEMALE_85_55_93_PARAMS,
-  }));
+  const [anatomyRecipe, setAnatomyRecipe] = useState<AnatomyRecipe>(
+    () => editAnatomy({ reference: FEMALE_90_60_90_PARAMS }).state
+  );
   const [humanAppearance, setHumanAppearance] = useState<HumanAppearance>(() => ({ ...DEFAULT_HUMAN_APPEARANCE }));
   const [anatomyQA, setAnatomyQA] = useState<AnatomyQAReport | null>(null);
   const [anatomyMetrics, setAnatomyMetrics] = useState<OuterBodyMetrics | null>(null);
@@ -390,7 +418,7 @@ export default function App() {
     mood,
     autoRotate,
     config: activeConfig,
-    anatomyParams,
+    anatomyRecipe,
     humanAppearance,
   });
   stateRef.current = {
@@ -403,7 +431,7 @@ export default function App() {
     mood,
     autoRotate,
     config: activeConfig,
-    anatomyParams,
+    anatomyRecipe,
     humanAppearance,
   };
 
@@ -416,10 +444,11 @@ export default function App() {
     setWireframe: (v: boolean) => void;
     setAutoRotate: (v: boolean) => void;
     capturePng: () => void;
-    rebuildAnatomy: (params: AnatomyParams, appearance?: HumanAppearance, step?: number) => AnatomyQAReport;
-    rebuildAnatomyAsync: (params: AnatomyParams, appearance?: HumanAppearance, step?: number) => void;
+    rebuildAnatomy: (recipe: AnatomyRecipe, appearance?: HumanAppearance, step?: number) => AnatomyQAReport;
+    rebuildAnatomyAsync: (recipe: AnatomyRecipe, appearance?: HumanAppearance, step?: number) => void;
+    applyAnatomyFace: (recipe: AnatomyRecipe) => void;
     updateHumanAppearance: (appearance: HumanAppearance) => void;
-    exportAnatomy: (layer?: 'skin' | 'bone') => ArrayBuffer;
+    exportAnatomy: (layer?: 'skin' | 'bone' | 'face') => ArrayBuffer;
   } | null>(null);
 
   // Initialize Three.js Studio Viewport once
@@ -1070,8 +1099,14 @@ export default function App() {
     let anatomyWorker: Worker | null = null;
     let anatomyReqId = 0;
     let anatomyWorkerBusy = false;
+    let queuedAnatomyReq: {
+      recipe: AnatomyRecipe;
+      appearance: HumanAppearance;
+      step: number;
+    } | null = null;
 
     const terminateAnatomyWorker = () => {
+      queuedAnatomyReq = null;
       if (anatomyWorker) {
         anatomyWorker.terminate();
         anatomyWorker = null;
@@ -1080,15 +1115,15 @@ export default function App() {
     };
 
     const rebuildAnatomyInternal = (
-      params: AnatomyParams,
+      recipe: AnatomyRecipe,
       appearance: HumanAppearance = stateRef.current.humanAppearance,
-      step = 3.2
+      step = 2.5
     ): AnatomyQAReport => {
       terminateAnatomyWorker();
       anatomyReqId += 1;
       setAnatomyLoadingStage(null);
       setAnatomyBuildError(null);
-      const res = anatomyObj.rebuild(params, appearance, {
+      const res = anatomyObj.rebuild(recipe, appearance, {
         step,
         wireframe: stateRef.current.wireframe,
         showSkeleton: stateRef.current.showSkeleton,
@@ -1101,15 +1136,20 @@ export default function App() {
     };
 
     const rebuildAnatomyAsync = (
-      params: AnatomyParams,
+      recipe: AnatomyRecipe,
       appearance: HumanAppearance = stateRef.current.humanAppearance,
-      step = 3.2
+      step = 2.5
     ) => {
-      anatomyReqId += 1;
-      const reqId = anatomyReqId;
       if (anatomyWorker && anatomyWorkerBusy) {
+        if (anatomyBuilt) {
+          // Keep the warm worker alive so cached skeleton/tissue/body stages survive rapid edits.
+          queuedAnatomyReq = { recipe, appearance, step };
+          return;
+        }
         terminateAnatomyWorker();
       }
+      anatomyReqId += 1;
+      const reqId = anatomyReqId;
       if (!anatomyWorker) {
         anatomyWorker = new Worker(new URL('./anatomyWorker.ts', import.meta.url), {
           type: 'module',
@@ -1126,21 +1166,33 @@ export default function App() {
           setAnatomyLoadingStage(null);
           if (msg.type === 'error') {
             setAnatomyBuildError(msg.message);
-            return;
+          } else {
+            const res = anatomyObj.applyComputedPayload(msg.payload, stateRef.current.humanAppearance, {
+              wireframe: stateRef.current.wireframe,
+              showSkeleton: stateRef.current.showSkeleton,
+            });
+            anatomyBuilt = true;
+            if (
+              msg.payload.rig.recipe &&
+              sameAnatomy(msg.payload.rig.recipe, stateRef.current.anatomyRecipe)
+            ) {
+              anatomyObj.applyFace(stateRef.current.anatomyRecipe);
+            }
+            setAnatomyBuildError(null);
+            setAnatomyQA(res.qa);
+            setAnatomyMetrics(res.metrics);
+            anatomyObj.update(simTime, stateRef.current.animId);
           }
-          const res = anatomyObj.applyComputedPayload(msg.payload, stateRef.current.humanAppearance, {
-            wireframe: stateRef.current.wireframe,
-            showSkeleton: stateRef.current.showSkeleton,
-          });
-          anatomyBuilt = true;
-          setAnatomyBuildError(null);
-          setAnatomyQA(res.qa);
-          setAnatomyMetrics(res.metrics);
-          anatomyObj.update(simTime, stateRef.current.animId);
+          if (queuedAnatomyReq) {
+            const next = queuedAnatomyReq;
+            queuedAnatomyReq = null;
+            rebuildAnatomyAsync(next.recipe, next.appearance, next.step);
+          }
         };
         anatomyWorker.onerror = (err) => {
           if (disposed) return;
           anatomyWorkerBusy = false;
+          queuedAnatomyReq = null;
           setAnatomyLoadingStage(null);
           setAnatomyBuildError(err.message || 'Ошибка фонового расчёта анатомии');
         };
@@ -1150,7 +1202,7 @@ export default function App() {
       setAnatomyLoadingStage('skeleton');
       const req: AnatomyWorkerRequest = {
         id: reqId,
-        params,
+        recipe,
         skinColor: appearance.skinColor,
         headStep: step,
         bodyStep: 5,
@@ -1172,7 +1224,7 @@ export default function App() {
         keyLight.position.set(4.5, 5.2, 5.0);
         fillLight.position.set(-3.2, 2.0, 4.2);
         if (!anatomyBuilt && !anatomyWorkerBusy) {
-          rebuildAnatomyAsync(stateRef.current.anatomyParams, stateRef.current.humanAppearance, 3.2);
+          rebuildAnatomyAsync(stateRef.current.anatomyRecipe, stateRef.current.humanAppearance, 2.5);
         }
         anatomyObj.group.visible = true;
         anatomyObj.setSkeletonVisible(stateRef.current.showSkeleton);
@@ -1312,13 +1364,21 @@ export default function App() {
       },
       rebuildAnatomy: rebuildAnatomyInternal,
       rebuildAnatomyAsync,
+      applyAnatomyFace: (recipe) => {
+        if (anatomyBuilt) {
+          anatomyObj.applyFace(recipe);
+        }
+      },
       updateHumanAppearance: (appearance) => {
         if (anatomyBuilt) {
           anatomyObj.updateAppearance(appearance);
         }
       },
-      exportAnatomy: (layer = 'skin') => {
-        if (!anatomyBuilt) rebuildAnatomyInternal(stateRef.current.anatomyParams, stateRef.current.humanAppearance, 4.0);
+      exportAnatomy: (layer = 'face') => {
+        if (!anatomyBuilt) {
+          rebuildAnatomyInternal(stateRef.current.anatomyRecipe, stateRef.current.humanAppearance, 2.5);
+        }
+        if (layer === 'face') return anatomyObj.exportFace();
         const latest = anatomyObj.getLatest();
         if (!latest) throw Error('Anatomy mesh not built');
         return exportAnatomyGLB(layer === 'bone' ? latest.bone : latest.skin);
@@ -1330,33 +1390,66 @@ export default function App() {
       if (!currentRig || stateRef.current.species !== 'human') throw Error('Use nanoRig.anatomy for the skeleton-driven humanoid');
       return currentRig;
     };
+    const editAnatomyLive = (
+      command: AnatomyCommand,
+      opts?: { appearance?: Partial<HumanAppearance>; step?: number }
+    ) => {
+      if (model) clearMesh();
+      const prev = stateRef.current.anatomyRecipe;
+      const result = editAnatomy(
+        command.state === undefined && command.reference === undefined && command.seed === undefined
+          ? { state: prev, ...command }
+          : command
+      );
+      const next = result.state;
+      const nextApp: HumanAppearance = { ...stateRef.current.humanAppearance, ...(opts?.appearance ?? {}) };
+      const appearanceChanged =
+        nextApp.skinColor !== stateRef.current.humanAppearance.skinColor ||
+        nextApp.eyeColor !== stateRef.current.humanAppearance.eyeColor;
+      stateRef.current.anatomyRecipe = next;
+      stateRef.current.humanAppearance = nextApp;
+      setAnatomyRecipe(next);
+      setHumanAppearance(nextApp);
+      if (stateRef.current.species !== 'human') {
+        stateRef.current.species = 'human';
+        setSpecies('human');
+        rebuildSpecies('human', stateRef.current.config);
+      }
+      if (anatomyBuilt && sameAnatomy(prev, next) && !opts?.step) {
+        if (appearanceChanged) anatomyObj.updateAppearance(nextApp);
+        anatomyObj.applyFace(next);
+        return { ...result, qa: anatomyObj.getLatest()?.qa ?? null };
+      }
+      const qa = rebuildAnatomyInternal(next, nextApp, opts?.step ?? 2.5);
+      return { ...result, qa };
+    };
     window.nanoRig = {
       mesh:meshAPI,
       anatomy: {
         read: () => ({
-          params: structuredClone(stateRef.current.anatomyParams),
+          state: structuredClone(stateRef.current.anatomyRecipe),
+          params: structuredClone(readRecipe(stateRef.current.anatomyRecipe).params),
           appearance: structuredClone(stateRef.current.humanAppearance),
           qa: anatomyObj.getLatest()?.qa ?? null,
+          metrics: anatomyObj.getLatest()?.metrics ?? null,
+          receipt: anatomyObj.getReceipt(),
         }),
+        run: (request) => runAnatomy(request, inspectAnatomy, undefined, inspectFace),
+        edit: editAnatomyLive,
         apply: (patch, opts) => {
-          if (model) clearMesh();
-          const next: AnatomyParams = { ...stateRef.current.anatomyParams, ...patch };
-          const nextApp: HumanAppearance = { ...stateRef.current.humanAppearance, ...(opts?.appearance ?? {}) };
-          stateRef.current.anatomyParams = next;
-          stateRef.current.humanAppearance = nextApp;
-          setAnatomyParams(next);
-          setHumanAppearance(nextApp);
-          if (stateRef.current.species !== 'human') {
-            stateRef.current.species = 'human';
-            setSpecies('human');
-            rebuildSpecies('human', stateRef.current.config);
-          }
-          const qa = rebuildAnatomyInternal(next, nextApp, opts?.step ?? 4.2);
+          const cmd = commandForPatch(stateRef.current.anatomyRecipe, patch);
+          const { qa } = editAnatomyLive(cmd, opts);
           glideCamera('human', 'hero');
           setCameraPreset('hero');
-          return qa;
+          return qa ?? rebuildAnatomyInternal(stateRef.current.anatomyRecipe, stateRef.current.humanAppearance, opts?.step ?? 2.5);
         },
-        exportGLB: (layer = 'skin') => engineRef.current!.exportAnatomy(layer),
+        face: (weights = false) => {
+          if (!anatomyBuilt) {
+            rebuildAnatomyInternal(stateRef.current.anatomyRecipe, stateRef.current.humanAppearance, 2.5);
+          }
+          return anatomyObj.readFace(weights);
+        },
+        exportGLB: (layer = 'face') => engineRef.current!.exportAnatomy(layer),
       },
       read() {
         human();
@@ -1570,27 +1663,48 @@ export default function App() {
     else handleSelectSpecies(lastNonHumanoid);
   };
 
-  const patchAnatomy = (patch: Partial<AnatomyParams>) => {
-    const next: AnatomyParams = { ...anatomyParams, ...patch };
-    setAnatomyParams(next);
-    stateRef.current.anatomyParams = next;
-    const isProfileSwitch = patch.sexProfile !== undefined;
+  const handleAnatomyCommand = (cmd: AnatomyCommand) => {
+    const prev = stateRef.current.anatomyRecipe;
+    let res: ReturnType<typeof editAnatomy>;
+    try {
+      res = editAnatomy(
+        cmd.state === undefined && cmd.reference === undefined && cmd.seed === undefined
+          ? { state: prev, ...cmd }
+          : cmd
+      );
+    } catch (err) {
+      setAnatomyBuildError(err instanceof Error ? err.message : String(err));
+      return;
+    }
+    const next = res.state;
+    setAnatomyRecipe(next);
+    stateRef.current.anatomyRecipe = next;
+    setAnatomyBuildError(null);
+
+    if (sameAnatomy(prev, next)) {
+      // Face-only edits (pose, bone offsets, fit, weights, faceLinked) apply instantaneously in 0ms.
+      engineRef.current?.applyAnatomyFace(next);
+      return;
+    }
+
+    const prevSex = readRecipe(prev).params.sexProfile;
+    const nextSex = readRecipe(next).params.sexProfile;
     if (anatomyRefineTimer.current !== null) {
       window.clearTimeout(anatomyRefineTimer.current);
       anatomyRefineTimer.current = null;
     }
-    if (isProfileSwitch) {
-      engineRef.current?.rebuildAnatomyAsync(next, stateRef.current.humanAppearance, 3.2);
+    if (prevSex !== nextSex || cmd.reference !== undefined) {
+      engineRef.current?.rebuildAnatomyAsync(next, stateRef.current.humanAppearance, 2.5);
       engineRef.current?.glideCamera('human', cameraPreset);
     } else {
       anatomyRefineTimer.current = window.setTimeout(() => {
         anatomyRefineTimer.current = null;
         engineRef.current?.rebuildAnatomyAsync(
-          stateRef.current.anatomyParams,
+          stateRef.current.anatomyRecipe,
           stateRef.current.humanAppearance,
-          3.2
+          2.5
         );
-      }, 350);
+      }, 300);
     }
   };
 
@@ -1606,29 +1720,34 @@ export default function App() {
       window.clearTimeout(anatomyRefineTimer.current);
       anatomyRefineTimer.current = null;
     }
-    const next: AnatomyParams =
-      anatomyParams.sexProfile === 'female'
-        ? { ...DEFAULT_ANATOMY_PARAMS, ...FEMALE_85_55_93_PARAMS }
-        : { ...DEFAULT_ANATOMY_PARAMS, sexProfile: 'male' };
-    setAnatomyParams(next);
-    stateRef.current.anatomyParams = next;
-    engineRef.current?.rebuildAnatomyAsync(next, stateRef.current.humanAppearance, 3.2);
+    const sex = readRecipe(anatomyRecipe).params.sexProfile;
+    const cmd = commandForReference(
+      anatomyRecipe,
+      sex === 'female' ? FEMALE_90_60_90_PARAMS : { sexProfile: 'male' }
+    );
+    const next = editAnatomy(cmd).state;
+    delete next.face;
+    setAnatomyRecipe(next);
+    stateRef.current.anatomyRecipe = next;
+    engineRef.current?.rebuildAnatomyAsync(next, stateRef.current.humanAppearance, 2.5);
   };
 
-  const downloadAnatomyGLB = () => {
+  const downloadAnatomyGLB = (layer: 'face' | 'skin' = 'face') => {
     if (!engineRef.current) return;
-    const buf = engineRef.current.exportAnatomy('skin');
+    const sex = readRecipe(anatomyRecipe).params.sexProfile;
+    const buf = engineRef.current.exportAnatomy(layer);
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([buf]));
-    link.download = `nanorig-human-${anatomyParams.sexProfile}.glb`;
+    link.download = `nanorig-human-${sex}-${layer}.glb`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 10000);
   };
 
   const openAnatomyInMeshEditor = () => {
     if (!engineRef.current || !window.nanoRig) return;
+    const sex = readRecipe(anatomyRecipe).params.sexProfile;
     const buf = engineRef.current.exportAnatomy('skin');
-    window.nanoRig.mesh.load(buf, `human-${anatomyParams.sexProfile}.glb`);
+    window.nanoRig.mesh.load(buf, `human-${sex}.glb`);
   };
 
   const handleTabChange = (nextTab: DockTab) => {
@@ -1989,7 +2108,7 @@ export default function App() {
               />
             ) : isHumanoid ? (
               <AnatomyPanel
-                params={anatomyParams}
+                recipe={anatomyRecipe}
                 appearance={humanAppearance}
                 animId={animId}
                 speed={speed}
@@ -1997,7 +2116,7 @@ export default function App() {
                 mood={mood}
                 qa={anatomyQA}
                 metrics={anatomyMetrics}
-                onPatch={patchAnatomy}
+                onCommand={handleAnatomyCommand}
                 onAppearanceChange={patchHumanAppearance}
                 onReset={resetAnatomy}
                 onAnimChange={(id) => {

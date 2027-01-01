@@ -31,7 +31,7 @@ export function femaleLegStations(r:AnatomyRig,s:Side,e:BodyExternalTargets){
  const scale=(u:number)=>{let i=1;while(i<control.length-1&&u>control[i].coord)i++;const x=control[i-1],y=control[i];return mix(x.scale,y.scale,smooth((u-x.coord)/(y.coord-x.coord)));};
  const point=(u:number):Vec3=>{if(u<=1){const f=u<=b.coord?u*lower/b.coord:lower+(u-b.coord)*(1-lower)/(1-b.coord);return j.hip.map((x,i)=>mix(x,j.knee[i],f)) as Vec3;}return j.knee.map((x,i)=>mix(x,j.ankle[i],u-1)) as Vec3;};
  const coords=Array.from(new Set([a.coord,...source.filter((q,i)=>i%3===0&&q.coord>=a.coord).map(q=>q.coord),1,...control.map(q=>q.coord),2,2.045])).filter(q=>q<=2.05).sort((x,y)=>x-y);
- const output=coords.map(u=>{const q=interpolate(u),k=scale(u),region:Region=u<1?'thigh':'calf',tag=control.find(v=>Math.abs(u-v.coord)<1e-7)?.tag,radialShape=s==='left'?q[6]:q[6].map((_,i)=>q[6][(q[6].length/2-i+q[6].length)%q[6].length]);return {p:point(u),a:q[1]*k,b:q[2]*k,radialShape,region,tag,fatScale:u>.90&&u<1.07?.55:u>1.8?.65:1};});
+ const output=coords.map(u=>{const q=interpolate(u),k=scale(u),region:Region=u<1?'thigh':'calf',tag=control.find(v=>Math.abs(u-v.coord)<1e-7)?.tag,radialShape=s==='left'?q[6]:q[6].map((_,i)=>q[6][(q[6].length/2-i+q[6].length)%q[6].length]);const kneeThin=smooth(1-Math.abs(u-.985)/.12),ankleThin=smooth((u-1.72)/.16);return {p:point(u),a:q[1]*k,b:q[2]*k,radialShape,region,tag,fatScale:1-.45*kneeThin-.35*ankleThin*(1-kneeThin)};});
  const base=output[0],top:Vec3=[mix(j.hip[0],j.trochanter[0],.2),j.hip[1]+10,mix(j.hip[2],j.trochanter[2],.2)];
- return [{...base,p:top,a:base.a*.85,b:base.b*.85,region:'hip' as Region,tag:undefined,fatScale:.7},...output];
+ return [{...base,p:top,a:base.a*.85,b:base.b*.85,region:'hip' as Region,tag:undefined,fatScale:.72},...output];
 }

@@ -197,28 +197,71 @@ function scRegistration(sternum:SternumSpec,c:ClavicleSpec,gap:number){
   }
   const man=sternumMeshes(sternum)[0],verts=Array.from({length:man.positions.length/3},(_,i)=>Array.from(man.positions.slice(i*3,i*3+3)) as Vec3);
   const ray:Vec3=[1,.019,.031];
-  const triangles:{a:Vec3;b:Vec3;d:Vec3;e:Vec3;g:Vec3;n:Vec3;ee:number;gg:number;eg:number;nn:number;h:Vec3;det:number}[]=[];
+  const triangles:{ax:number;ay:number;az:number;bx:number;by:number;bz:number;dx:number;dy:number;dz:number;ex:number;ey:number;ez:number;gx:number;gy:number;gz:number;nx:number;ny:number;nz:number;ee:number;gg:number;eg:number;nn:number;hx:number;hy:number;hz:number;det:number;minX:number;maxX:number;minY:number;maxY:number;minZ:number;maxZ:number}[]=[];
   for(let i=0;i<man.indices.length;i+=3){
     const [a,b,d]=Array.from(man.indices.slice(i,i+3),j=>verts[j]),e=difference(b,a),g=difference(d,a),n=cross(e,g);
     const ee=dot(e,e),gg=dot(g,g),eg=dot(e,g),nn=dot(n,n),h=cross(ray,g),det=dot(e,h);
-    triangles.push({a,b,d,e,g,n,ee,gg,eg,nn,h,det});
+    triangles.push({
+      ax:a[0],ay:a[1],az:a[2],bx:b[0],by:b[1],bz:b[2],dx:d[0],dy:d[1],dz:d[2],
+      ex:e[0],ey:e[1],ez:e[2],gx:g[0],gy:g[1],gz:g[2],nx:n[0],ny:n[1],nz:n[2],
+      ee,gg,eg,nn,hx:h[0],hy:h[1],hz:h[2],det,
+      minX:Math.min(a[0],b[0],d[0]),maxX:Math.max(a[0],b[0],d[0]),
+      minY:Math.min(a[1],b[1],d[1]),maxY:Math.max(a[1],b[1],d[1]),
+      minZ:Math.min(a[2],b[2],d[2]),maxZ:Math.max(a[2],b[2],d[2]),
+    });
   }
-  const seg2=(p:Vec3,a:Vec3,b:Vec3)=>{const v=difference(b,a),r=difference(p,a),t=clamp(dot(r,v)/dot(v,v),0,1),q=move(r,v,-t);return dot(q,q);};
-  const signed=(p:Vec3)=>{
+  const seg2=(px:number,py:number,pz:number,ax:number,ay:number,az:number,bx:number,by:number,bz:number)=>{
+    const vx=bx-ax,vy=by-ay,vz=bz-az,rx=px-ax,ry=py-ay,rz=pz-az;
+    const t=clamp((rx*vx+ry*vy+rz*vz)/(vx*vx+vy*vy+vz*vz),0,1);
+    const qx=rx-vx*t,qy=ry-vy*t,qz=rz-vz*t;
+    return qx*qx+qy*qy+qz*qz;
+  };
+  const signed=(px:number,py:number,pz:number)=>{
     let best=Infinity,hits=0;
-    for(const tr of triangles){
-      const {a,b,d,e,g,n,ee,gg,eg,nn,h,det}=tr,r=difference(p,a),den=ee*gg-eg*eg;
-      const re=dot(r,e),rg=dot(r,g),u=(re*gg-rg*eg)/den,v=(rg*ee-re*eg)/den;
-      if(u>=0&&v>=0&&u+v<=1)best=Math.min(best,dot(r,n)**2/nn);
-      else best=Math.min(best,seg2(p,a,b),seg2(p,b,d),seg2(p,d,a));
-      if(Math.abs(det)>1e-9){
-        const ru=dot(r,h)/det,q=cross(r,e),rv=dot(ray,q)/det,t=dot(g,q)/det;
-        if(ru>=0&&rv>=0&&ru+rv<=1&&t>1e-6)hits++;
+    for(let ti=0;ti<triangles.length;ti++){
+      const tr=triangles[ti];
+      // Fast lower-bound AABB distance check before exact triangle distance
+      const cx=px<tr.minX?tr.minX-px:px>tr.maxX?px-tr.maxX:0;
+      const cy=py<tr.minY?tr.minY-py:py>tr.maxY?py-tr.maxY:0;
+      const cz=pz<tr.minZ?tr.minZ-pz:pz>tr.maxZ?pz-tr.maxZ:0;
+      if(cx*cx+cy*cy+cz*cz<best){
+        const rx=px-tr.ax,ry=py-tr.ay,rz=pz-tr.az,den=tr.ee*tr.gg-tr.eg*tr.eg;
+        const re=rx*tr.ex+ry*tr.ey+rz*tr.ez,rg=rx*tr.gx+ry*tr.gy+rz*tr.gz;
+        const u=(re*tr.gg-rg*tr.eg)/den,v=(rg*tr.ee-re*tr.eg)/den;
+        if(u>=0&&v>=0&&u+v<=1){
+          const rn=rx*tr.nx+ry*tr.ny+rz*tr.nz;
+          const d2=rn*rn/tr.nn;
+          if(d2<best)best=d2;
+        }else{
+          const d1=seg2(px,py,pz,tr.ax,tr.ay,tr.az,tr.bx,tr.by,tr.bz);
+          const d2=seg2(px,py,pz,tr.bx,tr.by,tr.bz,tr.dx,tr.dy,tr.dz);
+          const d3=seg2(px,py,pz,tr.dx,tr.dy,tr.dz,tr.ax,tr.ay,tr.az);
+          const m=d1<d2?(d1<d3?d1:d3):(d2<d3?d2:d3);
+          if(m<best)best=m;
+        }
+      }
+      if(Math.abs(tr.det)>1e-9&&px<=tr.maxX+1e-6){
+        const rx=px-tr.ax,ry=py-tr.ay,rz=pz-tr.az;
+        const ru=(rx*tr.hx+ry*tr.hy+rz*tr.hz)/tr.det;
+        if(ru>=0&&ru<=1){
+          const qx=ry*tr.ez-rz*tr.ey,qy=rz*tr.ex-rx*tr.ez,qz=rx*tr.ey-ry*tr.ex;
+          const rv=(ray[0]*qx+ray[1]*qy+ray[2]*qz)/tr.det;
+          if(rv>=0&&ru+rv<=1){
+            const t=(tr.gx*qx+tr.gy*qy+tr.gz*qz)/tr.det;
+            if(t>1e-6)hits++;
+          }
+        }
       }
     }
     return (hits%2?-1:1)*Math.sqrt(best);
   };
-  const feasible=(s:number)=>pts.every(p=>signed(move(p,c.axis,s))>=gap);
+  const feasible=(s:number)=>{
+    for(let i=0;i<pts.length;i++){
+      const p=pts[i];
+      if(signed(p[0]+c.axis[0]*s,p[1]+c.axis[1]*s,p[2]+c.axis[2]*s)<gap)return false;
+    }
+    return true;
+  };
   let lo=0,hi=0;
   if(!feasible(0)){
     while(hi<20&&!feasible(hi))hi++;
@@ -235,7 +278,12 @@ function scRegistration(sternum:SternumSpec,c:ClavicleSpec,gap:number){
 // a universal offset or an arbitrarily padded shoulder width.
 const acOffsetCache=new Map<string,number>();
 function acRegistrationOffset(c:ClavicleSpec,local:Vec3[],axes:[Vec3,Vec3,Vec3],gap:number){
-  const key=JSON.stringify([c.side,local,c.targets,c.axis,c.up,c.anterior,axes,gap]),old=acOffsetCache.get(key);
+  if(c.side===-1){
+    const mirror=(v:Vec3):Vec3=>[-v[0],v[1],v[2]];
+    const mAxes:[Vec3,Vec3,Vec3]=[mirror(axes[0]),mirror(axes[1]),mirror(axes[2])];
+    return acRegistrationOffset({...c,side:1,sc:mirror(c.sc),ac:mirror(c.ac),axis:mirror(c.axis),up:mirror(c.up),anterior:mirror(c.anterior)},local,mAxes,gap);
+  }
+  const key=JSON.stringify([c.side,local,c.targets,c.axis,c.up,c.anterior,axes,gap],(_,v)=>typeof v==='number'?Math.round(v*1e5)/1e5:v),old=acOffsetCache.get(key);
   if(old!==undefined)return old;
   const field=scapulaField(local),m=clavicleMesh(c,32,16),a=axes.map(v=>dot(v,c.axis)) as Vec3;
   const pts:Vec3[]=[];
@@ -252,11 +300,11 @@ function acRegistrationOffset(c:ClavicleSpec,local:Vec3[],axes:[Vec3,Vec3,Vec3],
     // Search only the small joint neighborhood. Determine the last
     // actual field intersection, not a presumed point clearance.
     let last=-1;
-    for(let s=0;s<=24;s+=1.2)if(field(...move(p,a,-s))<0)last=s;
+    for(let s=0;s<=24;s+=1.2)if(field(p[0]-a[0]*s,p[1]-a[1]*s,p[2]-a[2]*s)<0)last=s;
     if(last>=0){
       if(last>=23.9)throw new Error('AC registration outside bounded source neighborhood');
       let lo=last,hi=last+1.2;
-      for(let k=0;k<12;k++){const m=(lo+hi)/2;if(field(...move(p,a,-m))<0)lo=m;else hi=m;}
+      for(let k=0;k<12;k++){const mm=(lo+hi)/2;if(field(p[0]-a[0]*mm,p[1]-a[1]*mm,p[2]-a[2]*mm)<0)lo=mm;else hi=mm;}
       support=Math.max(support,(lo+hi)/2);
     }
   }
@@ -326,14 +374,20 @@ function link(a:Vec3,b:Vec3,r0:number,r1=r0):Field{
   };
 }
 function thickTriangle(a:Vec3,b:Vec3,c:Vec3,half:number):Field{
-  const u=difference(b,a),v=difference(c,a),d00=dot(u,u),d01=dot(u,v),d11=dot(v,v),den=d00*d11-d01*d01;
-  const n=vectorUnit(cross(u,v));
-  const edges=[link(a,b,half),link(b,c,half),link(c,a,half)];
+  const ax=a[0],ay=a[1],az=a[2];
+  const ux=b[0]-ax,uy=b[1]-ay,uz=b[2]-az;
+  const vx=c[0]-ax,vy=c[1]-ay,vz=c[2]-az;
+  const d00=ux*ux+uy*uy+uz*uz,d01=ux*vx+uy*vy+uz*vz,d11=vx*vx+vy*vy+vz*vz,den=d00*d11-d01*d01;
+  const n=vectorUnit(cross([ux,uy,uz],[vx,vy,vz]));
+  const nx=n[0],ny=n[1],nz=n[2];
+  const e0=link(a,b,half),e1=link(b,c,half),e2=link(c,a,half);
   return (x,y,z)=>{
-    const p:Vec3=[x-a[0],y-a[1],z-a[2]];
-    const d20=dot(p,u),d21=dot(p,v),s=(d11*d20-d01*d21)/den,t=(d00*d21-d01*d20)/den;
-    if(s>=0&&t>=0&&s+t<=1)return Math.abs(dot(p,n))-half;
-    return Math.min(edges[0](x,y,z),edges[1](x,y,z),edges[2](x,y,z));
+    const px=x-ax,py=y-ay,pz=z-az;
+    const d20=px*ux+py*uy+pz*uz,d21=px*vx+py*vy+pz*vz;
+    const s=(d11*d20-d01*d21)/den,t=(d00*d21-d01*d20)/den;
+    if(s>=0&&t>=0&&s+t<=1)return Math.abs(px*nx+py*ny+pz*nz)-half;
+    const v0=e0(x,y,z),v1=e1(x,y,z),v2=e2(x,y,z);
+    return v0<v1?(v0<v2?v0:v2):(v1<v2?v1:v2);
   };
 }
 function convexHullField(points:Vec3[],border=0):Field{

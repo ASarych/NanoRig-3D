@@ -19,7 +19,10 @@ export function directGirthTargets(r:AnatomyRig):Record<string,number>{
  const p=r.params as typeof r.params&{chestCircumferenceMm?:number;waistCircumferenceMm?:number;hipCircumferenceMm?:number;};
  return {chestcircumference:p.chestCircumferenceMm??0,waistcircumference:p.waistCircumferenceMm??0,buttockcircumference:p.hipCircumferenceMm??0};
 }
-export function fitDirectGirths(r:AnatomyRig,constraints:RingConstraint[],frames:SkinMembraneFrame[],tags:(string|undefined)[],initial:SurfaceRingResult[]){
+export function fitDirectGirths(r:AnatomyRig,constraints:RingConstraint[],frames:SkinMembraneFrame[],tags:(string|undefined)[],initial:SurfaceRingResult[],fast=false){
+ const tapeCache=fast?new WeakMap<readonly number[],number>():undefined,tape=(a:readonly number[])=>{
+  const cached=tapeCache?.get(a);if(cached!==undefined)return cached;const v=convexTape(a);tapeCache?.set(a,v);return v;
+ };
  const targets=directGirthTargets(r),active=tags.flatMap((tag,i)=>tag&&targets[tag]>0?[{tag,i,target:targets[tag]}]:[]);
  if(!active.length)return {solved:initial,witness:[] as DirectGirthWitness[]};
  let solved=initial;
@@ -27,30 +30,30 @@ export function fitDirectGirths(r:AnatomyRig,constraints:RingConstraint[],frames
  const globalWaist=frames.flatMap((f,i)=>f.p[1]>=crest+5&&f.p[1]<=r.body.thoraxLow[1]-15?[i]:[]);
  const range=active.map(a=>a.tag==='waistcircumference'?(r.bodyInverse?globalWaist.filter(i=>Math.abs(frames[i].p[1]-frames[a.i].p[1])<=r.bodyInverse!.surfaceProtocol.cvRMSE.naturalHeightAboveOmphalionMm):globalWaist):a.tag==='buttockcircumference'?frames.flatMap((f,i)=>f.p[1]>=frames[0].p[1]&&f.p[1]<=crest+5?[i]:[]):[a.i]);
  const select=(x:SurfaceRingResult[],k:number)=>{const a=active[k],idx=range[k];if(!idx.length)return a.i;
-  return idx.reduce((best,i)=>{const p=convexTape(x[i].skin),q=convexTape(x[best].skin);return (a.tag==='waistcircumference'?p<q:p>q)?i:best;},a.i);};
+  return idx.reduce((best,i)=>{const p=tape(x[i].skin),q=tape(x[best].skin);return (a.tag==='waistcircumference'?p<q:p>q)?i:best;},a.i);};
  // Retain each independently accepted correction and use measured
  // natural waist minimum / hip maximum, rather than a convenient tag.
- const error=(x:SurfaceRingResult[],k:number)=>active[k].target-convexTape(x[select(x,k)].skin);
+ const error=(x:SurfaceRingResult[],k:number)=>active[k].target-tape(x[select(x,k)].skin);
  const loss=(x:SurfaceRingResult[])=>active.reduce((n,_,k)=>n+Math.abs(error(x,k)),0);
- for(let pass=0;pass<6;pass++){
+ for(let pass=0;pass<3;pass++){
   let improved=false;
   for(let k=0;k<active.length;k++){
    const a=active[k],i=select(solved,k),y=frames[i].p[1],neighbor=active.filter(q=>q!==a).map(q=>Math.abs(frames[q.i].p[1]-y)),
-    radius=Math.min(95,Math.max(45,neighbor.length?Math.min(...neighbor)*.72:75)),floor=convexTape(constraints[i].lower),
-    desired=Math.max(a.target,floor),delta=Math.max(-22,Math.min(22,(desired-convexTape(solved[i].skin))/(2*Math.PI)*.88));
+    radius=Math.min(95,Math.max(45,neighbor.length?Math.min(...neighbor)*.72:75)),floor=tape(constraints[i].lower),
+    desired=Math.max(a.target,floor),delta=Math.max(-15,Math.min(15,(desired-tape(solved[i].skin))/(2*Math.PI)*.85));
    if(Math.abs(delta)<.10)continue;
    const before=loss(solved),backup=constraints.map(q=>q.target.slice());
    for(let j=0;j<frames.length;j++){
     const z=Math.abs(frames[j].p[1]-y)/radius,w=z<1?(1-z*z)**2:0;if(w===0)continue;
     for(let h=0;h<constraints[j].target.length;h++)constraints[j].target[h]=Math.max(1,constraints[j].target[h]+delta*w);
    }
-   const candidate=solveAbsoluteSkinMembrane(constraints,frames,solved,{direct:true});
+   const candidate=solveAbsoluteSkinMembrane(constraints,frames,solved,{direct:true,fast});
    if(loss(candidate)>=before-.15){for(let j=0;j<constraints.length;j++)constraints[j].target=backup[j];continue;}
    solved=candidate;improved=true;
   }
   if(!improved||loss(solved)<3)break;
  }
- const witness=active.map((a,k)=>{const i=select(solved,k),actual=convexTape(solved[i].skin);return {tag:a.tag,targetMm:a.target,actualRegionalTapeMm:actual,
-  ringLowerBoundTapeMm:convexTape(constraints[i].lower),residualMm:actual-a.target,yMm:frames[i].p[1],...(a.tag==='waistcircumference'?(()=>{const j=globalWaist.reduce((best,j)=>convexTape(solved[j].skin)<convexTape(solved[best].skin)?j:best,i);return {globalActualTapeMm:convexTape(solved[j].skin),globalYmm:frames[j].p[1]};})():{})};});
+ const witness=active.map((a,k)=>{const i=select(solved,k),actual=tape(solved[i].skin);return {tag:a.tag,targetMm:a.target,actualRegionalTapeMm:actual,
+  ringLowerBoundTapeMm:tape(constraints[i].lower),residualMm:actual-a.target,yMm:frames[i].p[1],...(a.tag==='waistcircumference'?(()=>{const j=globalWaist.reduce((best,j)=>tape(solved[j].skin)<tape(solved[best].skin)?j:best,i);return {globalActualTapeMm:tape(solved[j].skin),globalYmm:frames[j].p[1]};})():{})};});
  return {solved,witness};
 }

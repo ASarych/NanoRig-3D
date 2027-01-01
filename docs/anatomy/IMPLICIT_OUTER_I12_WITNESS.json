@@ -1,0 +1,671 @@
+{
+  "sameParams": true,
+  "missingVisibleObjects": [],
+  "visible": {
+    "head.skin": {
+      "vertices": [
+        99334,
+        99334
+      ],
+      "triangles": [
+        198756,
+        198756
+      ],
+      "positionSha256": [
+        "d896d6cf1cb7495036cddb06533538d79ceeb82831f94fa6c1488f3258bff01e",
+        "d896d6cf1cb7495036cddb06533538d79ceeb82831f94fa6c1488f3258bff01e"
+      ],
+      "indexSha256": [
+        "27614509bbcd1006d55b683872c9ff038f3e51a04ba784a7d9e41c2e896d97c8",
+        "27614509bbcd1006d55b683872c9ff038f3e51a04ba784a7d9e41c2e896d97c8"
+      ],
+      "exactPositionFloat32": true,
+      "exactIndices": true,
+      "matchedVertexDelta": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      }
+    },
+    "body.skin": {
+      "vertices": [
+        475927,
+        475927
+      ],
+      "triangles": [
+        951862,
+        951862
+      ],
+      "positionSha256": [
+        "883bbc887ecc059b74bca6311c7f12474469d5387067f7e564b5fe9871c223e6",
+        "883bbc887ecc059b74bca6311c7f12474469d5387067f7e564b5fe9871c223e6"
+      ],
+      "indexSha256": [
+        "95b247d435311637f20c776b1f9bb2f6442e035a2e8fc7fd0f66e37dd218b13a",
+        "95b247d435311637f20c776b1f9bb2f6442e035a2e8fc7fd0f66e37dd218b13a"
+      ],
+      "exactPositionFloat32": true,
+      "exactIndices": true,
+      "matchedVertexDelta": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      },
+      "colorMaskEqual": true
+    },
+    "eye.-1": {
+      "vertices": [
+        456,
+        456
+      ],
+      "triangles": [
+        864,
+        864
+      ],
+      "positionSha256": [
+        "4c3db84a2e4bd2a55c9e350b90e5b389d1a9e01c29d4aea7732eea2cadbaa1ad",
+        "4c3db84a2e4bd2a55c9e350b90e5b389d1a9e01c29d4aea7732eea2cadbaa1ad"
+      ],
+      "indexSha256": [
+        "4159f1ee1e664f13540b4a36fd053fc506803e2759a50c4afb6d0e6d1b573361",
+        "4159f1ee1e664f13540b4a36fd053fc506803e2759a50c4afb6d0e6d1b573361"
+      ],
+      "exactPositionFloat32": true,
+      "exactIndices": true,
+      "matchedVertexDelta": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      }
+    },
+    "iris.-1": {
+      "vertices": [
+        33,
+        33
+      ],
+      "triangles": [
+        32,
+        32
+      ],
+      "positionSha256": [
+        "5d191c10c5b939463724e7f81f50b94db8eb49d5babef7d1579abb53aae507f4",
+        "5d191c10c5b939463724e7f81f50b94db8eb49d5babef7d1579abb53aae507f4"
+      ],
+      "indexSha256": [
+        "96831a1dc4a14c0ede8f5b3f45f726b6433306e06238b84c00f47ecf329973bc",
+        "96831a1dc4a14c0ede8f5b3f45f726b6433306e06238b84c00f47ecf329973bc"
+      ],
+      "exactPositionFloat32": true,
+      "exactIndices": true,
+      "matchedVertexDelta": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      }
+    },
+    "eye.1": {
+      "vertices": [
+        456,
+        456
+      ],
+      "triangles": [
+        864,
+        864
+      ],
+      "positionSha256": [
+        "a0a1d31638369adb8d7a7e22577bc2e378bf65c79d8d99f7d6ee141a834116a8",
+        "a0a1d31638369adb8d7a7e22577bc2e378bf65c79d8d99f7d6ee141a834116a8"
+      ],
+      "indexSha256": [
+        "4159f1ee1e664f13540b4a36fd053fc506803e2759a50c4afb6d0e6d1b573361",
+        "4159f1ee1e664f13540b4a36fd053fc506803e2759a50c4afb6d0e6d1b573361"
+      ],
+      "exactPositionFloat32": true,
+      "exactIndices": true,
+      "matchedVertexDelta": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      }
+    },
+    "iris.1": {
+      "vertices": [
+        33,
+        33
+      ],
+      "triangles": [
+        32,
+        32
+      ],
+      "positionSha256": [
+        "30b087e399b97705de6d7f522e74198c3b067f90de8398207b4ad36a18c4a348",
+        "30b087e399b97705de6d7f522e74198c3b067f90de8398207b4ad36a18c4a348"
+      ],
+      "indexSha256": [
+        "96831a1dc4a14c0ede8f5b3f45f726b6433306e06238b84c00f47ecf329973bc",
+        "96831a1dc4a14c0ede8f5b3f45f726b6433306e06238b84c00f47ecf329973bc"
+      ],
+      "exactPositionFloat32": true,
+      "exactIndices": true,
+      "matchedVertexDelta": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      }
+    }
+  },
+  "rings": {
+    "torso": {
+      "rows": 69,
+      "centerDelta": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      },
+      "radial": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      },
+      "support": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      }
+    },
+    "left.arm": {
+      "rows": 40,
+      "centerDelta": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      },
+      "radial": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      },
+      "support": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      }
+    },
+    "left.leg": {
+      "rows": 77,
+      "centerDelta": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      },
+      "radial": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      },
+      "support": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      }
+    },
+    "left.foot": {
+      "rows": 43,
+      "centerDelta": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      },
+      "radial": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      },
+      "support": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      }
+    },
+    "pelvic.chart": {
+      "rows": 27,
+      "centerDelta": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      },
+      "radial": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      },
+      "support": {
+        "maxMm": 0.0,
+        "meanMm": 0.0,
+        "p95Mm": 0.0
+      }
+    }
+  },
+  "timing": {
+    "mode": "implicit-outer-stage12",
+    "rigMs": 28712.332775000003,
+    "softMs": 337584.504214,
+    "envelopeMs": 147923.51546700002,
+    "unifiedMs": 100600.01211800001,
+    "headAndMaskMs": 22211.90347999998,
+    "softPhasesMs": {
+      "skeletonMeshes": 32930.631984,
+      "boneVolumesAndCervical": 1100.5947779999915,
+      "left.lower.anchorsAndVasti": 951.1703779999953,
+      "left.lower.individualClearance": 1273.2013300000108,
+      "left.lower.groupPacking": 7763.451849999998,
+      "left.lower.glutealLayers": 5016.982713999998,
+      "left.lower.legTendons": 79.58056600000418,
+      "leftLower": 15087.910763000007,
+      "right.lower.anchorsAndVasti": 583.581079999989,
+      "right.lower.individualClearance": 846.8235760000098,
+      "right.lower.groupPacking": 6003.909878999999,
+      "right.lower.glutealLayers": 4369.368690999996,
+      "right.lower.legTendons": 31.33635499999218,
+      "rightLower": 11835.384399000002,
+      "cartilage": 101397.037457,
+      "quadratus": 21.636040999990655,
+      "viscera": 2118.901180999994,
+      "left.upper.attachmentsCuffAndSerratus": 2636.492509999982,
+      "left.upper.backLayers": 33050.372850000014,
+      "left.upper.lumbarFascia": 4970.439043999999,
+      "left.upper.latissimusAndRoute": 27820.28832000002,
+      "left.upper.pectoralTrapezius": 4724.223872000002,
+      "left.upper.abdominalLayers": 10296.635806999984,
+      "left.upper.upperArmForearmRoutes": 1797.7714840000262,
+      "leftUpper": 85299.234704,
+      "right.upper.attachmentsCuffAndSerratus": 3877.9736830000184,
+      "right.upper.backLayers": 33329.216092999966,
+      "right.upper.lumbarFascia": 9395.56984500005,
+      "right.upper.latissimusAndRoute": 24760.89100200002,
+      "right.upper.pectoralTrapezius": 2862.875577000028,
+      "right.upper.abdominalLayers": 8247.36767300003,
+      "right.upper.upperArmForearmRoutes": 1539.973158000037,
+      "rightUpper": 84014.07922500005,
+      "neckSupport": 1533.5307880000328,
+      "bodyWalls": 1488.8557170000277,
+      "handIntrinsic": 751.0770810000249,
+      "developmentAndMeasures": 3.3395850000088103
+    },
+    "envelopePhasesMs": {
+      "torso": 82706.618334,
+      "leftArm": 15784.109893999994,
+      "leftLeg": 4937.267737999966,
+      "leftExtremities": 1337.3379279999644,
+      "rightArm": 22530.786066,
+      "rightLeg": 4926.394757000031,
+      "rightExtremities": 2787.4425869999686,
+      "pelvicChart": 4570.8949930000235,
+      "leftPelvicLeg": 2831.554760000028,
+      "rightPelvicLeg": 5499.416352999979
+    },
+    "totalMs": 637032.971582,
+    "implicit": [
+      {
+        "id": "left.muscle.multifidus",
+        "trianglesAvoided": 644504,
+        "typedFieldBytes": 4143137,
+        "volumeMl": 159.8372113911516,
+        "queryCache": {
+          "cacheHits": 39,
+          "cacheMisses": 241,
+          "builtPackets": 61,
+          "residentRows": 6,
+          "residentTriangles": 9914,
+          "peakRows": 8,
+          "peakTriangles": 11986,
+          "maximumCachedRows": 8,
+          "maximumCachedTriangles": 12000
+        }
+      },
+      {
+        "id": "left.muscle.erector_spinae",
+        "trianglesAvoided": 895480,
+        "typedFieldBytes": 6232808,
+        "volumeMl": 368.44952486446044,
+        "queryCache": {
+          "cacheHits": 106,
+          "cacheMisses": 645,
+          "builtPackets": 167,
+          "residentRows": 27,
+          "residentTriangles": 27538,
+          "peakRows": 32,
+          "peakTriangles": 34088,
+          "maximumCachedRows": 32,
+          "maximumCachedTriangles": 48000
+        }
+      },
+      {
+        "id": "right.muscle.multifidus",
+        "trianglesAvoided": 654072,
+        "typedFieldBytes": 4202633,
+        "volumeMl": 159.04198624395755,
+        "queryCache": {
+          "cacheHits": 39,
+          "cacheMisses": 241,
+          "builtPackets": 61,
+          "residentRows": 6,
+          "residentTriangles": 10018,
+          "peakRows": 8,
+          "peakTriangles": 11926,
+          "maximumCachedRows": 8,
+          "maximumCachedTriangles": 12000
+        }
+      },
+      {
+        "id": "right.muscle.erector_spinae",
+        "trianglesAvoided": 898452,
+        "typedFieldBytes": 6250753,
+        "volumeMl": 370.03400141774836,
+        "queryCache": {
+          "cacheHits": 106,
+          "cacheMisses": 645,
+          "builtPackets": 167,
+          "residentRows": 27,
+          "residentTriangles": 27548,
+          "peakRows": 32,
+          "peakTriangles": 34004,
+          "maximumCachedRows": 32,
+          "maximumCachedTriangles": 48000
+        }
+      }
+    ],
+    "remainingMaterializedInternal": {
+      "boneMeshes": 178,
+      "boneTriangles": 1754772,
+      "muscles": 124,
+      "muscleTriangles": 255644,
+      "cartilage": 158,
+      "cartilageTriangles": 558856
+    },
+    "outerTriangleCount": 951862,
+    "headTriangleCount": 198756
+  },
+  "note": "If buffers differ, sampled distances use true nearest triangle from a conservatively bounded centroid search, not nearest vertices. Exact Float32 positions and indices establish identical geometry in the exported format.",
+  "i2Comparison": {
+    "sameParams": true,
+    "missingVisibleObjects": [],
+    "visible": {
+      "head.skin": {
+        "vertices": [
+          99334,
+          99334
+        ],
+        "triangles": [
+          198756,
+          198756
+        ],
+        "positionSha256": [
+          "d896d6cf1cb7495036cddb06533538d79ceeb82831f94fa6c1488f3258bff01e",
+          "d896d6cf1cb7495036cddb06533538d79ceeb82831f94fa6c1488f3258bff01e"
+        ],
+        "indexSha256": [
+          "27614509bbcd1006d55b683872c9ff038f3e51a04ba784a7d9e41c2e896d97c8",
+          "27614509bbcd1006d55b683872c9ff038f3e51a04ba784a7d9e41c2e896d97c8"
+        ],
+        "exactPositionFloat32": true,
+        "exactIndices": true,
+        "matchedVertexDelta": {
+          "maxMm": 0.0,
+          "meanMm": 0.0,
+          "p95Mm": 0.0
+        }
+      },
+      "body.skin": {
+        "vertices": [
+          475927,
+          475927
+        ],
+        "triangles": [
+          951862,
+          951862
+        ],
+        "positionSha256": [
+          "883bbc887ecc059b74bca6311c7f12474469d5387067f7e564b5fe9871c223e6",
+          "883bbc887ecc059b74bca6311c7f12474469d5387067f7e564b5fe9871c223e6"
+        ],
+        "indexSha256": [
+          "95b247d435311637f20c776b1f9bb2f6442e035a2e8fc7fd0f66e37dd218b13a",
+          "95b247d435311637f20c776b1f9bb2f6442e035a2e8fc7fd0f66e37dd218b13a"
+        ],
+        "exactPositionFloat32": true,
+        "exactIndices": true,
+        "matchedVertexDelta": {
+          "maxMm": 0.0,
+          "meanMm": 0.0,
+          "p95Mm": 0.0
+        },
+        "colorMaskEqual": true
+      },
+      "eye.-1": {
+        "vertices": [
+          456,
+          456
+        ],
+        "triangles": [
+          864,
+          864
+        ],
+        "positionSha256": [
+          "4c3db84a2e4bd2a55c9e350b90e5b389d1a9e01c29d4aea7732eea2cadbaa1ad",
+          "4c3db84a2e4bd2a55c9e350b90e5b389d1a9e01c29d4aea7732eea2cadbaa1ad"
+        ],
+        "indexSha256": [
+          "4159f1ee1e664f13540b4a36fd053fc506803e2759a50c4afb6d0e6d1b573361",
+          "4159f1ee1e664f13540b4a36fd053fc506803e2759a50c4afb6d0e6d1b573361"
+        ],
+        "exactPositionFloat32": true,
+        "exactIndices": true,
+        "matchedVertexDelta": {
+          "maxMm": 0.0,
+          "meanMm": 0.0,
+          "p95Mm": 0.0
+        }
+      },
+      "iris.-1": {
+        "vertices": [
+          33,
+          33
+        ],
+        "triangles": [
+          32,
+          32
+        ],
+        "positionSha256": [
+          "5d191c10c5b939463724e7f81f50b94db8eb49d5babef7d1579abb53aae507f4",
+          "5d191c10c5b939463724e7f81f50b94db8eb49d5babef7d1579abb53aae507f4"
+        ],
+        "indexSha256": [
+          "96831a1dc4a14c0ede8f5b3f45f726b6433306e06238b84c00f47ecf329973bc",
+          "96831a1dc4a14c0ede8f5b3f45f726b6433306e06238b84c00f47ecf329973bc"
+        ],
+        "exactPositionFloat32": true,
+        "exactIndices": true,
+        "matchedVertexDelta": {
+          "maxMm": 0.0,
+          "meanMm": 0.0,
+          "p95Mm": 0.0
+        }
+      },
+      "eye.1": {
+        "vertices": [
+          456,
+          456
+        ],
+        "triangles": [
+          864,
+          864
+        ],
+        "positionSha256": [
+          "a0a1d31638369adb8d7a7e22577bc2e378bf65c79d8d99f7d6ee141a834116a8",
+          "a0a1d31638369adb8d7a7e22577bc2e378bf65c79d8d99f7d6ee141a834116a8"
+        ],
+        "indexSha256": [
+          "4159f1ee1e664f13540b4a36fd053fc506803e2759a50c4afb6d0e6d1b573361",
+          "4159f1ee1e664f13540b4a36fd053fc506803e2759a50c4afb6d0e6d1b573361"
+        ],
+        "exactPositionFloat32": true,
+        "exactIndices": true,
+        "matchedVertexDelta": {
+          "maxMm": 0.0,
+          "meanMm": 0.0,
+          "p95Mm": 0.0
+        }
+      },
+      "iris.1": {
+        "vertices": [
+          33,
+          33
+        ],
+        "triangles": [
+          32,
+          32
+        ],
+        "positionSha256": [
+          "30b087e399b97705de6d7f522e74198c3b067f90de8398207b4ad36a18c4a348",
+          "30b087e399b97705de6d7f522e74198c3b067f90de8398207b4ad36a18c4a348"
+        ],
+        "indexSha256": [
+          "96831a1dc4a14c0ede8f5b3f45f726b6433306e06238b84c00f47ecf329973bc",
+          "96831a1dc4a14c0ede8f5b3f45f726b6433306e06238b84c00f47ecf329973bc"
+        ],
+        "exactPositionFloat32": true,
+        "exactIndices": true,
+        "matchedVertexDelta": {
+          "maxMm": 0.0,
+          "meanMm": 0.0,
+          "p95Mm": 0.0
+        }
+      }
+    },
+    "rings": {
+      "torso": {
+        "rows": 69,
+        "centerDelta": {
+          "maxMm": 0.0,
+          "meanMm": 0.0,
+          "p95Mm": 0.0
+        },
+        "radial": {
+          "maxMm": 0.0,
+          "meanMm": 0.0,
+          "p95Mm": 0.0
+        },
+        "support": {
+          "maxMm": 0.0,
+          "meanMm": 0.0,
+          "p95Mm": 0.0
+        }
+      },
+      "left.arm": {
+        "rows": 40,
+        "centerDelta": {
+          "maxMm": 0.0,
+          "meanMm": 0.0,
+          "p95Mm": 0.0
+        },
+        "radial": {
+          "maxMm": 0.0,
+          "meanMm": 0.0,
+          "p95Mm": 0.0
+        },
+        "support": {
+          "maxMm": 0.0,
+          "meanMm": 0.0,
+          "p95Mm": 0.0
+        }
+      },
+      "left.leg": {
+        "rows": 77,
+        "centerDelta": {
+          "maxMm": 0.0,
+          "meanMm": 0.0,
+          "p95Mm": 0.0
+        },
+        "radial": {
+          "maxMm": 0.0,
+          "meanMm": 0.0,
+          "p95Mm": 0.0
+        },
+        "support": {
+          "maxMm": 0.0,
+          "meanMm": 0.0,
+          "p95Mm": 0.0
+        }
+      },
+      "left.foot": {
+        "rows": 43,
+        "centerDelta": {
+          "maxMm": 0.0,
+          "meanMm": 0.0,
+          "p95Mm": 0.0
+        },
+        "radial": {
+          "maxMm": 0.0,
+          "meanMm": 0.0,
+          "p95Mm": 0.0
+        },
+        "support": {
+          "maxMm": 0.0,
+          "meanMm": 0.0,
+          "p95Mm": 0.0
+        }
+      },
+      "pelvic.chart": {
+        "rows": 27,
+        "centerDelta": {
+          "maxMm": 0.0,
+          "meanMm": 0.0,
+          "p95Mm": 0.0
+        },
+        "radial": {
+          "maxMm": 0.0,
+          "meanMm": 0.0,
+          "p95Mm": 0.0
+        },
+        "support": {
+          "maxMm": 0.0,
+          "meanMm": 0.0,
+          "p95Mm": 0.0
+        }
+      }
+    }
+  },
+  "baselineWorkflowMs": 784235,
+  "i2WorkflowMs": 871391,
+  "fastWorkflowMs": 647363,
+  "generationHead": "eb078b24510a0a4234d9356e7947150ce26a2832",
+  "generationTree": "4b944ca2608542e230f52ff2cb82cc1f7c8cef12",
+  "baselineHead": "d1ac22367f0e8572a704ae18ed67f05c37c83625",
+  "i2GenerationHead": "37bcf4b3a5138a39deafd7602f30ed772b84349a",
+  "nodeMaxRssKiB": 1875968,
+  "peakRssScope": "Node process including JSON serialization (gzip child not included); P61 and I2 historical RSS unavailable",
+  "actualTapeMm": {
+    "actualBust": 930.0242326964035,
+    "actualNaturalWaist": 743.1134577200689,
+    "actualRegisteredNaturalWaist": 743.1326075280763,
+    "actualHipMaximum": 920.6429512264665
+  },
+  "actualTapeDifferenceMm": {
+    "actualBust": 0,
+    "actualNaturalWaist": 0,
+    "actualRegisteredNaturalWaist": 0,
+    "actualHipMaximum": 0
+  },
+  "baselineExportScope": "P61 skin-only + back-witness diagnostic and two fascia objects; internally built fat mesh. I2 and I12 same exterior-only output mode.",
+  "workflowVsP61ReductionPct": 17.45293183803324,
+  "workflowVsI2ReductionPct": 25.70923959508418,
+  "i2PhaseMs": {
+    "rig": 33355.269262,
+    "soft": 459090.224281,
+    "envelope": 225737.16747900005,
+    "unified": 120153.3451589999,
+    "headAndMask": 24011.616165000014,
+    "solverTotal": 862348.563136
+  }
+}
