@@ -39,17 +39,17 @@ export function faceRelief(r:AnatomyRig,x:number,y:number,z:number,base:number) 
   const front=o.z+o.radius+1.65*sz;
   const sweep=p.jawOpen*fade((m.upperLip[1]+3*sy-y)/(m.upperLip[1]-m.lowerLip[1]+6*sy));
   const muzzle=lipZ-1.7*sz+(m.lowerLip[2]-m.upperLip[2])*sweep;
-  const forehead=mix(front,m.glabella[2]+9*sz,.26)+sz*(2.2-.0058*sq(Math.max(0,Y-13)));
+  const forehead=mix(front,m.glabella[2]+9*sz,.26)+sz*(2.6-.0034*sq(Math.max(0,Y-18)));
   const center=mix(mix(front,forehead,fade((Y-4)/27)),muzzle,fade((-Y-18)/35));
   const lower=mix(center,m.pogonion[2]+(11.6+1.5*pad)*sz,jaw);
-  const taper=mix(.0057,.0105,fade((-Y-28)/60));
-  let depth=lower+sz*(.6*pad-taper*X*X-.016*sq(Math.max(0,X-36)));
+  const taper=mix(.0055,.0102,fade((-Y-28)/60));
+  let depth=lower+sz*(.6*pad-taper*X*X-.015*sq(Math.max(0,X-36)));
   // Brow ridge, orbital hollow, malar fat and the lower cheek.
-  depth+=sz*((5.2+1.4*p.brow)*bell(ex,22)*bell(browY,8.7)
-    +2.4*bell(X,13)*bell(Y-15,12)
-    +5.8*bell(ex-7,21)*bell(ey-6,15)+3.8*bell(ex-16,10)*bell(ey+3,15)-3.7*bell(ex,14.5)*bell(ey-1,8.7)
-    +(4.5+1.85*p.cheek+1.6*pad)*bell(ex-5,21)*bell(Y+21+2.5*p.age,16.5)
-    +(2.9+2.8*pad+1.2*p.cheek)*bell(ex-9,17)*bell(Y+40,24));
+  depth+=sz*((5.0+1.4*p.brow)*bell(ex,22)*bell(browY,8.7)
+    +2.6*bell(X,15)*bell(Y-18,14)
+    +5.6*bell(ex-7,21)*bell(ey-6,15)+3.8*bell(ex-16,10)*bell(ey+3,15)-3.5*bell(ex,14.5)*bell(ey-1,8.7)
+    +(4.6+1.85*p.cheek+1.6*pad)*bell(ex-5,22)*bell(Y+21+2.5*p.age,17.5)
+    +(3.7+2.8*pad+1.2*p.cheek)*bell(ex-8,20)*bell(Y+37,25));
   // Nasion and dorsum taper into the rounded tip. Keep the lip plane and nose
   // separate even on a short nose or a protruding dental arch.
   const nasalWidth=k.NLB*(1+.06*nose), N=ax/nasalWidth;
@@ -64,12 +64,12 @@ export function faceRelief(r:AnatomyRig,x:number,y:number,z:number,base:number) 
   const tall=(upper?lip.upper:lip.lower)/sy;
   const phil=(y-m.upperLip[1])/sy;
   depth+=sz*(.78*bell(X-3.9,2.55)*bell(phil-1,5.9)-.38*bell(X,2.7)*bell(phil-2,5.5)
-    +(upper?3.35:3.05)*(1-u*u)**.68*bell(lv-.41*tall,1.55+.51*tall)
-    -2.25*bell(v+10+lip.gap/sy,3.7)*bell(X,16)
+    +(upper?3.85:3.55)*(1-u*u)**.66*bell(lv-.41*tall,1.62+.52*tall)
+    -2.15*bell(v+10+lip.gap/sy,3.9)*bell(X,16)
     +2.1*bell(X,15)*bell((y-chin)/sy-1,9)
-    -.024*sq(Math.min(0,mandible-3))
-    -1.8*bell((ax-lip.width)/sx,4.5)*bell(v,4.4)
-    -(.68+.35*p.age)*bell((ax-lip.width)/sx+3+.24*v,3.5)*bell(v-12,11));
+    -.022*sq(Math.min(0,mandible-3))
+    -1.45*bell((ax-lip.width)/sx,4.9)*bell(v,4.6)
+    -(.48+.30*p.age)*bell((ax-lip.width)/sx+3+.24*v,5.2)*bell(v-12,12));
   let f=(z-depth)*.94;
   if(N<1.1 && Math.abs(d)<20){
     const dz=(z-tip)/sz, scale=Math.max(.95,(tip-lipZ)/(17.5*sz));

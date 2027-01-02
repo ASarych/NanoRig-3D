@@ -16,7 +16,7 @@ const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v)),mix=(a:numbe
 type Pt=[number,number];
 const lerp=(a:Pt,b:Pt,t:number):Pt=>[mix(a[0],b[0],t),mix(a[1],b[1],t)];
 const distance=(a:Pt,b:Pt)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-function cap(q:number){if(q>=1)return 0;if(q<=.70)return Math.sqrt(1-q);const t=(q-.70)/.30;return Math.sqrt(.30)*(1-t)**2*(1+1.5*t);}
+function cap(q:number){if(q>=1)return 0;if(q<=.52)return Math.sqrt(1-q);const t=(q-.52)/.48;return Math.sqrt(.48)*(1-t)**2*(1+1.54*t);}
 const capIntegral=Array.from({length:256},(_,i)=>cap((i+.5)/256)).reduce((a,b)=>a+b,0)/256;
 export function mammaryRootDimensions(volumeMl:number,projectionMm:number){
  let i=1;while(i<MAMMARY_ROOT_SOURCE.length-1&&volumeMl>MAMMARY_ROOT_SOURCE[i].volumeMl)i++;

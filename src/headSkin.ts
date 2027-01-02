@@ -305,12 +305,12 @@ function controls(ref:HeadSkinReference) {
   }
  }
  for(let i=0;i<n;i++)for(let j=0;j<N;j++)curve[i].skin[j]+=allowance[i][j];
- // At a round pole the squared section radius approaches zero linearly.
- const k=n-10;
+ // Keep the upper frontal/parietal dome full and rounded instead of egg-tapered.
+ const k=n-8;
  for(let i=k+1;i<n;i++){
   const t=(i-k)/(n-1-k);
-  for(let j=0;j<N;j++)curve[i].skin[j]=mix(curve[i].skin[j],curve[k].skin[j]*Math.sqrt(1-t),ss(t*1.6));
-  curve[i].z=mix(curve[i].z,curve[k].z,ss(t*1.6));
+  for(let j=0;j<N;j++)curve[i].skin[j]=mix(curve[i].skin[j],curve[k].skin[j]*Math.pow(1-t,0.44),ss(t*1.35));
+  curve[i].z=mix(curve[i].z,curve[k].z,ss(t*1.35));
  }
  contours.set(ref,curve);return curve;
 }
@@ -380,6 +380,10 @@ function membrane(ref:HeadSkinReference,x:number,y:number,z:number,r?:AnatomyRig
   const pole=(rad*rad/(cap*cap)-((last-y)/height))*height;
   base=mix(base,pole,ss((u-n+6)/2));
  }
+ // Gently tuck the bottom 16 mm of the neck cap inward so head.skin nests
+ // seamlessly inside body.skin's neck ramp without a protruding collar shelf.
+ const collarTuck=ss((first+16-y)/16);
+ if(collarTuck>0)base+=3.8*collarTuck*collarTuck;
  base=Math.max(base,first-y);
  const skin=r?faceRelief(r,x,y,z,base)-tissuePad(ref,x,y,z):base;
  if(!layers)return {skin,fat:0,cutis:0};

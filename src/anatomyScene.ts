@@ -53,55 +53,78 @@ export interface AnatomyBuildResult {
 }
 
 function createIrisTexture(eyeHex: string): THREE.CanvasTexture {
-  const size = 256;
+  const width = 512;
+  const height = 256;
   const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
+  canvas.width = width;
+  canvas.height = height;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = '#f5f2ec';
-  ctx.fillRect(0, 0, size, size);
+  // Warm natural sclera with subtle peripheral vascular shading
+  ctx.fillStyle = '#f3efe8';
+  ctx.fillRect(0, 0, width, height);
 
-  const cx = size * 0.5;
-  const cy = size * 0.5;
-  const irisR = size * 0.25;
+  const cx = width * 0.5;
+  const cy = height * 0.5;
+  // Equirectangular sphere UV spans 2*PI in X and PI in Y:
+  // Human iris half-angle is ~29.4 deg (11.8 mm on 24 mm globe), so
+  // ry = (0.513 / PI) * height ≈ 0.164 * height, and rx = ry in pixel space
+  // because width = 2 * height!
+  const irisR = height * 0.164;
 
   const base = new THREE.Color(eyeHex);
-  const dark = base.clone().multiplyScalar(0.42);
-  const rim = base.clone().multiplyScalar(0.24);
-  const light = base.clone().lerp(new THREE.Color('#ffffff'), 0.28);
+  const dark = base.clone().multiplyScalar(0.36);
+  const rim = base.clone().multiplyScalar(0.18);
+  const light = base.clone().lerp(new THREE.Color('#fff5e6'), 0.30);
 
-  const grad = ctx.createRadialGradient(cx, cy, irisR * 0.24, cx, cy, irisR);
+  // Soft scleral shadow around limbus
+  const scleraShade = ctx.createRadialGradient(cx, cy, irisR * 0.92, cx, cy, irisR * 1.45);
+  scleraShade.addColorStop(0.0, 'rgba(70, 58, 52, 0.22)');
+  scleraShade.addColorStop(1.0, 'rgba(70, 58, 52, 0.0)');
+  ctx.beginPath();
+  ctx.arc(cx, cy, irisR * 1.45, 0, Math.PI * 2);
+  ctx.fillStyle = scleraShade;
+  ctx.fill();
+
+  const grad = ctx.createRadialGradient(cx, cy, irisR * 0.22, cx, cy, irisR);
   grad.addColorStop(0.0, `#${dark.getHexString()}`);
-  grad.addColorStop(0.42, `#${light.getHexString()}`);
-  grad.addColorStop(0.78, `#${base.getHexString()}`);
+  grad.addColorStop(0.36, `#${light.getHexString()}`);
+  grad.addColorStop(0.76, `#${base.getHexString()}`);
+  grad.addColorStop(0.92, `#${rim.getHexString()}`);
   grad.addColorStop(1.0, `#${rim.getHexString()}`);
   ctx.beginPath();
   ctx.arc(cx, cy, irisR, 0, Math.PI * 2);
   ctx.fillStyle = grad;
   ctx.fill();
 
+  // Radial iris stroma fibers
   ctx.save();
   ctx.translate(cx, cy);
-  for (let i = 0; i < 48; i++) {
-    const a = (i / 48) * Math.PI * 2;
-    ctx.strokeStyle = i % 2 === 0 ? 'rgba(255,244,225,0.18)' : 'rgba(8,10,16,0.22)';
-    ctx.lineWidth = 1.4;
+  for (let i = 0; i < 64; i++) {
+    const a = (i / 64) * Math.PI * 2;
+    ctx.strokeStyle = i % 2 === 0 ? 'rgba(255,244,225,0.22)' : 'rgba(6,8,14,0.28)';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.moveTo(Math.cos(a) * irisR * 0.36, Math.sin(a) * irisR * 0.36);
-    ctx.lineTo(Math.cos(a) * irisR * 0.92, Math.sin(a) * irisR * 0.92);
+    ctx.moveTo(Math.cos(a) * irisR * 0.34, Math.sin(a) * irisR * 0.34);
+    ctx.lineTo(Math.cos(a) * irisR * 0.90, Math.sin(a) * irisR * 0.90);
     ctx.stroke();
   }
   ctx.restore();
 
+  // Crisp dark pupil
   ctx.beginPath();
-  ctx.arc(cx, cy, irisR * 0.36, 0, Math.PI * 2);
-  ctx.fillStyle = '#07080a';
+  ctx.arc(cx, cy, irisR * 0.38, 0, Math.PI * 2);
+  ctx.fillStyle = '#050608';
   ctx.fill();
 
+  // Specular corneal catchlight
   ctx.beginPath();
-  ctx.arc(cx - irisR * 0.24, cy - irisR * 0.22, irisR * 0.14, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.arc(cx - irisR * 0.24, cy - irisR * 0.24, irisR * 0.14, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.94)';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(cx + irisR * 0.22, cy + irisR * 0.20, irisR * 0.06, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
   ctx.fill();
 
   const tex = new THREE.CanvasTexture(canvas);

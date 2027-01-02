@@ -41,7 +41,7 @@ export function headCartilageReference(r:AnatomyRig){
  };
  const plates=[plate('nasal.septum',src.septum,0),plate('nasal.leftUpper',src.upperLeft,1),plate('nasal.rightUpper',src.upperRight,-1),plate('nasal.leftAlar',src.alarLeft,1),plate('nasal.rightAlar',src.alarRight,-1)];
  // Bozkir: 341 adults 18–25 y; external ears, not cartilage thickness.
- const male=r.params.sexProfile==='male',fullHeight=(male?63.0:59.6)*(1+.035*r.params.age),fullWidth=(male?33.3:31.25)*(1+.025*r.params.age),projection=male?17:16.8;
+ const male=r.params.sexProfile==='male',fullHeight=(male?63.0:59.6)*(1+.035*r.params.age),fullWidth=(male?33.3:31.25)*(1+.025*r.params.age),projection=male?14.5:13.6;
  const ears:Ear[]=[1,-1].map(s=>{
   const side=s as 1|-1,l=side===1?r.left:r.right;
   return {side,center:l.earCenter,ha:fullHeight/2,hw:fullWidth/2,projection,rootX:Math.abs(l.earCenter[0])-l.earRadii[0]*.68,
@@ -84,12 +84,12 @@ function earField(e:Ear,x:number,y:number,z:number,outer:boolean){
  // Grow the medial side into the scalp under the concha. The groove
  // behind the helix gets shallower towards the lower attachment.
  const u=clamp((w+.83-.20*q)/.89,0,1),join=u*u*(3-2*u);
- const flank=Math.max(offset-2.28,-offset-2.58-join*Math.max(0,ap*e.side-e.rootX+7));
- let s=-smin(1.4-bound,-flank*.78,1.8);
+ const flank=Math.max(offset-1.80,-offset-2.05-join*Math.max(0,ap*e.side-e.rootX+6));
+ let s=-smin(1.3-bound,-flank*.78,1.8);
  if(q<.36){
   const ly=e.center[1]-e.ha+e.lobeH*.5,lz=e.center[2]+e.hw*.2;
   const lc:Vec3=[earCenterX(e,ly,lz),ly,lz];
-  s=smin(s,ellipse(x,y,z,lc,[4.8,e.lobeH*.55,e.lobeW*.51]),3.65);
+  s=smin(s,ellipse(x,y,z,lc,[3.7,e.lobeH*.52,e.lobeW*.48]),3.4);
  }
  return s;
 }

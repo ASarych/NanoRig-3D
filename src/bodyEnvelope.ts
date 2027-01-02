@@ -182,26 +182,33 @@ function makePart(r:AnatomyRig,soft:BodySoftTissue,id:string,region:EnvelopeRegi
   const raw=precomputed?precomputed.rings[i].support.slice():actualRingSupport(st,axis,u,v,meshes,12,soft.mode==='implicit-outer'),feature=featureMeshes.length?actualRingSupport(st,axis,u,v,featureMeshes,12,soft.mode==='implicit-outer'):undefined;
   return {st,axis,u,v,raw,feature};
  });
- // Superficial fascia continuity: damp isolated 1-ring muscle-cut cliffs and
- // bridge narrow inter-muscular gaps along the longitudinal axis without
- // eroding mammary contours, navel indentation, or bony landmarks.
- if((torso||id.endsWith('.arm'))&&!precomputed&&preFrames.length>=4){
-  const isArm=id.endsWith('.arm'),navelY=torso?navelLandmark(r).y:Infinity,foldY=axillaLandmark(r,soft.externalTargets.chestbreadth).y;
-  for(let pass=0;pass<2;pass++){
+ // Superficial fascia continuity: damp isolated muscle-cut cliffs, bony
+ // edge spikes (clavicle/scapula/malleoli), and multi-ring tendon nodules
+ // along torso, arms, and legs without eroding mammary contours or navel.
+ if((torso||id.endsWith('.arm')||id.endsWith('.leg'))&&!precomputed&&preFrames.length>=4){
+  const isArm=id.endsWith('.arm'),isLeg=id.endsWith('.leg'),navelY=torso?navelLandmark(r).y:Infinity;
+  const passes=isLeg?4:3;
+  for(let pass=0;pass<passes;pass++){
    const snap=preFrames.map(f=>f.raw.slice());
    for(let i=1;i<preFrames.length-1;i++){
     const f=preFrames[i],d0=Math.max(1,dist(f.st.p,preFrames[i-1].st.p)),d1=Math.max(1,dist(preFrames[i+1].st.p,f.st.p)),w0=d1/(d0+d1),w1=d0/(d0+d1);
     const inNavel=torso&&Math.abs(f.st.p[1]-navelY)<22;
-    const nearCut=isArm||f.st.p[1]>=foldY-45;
+    const isEnd=i<=1||i>=preFrames.length-2;
     for(let j=0;j<N;j++){
      if(f.feature&&f.feature[j]>0.5)continue;
      if(inNavel&&j>=10&&j<=22)continue;
      const cur=snap[i][j],avg=snap[i-1][j]*w0+snap[i+1][j]*w1;
-     if(cur<avg-(isArm?1.5:2.0)){
-      f.raw[j]=cur+(avg-cur)*(isArm?0.72:0.62);
-     }else if(nearCut&&cur>avg+(isArm?4.0:5.5)){
-      const cap=avg+(isArm?2.8:4.0);
-      f.raw[j]=cur-(cur-cap)*(isArm?0.68:0.72);
+     const angAvg=0.5*(snap[i][(j+N-1)%N]+snap[i][(j+1)%N]);
+     const ref=0.72*avg+0.28*angAvg;
+     if(cur<ref-(isArm?1.0:isLeg?1.2:1.4)){
+      f.raw[j]=cur+(ref-cur)*(isArm?0.74:isLeg?0.72:0.68);
+     }else if(!isEnd&&cur>ref+(isArm?2.4:isLeg?2.2:3.0)){
+      const cap=ref+(isArm?1.6:isLeg?1.5:2.1);
+      f.raw[j]=cur-(cur-cap)*(isArm?0.72:isLeg?0.74:0.68);
+     }else if(pass===0){
+      // Gentle continuous fascia relaxation suppresses blocky bone/muscle
+      // plateaus (clavicle, scapula, erector spinae, rectus bands, shin).
+      f.raw[j]=cur+(ref-cur)*(isLeg?0.30:isArm?0.28:0.24);
      }
     }
    }
@@ -329,8 +336,9 @@ function torsoPart(r:AnatomyRig,soft:BodySoftTissue,timings?:Record<string,numbe
   [mammary?.y??b.thoraxMid[1]+5,chestX,chestZ,'torso','chestcircumference'],
   [b.thoraxTop[1]-22,Math.max(chestX*.93,shoulderX*.81),chestZ*.79,'shoulder'],
   [(b.thoraxTop[1]-22+b.neckBase[1]+10)/2,shoulderX*.66,chestZ*.72,'shoulder'],
-  [b.neckBase[1]+10,neck*1.15,neck*1.04,'shoulder'],
+  [b.neckBase[1]+10,neck*1.12,neck*1.02,'shoulder'],
   [neckY,neck,neck,'shoulder','neckcircumference',.55],
+  [neckY+14*r.sy,neck*.90,neck*.90,'shoulder',undefined,.45],
  ];
  if(r.bodyInverse){
   const omph=navelLandmark(r).y;if(Math.abs(waistY-omph)>8)specs.push([omph,e.waistbreadth/2,e.waistdepth/2,'torso']);
@@ -419,8 +427,7 @@ function limbPart(r:AnatomyRig,soft:BodySoftTissue,s:Side,arm:boolean,previous?:
     meshes.push(m,...m.tendonMeshes.map(q=>subset(q,near,soft.mode==='implicit-outer')));
    }
    else if(m.region==='shoulder'||m.region==='torso'){
-    const foldY=axillaLandmark(r,e.chestbreadth).y;
-    const near=(p:Vec3)=>p[1]>=foldY-5&&pointSegmentDistance(p,b.shoulder,b.elbow)<=circle(e.bicepscircumferenceflexed)*1.2+10&&p[0]*side>=b.shoulder[0]*side-circle(e.bicepscircumferenceflexed)*.60;
+    const near=(p:Vec3)=>pointSegmentDistance(p,b.shoulder,b.elbow)<=circle(e.bicepscircumferenceflexed)*1.18+8&&p[0]*side>=b.shoulder[0]*side-circle(e.bicepscircumferenceflexed)*.56;
     meshes.push(subset(m,near,soft.mode==='implicit-outer'),...m.tendonMeshes.map(q=>subset(q,near,soft.mode==='implicit-outer')));
    }
   }else if(regions.includes(m.region))meshes.push(m,...m.tendonMeshes.map(q=>subset(q,p=>p[1]>=b.ankle[1]-28,soft.mode==='implicit-outer')));
@@ -469,10 +476,14 @@ function extremityParts(r:AnatomyRig,soft:BodySoftTissue,s:Side){
   meshes.push(...soft.cartilageMeshes.filter(q=>q.side===s&&q.boneIds.some(id=>bones.some(b=>b.id===id))));
   const st:Station[]=[];
   for(const b of bones){
-   const rad=d===0?9:6.2;
-   if(!st.length)st.push({p:b.start,a:rad,b:rad*.72,region:'foot'});
-   st.push({p:lerp(b.start,b.end,.55),a:rad*.9,b:rad*.65,region:'foot'});
-   st.push({p:b.end,a:rad*.75,b:rad*.55,region:'foot'});
+   const rad=d===0?9.2:6.4;
+   if(!st.length){
+    const root=lerp(foot.head[d],b.start,.32);
+    st.push({p:root,a:rad*1.08,b:rad*.88,region:'foot'});
+    st.push({p:b.start,a:rad,b:rad*.78,region:'foot'});
+   }
+   st.push({p:lerp(b.start,b.end,.55),a:rad*.9,b:rad*.68,region:'foot'});
+   st.push({p:b.end,a:rad*.75,b:rad*.56,region:'foot'});
   }
   if(st.length>1)parts.push(makePart(r,soft,s+'.toe'+d,'foot',s,st,meshes));
  }
@@ -539,7 +550,7 @@ function partField(part:EnvelopePart,fast=false):PartField{
   const a=part.rings[i],dx=b.p[0]-a.p[0],dy=b.p[1]-a.p[1],dz=b.p[2]-a.p[2];
   const chord=Math.max(.001,Math.hypot(dx,dy,dz)),length=part.id==='torso'||part.horizontalSections?Math.max(.001,Math.abs(dy)):part.sagittalSections?Math.max(.001,Math.abs(dz)):chord;return {a,b,dx,dy,dz,inv:1/(chord*chord),length,index:i};
  });
- return {part,segments,fast,planeCache:fast?new Map():undefined,radialTangents:fast?new WeakMap():undefined,tipPad:fast?new WeakMap():undefined,lo,hi,blend:part.id.endsWith('.palm')?3:part.id.endsWith('.thenar')?3:part.id.includes('.finger')?1.5:part.id.endsWith('.foot')?14:part.region==='foot'?7:16,proxBlend:Math.min(...part.rings[0].skin),proxSpan:part.webBlendSpanMm??Math.max(1,dist(part.rings[0].p,part.rings[Math.min(3,part.rings.length-1)].p))};
+ return {part,segments,fast,planeCache:fast?new Map():undefined,radialTangents:fast?new WeakMap():undefined,tipPad:fast?new WeakMap():undefined,lo,hi,blend:part.id.endsWith('.palm')?5.2:part.id.endsWith('.thenar')?5.5:part.id.includes('.finger')?1.5:part.id.endsWith('.foot')?20:part.id.includes('.toe')?4.5:part.region==='foot'?7:16,proxBlend:Math.min(...part.rings[0].skin),proxSpan:part.webBlendSpanMm??Math.max(1,dist(part.rings[0].p,part.rings[Math.min(3,part.rings.length-1)].p))};
 }
 function fieldsAt(f:PartField,x:number,y:number,z:number,skinOnly=false):[number,number,number]{
  let best=Infinity,t=0,seg=f.segments[0],qx=0,qy=0,qz=0,raw=0,plane:PlaneState|undefined;
@@ -638,25 +649,29 @@ export function prepareEnvelopeFieldProbe(part:EnvelopePart,fast=false){
  const f=partField(part,fast);return (p:Vec3,skinOnly=true)=>fieldsAt(f,...p,skinOnly);
 }
 function localBlend(f:PartField,p:Vec3){
- if(!f.part.id.includes('.finger'))return f.blend;
+ const isFinger=f.part.id.includes('.finger'),isToe=f.part.id.includes('.toe');
+ if(!isFinger&&!isToe)return f.blend;
  const first=f.part.rings[0],
-  // The source 4-finger web splits above the MCPs by about one
-  // proximal phalanx third. Use current proximal physical section
-  // length and radius; blend only in the web, never along the tips.
+  // The source 4-finger/toe web splits above the MCPs/MTPs by about one
+  // proximal phalanx third. Blend smoothly at the root web, never at tips.
   x=dot(difference(p,first.p),first.axis),
-  fade=clamp(1-x/f.proxSpan,0,1);
- return f.blend+Math.max(0,f.proxBlend-f.blend)*fade*fade;
+  span=isToe?Math.max(12,f.proxSpan):f.proxSpan,
+  baseBlend=isToe?Math.max(11.5,f.proxBlend*1.35):Math.max(f.proxBlend,5.6),
+  fade=clamp(1-x/span,0,1);
+ return f.blend+Math.max(0,baseBlend-f.blend)*fade*fade;
 }
 const smin=(a:number,b:number,k:number)=>{const h=Math.max(0,k-Math.abs(a-b))/k;return Math.min(a,b)-h*h*k*.25;};
 export interface UnifiedBodyEnvelope {footPatches:Partial<Record<Side,{skin:HandPatchReceipt;fat?:HandPatchReceipt;stepMm:number}>>;handPatches:Record<Side,{skin:HandPatchReceipt;fat?:HandPatchReceipt;stepMm:number}>;skin:TissueMesh;fat:TissueMesh;skinRegions:Uint8Array;mammarySkin:MammarySkinDetail[];mammarySkinFailures:string[];baseSkinField:(p:Vec3)=>number;stepMm:number;discardedInteriorCavities:{count:number;volumeMm3:number};unsupportedFootGridIslands:{count:number;centers:Vec3[]};skinField:(p:Vec3)=>number;binding:(p:Vec3)=>[string,number][];}
 // Volume-preserving Taubin fairing removes Marching-Tetrahedra voxel stair-steps
-// on the coarse 5 mm body grid while pinning mammary relief and fine distal hands/feet.
-function fairOuterSkin(mesh:TissueMesh,regions:Uint8Array,r:AnatomyRig,passes=4):void{
+// and coarse-to-fine seam kinks while pinning mammary detail and distal digits.
+function fairOuterSkin(mesh:TissueMesh,regions:Uint8Array,r:AnatomyRig,passes=6):void{
  const pos=mesh.positions,idx=mesh.indices,vCount=pos.length/3;
  if(vCount<4||idx.length<3)return;
- const wristY=Math.max(r.body.left.wrist[1],r.body.right.wrist[1])+14;
- const wristX=Math.min(Math.abs(r.body.left.wrist[0]),Math.abs(r.body.right.wrist[0]))-22;
- const ankleY=Math.max(r.body.left.ankle[1],r.body.right.ankle[1])+12;
+ // Pin fingers/palm and toes/midfoot, while allowing the wrist and ankle
+ // seam bands themselves to fair smoothly into the forearm and calf.
+ const wristY=Math.max(r.body.left.wrist[1],r.body.right.wrist[1])-18;
+ const wristX=Math.min(Math.abs(r.body.left.wrist[0]),Math.abs(r.body.right.wrist[0]))-26;
+ const ankleY=Math.max(r.body.left.ankle[1],r.body.right.ankle[1])-6;
  const pinned=new Uint8Array(vCount);
  for(let i=0;i<vCount;i++){
   const x=Math.abs(pos[i*3]),y=pos[i*3+1];
@@ -682,7 +697,7 @@ function fairOuterSkin(mesh:TissueMesh,regions:Uint8Array,r:AnatomyRig,passes=4)
   }
   pos.set(tmp);
  };
- for(let p=0;p<passes;p++){stepPass(0.32);stepPass(-0.33);}
+ for(let p=0;p<passes;p++){stepPass(0.34);stepPass(-0.35);}
 }
 /** Join the actual radial sections in rest space using a local smooth
  * union. The extracted fat view is its outer interface; the individual
@@ -823,7 +838,7 @@ export function buildUnifiedBodyEnvelope(r:AnatomyRig,e:BodyEnvelope,step=5,opti
   localFields.push({side,gate,origin,axis,sample:p=>ls(sk,p),applied:skPatch.receipt.applied});
  }
  const detail=buildMammarySkinDetails(skinMesh,mammarySkinTargets(r,e.sourceTargets));
- if(options.fair)fairOuterSkin(detail.mesh,detail.regions,r,4);
+ if(options.fair)fairOuterSkin(detail.mesh,detail.regions,r,6);
  const baseSkinField=(p:Vec3)=>{
   for(const f of localFields)if(f.applied&&f.gate(p)){const d=dot(difference(p,f.origin),f.axis);if(d>=5)return f.sample(p);if(d>0){const t=d/5;return sample(skin,p)*(1-t)+f.sample(p)*t;}}
   return sample(skin,p);

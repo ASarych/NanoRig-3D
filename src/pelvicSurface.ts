@@ -44,8 +44,8 @@ export function pelvicExactSupport(meshes:readonly {id:string;mesh:TissueMesh}[]
 // This is a prescribed tissue-depth constraint, not a population
 // claim that the source mean is a universal physiological minimum.
 export function glutealCoverageWeights(r:AnatomyRig,y:number,raw:number[],glute:number[],lo:number,hi:number){
- const step=8,axial=smooth((y-lo)/(2*step))*smooth((hi-y)/(2*step)),weights=glute.map((v,j)=>{
-  if(v<=0)return 0;const [dx,dz]=dirs[j],posterior=smooth((-dz-.12)/.48),medial=smooth(Math.abs(dx*v)/(2*step)),dominance=1-smooth(Math.max(0,raw[j]-v)/(2*step));
+ const step=14,axial=smooth((y-lo)/(2*step))*smooth((hi-y)/(2*step)),weights=glute.map((v,j)=>{
+  if(v<=0)return 0;const [dx,dz]=dirs[j],posterior=smooth((-dz-.12)/.48),medial=smooth(Math.abs(dx*v)/(16)),dominance=1-smooth(Math.max(0,raw[j]-v)/(18));
   return axial*posterior*medial*dominance;
  });
  return weights.map((v,j)=>.5*v+.25*(weights[(j+N-1)%N]+weights[(j+1)%N]));
@@ -73,13 +73,13 @@ export function buildPelvicSurface(r:AnatomyRig,soft:BodySoftTissue,parts:Envelo
 export function solvePelvicSurfaceChart(r:AnatomyRig,e:BodySoftTissue['externalTargets'],parts:EnvelopePart[],glutealMeshes:readonly {id:string;mesh:TissueMesh}[],rawOverride?:(y:number,cz:number,raw:number[],glute:number[])=>number[],fast=false):PelvicSurfaceChart|undefined{
  if(r.params.sexProfile!=='female'||!r.bodyInverse||!r.params.hipCircumferenceMm)return;
  const exactGlute=pelvicExactSupport(glutealMeshes);
- const torso=parts.find(q=>q.id==='torso')!,legs=parts.filter(q=>q.id.endsWith('.leg')),l=surfaceLandmarks(r,e.hipbreadth),hip=buttockTapeLandmarkY(r,e.hipbreadth),crest=superiorIliacCrestY(r),loY=l.crotchY+10,fullLoY=l.crotchY+34,fullHiY=crest-8,hiY=crest+20;
+ const torso=parts.find(q=>q.id==='torso')!,legs=parts.filter(q=>q.id.endsWith('.leg')),l=surfaceLandmarks(r,e.hipbreadth),hip=buttockTapeLandmarkY(r,e.hipbreadth),crest=superiorIliacCrestY(r),loY=l.crotchY+4,fullLoY=l.crotchY+48,fullHiY=crest-24,hiY=crest+38;
  const anchors=[loY,hip,hiY],count=Math.ceil((hiY-loY)/8),ys=[...anchors,...Array.from({length:count+1},(_,i)=>mix(loY,hiY,i/count)).filter(y=>anchors.every(a=>Math.abs(y-a)>=3))].sort((a,b)=>a-b);
  const sourceHip=sourceChart(F.hipReferenceY),sourceY=(y:number)=>y<=hip?mix(F.crotchY,F.hipReferenceY,(y-l.crotchY)/Math.max(1,hip-l.crotchY)):mix(F.hipReferenceY,F.crestY,(y-hip)/Math.max(1,crest-hip));
  const frames=ys.map(y=>{const {a,b,t}=bracket(torso.rings,y,q=>q.p[1]),cz=mix(a.p[2],b.p[2],t),s=sourceChart(sourceY(y)),p:Vec3=[0,y,cz],u:Vec3=[1,0,0],v:Vec3=[0,0,1],axis:Vec3=[0,1,0];
-  const actual=[torso,...legs].map(part=>partSection(part,y,'support')).filter((p):p is Pt[]=>!!p),baseRaw=dirs.map(d=>outerRay(actual,cz,d)),glute=exactGlute(y,cz),raw=rawOverride?rawOverride(y,cz,baseRaw,glute):baseRaw,weights=glutealCoverageWeights(r,y,raw,glute,l.crotchY,crest);
+  const actual=[torso,...legs].map(part=>partSection(part,y,'support')).filter((p):p is Pt[]=>!!p),baseRaw=dirs.map(d=>outerRay(actual,cz,d)),glute=exactGlute(y,cz),raw=rawOverride?rawOverride(y,cz,baseRaw,glute):baseRaw,weights=glutealCoverageWeights(r,y,raw,glute,l.crotchY-8,crest+10);
   const st={p,a:s.a/sourceHip.a*e.hipbreadth/2,b:s.b/sourceHip.b*e.buttockdepth/2,region:'hip' as const,radialShape:s.shape};
-  const constraint=ringConstraint(r,st,'torso',undefined,raw,N);constraint.tensionScale=1;constraint.slopeLimit=.27;constraint.posteriorBandRange=undefined;constraint.posteriorWaistRange=undefined;prescribeGlutealCoverage(constraint,glute,weights);
+  const constraint=ringConstraint(r,st,'torso',undefined,raw,N);constraint.tensionScale=1;constraint.slopeLimit=.32;constraint.posteriorBandRange=undefined;constraint.posteriorWaistRange=undefined;prescribeGlutealCoverage(constraint,glute,weights);
   return {p,u,v,axis,constraint,glute,weights};});
  const constraints=frames.map(q=>q.constraint),initial=solveSkinRings(constraints,frames.map(q=>q.p),N,{fast}),solved=solveAbsoluteSkinMembrane(constraints,frames,initial,{direct:true,fast});
  const fit=fitDirectGirths(r,constraints,frames,ys.map(y=>y===hip?'buttockcircumference':undefined),solved,fast);
@@ -94,15 +94,17 @@ export function solvePelvicSurfaceChart(r:AnatomyRig,e:BodySoftTissue['externalT
 export function pelvicLegBoundary(chart:PelvicSurfaceChart,p:Vec3,u:Vec3,v:Vec3,side:'left'|'right',thighY:number){
  const sign=side==='left'?1:-1,y=p[1];
  if(y<=thighY||y>=chart.hiY)return;
- const w=smooth((y-thighY)/Math.max(1,chart.loY-thighY)),sy=clamp(y,chart.loY,chart.hiY),
+ const w=smooth((y-thighY)/Math.max(1,chart.fullLoY-thighY)),sy=clamp(y,chart.loY,chart.hiY),
   {a,b,t}=bracket(chart.rings,sy,q=>q.p[1]),cz=mix(a.p[2],b.p[2],t),
   poly=dirs.map(([x,z],j)=>[x*mix(a.skin[j],b.skin[j],t),cz+z*mix(a.skin[j],b.skin[j],t)] as Pt);
  return dirs.map(([x,z])=>{
   const d:Pt=[u[0]*x+v[0]*z,u[2]*x+v[2]*z],norm=Math.hypot(...d);
   if(norm<.999)return {radius:0,weight:0};
   // Never pull the medial thigh into a shared central shell. The
-  // angular feather supplies a smooth join for AP and lateral rays.
-  const weight=w*smooth((sign*d[0]+.35)/.45);
+  // angular feather supplies a smooth join for AP, posterior gluteal,
+  // and lateral rays.
+  const lateral=smooth((sign*d[0]+.35)/.45),posterior=smooth((-d[1]-.05)/.45)*smooth((sign*d[0]+.55)/.40);
+  const weight=w*Math.max(lateral,posterior*0.92);
   let far=0;
   for(let j=0;j<poly.length;j++){
    const a=poly[j],b=poly[(j+1)%poly.length],x=a[0]-p[0],z=a[1]-p[2],ex=b[0]-a[0],ez=b[1]-a[1],
