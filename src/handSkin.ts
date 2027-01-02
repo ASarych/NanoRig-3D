@@ -52,6 +52,7 @@ export function measuredPalmStations(r:AnatomyRig,s:Side,bones:Map<string,Tissue
  for(let i=0;i<32;i++){const t=(lo+hi)/2;if(perimeter(a,t,standard[6])<ref.palmCircumferenceMm)lo=t;else hi=t;}
  const zScale=(lo+hi)/2/standard[4],rows=R.rows.filter(q=>q[0]<=70),
   coreProx=R.rows.find(q=>q[0]===-15)!,coreDist=R.rows.find(q=>q[0]===55)!,
+  mcpZ=h.registration.mcp.slice(1).reduce((v,p)=>v+local(h,p)[2]/4,0),
   out:HandSkinStation[]=rows.map(q=>{
   const y:number=q[0];let x:number=q[1],z:number=q[2],A:number=q[3],B:number=q[4],shape:readonly number[]=q[6];
   // Between these measured source stations the thumb and thenar
@@ -65,7 +66,13 @@ export function measuredPalmStations(r:AnatomyRig,s:Side,bones:Map<string,Tissue
    A=mix(coreProx[3],coreDist[3],w);B=mix(coreProx[4],coreDist[4],w);
    shape=coreProx[6].map((v,j)=>mix(v,coreDist[6][j],w));
   }
-  return {p:handWorld(h,[c[0]+x*xScale,c[1]+y*l,c[2]+z*zScale]),a:A*xScale,b:B*zScale,region:'hand',radialShape:Array.from(shape),axisFrame:[h.frame[1],h.frame[0],h.frame[2]]};
+  // Taper distal palmar thickness and align its AP center smoothly to the
+  // MCP knuckle plane so the palm blends cleanly into the proximal fingers
+  // without a sharp horizontal palmar shelf.
+  const tDist=clamp((y-36)/34,0,1),wDist=tDist*tDist*(3-2*tDist),
+   zLocal=mix(c[2]+z*zScale,mcpZ,.80*wDist),
+   bBase=B*zScale,bLocal=mix(bBase,Math.min(bBase,11.0*xScale),.74*wDist);
+  return {p:handWorld(h,[c[0]+x*xScale,c[1]+y*l,zLocal]),a:A*xScale,b:bLocal,region:'hand',radialShape:Array.from(shape),axisFrame:[h.frame[1],h.frame[0],h.frame[2]]};
  });
  // The source proximal station is registered to the actual articular
  // wrist plane, with an independent circumference at the forearm join.
@@ -90,6 +97,10 @@ export function measuredPalmStations(r:AnatomyRig,s:Side,bones:Map<string,Tissue
    }
   }
  }
+ // Extend palm proximally by 10 mm along the wrist axis so forearm and palm
+ // fields overlap cleanly across the wrist transition with zero endcap pinch.
+ const c0=local(h,out[0].p);
+ out.unshift({...out[0],p:handWorld(h,[c0[0],c0[1]-10,c0[2]]),radialShape:out[0].radialShape!.slice()});
  return out;
 }
 export function measuredWristStation(r:AnatomyRig,s:Side,bones:Map<string,TissueMesh>):HandSkinStation{

@@ -88,7 +88,7 @@ export function buildVisceralCavity(r:AnatomyRig,ext:Record<string,number>,bones
    slenderW=bw<range[0][0],slenderD=bd<range[0][1],
    effectiveWidth=constrained?clamp(bw,slenderW?range[0][0]*0.56:range[0][0],range[1][0]):bw,
    depthPrior=(depthModel[1]+depthModel[2]*(Math.max(effectiveWidth,range[0][0])-depthModel[0])+depthModel[3])*(slenderD?clamp(bd/Math.max(1,range[0][1]),0.56,1):1),
-   effectiveDepth=constrained?clamp(Math.max(bd,depthPrior),slenderD?range[0][1]*0.56:range[0][1],range[1][1]):bd;
+   effectiveDepth=constrained?clamp(slenderD?bd:mix(bd,Math.max(bd,depthPrior),0.25),slenderD?range[0][1]*0.56:range[0][1],range[1][1]):bd;
   const values=models.map((m,k)=>m[0]&&!outside?m[2]+m[3][0]*(effectiveWidth-mean[0])+m[3][1]*(effectiveDepth-mean[1]):m[1]*(k===0?effectiveWidth:k===1?effectiveDepth:1));
   return {a:Math.max(.01,values[0]),b:Math.max(.01,values[1]),offset:values[2],shape,outside,raised:Math.max(0,effectiveDepth-bd),bodyDepth:effectiveDepth};
  };

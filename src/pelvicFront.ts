@@ -41,7 +41,7 @@ function sourceZ(c:Chart,sy:number,x:number){
  */
 export function pubicFrontRay(r:AnatomyRig,p:Vec3,angle:number,radius:number){
  const c=chart(r);if(!c||Math.sin(angle)<.35||p[1]<c.crotchY+3)return;
- const sy=mappedY(c,p[1]);if(sy<F.rows[0][0]||sy>65)return;
+ const sy=mappedY(c,p[1]);if(sy<F.rows[0][0]||sy>85)return;
  const side=Math.cos(angle),front=Math.sin(angle),wid=60*c.scaleX;
  const zAt=(v:number)=>c.hipZ+(sourceZ(c,sy,p[0]+v*side)-F.sourceHipZ)*c.scaleZ;
  // Intersect the independently measured anterior chart with this
@@ -49,7 +49,7 @@ export function pubicFrontRay(r:AnatomyRig,p:Vec3,angle:number,radius:number){
  // not an extra fixed millimetre displacement from an existing mesh.
  let lo=0,hi=Math.max(radius+100,150);
  for(let i=0;i<24;i++){const v=(lo+hi)/2;if(p[2]+v*front<zAt(v))lo=v;else hi=v;}
- const target=(lo+hi)/2,x=Math.abs(p[0]+target*side),wx=1-smooth((x-wid*.62)/Math.max(1,wid*.38)),wy=smooth((p[1]-c.crotchY-3)/9)*(1-smooth((sy-40)/25)),weight=wx*wy;
+ const target=(lo+hi)/2,x=Math.abs(p[0]+target*side),wx=1-smooth((x-wid*.62)/Math.max(1,wid*.38)),wy=smooth((p[1]-c.crotchY-3)/14)*(1-smooth((sy-32)/52)),weight=wx*wy;
  if(weight<.005||x>wid||!Number.isFinite(target))return;
  const px=p[0]+target*side,graph=(x:number,y:number)=>c.hipZ+(sourceZ(c,mappedY(c,y),x)-F.sourceHipZ)*c.scaleZ,
   dx=(graph(px+2,p[1])-graph(px-2,p[1]))/4,dy=(graph(px,p[1]+2)-graph(px,p[1]-2))/4,

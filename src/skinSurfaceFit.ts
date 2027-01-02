@@ -111,20 +111,31 @@ export function hipLateralReference(r:AnatomyRig,hipBreadthMm:number,y:number){
 }
 function torsoShape(r:AnatomyRig,y:number,angle:number){
  const b=r.body,t=SKIN_SHAPE.torso;
- if(r.params.sexProfile==='female'&&r.bodyInverse){
-  const l=surfaceLandmarks(r,r.bodyInverse.predicted.hipbreadth),f=FEMALE_SURFACE,hip=buttockTapeLandmarkY(r,r.bodyInverse.predicted.hipbreadth),crest=superiorIliacCrestY(r),waist=naturalWaistLandmarkY(r),
-   chest=surfaceLandmarks(r,r.bodyInverse.predicted.hipbreadth).chestReferenceY,ax=chest-25,
-   knots=[[l.crotchY,f.crotchY],[hip,f.hipReferenceY],[crest,f.crestY],[waist,f.waistY],[ax,f.axillaY-25]];
-  if(y>=l.crotchY+5&&y<=ax){let i=1;while(i<knots.length-1&&y>knots[i][0])i++;const a=knots[i-1],c=knots[i],sy=mix(a[1],c[1],(y-a[0])/Math.max(1,c[0]-a[0]));
-   return femaleShapeAt(sy,angle);}
- }
  // Chest section fused with upper arm in this atlas is rejected. Use
  // its isolated low-thorax shape as a prior at chest; actual geometry
  // and ANSUR independent dimensions remain authoritative.
  const rows=([[b.pelvis[1]-78,t.buttock],[b.pelvis[1]-22,t.buttock],[b.pelvis[1]+42,t.hipHigh],[b.lumbar[1]+15,t.waist],[b.thoraxLow[1],t.thoraxLow],[b.thoraxMid[1]+5,t.thoraxLow],[b.thoraxTop[1]-22,t.shoulderLow],[b.neckBase[1]+10,t.neck],[b.headOrigin[1]-122*r.sy,t.neck]] as [number,readonly number[]][]).sort((a,b)=>a[0]-b[0]);
- if(y<=rows[0][0])return profile(rows[0][1],angle);
- for(let i=1;i<rows.length;i++)if(y<=rows[i][0])return mix(profile(rows[i-1][1],angle),profile(rows[i][1],angle),smooth((y-rows[i-1][0])/Math.max(1,rows[i][0]-rows[i-1][0])));
- return profile(rows.at(-1)![1],angle);
+ const fallback=()=>{
+  if(y<=rows[0][0])return profile(rows[0][1],angle);
+  for(let i=1;i<rows.length;i++)if(y<=rows[i][0])return mix(profile(rows[i-1][1],angle),profile(rows[i][1],angle),smooth((y-rows[i-1][0])/Math.max(1,rows[i][0]-rows[i-1][0])));
+  return profile(rows.at(-1)![1],angle);
+ };
+ if(r.params.sexProfile==='female'&&r.bodyInverse){
+  const l=surfaceLandmarks(r,r.bodyInverse.predicted.hipbreadth),f=FEMALE_SURFACE,hip=buttockTapeLandmarkY(r,r.bodyInverse.predicted.hipbreadth),crest=superiorIliacCrestY(r),waist=naturalWaistLandmarkY(r),
+   chest=surfaceLandmarks(r,r.bodyInverse.predicted.hipbreadth).chestReferenceY,ax=chest-25,
+   knots=[[l.crotchY,f.crotchY],[hip,f.hipReferenceY],[crest,f.crestY],[waist,f.waistY],[ax,f.axillaY-25]];
+  // Feather the female trunk chart smoothly into the upper-thorax and
+  // perineal fallback charts instead of switching discontinuously at y=ax.
+  const w=smooth((y-l.crotchY)/28)*smooth((ax+45-y)/90);
+  if(w>1e-5){
+   const cy=clamp(y,l.crotchY,ax);
+   let i=1;while(i<knots.length-1&&cy>knots[i][0])i++;
+   const a=knots[i-1],c=knots[i],sy=mix(a[1],c[1],(cy-a[0])/Math.max(1,c[0]-a[0]));
+   const fem=femaleShapeAt(sy,angle);
+   return w>=1-1e-5?fem:mix(fallback(),fem,w);
+  }
+ }
+ return fallback();
 }
 function limbShape(r:AnatomyRig,s:SkinStation,id:string,side:Side,angle:number):[number,number]{
  const b=r.body[side],arm=id.includes('.arm'),q=side==='left'?angle:Math.PI-angle;
@@ -281,8 +292,8 @@ export function glutealFatSite(r:AnatomyRig,y:number,x:number,angle:number){
  if(r.params.sexProfile!=='female'||!r.bodyInverse||Math.sin(angle)>=0)return;
  const p=r.bodyInverse.predicted,age=p.ageYears,bmi=p.weightkg/(r.anthropometryStatureMm/1000)**2;
  if(!(age>=20&&age<=69&&bmi>=18.5&&bmi<30))return; // conservative modeled window, not exact study range
- const l=surfaceLandmarks(r,p.hipbreadth),siteY=l.crotchY+30,siteX=Math.abs(r.body.left.trochanter[0]+(-r.body.right.trochanter[0]))/4,
-  rho=((y-siteY)/40)**2+((Math.abs(x)-siteX)/45)**2;
+ const l=surfaceLandmarks(r,p.hipbreadth),siteY=Math.max(l.crotchY+54,buttockTapeLandmarkY(r,p.hipbreadth)),siteX=Math.abs(r.body.left.trochanter[0]+(-r.body.right.trochanter[0]))/4,
+  rho=((y-siteY)/64)**2+((Math.abs(x)-siteX)/54)**2;
  if(rho>=1)return;
  const raw=Math.max(.12,-56.997+.1*age+3.86*bmi),neutral=localSAT('female','buttock',0),actual=siteFatMm(r,'buttock'),
   weight=(1-rho)**2*smooth(-Math.sin(angle));

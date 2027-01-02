@@ -182,33 +182,36 @@ function makePart(r:AnatomyRig,soft:BodySoftTissue,id:string,region:EnvelopeRegi
   const raw=precomputed?precomputed.rings[i].support.slice():actualRingSupport(st,axis,u,v,meshes,12,soft.mode==='implicit-outer'),feature=featureMeshes.length?actualRingSupport(st,axis,u,v,featureMeshes,12,soft.mode==='implicit-outer'):undefined;
   return {st,axis,u,v,raw,feature};
  });
- // Superficial fascia continuity: damp isolated muscle-cut cliffs, bony
- // edge spikes (clavicle/scapula/malleoli), and multi-ring tendon nodules
- // along torso, arms, and legs without eroding mammary contours or navel.
+ // Superficial fascia continuity: damp multi-ring muscle-belly bricks
+ // (lumbar erector spinae, deltoid/triceps bands, rectus slabs, calf ridges)
+ // and bony edge spikes without eroding mammary contours or the navel.
  if((torso||id.endsWith('.arm')||id.endsWith('.leg'))&&!precomputed&&preFrames.length>=4){
   const isArm=id.endsWith('.arm'),isLeg=id.endsWith('.leg'),navelY=torso?navelLandmark(r).y:Infinity;
-  const passes=isLeg?4:3;
+  const lumbarLo=torso?r.body.pelvis[1]+35:-Infinity,lumbarHi=torso?r.body.thoraxLow[1]+45:-Infinity;
+  const passes=torso?6:isArm?6:5;
   for(let pass=0;pass<passes;pass++){
    const snap=preFrames.map(f=>f.raw.slice());
    for(let i=1;i<preFrames.length-1;i++){
     const f=preFrames[i],d0=Math.max(1,dist(f.st.p,preFrames[i-1].st.p)),d1=Math.max(1,dist(preFrames[i+1].st.p,f.st.p)),w0=d1/(d0+d1),w1=d0/(d0+d1);
     const inNavel=torso&&Math.abs(f.st.p[1]-navelY)<22;
+    const inLumbar=torso&&f.st.p[1]>=lumbarLo&&f.st.p[1]<=lumbarHi;
     const isEnd=i<=1||i>=preFrames.length-2;
     for(let j=0;j<N;j++){
      if(f.feature&&f.feature[j]>0.5)continue;
      if(inNavel&&j>=10&&j<=22)continue;
      const cur=snap[i][j],avg=snap[i-1][j]*w0+snap[i+1][j]*w1;
      const angAvg=0.5*(snap[i][(j+N-1)%N]+snap[i][(j+1)%N]);
-     const ref=0.72*avg+0.28*angAvg;
-     if(cur<ref-(isArm?1.0:isLeg?1.2:1.4)){
-      f.raw[j]=cur+(ref-cur)*(isArm?0.74:isLeg?0.72:0.68);
-     }else if(!isEnd&&cur>ref+(isArm?2.4:isLeg?2.2:3.0)){
-      const cap=ref+(isArm?1.6:isLeg?1.5:2.1);
-      f.raw[j]=cur-(cur-cap)*(isArm?0.72:isLeg?0.74:0.68);
-     }else if(pass===0){
-      // Gentle continuous fascia relaxation suppresses blocky bone/muscle
-      // plateaus (clavicle, scapula, erector spinae, rectus bands, shin).
-      f.raw[j]=cur+(ref-cur)*(isLeg?0.30:isArm?0.28:0.24);
+     const postLumbar=inLumbar&&Math.sin(2*Math.PI*j/N)<-0.2;
+     const ref=postLumbar?(0.48*avg+0.52*angAvg):(0.62*avg+0.38*angAvg);
+     if(cur<ref-(isArm?0.9:isLeg?1.1:1.2)){
+      f.raw[j]=cur+(ref-cur)*(isArm?0.74:isLeg?0.72:0.70);
+     }else if(!isEnd&&cur>ref+(isArm?1.8:isLeg?1.8:2.2)){
+      const cap=ref+(isArm?1.1:isLeg?1.1:1.4);
+      f.raw[j]=cur-(cur-cap)*(isArm?0.74:isLeg?0.74:0.72);
+     }else{
+      // Continuous multi-pass superficial fascia relaxation feathers broad
+      // muscle-belly blocks (lumbar erectors, deltoid/triceps, rectus, calves).
+      f.raw[j]=cur+(ref-cur)*(postLumbar?0.52:isArm?0.44:isLeg?0.40:0.42);
      }
     }
    }
@@ -397,7 +400,9 @@ function limbPart(r:AnatomyRig,soft:BodySoftTissue,s:Side,arm:boolean,previous?:
    row(b.shoulder,u*1.04,u*.94,'shoulder'),row(lerp(b.shoulder,b.elbow,.35),u,u*1.04,'upperArm','bicepscircumferenceflexed'),
    row(lerp(b.shoulder,b.elbow,.72),u*.78,u*.86,'upperArm'),row(b.elbow,elbow,elbow*.9,'upperArm',undefined,.55),
    row(lerp(b.elbow,b.wrist,.27),f,f*.99,'forearm','forearmcircumferenceflexed'),
-   row(lerp(b.elbow,b.wrist,.68),f*.76,f*.77,'forearm'),{...measuredWristStation(r,s,soft.boneMeshes),region:'forearm',tag:'wristcircumference',fatScale:.45}];
+   row(lerp(b.elbow,b.wrist,.68),f*.76,f*.77,'forearm'),
+   (()=>{const wSt=measuredWristStation(r,s,soft.boneMeshes);return {...wSt,region:'forearm' as const,tag:'wristcircumference',fatScale:.45};})(),
+   (()=>{const wSt=measuredWristStation(r,s,soft.boneMeshes);return {...wSt,p:move(wSt.p,r.hands[s].frame[1],8),region:'forearm' as const,fatScale:.45};})()];
   regions=['shoulder','upperArm','forearm'];ids=[s+'.humerus',s+'.radius',s+'.ulna'];
  }else{
   const t=circle(e.thighcircumference),low=circle(e.lowerthighcircumference),calf=circle(e.calfcircumference),ank=circle(e.anklecircumference);
@@ -449,9 +454,13 @@ function extremityParts(r:AnatomyRig,soft:BodySoftTissue,s:Side){
   meshes.push(...soft.cartilageMeshes.filter(q=>q.side===s&&q.boneIds.some(id=>bones.some(b=>b.id===id))));
   const st=measuredFingerStations(r,s,d,bones);
   if(st.length>1){
+   if(d>0&&bones[0]){
+    const root=st[0];
+    st.unshift({...root,p:move(root.p,bones[0].axis,-7),a:root.a*1.12,b:root.b*1.14});
+   }
    const part=makePart(r,soft,s+'.finger'+d,'hand',s,st,meshes);
-   if(d>0){const adjacent=distal.webSplits.filter(q=>q.pair===d||q.pair===d-1),start=dot(difference(st[0].p,distal.origin),distal.axis);
-    part.webBlendSpanMm=Math.max(4,...adjacent.map(q=>q.targetAxialMm-start));}
+   if(d>0){const adjacent=distal.webSplits.filter(q=>q.pair===d||q.pair===d-1),start=dot(difference(st[1].p,distal.origin),distal.axis);
+    part.webBlendSpanMm=Math.max(4,...adjacent.map(q=>q.targetAxialMm-start+7));}
    parts.push(part);
   }
  }
@@ -623,7 +632,7 @@ function fieldsAt(f:PartField,x:number,y:number,z:number,skinOnly=false):[number
  // rounded cap follows the section instead of a planar exposed disk.
  const terminal=f.part.id.includes('.finger')||f.part.id.includes('.toe');
  let pad=terminal?f.tipPad?.get(a):undefined;
- if(pad===undefined){pad=terminal?Math.min(6,Math.max(...a.skin)*.52):f.part.region==='hand'||f.part.region==='foot'?8:12;if(terminal)f.tipPad?.set(a,pad);}
+ if(pad===undefined){pad=terminal?Math.min(6,Math.max(...a.skin)*.52):f.part.palmEnd?11:f.part.region==='hand'||f.part.region==='foot'?8:12;if(terminal)f.tipPad?.set(a,pad);}
  const H00=2*h**3-3*h*h+1,H10=h**3-2*h*h+h,H01=-2*h**3+3*h*h,H11=h**3-h*h,monotone=(x:number,y:number)=>x*y<=0?0:2*x*y/(x+y);
  const calc=(layer:Layer)=>{
   const radial=(r:EnvelopeRing)=>{
@@ -656,7 +665,7 @@ function localBlend(f:PartField,p:Vec3){
   // proximal phalanx third. Blend smoothly at the root web, never at tips.
   x=dot(difference(p,first.p),first.axis),
   span=isToe?Math.max(12,f.proxSpan):f.proxSpan,
-  baseBlend=isToe?Math.max(11.5,f.proxBlend*1.35):Math.max(f.proxBlend,5.6),
+  baseBlend=isToe?Math.max(11.5,f.proxBlend*1.35):Math.max(f.proxBlend,7.8),
   fade=clamp(1-x/span,0,1);
  return f.blend+Math.max(0,baseBlend-f.blend)*fade*fade;
 }
@@ -820,7 +829,30 @@ export function buildUnifiedBodyEnvelope(r:AnatomyRig,e:BodyEnvelope,step=5,opti
   for(let j=0;j<3;j++){localLo[j]=Math.floor(localLo[j]/ds)*ds;localHi[j]=Math.ceil(localHi[j]/ds)*ds;}
   const dims=localHi.map((x,j)=>Math.round((x-localLo[j])/ds)+1),[a,b,c]=dims,nn=a*b*c,sk=new Float32Array(nn).fill(1e3),fa=outerOnly?new Float32Array(0):new Float32Array(nn).fill(1e3),
    ix=(i:number,j:number,k:number)=>(i*b+j)*c+k;
-  for(const f of local){
+  const palmField=hand?distal.find(f=>f.part.id.endsWith('.palm')):undefined;
+  const wristOrigin=r.body[side].wrist;
+  const smoothstep=(u:number)=>{const t=clamp(u,0,1);return t*t*(3-2*t);};
+  if(hand&&palmField){
+   // Cross-fade forearm (.arm) smoothly into .palm across wrist +/- 7 mm so
+   // smin never creates a circumferential ridge/crease around the wrist.
+   const rest=distal.filter(f=>f!==palmField);
+   for(let i=0;i<a;i++)for(let j=0;j<b;j++)for(let k=0;k<c;k++){
+    const p:Vec3=[localLo[0]+ds*i,localLo[1]+ds*j,localLo[2]+ds*k],n=ix(i,j,k);
+    const inLimb=p.every((x,d)=>x>=limb.lo[d]&&x<=limb.hi[d]),inPalm=p.every((x,d)=>x>=palmField.lo[d]&&x<=palmField.hi[d]);
+    const ql=inLimb?fieldsAt(limb,...p,outerOnly):[1e3,1e3,1e3] as [number,number,number];
+    const qp=inPalm?fieldsAt(palmField,...p,outerOnly):[1e3,1e3,1e3] as [number,number,number];
+    const dAxis=dot(difference(p,wristOrigin),axis),w=smoothstep((dAxis+7)/14);
+    sk[n]=inLimb&&inPalm?ql[0]*(1-w)+qp[0]*w:inLimb?ql[0]:inPalm?qp[0]:1e3;
+    if(!outerOnly)fa[n]=inLimb&&inPalm?ql[1]*(1-w)+qp[1]*w:inLimb?ql[1]:inPalm?qp[1]:1e3;
+   }
+   for(const f of rest){
+    const v=f.lo.map((x,j)=>Math.max(0,Math.floor((x-localLo[j])/ds))),w=f.hi.map((x,j)=>Math.min(dims[j]-1,Math.ceil((x-localLo[j])/ds)));
+    for(let i=v[0];i<=w[0];i++)for(let j=v[1];j<=w[1];j++)for(let k=v[2];k<=w[2];k++){
+     const p:Vec3=[localLo[0]+ds*i,localLo[1]+ds*j,localLo[2]+ds*k],q=fieldsAt(f,...p,outerOnly),n=ix(i,j,k);
+     const blend=localBlend(f,p);sk[n]=smin(sk[n],q[0],blend);if(!outerOnly)fa[n]=smin(fa[n],q[1],blend);
+    }
+   }
+  }else for(const f of local){
    const v=f.lo.map((x,j)=>Math.max(0,Math.floor((x-localLo[j])/ds))),w=f.hi.map((x,j)=>Math.min(dims[j]-1,Math.ceil((x-localLo[j])/ds)));
    for(let i=v[0];i<=w[0];i++)for(let j=v[1];j<=w[1];j++)for(let k=v[2];k<=w[2];k++){
     const p:Vec3=[localLo[0]+ds*i,localLo[1]+ds*j,localLo[2]+ds*k],q=fieldsAt(f,...p,outerOnly),n=ix(i,j,k);

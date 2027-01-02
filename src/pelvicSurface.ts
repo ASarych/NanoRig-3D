@@ -44,7 +44,7 @@ export function pelvicExactSupport(meshes:readonly {id:string;mesh:TissueMesh}[]
 // This is a prescribed tissue-depth constraint, not a population
 // claim that the source mean is a universal physiological minimum.
 export function glutealCoverageWeights(r:AnatomyRig,y:number,raw:number[],glute:number[],lo:number,hi:number){
- const step=14,axial=smooth((y-lo)/(2*step))*smooth((hi-y)/(2*step)),weights=glute.map((v,j)=>{
+ const axial=smooth((y-lo)/54)*smooth((hi-y)/46),weights=glute.map((v,j)=>{
   if(v<=0)return 0;const [dx,dz]=dirs[j],posterior=smooth((-dz-.12)/.48),medial=smooth(Math.abs(dx*v)/(16)),dominance=1-smooth(Math.max(0,raw[j]-v)/(18));
   return axial*posterior*medial*dominance;
  });
@@ -54,11 +54,11 @@ export function prescribeGlutealCoverage(q:RingConstraint,glute:number[],weights
  for(let j=0;j<N;j++){
   if(glute[j]>0)q.support[j]=Math.max(q.support[j],glute[j]);
   const w=weights[j];if(w<=0){q.lower[j]=Math.max(q.lower[j],q.support[j]+q.skinNormal[j]+(q.minimumSAT?.[j]??0));continue;}
-  const d=q.nominalSAT[j],old=q.minimumSAT?.[j]??.3*d,minimum=Math.max(old,mix(old,d,w));
+  const d=q.nominalSAT[j],old=q.minimumSAT?.[j]??.3*d,minimum=Math.max(old,mix(old,d*.52,w));
   q.minimumSAT??=q.nominalSAT.map(v=>.3*v);
   q.minimumSAT[j]=minimum;
   q.lower[j]=Math.max(q.lower[j],q.support[j]+minimum+q.skinNormal[j]);
-  q.target[j]=Math.max(q.lower[j],mix(q.target[j],q.support[j]+d+q.skinNormal[j],w));
+  q.target[j]=Math.max(q.lower[j],mix(q.target[j],q.support[j]+d*.85+q.skinNormal[j],w*.75));
  }
 }
 function sourceChart(y:number){const a=bracket(SIZE,y,q=>q[0]),q=bracket(F.shape,y,v=>v[0]);return {a:mix(a.a[1],a.b[1],a.t),b:mix(a.a[2],a.b[2],a.t),z:mix(a.a[3],a.b[3],a.t),shape:q.a[1].map((v,j)=>mix(v,q.b[1][j],q.t))};}
@@ -73,11 +73,24 @@ export function buildPelvicSurface(r:AnatomyRig,soft:BodySoftTissue,parts:Envelo
 export function solvePelvicSurfaceChart(r:AnatomyRig,e:BodySoftTissue['externalTargets'],parts:EnvelopePart[],glutealMeshes:readonly {id:string;mesh:TissueMesh}[],rawOverride?:(y:number,cz:number,raw:number[],glute:number[])=>number[],fast=false):PelvicSurfaceChart|undefined{
  if(r.params.sexProfile!=='female'||!r.bodyInverse||!r.params.hipCircumferenceMm)return;
  const exactGlute=pelvicExactSupport(glutealMeshes);
- const torso=parts.find(q=>q.id==='torso')!,legs=parts.filter(q=>q.id.endsWith('.leg')),l=surfaceLandmarks(r,e.hipbreadth),hip=buttockTapeLandmarkY(r,e.hipbreadth),crest=superiorIliacCrestY(r),loY=l.crotchY+4,fullLoY=l.crotchY+48,fullHiY=crest-24,hiY=crest+38;
+ const torso=parts.find(q=>q.id==='torso')!,legs=parts.filter(q=>q.id.endsWith('.leg')),l=surfaceLandmarks(r,e.hipbreadth),hip=buttockTapeLandmarkY(r,e.hipbreadth),crest=superiorIliacCrestY(r),loY=l.crotchY-8,fullLoY=l.crotchY+56,fullHiY=crest-20,hiY=crest+42;
  const anchors=[loY,hip,hiY],count=Math.ceil((hiY-loY)/8),ys=[...anchors,...Array.from({length:count+1},(_,i)=>mix(loY,hiY,i/count)).filter(y=>anchors.every(a=>Math.abs(y-a)>=3))].sort((a,b)=>a-b);
  const sourceHip=sourceChart(F.hipReferenceY),sourceY=(y:number)=>y<=hip?mix(F.crotchY,F.hipReferenceY,(y-l.crotchY)/Math.max(1,hip-l.crotchY)):mix(F.hipReferenceY,F.crestY,(y-hip)/Math.max(1,crest-hip));
- const frames=ys.map(y=>{const {a,b,t}=bracket(torso.rings,y,q=>q.p[1]),cz=mix(a.p[2],b.p[2],t),s=sourceChart(sourceY(y)),p:Vec3=[0,y,cz],u:Vec3=[1,0,0],v:Vec3=[0,0,1],axis:Vec3=[0,1,0];
-  const actual=[torso,...legs].map(part=>partSection(part,y,'support')).filter((p):p is Pt[]=>!!p),baseRaw=dirs.map(d=>outerRay(actual,cz,d)),glute=exactGlute(y,cz),raw=rawOverride?rawOverride(y,cz,baseRaw,glute):baseRaw,weights=glutealCoverageWeights(r,y,raw,glute,l.crotchY-8,crest+10);
+ const sampled=ys.map(y=>{const {a,b,t}=bracket(torso.rings,y,q=>q.p[1]),cz=mix(a.p[2],b.p[2],t),s=sourceChart(sourceY(y));
+  const actual=[torso,...legs].map(part=>partSection(part,y,'support')).filter((p):p is Pt[]=>!!p),baseRaw=dirs.map(d=>outerRay(actual,cz,d)),glute=exactGlute(y,cz);
+  return {y,cz,s,baseRaw,glute};
+ });
+ // Axially feather raw Gluteus maximus mesh boundaries so its inferior and
+ // superior mesh terminations never imprint a single-ring step into the skin.
+ for(let pass=0;pass<4;pass++){
+  const prev=sampled.map(q=>q.glute.slice());
+  for(let i=1;i<sampled.length-1;i++)for(let j=0;j<N;j++){
+   const avg=.25*prev[i-1][j]+.5*prev[i][j]+.25*prev[i+1][j];
+   sampled[i].glute[j]=prev[i][j]>0?mix(prev[i][j],avg,.65):avg*.45;
+  }
+ }
+ const frames=sampled.map(({y,cz,s,baseRaw,glute})=>{const p:Vec3=[0,y,cz],u:Vec3=[1,0,0],v:Vec3=[0,0,1],axis:Vec3=[0,1,0];
+  const raw=rawOverride?rawOverride(y,cz,baseRaw,glute):baseRaw,weights=glutealCoverageWeights(r,y,raw,glute,l.crotchY+12,crest+12);
   const st={p,a:s.a/sourceHip.a*e.hipbreadth/2,b:s.b/sourceHip.b*e.buttockdepth/2,region:'hip' as const,radialShape:s.shape};
   const constraint=ringConstraint(r,st,'torso',undefined,raw,N);constraint.tensionScale=1;constraint.slopeLimit=.32;constraint.posteriorBandRange=undefined;constraint.posteriorWaistRange=undefined;prescribeGlutealCoverage(constraint,glute,weights);
   return {p,u,v,axis,constraint,glute,weights};});

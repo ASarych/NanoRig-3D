@@ -779,7 +779,11 @@ function deltoidSector(r:AnatomyRig,s:Side,f:Frame,boneMesh:TissueMesh,a:MuscleA
    const interval=terminal?cortexFromSections(terminal,dot(n,f.lat),dot(n,f.ap)):[];
    return Math.max(bone,...interval.map(q=>q[1]+.35));
   });
-  sections.push({p,directions,inner,shape:.08+.92*Math.pow(Math.sin(Math.PI*t),.55)});
+  sections.push({p,directions,inner,shape:.02+.98*Math.pow(Math.sin(Math.PI*t),1.15)});
+ }
+ for(let pass=0;pass<4;pass++){
+  const prev=sections.map(q=>q.inner.slice());
+  for(let i=1;i<nRing-1;i++)for(let k=0;k<nArc;k++)sections[i].inner[k]=.25*prev[i-1][k]+.5*prev[i][k]+.25*prev[i+1][k];
  }
  const build=(thickness:number):TissueMesh=>{
   const pos:number[]=[],indices:number[]=[];

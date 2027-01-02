@@ -45,16 +45,21 @@ export function replaceDistalHand(base:TissueMesh,fine:TissueMesh,origin:Vec3,ax
   if(i<al.length&&(j>=bl.length||aa[i+1]<=bb[j+1])){ix.push(al[(i+1)%al.length],u,v);i++;}
   else{ix.push(u,v,bl[(j+1)%bl.length]+off);j++;}
  }
- // Relax the 1-ring seam neighborhood (coarse loop + fine loop + immediate
- // neighbors) with 3 gentle volume-preserving Taubin passes so the coarse-to-
+ // Relax the 2-ring seam neighborhood (coarse loop + fine loop + 2 rings of
+ // neighbors) with 5 gentle volume-preserving Taubin passes so the coarse-to-
  // fine wrist and ankle junctions blend seamlessly with zero ring step.
  const pos=Float32Array.from(a.positions.concat(b.positions));
  const idx=Uint32Array.from(ix);
  const seamSet=new Set<number>([...al,...bl.map(v=>v+off)]);
- const active=new Set<number>(seamSet);
+ const ring1=new Set<number>(seamSet);
  for(let k=0;k<idx.length;k+=3){
   const v0=idx[k],v1=idx[k+1],v2=idx[k+2];
-  if(seamSet.has(v0)||seamSet.has(v1)||seamSet.has(v2)){active.add(v0);active.add(v1);active.add(v2);}
+  if(seamSet.has(v0)||seamSet.has(v1)||seamSet.has(v2)){ring1.add(v0);ring1.add(v1);ring1.add(v2);}
+ }
+ const active=new Set<number>(ring1);
+ for(let k=0;k<idx.length;k+=3){
+  const v0=idx[k],v1=idx[k+1],v2=idx[k+2];
+  if(ring1.has(v0)||ring1.has(v1)||ring1.has(v2)){active.add(v0);active.add(v1);active.add(v2);}
  }
  const adj=new Map<number,Set<number>>();
  for(const v of active)adj.set(v,new Set());
@@ -71,12 +76,12 @@ export function replaceDistalHand(base:TissueMesh,fine:TissueMesh,origin:Vec3,ax
    if(!nbrs.size)continue;
    let sx=0,sy=0,sz=0;
    for(const n of nbrs){sx+=pos[n*3];sy+=pos[n*3+1];sz+=pos[n*3+2];}
-   const inv=1/nbrs.size,w=seamSet.has(v)?factor:factor*0.5;
+   const inv=1/nbrs.size,w=seamSet.has(v)?factor:ring1.has(v)?factor*0.65:factor*0.32;
    next.set(v,[pos[v*3]+w*(sx*inv-pos[v*3]),pos[v*3+1]+w*(sy*inv-pos[v*3+1]),pos[v*3+2]+w*(sz*inv-pos[v*3+2])]);
   }
   for(const [v,q] of next){pos[v*3]=q[0];pos[v*3+1]=q[1];pos[v*3+2]=q[2];}
  };
- for(let pass=0;pass<3;pass++){stepSmooth(0.35);stepSmooth(-0.36);}
+ for(let pass=0;pass<5;pass++){stepSmooth(0.34);stepSmooth(-0.35);}
  receipt.applied=true;receipt.seamTriangles=al.length+bl.length;
  return {mesh:{positions:pos,indices:idx},receipt};
 }

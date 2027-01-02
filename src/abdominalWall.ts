@@ -311,6 +311,7 @@ export function buildAbdominalLayers(r:AnatomyRig,side:Side,bones:Map<string,Tis
   waistScaleX=(ext.naturalWaistBreadth??ext.waistbreadth)/(2*136.37060892865844),
   waistScaleZ=(ext.naturalWaistDepth??ext.waistdepth)/(2*100.88734369026199);
  const waistWeight=(y:number)=>direct?y<=waistY?smooth((y-crestOuter)/Math.max(.01,waistY-crestOuter)):smooth((thoraxY-y)/Math.max(.01,thoraxY-waistY)):0;
+ const lowerAbWeight=(y:number)=>direct?smooth((y-(pubY+10))/Math.max(.01,crestOuter-(pubY+10)))*(1-smooth((y-waistY)/Math.max(.01,thoraxY-waistY))):0;
  const site=ultrasoundSite(r,side,bones,ext,pectoral);
  const boneObstacles:RadialObstacle[]=[...bones.entries()].filter(([id])=>id===side+'.osCoxae'||id==='sacrum'||id.startsWith(side+'.rib')&&Number(id.split('rib')[1])>=6||/^L[1-5]$|^T1[0-2]$/.test(id)).map(x=>({mesh:x[1],kind:'bone'})),
   nearObstacles:RadialObstacle[]=neighbors.map(m=>({mesh:m,kind:m.name==='Quadratus lumborum'?'deep':m.name==='Rectus abdominis'?'rectus':['Latissimus dorsi','Pectoralis major'].includes(m.name)?'overlying':'adjacent'}));
@@ -319,7 +320,9 @@ export function buildAbdominalLayers(r:AnatomyRig,side:Side,bones:Map<string,Tis
  const sagittal=prepareSagittalProfile(r),torsoDepth=prepareExternalTorsoDepthAt(r,ext);
  const grid:Cell[][]=ys.map(sy=>Array.from({length:N+1},(_,j)=>{
   const a=-Math.PI/2+j*DEG,lat=Math.cos(a)**2*(1-smooth((sy-ref.sourceIliacCrestY)/(ref.sourceBodyAnchors[3][1]-ref.sourceIliacCrestY))),y=mix(piece(sy,medial),piece(sy,lateral),lat),
-   blend=smooth((sy-ref.sourceIliacCrestY)/(ref.sourceBodyAnchors[4][1]-ref.sourceIliacCrestY)),w=waistWeight(y),x=Math.cos(a)*mix(mix(px,rx,blend),waistScaleX,w),z=Math.sin(a)*mix(mix(pz,rz,blend),waistScaleZ,w),metric=Math.hypot(x,z),dx=sign*x/metric,dz=z/metric,q=sagittal(y),depth=torsoDepth(y),cz=q.skeletalZ+q.offset*depth;
+   blend=smooth((sy-ref.sourceIliacCrestY)/(ref.sourceBodyAnchors[4][1]-ref.sourceIliacCrestY)),w=waistWeight(y),wl=lowerAbWeight(y),
+   scaleZBase=mix(mix(pz,rz,blend),Math.min(pz,waistScaleZ),wl*Math.max(0,Math.sin(a))),
+   x=Math.cos(a)*mix(mix(px,rx,blend),waistScaleX,w),z=Math.sin(a)*mix(scaleZBase,waistScaleZ,w),metric=Math.hypot(x,z),dx=sign*x/metric,dz=z/metric,q=sagittal(y),depth=torsoDepth(y),cz=q.skeletalZ+q.offset*depth;
   return {y,z:cz,dx,dz,metric,sourceY:sy,sourceAngle:a,cortex:cortexAt(cortical,y,cz,dx,dz)};
  }));
  // A thin rib can pass between neighboring angular/axial rays.

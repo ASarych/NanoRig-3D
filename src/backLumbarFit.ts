@@ -17,7 +17,7 @@ export function lumbarFit(r:AnatomyRig,totals:Record<LumbarGroup,number>){
   mass=p?.weightkg||(r.params.bodyWeightKg>0?r.params.bodyWeightKg:female?63:87),
   L1=r.vertebrae.find(v=>v.id==='L1')!,L2=r.vertebrae.find(v=>v.id==='L2')!,L4=r.vertebrae.find(v=>v.id==='L4')!,L5=r.vertebrae.find(v=>v.id==='L5')!,
   lo=vertebralEndplates(L5).lower[1]-7.5,hi=vertebralEndplates(L1).upper[1]+2.5,
-  padLo=(L4.center[1]-L5.center[1])*.5,padHi=(L1.center[1]-L2.center[1])*.5,
+  padLo=(L4.center[1]-L5.center[1])*1.4,padHi=(L1.center[1]-L2.center[1])*1.4,
   q=regionalMuscularity(r,'trunk'),groups={} as Record<LumbarGroup,{medianMl:number;goalMl:number;low95Ml:number;high95Ml:number;r2:number;residualControl:number;developmentFactor:number;goalExceedsWhole:boolean}>;
  for(const name of Object.keys(SOURCE) as LumbarGroup[]){
   const a=SOURCE[name],medianMl=.5*Math.exp(a.intercept+a.age*age+a.mass*mass+a.female*(female?1:0)),
